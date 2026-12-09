@@ -2,6 +2,11 @@
 
 A short running log. Newest first.
 
+- 2026-12-09: Web shell in apps/web: Svelte 5 + Vite PWA (manifest, icons, offline
+  service worker), design tokens, self-hosted Familjen Grotesk, one screen with Start
+  listening that requests mic with all processing off and shows what the browser
+  applied. Checked in headless Chromium with a fake mic. Not yet checked on a real
+  phone. Next: wrangler.jsonc.
 - 2026-12-09: Replay tool in tools/replay (WAV reader, block streaming, CLI) over a
   placeholder engine in packages/engine. A 4 s test file replays at about 800x real
   time. Next: web shell with the mic screen.

@@ -1,0 +1,50 @@
+@font-face {
+  font-family: "Familjen Grotesk";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("./fonts/familjen-grotesk-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Familjen Grotesk";
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url("./fonts/familjen-grotesk-latin-600-normal.woff2") format("woff2");
+}
+
+:root {
+  --bg: #0e0e0c;
+  --panel: #1a1a17;
+  --text: #ecebe6;
+  --dim: #b4b1a9;
+  --rule: #2c2c28;
+  --border: #3d3d37;
+  --border-strong: #4a4a44;
+  /* Only for something that needs action. */
+  --accent: #ff5a1f;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Familjen Grotesk", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+button {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}

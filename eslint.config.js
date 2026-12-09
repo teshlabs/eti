@@ -35,4 +35,11 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // The service worker runs in a worker scope, not a page.
+    files: ["apps/web/public/sw.js"],
+    languageOptions: {
+      globals: { self: "readonly", caches: "readonly", fetch: "readonly", URL: "readonly", Response: "readonly" },
+    },
+  },
 );
