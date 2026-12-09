@@ -15,6 +15,10 @@ const MIGRATIONS: Array<(db: IDBDatabase) => void> = [
   (db) => {
     db.createObjectStore("settings", { keyPath: "key" });
   },
+  // 3: labels a person gives to stretches of a recording, for training and checking the recogniser
+  (db) => {
+    db.createObjectStore("labels", { keyPath: ["sessionId", "segment"] });
+  },
 ];
 
 export function openDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {

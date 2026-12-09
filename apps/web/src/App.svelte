@@ -12,6 +12,7 @@
   import About from "./About.svelte";
   import { readDeveloperMode, writeDeveloperMode } from "./lib/developer-mode";
   import Recordings from "./Recordings.svelte";
+  import Labelling from "./Labelling.svelte";
   import Calibrate from "./Calibrate.svelte";
   import Live from "./Live.svelte";
   import { createInstrumentTracker, createMomentTracker, type AnalysisFrame, type InstrumentState, type MomentState } from "@eti/engine";
@@ -34,7 +35,7 @@
   let failure = $state("");
   let frame = $state.raw<AnalysisFrame | null>(null);
   let numbersOpen = $state(false);
-  let view = $state<"main" | "about" | "calibrate" | "setup" | "mixer" | "soundcheck">("main");
+  let view = $state<"main" | "about" | "calibrate" | "setup" | "mixer" | "soundcheck" | "label">("main");
   let calibration = $state<CalibrationRecord | null>(null);
   let setup = $state<SetupRecord | null>(null);
   let mixer = $state<MixerRecord | null>(null);
@@ -202,6 +203,8 @@
       }}
       onBack={() => (view = "mixer")}
     />
+  {:else if view === "label" && developerMode}
+    <Labelling onBack={() => (view = "main")} />
   {:else if view === "calibrate"}
     <Calibrate
       current={calibration}
@@ -310,6 +313,9 @@
 
   {#if developerMode}
     <Recordings bind:this={recordings} {capture} />
+    {#if screen === "idle"}
+      <button class="secondary" onclick={() => (view = "label")}>Label recorded clips</button>
+    {/if}
   {/if}
   {/if}
 </main>
