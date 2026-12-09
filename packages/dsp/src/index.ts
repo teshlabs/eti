@@ -8,3 +8,10 @@ export { fractionalOctaveBands, bandPowers, minReliableHz, powerToDb } from "./b
 export type { Band, BandsPerOctave } from "./bands";
 export { createBandAnalyser } from "./band-analyser";
 export type { BandAnalyser, BandAnalyserOptions } from "./band-analyser";
+export { createBiquad, createCascade, cascadeResponseDb } from "./biquad";
+export type { Biquad, BiquadCoefficients } from "./biquad";
+export { weightingDb, weightingSections, createWeightingFilter } from "./weighting";
+export type { WeightingKind } from "./weighting";
+export { kWeightingSections, createKWeightingFilter } from "./k-weighting";
+export { createLoudnessMeter } from "./loudness";
+export type { LoudnessMeter } from "./loudness";
