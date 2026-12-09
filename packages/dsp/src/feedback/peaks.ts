@@ -6,7 +6,9 @@
  * - peak-to-average (PAPR): how far the peak stands above the whole spectrum.
  * - peak-to-neighbour (PNPR): how sharp it is. Feedback is one narrow line; a sung or
  *   played note has a wider skirt.
- * - peak-to-harmonic (PHPR): feedback has no overtones; an instrument has them.
+ * - peak-to-harmonic (PHPR): feedback has no overtones and no fundamental under it; an
+ *   instrument has both. A held note's top partial looks like a lone tone until you see
+ *   that its fundamental and lower partials are sounding at f/2, f/3 and so on.
  *
  * This file only measures. Deciding "that is feedback" needs the persistence and
  * growth over several frames, which lives in the tracker.
@@ -34,8 +36,11 @@ export interface SpectralPeak {
   /** Peak bin power over the power of the bins 4 to 8 either side, in dB. */
   peakToNeighbourDb: number;
   /**
-   * Peak bin power over the strongest of its 2nd and 3rd harmonics, in dB. Equal to
-   * the cap when no harmonic fits under Nyquist, which is the feedback-like answer.
+   * Peak bin power over the strongest related line, in dB: the 2nd and 3rd harmonics
+   * above it and the 1/2 to 1/6 subharmonics below it. Each related line is counted
+   * only for what it rises above the noise around it, so a harmonic sitting in the
+   * room noise reads as absent. Equal to the cap when there are none, which is the
+   * feedback-like answer.
    */
   peakToHarmonicDb: number;
 }
@@ -48,6 +53,8 @@ export const RATIO_CAP_DB = 80;
 const NEIGHBOUR_NEAR = 4;
 const NEIGHBOUR_FAR = 8;
 const LOBE_HALF_WIDTH = 2;
+// Lines that tie a peak to an instrument: overtones above, fundamental and lower partials below.
+const RELATED_RATIOS = [2, 3, 1 / 2, 1 / 3, 1 / 4, 1 / 5, 1 / 6];
 const TINY = 1e-30;
 
 function ratioDb(numerator: number, denominator: number): number {
@@ -101,13 +108,19 @@ export function findPeaks(spectrum: Float64Array, options: PeakOptions): Spectra
     }
 
     const frequency = (k + offset) * binWidth;
-    let strongestHarmonic = 0;
-    let harmonicsFit = false;
-    for (const multiple of [2, 3]) {
-      const centre = Math.round((frequency * multiple) / binWidth);
-      if (centre + 1 > bins - 1) continue;
-      harmonicsFit = true;
-      for (let d = -1; d <= 1; d++) strongestHarmonic = Math.max(strongestHarmonic, spectrum[centre + d] as number);
+    let strongestRelated = 0;
+    for (const ratio of RELATED_RATIOS) {
+      const centre = Math.round((frequency * ratio) / binWidth);
+      // Need room either side for both the line and the floor around it.
+      if (centre - NEIGHBOUR_FAR < 1 || centre + NEIGHBOUR_FAR > bins - 1) continue;
+      let line = 0;
+      for (let d = -1; d <= 1; d++) line = Math.max(line, spectrum[centre + d] as number);
+      let floor = 0;
+      for (let d = NEIGHBOUR_NEAR; d <= NEIGHBOUR_FAR; d++) {
+        floor += (spectrum[centre - d] as number) + (spectrum[centre + d] as number);
+      }
+      floor /= 2 * (NEIGHBOUR_FAR - NEIGHBOUR_NEAR + 1);
+      strongestRelated = Math.max(strongestRelated, line - floor);
     }
 
     peaks.push({
@@ -116,7 +129,7 @@ export function findPeaks(spectrum: Float64Array, options: PeakOptions): Spectra
       levelDb: 10 * Math.log10(lobe + TINY),
       peakToAverageDb: ratioDb(p, average),
       peakToNeighbourDb: ratioDb(p, neighbourSum / neighbourCount),
-      peakToHarmonicDb: harmonicsFit ? ratioDb(p, strongestHarmonic) : RATIO_CAP_DB,
+      peakToHarmonicDb: ratioDb(p, strongestRelated),
     });
   }
 

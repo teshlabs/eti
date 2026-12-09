@@ -17,3 +17,14 @@ export { createLoudnessMeter } from "./loudness";
 export type { LoudnessMeter } from "./loudness";
 export { findPeaks, RATIO_CAP_DB } from "./feedback/peaks";
 export type { PeakOptions, SpectralPeak } from "./feedback/peaks";
+export { createFeedbackTracker } from "./feedback/tracker";
+export type {
+  FeedbackReport,
+  FeedbackStatus,
+  FeedbackTracker,
+  FeedbackTrackerOptions,
+  ToneState,
+  TrackedTone,
+} from "./feedback/tracker";
+export { createFeedbackDetector } from "./feedback/detector";
+export type { FeedbackDetector, FeedbackDetectorOptions } from "./feedback/detector";
