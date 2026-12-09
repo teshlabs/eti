@@ -11,6 +11,10 @@ const MIGRATIONS: Array<(db: IDBDatabase) => void> = [
     db.createObjectStore("sessions", { keyPath: "id" });
     db.createObjectStore("chunks", { keyPath: ["sessionId", "index"] });
   },
+  // 2: small settings and results kept by key, such as the level calibration
+  (db) => {
+    db.createObjectStore("settings", { keyPath: "key" });
+  },
 ];
 
 export function openDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
