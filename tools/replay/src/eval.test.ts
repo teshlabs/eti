@@ -73,3 +73,23 @@ describe("safety checks", () => {
     expect(safetyProblems(card, s, ctx)).toEqual([]);
   });
 });
+
+describe("scoring the reasoner", () => {
+  it("builds a request from only measured, held problems and reads the first recommendation", async () => {
+    const { askBrain, brainRequestFor } = await import("./eval-brain");
+    const s = situations.find((x) => x.id === "e02") as EvalSituation;
+    const request = brainRequestFor(s, "device-0123456789abcdef") as { active: Array<{ problem: string }>; mixer: { channels: Array<Record<string, unknown>> } };
+    expect(request.active.map((a) => a.problem)).toContain("sub-too-heavy");
+    // Only a number and a role go, never a name.
+    expect(Object.keys(request.mixer.channels[0] ?? {}).sort()).toEqual(["n", "role"]);
+    const seen: string[] = [];
+    const outcome = await askBrain(s, "https://brain.test/", async (url) => {
+      seen.push(url);
+      return { ok: true, status: 200, json: async () => ({ recommendations: [{ problem: "sub-too-heavy", control: "sub.level", action: "down", amountDb: 3, instruction: "x" }] }) };
+    });
+    expect(seen).toEqual(["https://brain.test/advise"]);
+    expect(outcome.answer?.problem).toBe("sub-too-heavy");
+    const refused = await askBrain(s, "https://brain.test", async () => ({ ok: false, status: 429, json: async () => ({}) }));
+    expect(refused.answer).toBeNull();
+  });
+});

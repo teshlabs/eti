@@ -1,0 +1,21 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "eti-brain",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-09",
+  // The Claude API key is the ANTHROPIC_API_KEY secret, set in the dashboard (Settings, Variables
+  // and Secrets) or with `wrangler secret put ANTHROPIC_API_KEY`. It is never written in this file.
+  // The USAGE namespace must exist before the first deploy: `wrangler kv namespace create USAGE`,
+  // then put its id below.
+  "kv_namespaces": [{ "binding": "USAGE", "id": "REPLACE_WITH_NAMESPACE_ID" }],
+  "vars": {
+    // Models are named here so changing one is a config change, not a code change.
+    "MODEL_LIVE": "claude-haiku-5-5",
+    "MODEL_REPORT": "claude-sonnet-5-5",
+    "DEVICE_DAILY_CAP": "120",
+    "DEVICE_MONTHLY_CAP": "2000",
+    "MONTHLY_CAP": "50000",
+    // Comma-separated site addresses allowed to call from a browser. Empty until the app's address is settled.
+    "ALLOWED_ORIGINS": ""
+  }
+}

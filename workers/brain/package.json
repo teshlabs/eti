@@ -7,5 +7,10 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "@eti/knowledge": "*",
+    "@eti/mixers": "*",
+    "@eti/ml": "*"
   }
 }
