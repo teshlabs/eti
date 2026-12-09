@@ -10,6 +10,8 @@
     type Stage,
   } from "./lib/capture";
   import { formatLevel, numberRows } from "./lib/format";
+  import About from "./About.svelte";
+  import { readDeveloperMode, writeDeveloperMode } from "./lib/developer-mode";
   import Recordings from "./Recordings.svelte";
 
   type Screen = "idle" | "asking" | "live" | "failed";
@@ -18,6 +20,8 @@
   let report = $state<CaptureReport | null>(null);
   let failure = $state("");
   let levelDb = $state<number | null>(null);
+  let view = $state<"main" | "about">("main");
+  let developerMode = $state(readDeveloperMode(localStorage));
 
   let capture = $state<LiveCapture | null>(null);
   let recordings: ReturnType<typeof Recordings> | undefined = $state();
@@ -50,6 +54,13 @@
     screen = "live";
   }
 
+  async function setDeveloperMode(on: boolean): Promise<void> {
+    // Turning it off while recording would orphan the recorder, so finish that first.
+    if (!on) await recordings?.stopRecording();
+    developerMode = on;
+    writeDeveloperMode(localStorage, on);
+  }
+
   async function stop(): Promise<void> {
     clearInterval(timer);
     // Save the end of any recording before the microphone goes away.
@@ -65,7 +76,20 @@
 <main>
   <header>
     <span class="brand">Tesh Labs</span>
+    {#if view === "main"}
+      <button class="link" onclick={() => (view = "about")}>About</button>
+    {/if}
   </header>
+
+  {#if view === "about"}
+    <About
+      version={__APP_VERSION__}
+      {developerMode}
+      onEnableDeveloper={() => void setDeveloperMode(true)}
+      onDisableDeveloper={() => void setDeveloperMode(false)}
+      onBack={() => (view = "main")}
+    />
+  {:else}
 
   <section class="intro">
     <h1>Etí</h1>
@@ -124,7 +148,10 @@
     <button class="secondary" onclick={stop}>Stop listening</button>
   {/if}
 
-  <Recordings bind:this={recordings} {capture} />
+  {#if developerMode}
+    <Recordings bind:this={recordings} {capture} />
+  {/if}
+  {/if}
 </main>
 
 <style>
@@ -140,7 +167,21 @@
   header {
     display: flex;
     align-items: center;
-    min-height: 40px;
+    justify-content: space-between;
+    min-height: 44px;
+  }
+  button.link {
+    min-height: 44px;
+    min-width: 44px;
+    background: transparent;
+    border: 0;
+    color: var(--text);
+    padding: 0;
+    font-weight: 400;
+    text-decoration: underline;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
   }
   .brand {
     font-weight: 600;
