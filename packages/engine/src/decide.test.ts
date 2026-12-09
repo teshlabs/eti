@@ -217,15 +217,53 @@ describe("cool-down", () => {
     expect(later.cards.some((c) => c.state === "todo")).toBe(true);
   });
 
-  it("still lets feedback through in the cool-down", () => {
+  it("still lets feedback through in the cool-down, and nothing else", () => {
+    const d = createDecider({ resultShownSeconds: 5 });
+    const ring = { "feedback.risk": 1, "feedback.freq_hz": 2500 };
+    const both = (boom: number) => sit({ "zone.boom.dev_db": boom, "zone.body.dev_db": 6, ...ring }, { "feedback.ringing": true });
+    run(d, 0, 12, () => heavySub(6));
+    d.didIt(12);
+    // The check ends at 27 and the cool-down at 32; the ring appears at 30.
+    run(d, 12, 18, () => sit({ "zone.boom.dev_db": 2, "zone.body.dev_db": 6 }));
+    const state = run(d, 30, 2, () => both(2));
+    expect(state.cards.filter((c) => c.state === "todo").map((c) => c.problemId)).toEqual(["feedback-active"]);
+  });
+});
+
+describe("feedback while a fix is being checked", () => {
+  const ring = { "feedback.risk": 1, "feedback.freq_hz": 2500 };
+
+  it("is offered at the front straight away", () => {
     const d = createDecider();
     run(d, 0, 12, () => heavySub(6));
     d.didIt(12);
-    const s = run(d, 12, 3, () => sit({ "zone.boom.dev_db": 2, "feedback.risk": 1, "feedback.freq_hz": 2500 }, { "feedback.ringing": true }));
-    // The sub fix is still being checked, but the ring is flagged in the log and offered once the check ends.
-    const after = run(d, 15, 20, () => sit({ "zone.boom.dev_db": 2, "feedback.risk": 1, "feedback.freq_hz": 2500 }, { "feedback.ringing": true }));
-    expect(s.status).toBe("checking");
-    expect(after.cards.some((c) => c.problemId === "feedback-active" && c.state === "todo")).toBe(true);
+    const state = run(d, 12, 3, () => sit({ "zone.boom.dev_db": 6, ...ring }, { "feedback.ringing": true }));
+    const todo = state.cards.filter((c) => c.state === "todo");
+    expect(todo.map((c) => c.problemId)).toEqual(["feedback-active"]);
+    expect(state.status).toBe("advice");
+    expect(state.headline).toBe(todo[0]?.title);
+  });
+
+  it("does not offer other advice during the check", () => {
+    const d = createDecider();
+    run(d, 0, 12, () => sit({ "zone.boom.dev_db": 6, "zone.body.dev_db": 6 }));
+    d.didIt(12);
+    const state = run(d, 12, 5, () => sit({ "zone.boom.dev_db": 6, "zone.body.dev_db": 6 }));
+    expect(state.cards.filter((c) => c.state === "todo")).toEqual([]);
+  });
+
+  it("can be acted on, which ends the earlier check as Couldn't tell and not tried", () => {
+    const d = createDecider();
+    run(d, 0, 12, () => heavySub(6));
+    d.didIt(12);
+    run(d, 12, 3, () => sit({ "zone.boom.dev_db": 6, ...ring }, { "feedback.ringing": true }));
+    const s = d.didIt(15);
+    expect(s.cards[0]?.problemId).toBe("feedback-active");
+    expect(s.cards[0]?.state).toBe("checking");
+    expect(s.cards.find((c) => c.problemId === "sub-too-heavy")?.state).toBe("unclear");
+    // Not tried: after the ring is dealt with, the same sub fix is offered again.
+    const later = run(d, 15, 60, () => heavySub(6));
+    expect(later.cards.find((c) => c.state === "todo")?.advice.fix.control).toBe("sub.level");
   });
 });
 

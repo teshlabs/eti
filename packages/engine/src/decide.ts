@@ -355,8 +355,11 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       }
     }
 
-    const cooling = timeSeconds < coolingUntil && !(candidates[0]?.meta.problem.family === "feedback");
-    const offered = flight || cooling || !trustedEnough ? [] : candidates.slice(0, queueSize);
+    // While a fix is being checked, or in the quiet after a big move, only feedback gets through:
+    // a ring gets worse in seconds, so it cannot wait for a check or a cool-down to run out.
+    const restricted = flight !== null || timeSeconds < coolingUntil;
+    const pool = restricted ? candidates.filter((c) => c.meta.problem.family === "feedback") : candidates;
+    const offered = !trustedEnough ? [] : pool.slice(0, queueSize);
     queue = offered.map((c) => {
       const card: Card = { problemId: c.problemId, title: c.title, advice: c.advice, severity: c.severity, confidence: c.confidence, fixability: c.fixability, score: c.score, state: c.state, before: c.before, after: c.after, undo: c.undo, doneAt: c.doneAt };
       return card;
@@ -380,7 +383,12 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     let status: DecisionState["status"] = "quiet";
     let headline = "Sounding good";
     let note = "Nothing to fix. Keep an eye on the meters.";
-    if (flight) {
+    if (flight && queue.length > 0) {
+      // Feedback came up while a change was being checked. It comes first.
+      status = "advice";
+      headline = (queue[0] as Card).title;
+      note = "Deal with this first. Etí will check your last change afterwards if it can.";
+    } else if (flight) {
       status = "checking";
       headline = "Checking your change";
       note = "Etí is listening to see if it helped.";
@@ -412,9 +420,19 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     },
     didIt(timeSeconds) {
       const card = queue[0];
-      if (!card || flight) return last;
+      if (!card) return last;
       const meta = queueMeta.get(card.problemId);
       if (!meta) return last;
+      if (flight) {
+        // Only a feedback card is offered during a check. Acting on it ends that check, because two
+        // changes at once cannot be told apart; the earlier fix is left as Couldn't tell, not tried.
+        if (meta.problem.family !== "feedback") return last;
+        const interrupted: Card = { ...flight.card, state: "unclear" };
+        log.push({ timeSeconds, kind: "result", problemId: interrupted.problemId, text: interrupted.advice.instruction, result: "unclear", before: null, after: null });
+        recent.unshift(interrupted);
+        recentUntil.set(interrupted.problemId, timeSeconds + resultShown);
+        flight = null;
+      }
       const { verify } = meta.problem;
       const window = Math.max(8, Math.min(60, verify.window_s));
       const before = beforeReading(verify.metric, timeSeconds);
