@@ -1,0 +1,75 @@
+import { bandPowers, fractionalOctaveBands, powerToDb, type Band, type BandsPerOctave } from "./bands";
+import { createSpectrumAnalyser } from "./spectrum";
+
+export interface BandAnalyserOptions {
+  sampleRate: number;
+  fftSize: number;
+  /** New reading every this many samples. */
+  hopSize: number;
+  perOctave: BandsPerOctave;
+  minHz: number;
+  maxHz: number;
+  /** Time constant of the smoothing in seconds. 0 turns smoothing off. */
+  smoothingSeconds: number;
+}
+
+/**
+ * Streaming band analyser: accepts blocks of any length, and every hopSize samples
+ * refreshes smoothed band levels. Smoothing is done on power, not dB, so a short
+ * spike does not drag the average down the way averaging decibels would.
+ */
+export interface BandAnalyser {
+  readonly bands: Band[];
+  /** Smoothed band levels in dBFS (negative infinity for silence). Updated in place. */
+  readonly levelsDb: Float64Array;
+  /** Feed samples. Returns true if a new reading was produced. */
+  push(block: Float32Array): boolean;
+}
+
+export function createBandAnalyser(options: BandAnalyserOptions): BandAnalyser {
+  const { sampleRate, fftSize, hopSize, smoothingSeconds } = options;
+  if (!Number.isInteger(hopSize) || hopSize <= 0 || hopSize > fftSize) {
+    throw new RangeError("hopSize must be a whole number from 1 to fftSize");
+  }
+  const bands = fractionalOctaveBands(options.perOctave, options.minHz, options.maxHz);
+  const spectrum = createSpectrumAnalyser(fftSize);
+  const alpha = smoothingSeconds > 0 ? 1 - Math.exp(-hopSize / sampleRate / smoothingSeconds) : 1;
+
+  // Ring of the latest fftSize samples; frame is the unrolled copy handed to the FFT.
+  const ring = new Float32Array(fftSize);
+  const frame = new Float32Array(fftSize);
+  let write = 0;
+  let filled = 0;
+  let sinceReading = 0;
+  const smoothed = new Float64Array(bands.length);
+  let primed = false;
+  const levelsDb = new Float64Array(bands.length).fill(Number.NEGATIVE_INFINITY);
+
+  return {
+    bands,
+    levelsDb,
+    push(block) {
+      let produced = false;
+      for (let i = 0; i < block.length; i++) {
+        ring[write] = block[i] as number;
+        write = (write + 1) % fftSize;
+        if (filled < fftSize) filled++;
+        sinceReading++;
+        if (filled === fftSize && sinceReading >= hopSize) {
+          sinceReading = 0;
+          frame.set(ring.subarray(write), 0);
+          frame.set(ring.subarray(0, write), fftSize - write);
+          const power = bandPowers(spectrum.analyse(frame), sampleRate, bands);
+          for (let b = 0; b < bands.length; b++) {
+            const p = power[b] as number;
+            smoothed[b] = primed ? (smoothed[b] as number) + alpha * (p - (smoothed[b] as number)) : p;
+            levelsDb[b] = powerToDb(smoothed[b] as number);
+          }
+          primed = true;
+          produced = true;
+        }
+      }
+      return produced;
+    },
+  };
+}

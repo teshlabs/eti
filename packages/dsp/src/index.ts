@@ -1,3 +1,10 @@
-// Placeholder so the workspace builds and tests from day one. Real code lands in its phase.
 export const PACKAGE_NAME = "@eti/dsp";
 export * as testing from "./testing";
+export { createFft, hannWindow, isPowerOfTwo } from "./fft";
+export type { Fft } from "./fft";
+export { createSpectrumAnalyser } from "./spectrum";
+export type { SpectrumAnalyser } from "./spectrum";
+export { fractionalOctaveBands, bandPowers, minReliableHz, powerToDb } from "./bands";
+export type { Band, BandsPerOctave } from "./bands";
+export { createBandAnalyser } from "./band-analyser";
+export type { BandAnalyser, BandAnalyserOptions } from "./band-analyser";

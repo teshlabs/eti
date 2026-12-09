@@ -2,6 +2,7 @@
 
 A short running log. Newest first.
 
+- 2026-12-09: Phase 1 task 1: FFT, Parseval-scaled spectrum, 1/3 and 1/6-octave bands and a streaming band analyser in packages/dsp. Next: A, C and K weighting with loudness.
 - 2026-12-09: Phase 0 done. Exit check passed on Daniel's Galaxy S21 FE in Chrome:
   mic live, 48000 Hz, 1 channel, echo cancellation, noise suppression and auto gain
   all report Off. CI is green and the replay tool runs on a test WAV. Next: Phase 1
