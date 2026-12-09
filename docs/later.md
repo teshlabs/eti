@@ -8,8 +8,10 @@ says so.
 - Yoruba and Pidgin interface.
 - Accounts, multi-church dashboards, payments.
 - Optional low-cost external measurement mic.
-- Live screen rows that wait for Phase 3: the voices group (needs channel and mic knowledge from Setup), band rows (kick, bass, drums per instrument) and the "Can people hear the words?" tile.
-- Moment-aware loudness targets (sermon, worship, announcements). Phase 1 only has safety words.
+- Per-instrument level on the Live screen (Too quiet or Too loud for keys, guitar and so on). Phase 3 only says whether an instrument is playing, because the level of one instrument inside a mix cannot be measured from one phone in the seats. Needs either a trained level head or the optional mixer connection.
+- The "Can people hear the words?" tile.
+- Replace the interim moment and instrument rules (packages/ml/src/interim.ts) with trained heads once consented church recordings exist (training/ has the pipeline).
+- Talking drum detection: YAMNet has no class for it, so it needs a trained head. The app says "not yet detectable" until then.
 - Tone target curve and zone tolerance are provisional defaults; tune them against recorded services with Daniel.
 
 ## Calibration redesign: one phone with an external speaker
@@ -43,6 +45,16 @@ passed until Daniel has done it and written the result next to it.
 - The played processing test on the S21 FE: it should call the phone clean when Android reports raw audio, and the 25 dB band-limit and 20 dB covered-mic limits are provisional until compared with real phones.
 - Time the room analysis (three deconvolutions) on the S21 FE. On the build machine it takes about 3 seconds for three passes at 48 kHz.
 - Check each mixer profile against the real desk: knob names, fixed frequencies, ranges. All except the two generic profiles are marked `verified: false`.
+
+### Phase 3: Recognise
+- Moment accuracy of at least 90 percent, confirmed within 3 seconds, on at least three recorded services from churches not used in training. Until trained heads exist this is the interim rules; write the confusion matrix next to the result.
+- Instrument presence of at least 85 percent on the same recordings.
+- Model time under 40 ms a patch on the S21 FE (the build machine median is far lower; a phone is the real test). The count of dropped patches is posted with each result; it should stay at zero.
+- First guess inside 1 second and confirmed inside 3 seconds on the phone, from the moment Start listening is tapped, including the first-ever load of the 15 MB model on a Nigerian mobile connection.
+- YAMNet on real church audio: its class scores for choir, piano, organ and drum kit were only tested on synthetic signals and the reference clip. Check them on real recordings before trusting the rules.
+- A single drum fill or a short spoken line does not flip the moment in a real service.
+- The labelling page works on the S21 FE: play a 30-second clip, label it, save the table.
+- The moment-aware loudness ranges in docs/questions.md match what Daniel's ears call right for each moment.
 
 ## Soundcheck ideas not built in Phase 2
 
