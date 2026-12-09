@@ -30,3 +30,8 @@ export { createFeedbackDetector } from "./feedback/detector";
 export type { FeedbackDetector, FeedbackDetectorOptions } from "./feedback/detector";
 export { createLeqMeter } from "./leq";
 export type { LeqLevels, LeqMeter, LeqOptions, LeqWeighting } from "./leq";
+export { createBandFilter } from "./band-filter";
+export { createLowEndMeter } from "./low-end";
+export type { LowEndMeter, LowEndReading } from "./low-end";
+export { createSibilanceMeter } from "./sibilance";
+export type { SibilanceMeter, SibilanceReading } from "./sibilance";
