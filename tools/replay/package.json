@@ -4,8 +4,19 @@
   "version": "0.0.0",
   "type": "module",
   "main": "src/index.ts",
+  "bin": {
+    "eti-replay": "src/cli.ts"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "replay": "tsx src/cli.ts",
+    "make-test-wav": "tsx src/make-test-wav.ts"
+  },
+  "dependencies": {
+    "@eti/engine": "*"
+  },
+  "devDependencies": {
+    "@eti/dsp": "*"
   }
 }
