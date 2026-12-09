@@ -12,6 +12,9 @@
   import About from "./About.svelte";
   import { readDeveloperMode, writeDeveloperMode } from "./lib/developer-mode";
   import Recordings from "./Recordings.svelte";
+  import Calibrate from "./Calibrate.svelte";
+  import { loadCalibration, type CalibrationRecord } from "./lib/calibration";
+  import { openDb } from "./lib/db";
 
   type Screen = "idle" | "asking" | "live" | "failed";
 
@@ -20,7 +23,16 @@
   let failure = $state("");
   let levelDb = $state<number | null>(null);
   let numbersOpen = $state(false);
-  let view = $state<"main" | "about">("main");
+  let view = $state<"main" | "about" | "calibrate">("main");
+  let calibration = $state<CalibrationRecord | null>(null);
+
+  // The saved offset turns dBFS into dB SPL on the Live screen; load it once at start.
+  void openDb()
+    .then(async (db) => {
+      calibration = await loadCalibration(db);
+      db.close();
+    })
+    .catch(() => {});
   let developerMode = $state(readDeveloperMode(localStorage));
 
   let capture = $state<LiveCapture | null>(null);
@@ -78,8 +90,19 @@
     {/if}
   </header>
 
-  {#if view === "about"}
+  {#if view === "calibrate"}
+    <Calibrate
+      current={calibration}
+      onSaved={(record) => {
+        calibration = record;
+        view = "about";
+      }}
+      onBack={() => (view = "about")}
+    />
+  {:else if view === "about"}
     <About
+      calibrated={calibration !== null}
+      onCalibrate={() => (view = "calibrate")}
       version={__APP_VERSION__}
       {developerMode}
       onEnableDeveloper={() => void setDeveloperMode(true)}

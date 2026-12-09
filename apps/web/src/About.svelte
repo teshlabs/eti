@@ -7,12 +7,16 @@
     developerMode,
     onEnableDeveloper,
     onDisableDeveloper,
+    onCalibrate,
+    calibrated,
     onBack,
   }: {
     version: string;
     developerMode: boolean;
     onEnableDeveloper: () => void;
     onDisableDeveloper: () => void;
+    onCalibrate: () => void;
+    calibrated: boolean;
     onBack: () => void;
   } = $props();
 
@@ -56,6 +60,10 @@
     <span>{version}</span>
   </button>
   {#if hint}<p class="dim small" aria-live="polite">{hint}</p>{/if}
+  <button class="row" onclick={onCalibrate}>
+    <span>Calibrate level readings</span>
+    <span class="dim">{calibrated ? "Done" : "Not done"}</span>
+  </button>
   {#if developerMode}
     <div class="card">
       <h2>Developer mode is on</h2>
