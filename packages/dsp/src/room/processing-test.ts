@@ -56,6 +56,8 @@ export interface ProcessingVerdict {
   gainRiding: boolean;
   noiseSuppression: boolean;
   bandLimited: boolean;
+  /** True when even 5 kHz is much weaker than 1 kHz, which a mic with a thumb or pocket over it does. */
+  covered: boolean;
   /** Spread between loud and quiet steps, dB. 12 when nothing is changing the level. */
   stepRangeDb: number;
   /** How much a steady tone faded, dB. 0 when nothing is suppressing it. */
@@ -91,7 +93,7 @@ function toneDb(x: Float32Array, from: number, to: number, hz: number, sampleRat
  */
 export function analyseProcessingTest(recording: Float32Array, test: ProcessingTest): ProcessingVerdict {
   const fs = test.sampleRate;
-  const none: ProcessingVerdict = { heard: false, gainRiding: false, noiseSuppression: false, bandLimited: false, stepRangeDb: 0, steadyFadeDb: 0, highLossDb: 0, clean: false };
+  const none: ProcessingVerdict = { heard: false, gainRiding: false, noiseSuppression: false, bandLimited: false, covered: false, stepRangeDb: 0, steadyFadeDb: 0, highLossDb: 0, clean: false };
   if (recording.length < test.signal.length * 0.9) return none;
 
   // Find the steady tone's start: the first window whose 1 kHz level jumps well above the quiet before.
@@ -136,7 +138,11 @@ export function analyseProcessingTest(recording: Float32Array, test: ProcessingT
   const sent = ratio(test.signal, toneStart + 0.1 * fs, toneStart + 0.4 * fs, toneStart + 0.6 * fs, toneStart + 0.9 * fs);
   const received = ratio(recording, at(tonesAt + 0.1), at(tonesAt + 0.4), at(tonesAt + 0.6), at(tonesAt + 0.9));
   const highLossDb = fs >= 24000 ? sent - received : 0;
-  const bandLimited = fs >= 24000 && highLossDb > 30;
+  // A covered mic is dull from the middle of the range up, not just above 8 kHz. Speakers roll off a little, hence the margin.
+  const midSent = toneDb(test.signal, toneStart + 0.1 * fs, toneStart + 0.4 * fs, LOW_HZ, fs) - toneDb(test.signal, Math.round((LEAD + 0.3) * fs), Math.round((LEAD + 0.9) * fs), TONE_HZ, fs);
+  const midReceived = toneDb(recording, at(tonesAt + 0.1), at(tonesAt + 0.4), LOW_HZ, fs) - toneDb(recording, at(0.3), at(0.9), TONE_HZ, fs);
+  const covered = midSent - midReceived > 20;
+  const bandLimited = fs >= 24000 && highLossDb > 30 && !covered;
 
-  return { heard: true, gainRiding, noiseSuppression, bandLimited, stepRangeDb, steadyFadeDb, highLossDb, clean: !gainRiding && !noiseSuppression && !bandLimited };
+  return { heard: true, gainRiding, noiseSuppression, bandLimited, covered, stepRangeDb, steadyFadeDb, highLossDb, clean: !gainRiding && !noiseSuppression && !bandLimited && !covered };
 }

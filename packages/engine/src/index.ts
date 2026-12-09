@@ -4,3 +4,7 @@ export { createListenGuard } from "./guard";
 export type { GuardIssue, GuardReport, ListenGuard } from "./guard";
 export { createAnalysisPipeline } from "./pipeline";
 export type { AnalysisFrame, AnalysisPipeline } from "./pipeline";
+export { echoWord, reliabilityNote, roomFindings, summariseRoom } from "./room";
+export type { RoomFinding, RoomPeak, RoomSummary } from "./room";
+export { evaluatePhoneCheck } from "./phone-check";
+export type { CheckState, PhoneCheckInput, PhoneCheckItem, PhoneCheckResult } from "./phone-check";

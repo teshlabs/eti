@@ -85,6 +85,23 @@ describe("processing test", () => {
     expect(verdict.noiseSuppression).toBe(false);
   });
 
+  it("calls a muffled mic covered, not band limited", () => {
+    const muffled = (x: Float32Array): Float32Array => {
+      const filter = createCascade(Array.from({ length: 2 }, () => lowpassSection(1500, FS)));
+      const out = new Float32Array(x.length);
+      filter.process(x, out);
+      return out;
+    };
+    const verdict = analyseProcessingTest(heard(muffled), test);
+    expect(verdict.covered).toBe(true);
+    expect(verdict.bandLimited).toBe(false);
+    expect(verdict.clean).toBe(false);
+  });
+
+  it("does not call a clean phone covered", () => {
+    expect(analyseProcessingTest(heard(), test).covered).toBe(false);
+  });
+
   it("says the phone did not hear itself when the recording is only room noise", () => {
     const rng = createRng(1);
     const silent = Float32Array.from({ length: 12 * FS }, () => 0.002 * gaussian(rng));
