@@ -135,6 +135,10 @@ channel map; before and after verification (Helped, No change, Worse with undo);
 - Default: no audio leaves the phone.
 - Opt-in recording programme with written consent (purpose, retention, withdrawal),
   following the Nigeria Data Protection Act 2023.
+- Session recording (a WAV saved on the phone) is a development and opt-in programme tool
+  only. It sits behind Developer mode, off by default and switched on by tapping the
+  version number in About seven times, so ordinary users never see it. It is not a
+  version 1 feature.
 - Training clips encrypted, never published, deleted on request.
 - Two labels per test clip. Test churches never appear in training data.
 
