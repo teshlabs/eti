@@ -20,6 +20,7 @@
   let report = $state<CaptureReport | null>(null);
   let failure = $state("");
   let levelDb = $state<number | null>(null);
+  let numbersOpen = $state(false);
   let view = $state<"main" | "about">("main");
   let developerMode = $state(readDeveloperMode(localStorage));
 
@@ -134,8 +135,16 @@
     </section>
 
     {#if numbers.length > 0}
-      <details class="card">
-        <summary>Numbers</summary>
+      <details class="card" bind:open={numbersOpen}>
+        <summary>
+          <span>Numbers</span>
+          <span class="hint dim small">
+            {numbersOpen ? "Tap to hide" : "Tap to show"}
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d={numbersOpen ? "M3 10l5-5 5 5" : "M3 6l5 5 5-5"} />
+            </svg>
+          </span>
+        </summary>
         <dl>
           {#each numbers as row (row.label)}
             <dt>{row.label}</dt><dd>{row.value}</dd>
@@ -262,8 +271,25 @@
     min-height: 44px;
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    list-style: none;
     font-weight: 600;
     cursor: pointer;
+  }
+  details.card {
+    padding-block: 4px;
+  }
+  details.card[open] {
+    padding-bottom: 16px;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 400;
   }
   .meter {
     height: 14px;
