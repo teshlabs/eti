@@ -8,3 +8,6 @@ says so.
 - Yoruba and Pidgin interface.
 - Accounts, multi-church dashboards, payments.
 - Optional low-cost external measurement mic.
+- Live screen rows that wait for Phase 3: the voices group (needs channel and mic knowledge from Setup), band rows (kick, bass, drums per instrument) and the "Can people hear the words?" tile.
+- Moment-aware loudness targets (sermon, worship, announcements). Phase 1 only has safety words.
+- Tone target curve and zone tolerance are provisional defaults; tune them against recorded services with Daniel.
