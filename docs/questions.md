@@ -41,3 +41,14 @@ Decisions only you can make. Each one has the safe default used so far, so nothi
 22. **A microphone that gives no sound.** I added one state that is not in the approved set: "Can't hear anything", when the mic gives silence for ten seconds. It is not the same as a quiet room. Is the wording right?
 23. **Church name.** Setup now asks for "Name of this place" (default "My church"), because Home and the report show it. Do you want one name per church or one per hall?
 24. **Share.** "Send to head of media" opens the phone's share sheet with the PDF and a text summary. There is no address book in the app, so you pick the person there. Is that enough?
+
+## Phase 6: Android
+
+25. **Foreground-service notification.** It says "Etí is listening" with "Tap to open the app", and there is no Stop button on it. Do you want Stop on the notification? It is easy to add, but a volunteer could stop it by accident from the lock screen.
+26. **Battery and the wake lock.** The service keeps the processor awake while listening so the meters do not stall with the screen off. That costs battery. The target is under about 8% an hour; if your S21 FE does worse, which would you give up: the wake lock, or the 10 meter updates a second?
+27. **Release signing.** Please make the key once, using docs/android-signing.md, and keep the backup somewhere other than the Codespace. Until the four secrets are set, tags cannot produce a release APK, only the debug build from the phase-6 branch.
+28. **Version names.** Debug builds are `0.0.0-debug.N` (N is the workflow run number) and releases take the tag name, for example `v0.1.0`. Is that how you want to number them?
+29. **Where the usage numbers go.** The optional numbers log stays on the phone and is shared by hand from About. I did not build an upload, because that needs a place to receive it and your decision on who can see it. Do you want an upload to a Worker, and if so who reads it? The default stays: nothing leaves the phone unless the volunteer shares it.
+30. **App name and icon.** The app is called "Etí" with the standard Capacitor icon. Do you have an icon, or should I make a plain one from the logo in docs/design?
+31. **Notifications permission.** On Android 13 and later the app asks for permission to show notifications together with the microphone. Some volunteers will refuse the second; listening still works but the "listening" notice is hidden. Is that acceptable, or should Etí insist?
+
