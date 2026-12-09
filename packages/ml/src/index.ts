@@ -1,2 +1,13 @@
-// Placeholder so the workspace builds and tests from day one. Real code lands in its phase.
-export const PACKAGE_NAME = "@eti/ml";
+export { MEL_BANDS, PATCH_FRAMES, PATCH_HOP_FRAMES, SAMPLE_RATE, createMelFrontend, logMelFrames, padWaveform, patchAt } from "./frontend";
+export type { MelFrontend } from "./frontend";
+export { createResampler } from "./resample";
+export type { Resampler } from "./resample";
+export { createRhythmTracker } from "./rhythm";
+export type { RhythmFeatures, RhythmTracker } from "./rhythm";
+export { YAMNET_CLASSES, classIndex, classIndices, groupScore } from "./classes";
+export { INSTRUMENTS, MOMENTS, MOMENT_WORDS, readInstruments, scoreMoments, topMoment } from "./interim";
+export type { Instrument, InstrumentReading, Moment, MomentScores } from "./interim";
+export { CLASS_COUNT, EMBEDDING_SIZE, createRecogniser } from "./recognise";
+export type { Infer, RecogFrame, Recogniser, RecogniserOptions } from "./recognise";
+export { createYamnetRunner } from "./runner";
+export type { OrtLike, YamnetRunner } from "./runner";
