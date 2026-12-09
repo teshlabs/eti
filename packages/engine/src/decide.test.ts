@@ -302,7 +302,7 @@ describe("while the phone is clipping", () => {
 describe("fixes that did not help", () => {
   /** Two fixes for a heavy sub, both tried and neither moved the reading. Returns the time after the second check. */
   function bothFail(d: Decider, moment: Situation["moment"] = "sermon"): number {
-    const heavy = (t: number) => sit({ "zone.boom.dev_db": 6 }, {}, { moment });
+    const heavy = () => sit({ "zone.boom.dev_db": 6 }, {}, { moment });
     run(d, 0, 12, heavy);
     d.didIt(12);
     run(d, 12, 20, heavy);
