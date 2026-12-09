@@ -73,6 +73,9 @@ export const FAILURE_MESSAGES: Record<CaptureFailure, string> = {
 
 export interface LiveCapture {
   report: CaptureReport;
+  /** The audio graph, for anything that taps the same microphone, such as the recorder. */
+  context: AudioContext;
+  source: MediaStreamAudioSourceNode;
   /** Latest block of raw samples, for the level readout. */
   readBlock(into: Float32Array): void;
   stop(): void;
@@ -89,12 +92,15 @@ export async function startCapture(): Promise<LiveCapture> {
   const context = new AudioContext();
   const analyser = context.createAnalyser();
   analyser.fftSize = 2048;
-  context.createMediaStreamSource(stream).connect(analyser);
+  const source = context.createMediaStreamSource(stream);
+  source.connect(analyser);
   // Some browsers start the context suspended until it is resumed from a tap.
   await context.resume();
 
   return {
     report: describeCapture(track.getSettings(), context.sampleRate),
+    context,
+    source,
     readBlock: (into) => analyser.getFloatTimeDomainData(into as Float32Array<ArrayBuffer>),
     stop: () => {
       stream.getTracks().forEach((t) => t.stop());

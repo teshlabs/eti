@@ -10,6 +10,7 @@
     type Stage,
   } from "./lib/capture";
   import { formatLevel, numberRows } from "./lib/format";
+  import Recordings from "./Recordings.svelte";
 
   type Screen = "idle" | "asking" | "live" | "failed";
 
@@ -18,7 +19,8 @@
   let failure = $state("");
   let levelDb = $state<number | null>(null);
 
-  let capture: LiveCapture | null = null;
+  let capture = $state<LiveCapture | null>(null);
+  let recordings: ReturnType<typeof Recordings> | undefined = $state();
   let timer: ReturnType<typeof setInterval> | undefined;
 
   // The bar covers -60 dBFS to 0 dBFS.
@@ -48,8 +50,10 @@
     screen = "live";
   }
 
-  function stop(): void {
+  async function stop(): Promise<void> {
     clearInterval(timer);
+    // Save the end of any recording before the microphone goes away.
+    await recordings?.stopRecording();
     capture?.stop();
     capture = null;
     levelDb = null;
@@ -119,6 +123,8 @@
 
     <button class="secondary" onclick={stop}>Stop listening</button>
   {/if}
+
+  <Recordings bind:this={recordings} {capture} />
 </main>
 
 <style>
