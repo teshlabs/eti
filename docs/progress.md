@@ -2,6 +2,7 @@
 
 A short running log. Newest first.
 
+- 2026-12-09: Phase 1 task 7: listen guard in packages/engine (clipping, silence, handling, covered mic) giving a confidence value; low-pass and high-pass sections in dsp. Next: session recorder (task 9).
 - 2026-12-09: Phase 1 task 6: feedback tracker (persistence, growth, ringing latch) and full detector chain in packages/dsp; harmonic ratio now sees fundamentals under a partial. Ring caught in 0.5 to 0.7 s at 15 to 60 dB/s on synthetic signals. Next: listen guard (task 7).
 - 2026-12-09: Phase 1 task 5: feedback peak picking with peak-to-average, peak-to-neighbour and peak-to-harmonic ratios. Next: persistence and growth (task 6).
 - 2026-12-09: Phase 1 task 2: A, C and K weighting and momentary and short-term loudness in packages/dsp. Next: feedback tracker part 1.

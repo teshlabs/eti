@@ -73,3 +73,37 @@ export function createCascade(sections: BiquadCoefficients[]): Biquad {
     },
   };
 }
+
+function rbjSection(
+  kind: "lowpass" | "highpass",
+  frequency: number,
+  q: number,
+  sampleRate: number,
+): BiquadCoefficients {
+  if (!(sampleRate > 0) || !(frequency > 0) || frequency >= sampleRate / 2 || !(q > 0)) {
+    throw new RangeError("Need 0 < frequency < sampleRate / 2, q > 0 and sampleRate > 0");
+  }
+  const w = (2 * Math.PI * frequency) / sampleRate;
+  const alpha = Math.sin(w) / (2 * q);
+  const cos = Math.cos(w);
+  const a0 = 1 + alpha;
+  const edge = kind === "lowpass" ? (1 - cos) / 2 : (1 + cos) / 2;
+  const middle = kind === "lowpass" ? 1 - cos : -(1 + cos);
+  return {
+    b0: edge / a0,
+    b1: middle / a0,
+    b2: edge / a0,
+    a1: (-2 * cos) / a0,
+    a2: (1 - alpha) / a0,
+  };
+}
+
+/** Second-order low-pass (RBJ cookbook). q = 0.7071 is maximally flat (Butterworth). */
+export function lowpassSection(frequency: number, sampleRate: number, q = Math.SQRT1_2): BiquadCoefficients {
+  return rbjSection("lowpass", frequency, q, sampleRate);
+}
+
+/** Second-order high-pass (RBJ cookbook). */
+export function highpassSection(frequency: number, sampleRate: number, q = Math.SQRT1_2): BiquadCoefficients {
+  return rbjSection("highpass", frequency, q, sampleRate);
+}
