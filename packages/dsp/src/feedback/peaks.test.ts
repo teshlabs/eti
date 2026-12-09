@@ -71,6 +71,15 @@ describe("findPeaks on harmonic sounds", () => {
     expect(top?.peakToHarmonicDb).toBeLessThan(20);
   });
 
+  it("is not fooled by the skirt of an unrelated note near a subharmonic", () => {
+    // 1250 Hz has its 1/6 subharmonic at 208.3 Hz. A held 220 Hz note is two bins away: close
+    // enough that its skirt reached the old three-bin search, hiding a real ring. It is not
+    // a line at 208 Hz, so the tone must still read as harmonic-free.
+    const x = mix(tone(1250, 0.1), tone(220, 0.03));
+    const top = findPeaks(spectrumOf(x), { sampleRate: SR }).find((p) => Math.abs(p.frequency - 1250) < 3);
+    expect(top?.peakToHarmonicDb).toBeGreaterThan(40);
+  });
+
   it("does not count a harmonic that is only room noise", () => {
     const rng = createRng(9);
     const x = mix(tone(1000, 0.2), Float32Array.from({ length: N }, () => 0.02 * gaussian(rng)));

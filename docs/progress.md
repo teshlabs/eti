@@ -2,6 +2,7 @@
 
 A short running log. Newest first.
 
+- 2026-12-09: Replay runs the full pipeline and checks no false ring and rings caught. Fixed a missed ring next to a held note. Real-service tuning still open.
 - 2026-12-09: Live screen part 2: tone curve and low end rows. Target curve and thresholds are provisional until checked by ear.
 - 2026-12-09: Live screen part 1: header, confidence, verdict, How loud, Feedback and Ears cards. Loudness words and dose limits not yet checked by ear.
 - 2026-12-09: Calibration: per-phone offset from a Decibel X reading, stored in IndexedDB (migration 2). Not yet checked on the S21 FE.
