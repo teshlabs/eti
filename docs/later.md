@@ -56,6 +56,22 @@ passed until Daniel has done it and written the result next to it.
 - The labelling page works on the S21 FE: play a 30-second clip, label it, save the table.
 - The moment-aware loudness ranges in docs/questions.md match what Daniel's ears call right for each moment.
 
+### Phase 4: Advise
+- Daniel answers the 57 situations in docs/eval/situations.json. Target: at least 80% agreement with his answers and zero unsafe recommendations. Until then the score only compares the engine with my drafts (93% on the last run, four disagreements listed in docs/questions.md).
+- All 50 problems in packages/knowledge/problems are `draft-needs-daniel-review`. Read each one: thresholds, severity, the order of causes and fixes, the amounts, and the words.
+- Run the advice on the phone at a real service: a heavy-bass or muddy-sound fix is offered after about 10 seconds, the "I did it" check comes back Helped, No change or Worse within about 15 seconds, and a Worse offers the move back.
+- Check that the fader, knob and EQ phrases ("a finger-width", "about 2 o'clock") read right on each analog desk and the digital ones, against the real mixer.
+- Check the feedback-first rule in a real ring: the first card must be about the ringing mic, and nothing in the list says to turn anything up.
+- Deploy workers/brain: create the USAGE namespace, put its id in workers/brain/wrangler.jsonc, set the ANTHROPIC_API_KEY secret in the dashboard, fill ALLOWED_ORIGINS, then run `npm run eval -w @eti/replay -- --brain-url <address>`. The Worker has only been tested with a stand-in for the model.
+- Confirm the model names in workers/brain/wrangler.jsonc (claude-haiku-5-5 live, claude-sonnet-5-5 reports) are the ones to pay for.
+
+## Later: Advise follow-ups
+- The app does not call workers/brain yet. The Worker and its checks are built and tested; calling it every few minutes and on events (new moment, failed fix, recurring problem, end of service) and showing its note under a card belongs with the report in Phase 5.
+- The recogniser's speech rhythm is not passed into the situation, so the speech-clarity rule that needs it never fires. Pass `speechModulation` through the engine when the trained heads land.
+- Ten problems cannot be measured by one phone (listed in docs/questions.md). They are written down and never fire. Several need a per-instrument level; that waits for source separation or a multitrack feed.
+- Learn screen pictures are generic (faders, a knob). A picture of the exact screen of each mixer app would help but needs screenshots of each one.
+- A "Not now" button on a card would let a volunteer skip a fix. The decision layer supports it (it quiets that problem for five minutes); the approved Live design has no button for it, so it is not on the screen.
+
 ## Soundcheck ideas not built in Phase 2
 
 - Left and right speaker check, and subwoofer against tops. The sweep plays through everything at once from one phone, so the app cannot say "both main speakers working" yet. Needs a second set of passes with one side muted, guided step by step.
