@@ -143,6 +143,31 @@ describe("before and after", () => {
   });
 });
 
+describe("the before reading", () => {
+  // Volunteers make the change first and tap "I did it" afterwards, so a reading taken at the tap
+  // already contains the change and the fix looks like it did nothing.
+  it("is taken from while the card was up, not from just before the tap", () => {
+    const d = createDecider();
+    // Too heavy at 8 from the start; the volunteer turns the sub down at 25 (still above the line, so the card stays) and taps at 30.
+    run(d, 0, 30, (t) => heavySub(t < 25 ? 8 : 5));
+    expect(d.state().cards[0]?.problemId).toBe("sub-too-heavy");
+    d.didIt(30);
+    const state = run(d, 30, 20, () => heavySub(5));
+    const card = state.cards[0]!;
+    expect(card.before).toBeCloseTo(8, 0);
+    expect(card.state).toBe("helped");
+  });
+
+  it("uses the five seconds before the card reached the front when it was up for under ten seconds", () => {
+    const d = createDecider();
+    // The card reaches the front at 8. The volunteer changes the sub at 12 (still above the line) and taps at 16.
+    run(d, 0, 16, (t) => heavySub(t < 12 ? 8 : 5));
+    expect(d.state().cards[0]?.problemId).toBe("sub-too-heavy");
+    d.didIt(16);
+    expect(d.state().cards[0]?.before).toBeCloseTo(8, 0);
+  });
+});
+
 describe("cool-down", () => {
   it("waits 20 seconds after a big move before giving the next advice", () => {
     const d = createDecider({ resultShownSeconds: 5 });

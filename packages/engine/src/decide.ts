@@ -109,6 +109,8 @@ const HELPED_FRACTION = 0.6;
 const WORSE_FRACTION = 0.3;
 /** Seconds of history averaged for a before or after reading. */
 const READING_SECONDS = 5;
+/** Volunteers change the mixer first and tap afterwards; this much of the lead-up to the tap is not trusted as "before". */
+const TAP_LAG_SECONDS = 10;
 
 const INVERSE = { cut: "boost", boost: "cut", down: "up", up: "down" } as const;
 
@@ -175,9 +177,21 @@ export function createDecider(options: DeciderOptions = {}): Decider {
   let now = 0;
   let confidenceNow = 1;
   let currentKey: string | null = null;
+  // When the card now at the front reached it, in engine seconds.
+  let frontSince = 0;
 
-  function reading(metric: string, at: number): number | null {
-    const from = at - READING_SECONDS;
+  /**
+   * The reading from before the volunteer's change. The tap comes after the change, so the
+   * seconds just before it already hold the effect. Use the time the card was up, leaving out
+   * the last stretch before the tap; if it was up only briefly, use the seconds before it appeared.
+   */
+  function beforeReading(metric: string, tapAt: number): number | null {
+    const upFor = tapAt - frontSince;
+    if (upFor >= TAP_LAG_SECONDS) return reading(metric, tapAt - TAP_LAG_SECONDS, frontSince);
+    return reading(metric, frontSince);
+  }
+
+  function reading(metric: string, at: number, from = at - READING_SECONDS): number | null {
     const values: number[] = [];
     for (const h of history) {
       if (h.t < from || h.t > at) continue;
@@ -334,6 +348,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     if (front && front.problemId !== currentKey) {
       // Logged once each time a problem comes to the front. The next time it comes back it is said with another verb.
       log.push({ timeSeconds, kind: "advised", problemId: front.problemId, text: front.advice.instruction });
+      frontSince = timeSeconds;
       shownCount.set(front.problemId, (shownCount.get(front.problemId) ?? 0) + 1);
     }
     currentKey = front?.problemId ?? null;
@@ -384,7 +399,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       if (!meta) return last;
       const { verify } = meta.problem;
       const window = Math.max(8, Math.min(60, verify.window_s));
-      const before = reading(verify.metric, timeSeconds);
+      const before = beforeReading(verify.metric, timeSeconds);
       flight = {
         card: { ...card, state: "checking", doneAt: timeSeconds, before },
         problem: meta.problem,
