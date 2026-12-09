@@ -3910,6 +3910,7 @@
    ],
    "suppress": [
     "lead-vocal-too-loud",
+    "lead-vocal-buried",
     "drums-dominating",
     "harsh-upper-mids",
     "too-bright-hissy"
@@ -3954,6 +3955,50 @@
    ],
    "suppress": [
     "kick-buried"
+   ]
+  },
+  {
+   "id": "room-mode-explains-boom",
+   "kind": "suppress",
+   "note": "When the room itself builds up the bass, a narrow cut helps and turning the whole sub down does not. Say the room first.",
+   "when_active": [
+    "boomy-room-mode"
+   ],
+   "suppress": [
+    "sub-too-heavy"
+   ]
+  },
+  {
+   "id": "organ-is-the-mud",
+   "kind": "suppress",
+   "note": "When the organ is playing and the low-middle is high, name the organ, not mud in general.",
+   "when_active": [
+    "organ-swamping"
+   ],
+   "suppress": [
+    "lowmid-buildup"
+   ]
+  },
+  {
+   "id": "voice-distortion-is-the-clip",
+   "kind": "suppress",
+   "note": "A voice that distorts at its source is the specific cause of the clipping; fix its gain first.",
+   "when_active": [
+    "voice-distorting"
+   ],
+   "suppress": [
+    "clipping-distortion"
+   ]
+  },
+  {
+   "id": "monitor-ring-is-specific",
+   "kind": "suppress",
+   "note": "A low pitch building on stage is the monitor; say that, not a general ring warning.",
+   "when_active": [
+    "monitor-feedback"
+   ],
+   "suppress": [
+    "feedback-building"
    ]
   }
  ]
