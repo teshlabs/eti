@@ -15,3 +15,5 @@ export type { WeightingKind } from "./weighting";
 export { kWeightingSections, createKWeightingFilter } from "./k-weighting";
 export { createLoudnessMeter } from "./loudness";
 export type { LoudnessMeter } from "./loudness";
+export { findPeaks, RATIO_CAP_DB } from "./feedback/peaks";
+export type { PeakOptions, SpectralPeak } from "./feedback/peaks";
