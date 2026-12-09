@@ -11,8 +11,7 @@ function run(options: { stopAt: number; restartTakes: number; until: number; fai
     restartCalls += 1;
     restartDoneAt = now + options.restartTakes;
   });
-  let nowTicks = 0;
-  for (nowTicks = 0; nowTicks <= options.until * 10; nowTicks++) {
+  for (let nowTicks = 0; nowTicks <= options.until * 10; nowTicks++) {
     now = nowTicks / 10;
     if (restartDoneAt !== null && now >= restartDoneAt) {
       if (failures > 0) {

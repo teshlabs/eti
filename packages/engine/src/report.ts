@@ -214,7 +214,7 @@ export function buildReport(snapshot: ServiceSnapshot): ServiceReport {
   const stats: ReportStat[] = [
     { label: "In the good range", value: inRangeShare === null ? "--" : `${Math.round(inRangeShare * 100)}%` },
     { label: "Loudest", value: loudest === null ? "--" : `${Math.round(loudest.db)} dB` },
-    { label: "Fixes that helped", value: fixes.length === 0 ? "None needed" : `${helped} of ${fixes.length}` },
+    { label: "Fixes that helped", value: fixes.length === 0 ? "None" : `${helped} of ${fixes.length}` },
     { label: "Feedback rang", value: snapshot.rings.length === 0 ? "Never" : snapshot.rings.length === 1 ? "Once" : `${snapshot.rings.length} times` },
   ];
 

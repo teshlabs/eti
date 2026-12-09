@@ -15,7 +15,25 @@
   import Labelling from "./Labelling.svelte";
   import Calibrate from "./Calibrate.svelte";
   import Live from "./Live.svelte";
-  import { createInstrumentTracker, createMomentTracker, type AnalysisFrame, type InstrumentState, type MomentState } from "@eti/engine";
+  import {
+    buildReport,
+    createInstrumentTracker,
+    createMomentTracker,
+    createServiceLog,
+    createWatchdog,
+    type AnalysisFrame,
+    type InstrumentState,
+    type MomentState,
+    type ServiceLog,
+    type ServiceReport,
+    type ServiceSnapshot,
+    type WatchdogState,
+  } from "@eti/engine";
+  import { onDestroy } from "svelte";
+  import { readEnvironment, watchEnvironment, type EnvironmentState } from "./lib/environment";
+  import { clearSession, lastSunday, listServices, loadService, loadSession, loadStaleSession, saveService, saveSession, type ServiceSummary } from "./lib/church-memory";
+  import Home from "./Home.svelte";
+  import Report from "./Report.svelte";
   import type { Moment } from "@eti/ml";
   import { startRecognition, type Recognition, type RecognitionStatus } from "./lib/recognition";
   import { loadCalibration, type CalibrationRecord } from "./lib/calibration";
@@ -29,13 +47,14 @@
   import { ROOM_KEY, roomStatus, type RoomRecord } from "./lib/room-store";
 
   type Screen = "idle" | "asking" | "live" | "failed";
+  type View = "main" | "about" | "calibrate" | "setup" | "mixer" | "soundcheck" | "label" | "report";
 
   let screen = $state<Screen>("idle");
   let report = $state<CaptureReport | null>(null);
   let failure = $state("");
   let frame = $state.raw<AnalysisFrame | null>(null);
   let numbersOpen = $state(false);
-  let view = $state<"main" | "about" | "calibrate" | "setup" | "mixer" | "soundcheck" | "label">("main");
+  let view = $state<View>("main");
   let calibration = $state<CalibrationRecord | null>(null);
   let setup = $state<SetupRecord | null>(null);
   let mixer = $state<MixerRecord | null>(null);
@@ -53,12 +72,34 @@
       const savedMixer = await loadSetting<unknown>(db, MIXER_KEY);
       mixer = savedMixer === null ? defaultMixer(setup) : sanitiseMixer(savedMixer, setup);
       room = await loadSetting<RoomRecord>(db, ROOM_KEY);
+      await refreshMemory(db);
       db.close();
     })
     .catch(() => {
       setup = defaultSetup();
       mixer = defaultMixer(setup);
     });
+
+  // Church memory: past services, last Sunday's list, and a service that was running when the app last stopped.
+  let services = $state<ServiceSummary[]>([]);
+  let lastNotes = $state<{ startedAt: number; notes: string[] } | null>(null);
+  let resumable = $state<ServiceSnapshot | null>(null);
+  let reportShown = $state<ServiceReport | null>(null);
+
+  async function refreshMemory(db: IDBDatabase): Promise<void> {
+    services = await listServices(db);
+    lastNotes = await lastSunday(db);
+    const saved = await loadSession(db);
+    resumable = saved?.snapshot ?? null;
+    // A service left running days ago was never ended. Finish it into a report so it is not lost.
+    const stale = await loadStaleSession(db);
+    if (stale && stale.snapshot.durationSeconds >= MIN_REPORT_SECONDS) {
+      await saveService(db, stale.snapshot, buildReport(stale.snapshot));
+      services = await listServices(db);
+      lastNotes = await lastSunday(db);
+    }
+    if (stale) await clearSession(db);
+  }
 
   async function persist(key: string, value: unknown): Promise<void> {
     try {
@@ -108,6 +149,53 @@
   const instrumentTracker = createInstrumentTracker();
   let stopRecognition: Array<() => void> = [];
 
+  // The service so far, kept outside the Live screen so a restart of the screen or the engine does not lose it.
+  let serviceLog = $state.raw<ServiceLog | null>(null);
+  let startDose = $state(0);
+  let restartCount = $state(0);
+  let watchdogState = $state<WatchdogState>("running");
+  let micBlocked = $state(false);
+  let notice = $state("");
+  let environment = $state.raw<EnvironmentState>(readEnvironment({ document, window, navigator }));
+  let loopTimers: Array<ReturnType<typeof setInterval>> = [];
+  let stopEnvironment: (() => void) | undefined;
+
+  const nowSeconds = (): number => performance.now() / 1000;
+  const SAVE_EVERY_MS = 10_000;
+  const WATCH_EVERY_MS = 250;
+
+  const watchdog = createWatchdog(() => void restartEngine());
+
+  // Facts about the phone itself, watched from the first screen on, so Home can warn about a low battery too.
+  stopEnvironment = watchEnvironment(
+    {
+      document,
+      window,
+      navigator: navigator as unknown as Parameters<typeof watchEnvironment>[0]["navigator"],
+      ...(typeof window !== "undefined" && "PressureObserver" in window ? { PressureObserver: (window as unknown as { PressureObserver: NonNullable<Parameters<typeof watchEnvironment>[0]["PressureObserver"]> }).PressureObserver } : {}),
+    },
+    (next) => {
+      const wasHidden = !environment.visible;
+      environment = next;
+      // Coming back to the page: the system may have suspended the audio, so wake it and give the engine a fresh start before judging it.
+      if (wasHidden && next.visible && capture) {
+        void capture.context.resume().catch(() => undefined);
+        watchdog.reset(nowSeconds());
+      }
+    },
+  );
+  onDestroy(() => {
+    stopEnvironment?.();
+    loopTimers.forEach(clearInterval);
+  });
+
+  function subscribeFrames(live: LiveCapture): void {
+    stopFrames = live.onFrame((next) => {
+      frame = next;
+      watchdog.beat(nowSeconds());
+    });
+  }
+
   async function startRecognitionFor(live: LiveCapture): Promise<void> {
     momentTracker.reset();
     instrumentTracker.reset();
@@ -127,6 +215,15 @@
     ];
   }
 
+  function stopListening(): void {
+    stopFrames?.();
+    stopFrames = undefined;
+    stopRecognition.forEach((off) => off());
+    stopRecognition = [];
+    recognition?.stop();
+    recognition = null;
+  }
+
   function pickMoment(moment: Moment): void {
     momentState = momentTracker.setManual(moment, frame?.timeSeconds ?? 0);
   }
@@ -138,8 +235,23 @@
 
   const stageWord: Record<Stage, string> = { off: "Off", on: "On", unknown: "Not reported" };
 
-  async function start(): Promise<void> {
+  /** A service shorter than this is a mistaken tap, not a service, and gets no report. */
+  const MIN_REPORT_SECONDS = 60;
+
+  async function saveNow(): Promise<void> {
+    if (!serviceLog) return;
+    try {
+      const db = await openDb();
+      await saveSession(db, serviceLog.snapshot());
+      db.close();
+    } catch {
+      // Not being able to save must not stop the listening; the next save tries again.
+    }
+  }
+
+  async function start(resume: ServiceSnapshot | null = null): Promise<void> {
     screen = "asking";
+    micBlocked = false;
     try {
       capture = await startCapture();
     } catch (error) {
@@ -148,11 +260,64 @@
       return;
     }
     report = capture.report;
-    stopFrames = capture.onFrame((next) => {
-      frame = next;
-    });
+    serviceLog = createServiceLog(Date.now());
+    startDose = 0;
+    if (resume) {
+      serviceLog.restore(resume);
+      startDose = resume.dose;
+      resumable = null;
+    }
+    restartCount = 0;
+    watchdogState = "running";
+    watchdog.reset(nowSeconds());
+    subscribeFrames(capture);
     screen = "live";
     void startRecognitionFor(capture);
+    loopTimers.forEach(clearInterval);
+    loopTimers = [
+      setInterval(() => {
+        // A hidden page is allowed to stop sending frames, so the engine is only judged while it is on screen.
+        if (environment.visible) watchdog.check(nowSeconds());
+        watchdogState = watchdog.state();
+      }, WATCH_EVERY_MS),
+      setInterval(() => void saveNow(), SAVE_EVERY_MS),
+    ];
+  }
+
+  /** The measuring or the audio stopped. Open the microphone again and carry the service on. */
+  async function restartEngine(): Promise<void> {
+    stopListening();
+    await recordings?.stopRecording();
+    capture?.stop();
+    try {
+      const next = await startCapture();
+      capture = next;
+      report = next.report;
+      serviceLog?.restarted();
+      restartCount += 1;
+      subscribeFrames(next);
+      void startRecognitionFor(next);
+      watchdog.restarted(nowSeconds());
+      watchdogState = watchdog.state();
+      void saveNow();
+    } catch (error) {
+      if (classifyFailure(error) === "denied") micBlocked = true;
+      watchdog.failed(nowSeconds());
+      watchdogState = watchdog.state();
+    }
+  }
+
+  function retryListening(): void {
+    micBlocked = false;
+    watchdog.reset(nowSeconds());
+    watchdogState = watchdog.state();
+    void restartEngine();
+  }
+
+  // An error in the Live screen must not end the service: the engine and the log live here, so the screen is rebuilt on them.
+  function screenFailed(_error: unknown, reset: () => void): void {
+    notice = "Etí had a problem and started the screen again. Your service is kept.";
+    reset();
   }
 
   async function setDeveloperMode(on: boolean): Promise<void> {
@@ -163,11 +328,9 @@
   }
 
   async function stop(): Promise<void> {
-    stopFrames?.();
-    stopRecognition.forEach((off) => off());
-    stopRecognition = [];
-    recognition?.stop();
-    recognition = null;
+    loopTimers.forEach(clearInterval);
+    loopTimers = [];
+    stopListening();
     recognitionStatus = "off";
     momentState = null;
     instrumentState = null;
@@ -178,16 +341,82 @@
     frame = null;
     report = null;
     screen = "idle";
+    notice = "";
+
+    const snapshot = serviceLog?.snapshot() ?? null;
+    serviceLog = null;
+    if (snapshot && snapshot.durationSeconds >= MIN_REPORT_SECONDS) {
+      const built = buildReport(snapshot);
+      reportShown = built;
+      try {
+        const db = await openDb();
+        await saveService(db, snapshot, built);
+        await clearSession(db);
+        await refreshMemory(db);
+        db.close();
+      } catch {
+        // The report is still on screen; it can be saved with the PDF if the phone's storage is full.
+      }
+      view = "report";
+    } else {
+      try {
+        const db = await openDb();
+        await clearSession(db);
+        db.close();
+      } catch {
+        // Nothing to clean up.
+      }
+    }
+  }
+
+  /** Finish a service that was running when the app last stopped, without listening again. */
+  async function finishLeftover(): Promise<void> {
+    const snapshot = resumable;
+    if (!snapshot) return;
+    resumable = null;
+    reportShown = buildReport(snapshot);
+    try {
+      const db = await openDb();
+      await saveService(db, snapshot, reportShown);
+      await clearSession(db);
+      await refreshMemory(db);
+      db.close();
+    } catch {
+      // Shown anyway.
+    }
+    view = "report";
+  }
+
+  async function openPast(id: number): Promise<void> {
+    try {
+      const db = await openDb();
+      const stored = await loadService(db, id);
+      db.close();
+      if (stored) {
+        reportShown = stored.report;
+        view = "report";
+      }
+    } catch {
+      // The list only shows services that were saved, so a failure here is the phone's storage; stay on Home.
+    }
+  }
+
+  const micPermission = $derived<"granted" | "denied" | "unknown">(micBlocked ? "denied" : environment.micPermission);
+
+  function onNoticeAction(id: "allow-mic" | "retry" | "put-back-done"): void {
+    if (id === "allow-mic" || id === "retry") retryListening();
   }
 </script>
 
 <main>
-  <header>
-    <span class="brand">Tesh Labs</span>
-    {#if view === "main"}
-      <button class="link" onclick={() => (view = "about")}>About</button>
-    {/if}
-  </header>
+  {#if view !== "report" && !(view === "main" && screen !== "live")}
+    <header>
+      <span class="brand">Tesh Labs</span>
+      {#if view === "main"}
+        <button class="link" onclick={() => (view = "about")}>About</button>
+      {/if}
+    </header>
+  {/if}
 
   {#if view === "setup" && setup}
     <Setup value={setup} onChange={changeSetup} onNext={toMixer} onBack={() => (view = "main")} />
@@ -224,54 +453,64 @@
       onDisableDeveloper={() => void setDeveloperMode(false)}
       onBack={() => (view = "main")}
     />
-  {:else}
-
-  <section class="intro">
-    <h1>Etí</h1>
-    <p class="dim">Put the phone where the congregation sits, then start listening.</p>
-  </section>
-
-  {#if screen === "idle" && setup && mixer}
-    <section class="card church">
-      <h2>Your church</h2>
-      {#if setupSaved}
-        <p class="dim">{mixer.brand === "Not sure" ? "Mixer not named" : `${mixer.brand} ${mixer.model}`} · {setupSummary(setup)}</p>
-        <p class="dim">{roomStatus(room)}</p>
-      {:else}
-        <p class="dim">Tell Etí what you have and learn the room. It takes about five minutes.</p>
-      {/if}
-      <button class="primary" onclick={() => (view = "setup")}>
-        <span class="title">{setupSaved ? "Change your setup" : "Set up your church"}</span>
-      </button>
-      {#if setupSaved}
-        <button class="secondary" onclick={() => (view = "soundcheck")}>{room ? "Do the soundcheck again" : "Start soundcheck"}</button>
-      {/if}
-    </section>
-  {/if}
-
-  {#if screen === "idle" || screen === "failed" || screen === "asking"}
-    <button class="primary" onclick={start} disabled={screen === "asking"}>
-      <span class="title">{screen === "asking" ? "Waiting for the microphone" : "Start listening"}</span>
-      <span class="sub">Etí asks to use the microphone. Sound stays on this phone.</span>
-    </button>
-    {#if screen === "failed"}
-      <p class="notice" role="alert">{failure}</p>
+  {:else if view === "report" && reportShown}
+    <Report report={reportShown} churchName={setup?.churchName ?? "My church"} onDone={() => (view = "main")} />
+  {:else if screen === "idle" || screen === "failed" || screen === "asking"}
+    {#if setup && mixer}
+      <Home
+        churchName={setup.churchName}
+        mixerLine={mixer.brand === "Not sure" ? "Mixer not named" : `${mixer.brand} ${mixer.model}`}
+        setupLine={setupSummary(setup)}
+        {setupSaved}
+        roomLine={roomStatus(room)}
+        hasRoom={room !== null}
+        asking={screen === "asking"}
+        failure={screen === "failed" ? failure : ""}
+        {services}
+        {lastNotes}
+        resumable={resumable !== null}
+        batteryLow={environment.battery !== null && !environment.battery.charging && environment.battery.level <= 0.15}
+        onSoundcheck={() => (view = "soundcheck")}
+        onListen={() => void start()}
+        onResume={() => void start(resumable)}
+        onFinishLeftover={() => void finishLeftover()}
+        onSetup={() => (view = "setup")}
+        onOpenReport={(id) => void openPast(id)}
+        onAbout={() => (view = "about")}
+      />
     {/if}
   {:else if report}
-    <Live
-      {frame}
-      offsetDb={calibration?.offsetDb ?? null}
-      setup={setup ?? defaultSetup()}
-      mixer={mixer ?? defaultMixer(setup ?? defaultSetup())}
-      {room}
-      moment={momentState}
-      instruments={instrumentState}
-      recognition={recognitionStatus}
-      onPickMoment={pickMoment}
-      onAutoMoment={autoMoment}
-      onStop={stop}
-      onCalibrate={() => (view = "calibrate")}
-    />
+    <svelte:boundary onerror={screenFailed}>
+      <Live
+        {frame}
+        offsetDb={calibration?.offsetDb ?? null}
+        setup={setup ?? defaultSetup()}
+        mixer={mixer ?? defaultMixer(setup ?? defaultSetup())}
+        {room}
+        moment={momentState}
+        instruments={instrumentState}
+        recognition={recognitionStatus}
+        log={serviceLog}
+        {startDose}
+        {restartCount}
+        {watchdogState}
+        {environment}
+        {micPermission}
+        onNoticeAction={onNoticeAction}
+        onPickMoment={pickMoment}
+        onAutoMoment={autoMoment}
+        onStop={stop}
+        onCalibrate={() => (view = "calibrate")}
+      />
+      {#snippet failed(_error, reset)}
+        <section class="card" role="alert">
+          <h2>Starting the screen again</h2>
+          <p class="dim">Something went wrong on this screen. Your service is kept and the listening has not stopped.</p>
+          <button class="primary" onclick={() => screenFailed(_error, reset)}><span class="title">Carry on</span></button>
+        </section>
+      {/snippet}
+    </svelte:boundary>
+    {#if notice}<p class="dim small" role="status">{notice}</p>{/if}
 
     <section class="card">
       <h2>Is the phone changing the sound?</h2>
@@ -313,12 +552,11 @@
 
   {/if}
 
-  {#if developerMode}
+  {#if developerMode && view === "main"}
     <Recordings bind:this={recordings} {capture} />
     {#if screen === "idle"}
       <button class="secondary" onclick={() => (view = "label")}>Label recorded clips</button>
     {/if}
-  {/if}
   {/if}
 </main>
 

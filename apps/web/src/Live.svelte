@@ -23,7 +23,8 @@
   import { learnFromCard, learnFromRow, type LearnTopic } from "./lib/learn";
   import { profileFor, type MixerRecord } from "./lib/mixer-setup";
   import type { RoomRecord } from "./lib/room-store";
-  import type { DecisionState } from "@eti/engine";
+  import { advicePaused, liveNotices, splitNotices, type DecisionState, type ServiceLog, type WatchdogState } from "@eti/engine";
+  import type { EnvironmentState } from "./lib/environment";
 
   let {
     frame,
@@ -34,6 +35,13 @@
     moment,
     instruments,
     recognition,
+    log,
+    startDose,
+    restartCount,
+    watchdogState,
+    environment,
+    micPermission,
+    onNoticeAction,
     onPickMoment,
     onAutoMoment,
     onStop,
@@ -47,6 +55,16 @@
     moment: MomentState | null;
     instruments: InstrumentState[] | null;
     recognition: RecognitionStatus | "off";
+    /** The service so far. It lives in the app so this screen can be rebuilt without losing it. */
+    log: ServiceLog | null;
+    /** Hearing dose already used before this screen started, when a service is picked up again. */
+    startDose: number;
+    /** Goes up each time the engine is restarted; the advice starts fresh because the engine's clock does. */
+    restartCount: number;
+    watchdogState: WatchdogState;
+    environment: EnvironmentState;
+    micPermission: "granted" | "denied" | "unknown";
+    onNoticeAction: (id: "allow-mic" | "retry" | "put-back-done") => void;
     onPickMoment: (m: Moment) => void;
     onAutoMoment: () => void;
     onStop: () => void;
@@ -55,9 +73,10 @@
 
   // Hearing dose builds up over the whole service, longer than the engine's one-hour
   // window, so it is summed here frame by frame.
-  let dose = 0;
+  let dose = startDose;
   let lastTime = 0;
-  let shownDose = $state(0);
+  let seenRestarts = restartCount;
+  let shownDose = $state(startDose);
 
   // The advice runs on the phone from the same frames as the meters, so it works with no network.
   const advisor = createAdvisor();
@@ -66,6 +85,12 @@
 
   $effect(() => {
     if (!frame) return;
+    if (restartCount !== seenRestarts) {
+      // The engine's clock started again at zero, so the advice and the time step start fresh.
+      seenRestarts = restartCount;
+      advisor.reset();
+      lastTime = 0;
+    }
     const dt = frame.timeSeconds - lastTime;
     lastTime = frame.timeSeconds;
     const spl = roomLevel(frame, offsetDb).splA;
@@ -74,7 +99,41 @@
       shownDose = dose;
     }
     decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer });
+    log?.push({
+      t: frame.timeSeconds,
+      splA: spl,
+      moment: moment?.moment ?? null,
+      ringing: frame.feedback.status === "ringing",
+      ringHz: frame.feedback.tones[0]?.frequency ?? null,
+      dose,
+      activeProblems: decision.cards.filter((c) => c.state === "todo").map((c) => c.problemId),
+    });
+    log?.syncFixes(decision.log);
   });
+
+  const notices = $derived(
+    liveNotices({
+      micPermission,
+      watchdog: watchdogState,
+      visible: environment.visible,
+      online: environment.online,
+      guardIssues: frame?.guard.issues ?? [],
+      guardConfidence: frame?.guard.confidence ?? 1,
+      moment: moment?.moment ?? null,
+      momentConfirmed: moment?.status === "confirmed" || moment?.status === "manual",
+      coolingDown: decision.status === "cooling",
+      worseUndo: decision.cards.find((c) => c.state === "worse")?.undo?.instruction ?? null,
+      battery: environment.battery,
+      hot: environment.hot,
+    }),
+  );
+  const split = $derived(splitNotices(notices));
+  const paused = $derived(advicePaused(notices));
+  const saving = $derived(notices.some((n) => n.id === "saving-battery"));
+  function onNotice(id: "allow-mic" | "retry" | "put-back-done"): void {
+    if (id === "put-back-done") undone();
+    else onNoticeAction(id);
+  }
 
   const fixes = $derived(fixViews(decision));
   const fixNote = $derived(fixHeadline(decision));
@@ -129,7 +188,7 @@
 {#if learning}
   <Learn topic={learning} onBack={() => (learning = null)} />
 {:else}
-<section class="stack">
+<section class="stack" class:saving>
   <div class="bar">
     <div class="state">
       <span class="dot" aria-hidden="true"></span>
@@ -139,7 +198,7 @@
   </div>
 
   <div class="chips">
-    <span class="chip">Offline: meters still work</span>
+    <span class="chip">{environment.online ? "Works offline" : "Offline: meters and tips still work"}</span>
     {#if confidence}<span class="chip">Confidence: {confidence}</span>{/if}
     {#if recognition === "loading"}<span class="chip">Learning what is playing…</span>
     {:else if recognition === "failed"}<span class="chip">Moment detection is off</span>{/if}
@@ -162,16 +221,31 @@
     {/if}
   </section>
 
-  <section class="verdict" aria-live="polite">
-    <h1>{verdict}</h1>
-    {#if verdictNote}<p class="dim">{verdictNote}</p>{/if}
-  </section>
+  {#if split.primary}
+    <section class="verdict notice-card" class:urgent={split.primary.urgent} aria-live="polite">
+      <span class="small dim">{split.primary.when}</span>
+      <h1 class:action={split.primary.urgent}>{split.primary.title}</h1>
+      <p class="dim">{split.primary.body}</p>
+      {#if split.primary.action}
+        {@const act = split.primary.action}
+        <button type="button" class="done" onclick={() => onNotice(act.id)}>{act.label}</button>
+      {/if}
+    </section>
+  {:else}
+    <section class="verdict" aria-live="polite">
+      <h1>{verdict}</h1>
+      {#if verdictNote}<p class="dim">{verdictNote}</p>{/if}
+    </section>
+  {/if}
+  {#if split.notes.filter((n) => n.id !== "offline").length > 0}
+    <div class="chips">
+      {#each split.notes.filter((n) => n.id !== "offline") as n (n.id)}<span class="chip" title={n.body}>{n.title}</span>{/each}
+    </div>
+  {/if}
 
   <section class="fixes" aria-live="polite">
     <h2>Fix now, one at a time</h2>
-    {#if fixes.length === 0}
-      <p class="dim">{fixNote}</p>
-    {:else if fixNote}
+    {#if fixNote && !split.primary}
       <p class="dim">{fixNote}</p>
     {/if}
     {#each fixes as f (f.id)}
@@ -324,6 +398,19 @@
     border: 1px solid var(--border-strong);
     border-radius: 999px;
     padding: 4px 10px;
+  }
+  .stack.saving {
+    filter: brightness(0.7);
+  }
+  .notice-card {
+    gap: 6px;
+  }
+  .notice-card.urgent {
+    border: 1.5px solid #ff5a1f;
+  }
+  .notice-card .done {
+    align-self: flex-start;
+    margin-top: 4px;
   }
   .verdict {
     background: var(--panel);
