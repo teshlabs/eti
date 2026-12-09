@@ -2,6 +2,9 @@
 
 A short running log. Newest first.
 
+- 2026-12-09: DSP test signal generators in packages/dsp (sine, pink noise, impulse
+  with known RT60, feedback tone with known growth), each tested against known
+  answers. Next: replay script.
 - 2026-12-09: Phase 0 started early. Monorepo skeleton, shared strict tsconfig, lint,
   Vitest stubs in every package, CI workflow and ADR 0001 (stack). Next: DSP test
   signal generators.
