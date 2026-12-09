@@ -52,7 +52,7 @@
     step = "measuring";
     message = "Starting the microphone";
     try {
-      capture = await startCapture();
+      capture = await startCapture({ needsAudioGraph: true });
     } catch {
       message = "Etí could not use the microphone.";
       step = "failed";
@@ -60,6 +60,7 @@
     }
     const readings: number[] = [];
     const active = capture;
+    if (!active.context) throw new Error("Calibration needs the browser microphone");
     playNoise(active.context);
     const stopFrames = active.onFrame((frame) => {
       if (frame.timeSeconds < SETTLE_SECONDS) {

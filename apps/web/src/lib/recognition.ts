@@ -1,4 +1,3 @@
-import tapWorkletUrl from "../ml-tap-worklet.ts?worker&url";
 import MlWorker from "../ml-worker.ts?worker";
 import type { MlInit, MlReply, MlSummary } from "../ml-worker";
 import type { LiveCapture } from "./capture";
@@ -19,16 +18,8 @@ export interface Recognition {
  * meters carry on; the Live screen just says the extra help is off.
  */
 export async function startRecognition(capture: LiveCapture, modelUrl = "/models/yamnet.onnx"): Promise<Recognition> {
-  const { context, source } = capture;
-  await context.audioWorklet.addModule(tapWorkletUrl);
-  const tap = new AudioWorkletNode(context, "eti-ml-tap", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1 });
-  const mute = context.createGain();
-  mute.gain.value = 0;
-  source.connect(tap);
-  tap.connect(mute).connect(context.destination);
-
   const channel = new MessageChannel();
-  tap.port.postMessage({ port: channel.port1 }, [channel.port1]);
+  const stopTap = await capture.tap(channel.port1);
   const worker = new MlWorker();
   let state: RecognitionStatus = "loading";
   let why = "";
@@ -51,7 +42,7 @@ export async function startRecognition(capture: LiveCapture, modelUrl = "/models
     why = "Recognition stopped unexpectedly.";
     setState("failed");
   };
-  const init: MlInit = { type: "init", inputRate: context.sampleRate, audio: channel.port2, modelUrl };
+  const init: MlInit = { type: "init", inputRate: capture.sampleRate, audio: channel.port2, modelUrl };
   worker.postMessage(init, [channel.port2]);
 
   return {
@@ -68,12 +59,7 @@ export async function startRecognition(capture: LiveCapture, modelUrl = "/models
     stop() {
       results.clear();
       statuses.clear();
-      tap.port.onmessage = null;
-      try {
-        source.disconnect(tap);
-      } catch {
-        // Already disconnected when the context closed.
-      }
+      stopTap();
       worker.terminate();
     },
   };

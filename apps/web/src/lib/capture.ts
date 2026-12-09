@@ -1,5 +1,8 @@
 import type { AnalysisFrame } from "@eti/engine";
 import dspWorkletUrl from "../dsp-worklet.ts?worker&url";
+import tapWorkletUrl from "../ml-tap-worklet.ts?worker&url";
+import { Capacitor } from "@capacitor/core";
+import { startNativeCapture } from "./native-capture";
 
 /**
  * Microphone capture for the web shell. Etí needs the raw room sound, so every phone
@@ -75,16 +78,38 @@ export const FAILURE_MESSAGES: Record<CaptureFailure, string> = {
 };
 
 export interface LiveCapture {
+  /** Where the sound comes from: the browser's microphone, or the Android app's own capture. */
+  kind: "browser" | "native";
   report: CaptureReport;
-  /** The audio graph, for anything that taps the same microphone, such as the recorder. */
-  context: AudioContext;
-  source: MediaStreamAudioSourceNode;
+  /** Samples a second of the audio being measured. */
+  sampleRate: number;
+  /** The audio graph, for anything that taps the same microphone, such as the recorder. Null for native capture. */
+  context: AudioContext | null;
+  source: MediaStreamAudioSourceNode | null;
   /** Called about ten times a second with a snapshot of every meter. Returns a function that stops the calls. */
   onFrame(listener: (frame: AnalysisFrame) => void): () => void;
+  /**
+   * Sends the raw microphone samples to a port in chunks of about a tenth of a second, for the
+   * recogniser. Resolves to a function that stops the sending.
+   */
+  tap(port: MessagePort): Promise<() => void>;
   stop(): void;
 }
 
-export async function startCapture(): Promise<LiveCapture> {
+export interface CaptureOptions {
+  /**
+   * Use the web view's own microphone even inside the Android app. Soundcheck and
+   * calibration play a tone and record it through the same audio graph, which the native
+   * capture does not have. They run before the service starts and only for a minute or two,
+   * so the browser route is safe there.
+   */
+  needsAudioGraph?: boolean;
+}
+
+export async function startCapture(options: CaptureOptions = {}): Promise<LiveCapture> {
+  // Inside the Android app the microphone belongs to a foreground service, which keeps
+  // listening with the screen off; the browser route would be cut off there.
+  if (Capacitor.isNativePlatform() && !options.needsAudioGraph) return startNativeCapture();
   if (!navigator.mediaDevices?.getUserMedia) throw new TypeError("getUserMedia is not available");
   const stream = await navigator.mediaDevices.getUserMedia({ audio: RAW_CONSTRAINTS });
   const track = stream.getAudioTracks()[0];
@@ -111,9 +136,28 @@ export async function startCapture(): Promise<LiveCapture> {
   };
 
   return {
+    kind: "browser",
     report: describeCapture(track.getSettings(), context.sampleRate),
+    sampleRate: context.sampleRate,
     context,
     source,
+    async tap(port) {
+      await context.audioWorklet.addModule(tapWorkletUrl);
+      const node = new AudioWorkletNode(context, "eti-ml-tap", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1 });
+      const quiet = context.createGain();
+      quiet.gain.value = 0;
+      source.connect(node);
+      node.connect(quiet).connect(context.destination);
+      node.port.postMessage({ port }, [port]);
+      return () => {
+        node.port.onmessage = null;
+        try {
+          source.disconnect(node);
+        } catch {
+          // Already disconnected when the context closed.
+        }
+      };
+    },
     onFrame: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

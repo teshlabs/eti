@@ -179,7 +179,7 @@
       environment = next;
       // Coming back to the page: the system may have suspended the audio, so wake it and give the engine a fresh start before judging it.
       if (wasHidden && next.visible && capture) {
-        void capture.context.resume().catch(() => undefined);
+        void capture.context?.resume().catch(() => undefined);
         watchdog.reset(nowSeconds());
       }
     },
