@@ -20,3 +20,7 @@ export { createSituationBuilder, dominantRole } from "./situation";
 export type { SituationBuilder, SituationInput } from "./situation";
 export { createDecider, inverseFix } from "./decide";
 export type { Card, CardState, DecideInput, Decider, DeciderOptions, DecisionState, LogEntry } from "./decide";
+export { createServiceLog, emptySnapshot, rangeFor, BUCKET_SECONDS } from "./service-log";
+export type { ServiceInput, ServiceLog, ServiceSegment, ServiceSnapshot } from "./service-log";
+export { buildReport, formatClock, formatDuration } from "./report";
+export type { ReportFix, ReportSegment, ReportStat, ServiceReport } from "./report";
