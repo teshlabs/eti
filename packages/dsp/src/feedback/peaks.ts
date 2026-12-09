@@ -81,7 +81,11 @@ export function findPeaks(spectrum: Float64Array, options: PeakOptions): Spectra
   for (let k = first; k <= last; k++) total += spectrum[k] as number;
   const average = total / (last - first + 1);
 
-  const peaks: SpectralPeak[] = [];
+  // Noise has a local maximum every few bins, and measuring each is the expensive part. Rank
+  // the maxima by bin power first and measure only the strongest few; the loudest peaks by
+  // lobe power are always among them.
+  const keep = Math.max(maxPeaks * 2, 8);
+  const candidates: number[] = [];
   for (let k = first; k <= last; k++) {
     const p = spectrum[k] as number;
     // A local maximum over the whole main lobe, so a tone gives one peak and not its sidelobes.
@@ -90,7 +94,18 @@ export function findPeaks(spectrum: Float64Array, options: PeakOptions): Spectra
       if ((spectrum[k - d] as number) >= p || (spectrum[k + d] as number) > p) isPeak = false;
     }
     if (!isPeak) continue;
+    if (candidates.length === keep && p <= (spectrum[candidates[keep - 1] as number] as number)) continue;
+    let at = candidates.length < keep ? candidates.length : keep - 1;
+    while (at > 0 && (spectrum[candidates[at - 1] as number] as number) < p) {
+      candidates[at] = candidates[at - 1] as number;
+      at--;
+    }
+    candidates[at] = k;
+  }
 
+  const peaks: SpectralPeak[] = [];
+  for (const k of candidates) {
+    const p = spectrum[k] as number;
     const a = Math.log((spectrum[k - 1] as number) + TINY);
     const b = Math.log(p + TINY);
     const c = Math.log((spectrum[k + 1] as number) + TINY);

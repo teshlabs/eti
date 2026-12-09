@@ -1,5 +1,6 @@
 <script lang="ts">
   import { createTapCounter, tapHint } from "./lib/developer-mode";
+  import { describeSpeed, runSpeedTest } from "./lib/speed-test";
 
   let {
     version,
@@ -17,6 +18,23 @@
 
   const counter = createTapCounter();
   let hint = $state("");
+  let speed = $state("");
+  let testing = $state(false);
+
+  async function speedTest(): Promise<void> {
+    testing = true;
+    speed = "";
+    try {
+      // The audio rate this phone will really use is whatever the audio system picks by default.
+      const probe = new AudioContext();
+      const rate = probe.sampleRate;
+      await probe.close();
+      speed = describeSpeed(await runSpeedTest(rate));
+    } catch {
+      speed = "The speed test could not run.";
+    }
+    testing = false;
+  }
 
   function tapVersion(): void {
     if (developerMode) return;
@@ -42,6 +60,10 @@
     <div class="card">
       <h2>Developer mode is on</h2>
       <p class="dim small">Shows tools for testing, such as recording a service. Ordinary users do not need it.</p>
+      <h2>Speed test</h2>
+      <p class="dim small">Times the measuring engine on 10 seconds of noise. The audio thread must stay under 30% of real time.</p>
+      <button class="secondary" onclick={speedTest} disabled={testing}>{testing ? "Running" : "Run speed test"}</button>
+      {#if speed}<p aria-live="polite">{speed}</p>{/if}
       <button class="secondary" onclick={onDisableDeveloper}>Turn developer mode off</button>
     </div>
   {/if}

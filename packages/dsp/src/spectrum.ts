@@ -1,4 +1,4 @@
-import { createFft, hannWindow, type Fft } from "./fft";
+import { createRealFft, hannWindow } from "./fft";
 
 /**
  * Windowed one-sided mean-square spectrum.
@@ -15,13 +15,14 @@ export interface SpectrumAnalyser {
 }
 
 export function createSpectrumAnalyser(fftSize: number): SpectrumAnalyser {
-  const fft: Fft = createFft(fftSize);
+  const fft = createRealFft(fftSize);
   const window = hannWindow(fftSize);
   let windowPower = 0;
   for (let i = 0; i < fftSize; i++) windowPower += (window[i] as number) ** 2;
 
-  const re = new Float64Array(fftSize);
-  const im = new Float64Array(fftSize);
+  const windowed = new Float64Array(fftSize);
+  const re = new Float64Array(fftSize / 2 + 1);
+  const im = new Float64Array(fftSize / 2 + 1);
   const out = new Float64Array(fftSize / 2 + 1);
   const scale = 1 / (fftSize * windowPower);
 
@@ -29,11 +30,8 @@ export function createSpectrumAnalyser(fftSize: number): SpectrumAnalyser {
     fftSize,
     analyse(frame) {
       if (frame.length !== fftSize) throw new RangeError("Frame length must equal the FFT size");
-      for (let i = 0; i < fftSize; i++) {
-        re[i] = (frame[i] as number) * (window[i] as number);
-        im[i] = 0;
-      }
-      fft.forward(re, im);
+      for (let i = 0; i < fftSize; i++) windowed[i] = (frame[i] as number) * (window[i] as number);
+      fft.forward(windowed, re, im);
       for (let k = 0; k <= fftSize / 2; k++) {
         const p = (re[k] as number) ** 2 + (im[k] as number) ** 2;
         // Bins other than DC and Nyquist stand for a positive and a negative frequency.

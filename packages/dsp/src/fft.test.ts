@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createFft, hannWindow, isPowerOfTwo } from "./fft";
+import { createFft, createRealFft, hannWindow, isPowerOfTwo } from "./fft";
 import { createRng } from "./testing";
 
 function naiveDft(re: Float64Array, im: Float64Array): [Float64Array, Float64Array] {
@@ -56,5 +56,35 @@ describe("hannWindow", () => {
     expect(w[0]).toBe(0);
     expect(w[512]).toBeCloseTo(1, 12);
     expect(w.reduce((a, b) => a + b, 0) / 1024).toBeCloseTo(0.5, 12);
+  });
+});
+
+describe("real FFT", () => {
+  it.each([4, 16, 256, 2048])("matches the complex FFT on real input at size %i", (n) => {
+    const rng = createRng(n + 1);
+    const x = Float64Array.from({ length: n }, () => rng() - 0.5);
+    const re = Float64Array.from(x);
+    const im = new Float64Array(n);
+    createFft(n).forward(re, im);
+    const outRe = new Float64Array(n / 2 + 1);
+    const outIm = new Float64Array(n / 2 + 1);
+    createRealFft(n).forward(x, outRe, outIm);
+    for (let k = 0; k <= n / 2; k++) {
+      expect(outRe[k]).toBeCloseTo(re[k] as number, 9);
+      expect(outIm[k]).toBeCloseTo(im[k] as number, 9);
+    }
+  });
+
+  it("leaves its input alone", () => {
+    const x = Float64Array.from({ length: 16 }, (_, i) => i);
+    const copy = Float64Array.from(x);
+    createRealFft(16).forward(x, new Float64Array(9), new Float64Array(9));
+    expect(Array.from(x)).toEqual(Array.from(copy));
+  });
+
+  it("rejects bad sizes and lengths", () => {
+    expect(() => createRealFft(2)).toThrow(RangeError);
+    expect(() => createRealFft(100)).toThrow(RangeError);
+    expect(() => createRealFft(16).forward(new Float64Array(8), new Float64Array(9), new Float64Array(9))).toThrow(RangeError);
   });
 });

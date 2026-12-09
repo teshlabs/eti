@@ -55,12 +55,28 @@ export function cascadeResponseDb(sections: BiquadCoefficients[], frequency: num
   return 20 * Math.log10(magnitude);
 }
 
-/** A cascade of biquads as one filter. */
+/**
+ * A cascade of biquads as one filter. Coefficients and state sit in flat typed arrays and
+ * one loop runs every stage, with no function call per stage per sample: the meters run
+ * about forty sections per sample on the audio thread, so this overhead is measurable.
+ */
 export function createCascade(sections: BiquadCoefficients[]): Biquad {
-  const stages = sections.map(createBiquad);
+  const n = sections.length;
+  const b0 = Float64Array.from(sections, (c) => c.b0);
+  const b1 = Float64Array.from(sections, (c) => c.b1);
+  const b2 = Float64Array.from(sections, (c) => c.b2);
+  const a1 = Float64Array.from(sections, (c) => c.a1);
+  const a2 = Float64Array.from(sections, (c) => c.a2);
+  const z1 = new Float64Array(n);
+  const z2 = new Float64Array(n);
   const step = (x: number): number => {
     let v = x;
-    for (const s of stages) v = s.step(v);
+    for (let i = 0; i < n; i++) {
+      const y = (b0[i] as number) * v + (z1[i] as number);
+      z1[i] = (b1[i] as number) * v - (a1[i] as number) * y + (z2[i] as number);
+      z2[i] = (b2[i] as number) * v - (a2[i] as number) * y;
+      v = y;
+    }
     return v;
   };
   return {
@@ -69,7 +85,8 @@ export function createCascade(sections: BiquadCoefficients[]): Biquad {
       for (let i = 0; i < input.length; i++) output[i] = step(input[i] as number);
     },
     reset() {
-      for (const s of stages) s.reset();
+      z1.fill(0);
+      z2.fill(0);
     },
   };
 }
