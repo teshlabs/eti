@@ -9,6 +9,12 @@
     onDisableDeveloper,
     onCalibrate,
     calibrated,
+    usageOn,
+    usageCount,
+    usageMessage,
+    onUsageToggle,
+    onUsageShare,
+    onUsageDelete,
     onBack,
   }: {
     version: string;
@@ -17,6 +23,12 @@
     onDisableDeveloper: () => void;
     onCalibrate: () => void;
     calibrated: boolean;
+    usageOn: boolean;
+    usageCount: number;
+    usageMessage: string;
+    onUsageToggle: (on: boolean) => void;
+    onUsageShare: () => void;
+    onUsageDelete: () => void;
     onBack: () => void;
   } = $props();
 
@@ -64,6 +76,25 @@
     <span>Calibrate level readings</span>
     <span class="dim">{calibrated ? "Done" : "Not done"}</span>
   </button>
+  <div class="card">
+    <h2>Help improve Etí</h2>
+    <p class="dim small">
+      Off unless you turn it on. When it is on, Etí keeps a few numbers about each service on this phone: the day, how
+      long it ran, how much of it was in the good range, how many rings, and how many fixes helped. It never keeps
+      sound, names, notes or where you are. Nothing is sent anywhere; you choose whether to share the numbers.
+    </p>
+    <button class="secondary" role="switch" aria-checked={usageOn} onclick={() => onUsageToggle(!usageOn)}>
+      {usageOn ? "On. Tap to turn off" : "Off. Tap to turn on"}
+    </button>
+    {#if usageOn}
+      <p class="dim small">{usageCount === 0 ? "Nothing kept yet." : `${usageCount} ${usageCount === 1 ? "service" : "services"} kept.`}</p>
+      {#if usageCount > 0}
+        <button class="secondary" onclick={onUsageShare}>Share the numbers</button>
+        <button class="secondary" onclick={onUsageDelete}>Delete the numbers</button>
+      {/if}
+    {/if}
+    {#if usageMessage}<p aria-live="polite">{usageMessage}</p>{/if}
+  </div>
   {#if developerMode}
     <div class="card">
       <h2>Developer mode is on</h2>

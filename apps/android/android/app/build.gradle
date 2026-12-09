@@ -8,8 +8,9 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // CI sets these so every build can be told apart and an update installs over the last one.
-        versionCode (System.getenv("ETI_VERSION_CODE") ?: "1").toInteger()
-        versionName System.getenv("ETI_VERSION_NAME") ?: "0.0.0-dev"
+        // Parenthesised: Groovy reads `versionName x ?: y` as a call with the elvis outside it.
+        versionCode = Integer.parseInt(System.getenv("ETI_VERSION_CODE") ?: "1")
+        versionName = (System.getenv("ETI_VERSION_NAME") ?: "0.0.0-dev")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
