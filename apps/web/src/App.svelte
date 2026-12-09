@@ -14,7 +14,9 @@
   import Recordings from "./Recordings.svelte";
   import Calibrate from "./Calibrate.svelte";
   import Live from "./Live.svelte";
-  import type { AnalysisFrame } from "@eti/engine";
+  import { createInstrumentTracker, createMomentTracker, type AnalysisFrame, type InstrumentState, type MomentState } from "@eti/engine";
+  import type { Moment } from "@eti/ml";
+  import { startRecognition, type Recognition, type RecognitionStatus } from "./lib/recognition";
   import { loadCalibration, type CalibrationRecord } from "./lib/calibration";
   import { openDb } from "./lib/db";
   import Setup from "./Setup.svelte";
@@ -96,6 +98,41 @@
   let recordings: ReturnType<typeof Recordings> | undefined = $state();
   let stopFrames: (() => void) | undefined;
 
+  // Recognition is extra help on top of the meters. If it cannot start, everything else keeps working.
+  let recognition: Recognition | null = null;
+  let recognitionStatus = $state<RecognitionStatus | "off">("off");
+  let momentState = $state.raw<MomentState | null>(null);
+  let instrumentState = $state.raw<InstrumentState[] | null>(null);
+  const momentTracker = createMomentTracker();
+  const instrumentTracker = createInstrumentTracker();
+  let stopRecognition: Array<() => void> = [];
+
+  async function startRecognitionFor(live: LiveCapture): Promise<void> {
+    momentTracker.reset();
+    instrumentTracker.reset();
+    try {
+      recognition = await startRecognition(live);
+    } catch {
+      recognitionStatus = "failed";
+      return;
+    }
+    recognitionStatus = recognition.status();
+    stopRecognition = [
+      recognition.onStatus((next) => (recognitionStatus = next)),
+      recognition.onResult((summary) => {
+        momentState = momentTracker.update(summary.timeSeconds, summary.moment);
+        instrumentState = instrumentTracker.update(summary.timeSeconds, summary.instruments);
+      }),
+    ];
+  }
+
+  function pickMoment(moment: Moment): void {
+    momentState = momentTracker.setManual(moment, frame?.timeSeconds ?? 0);
+  }
+  function autoMoment(): void {
+    momentState = momentTracker.clearManual(frame?.timeSeconds ?? 0);
+  }
+
   const numbers = $derived(report ? numberRows(report) : []);
 
   const stageWord: Record<Stage, string> = { off: "Off", on: "On", unknown: "Not reported" };
@@ -114,6 +151,7 @@
       frame = next;
     });
     screen = "live";
+    void startRecognitionFor(capture);
   }
 
   async function setDeveloperMode(on: boolean): Promise<void> {
@@ -125,6 +163,13 @@
 
   async function stop(): Promise<void> {
     stopFrames?.();
+    stopRecognition.forEach((off) => off());
+    stopRecognition = [];
+    recognition?.stop();
+    recognition = null;
+    recognitionStatus = "off";
+    momentState = null;
+    instrumentState = null;
     // Save the end of any recording before the microphone goes away.
     await recordings?.stopRecording();
     capture?.stop();
@@ -213,6 +258,12 @@
     <Live
       {frame}
       offsetDb={calibration?.offsetDb ?? null}
+      setup={setup ?? defaultSetup()}
+      moment={momentState}
+      instruments={instrumentState}
+      recognition={recognitionStatus}
+      onPickMoment={pickMoment}
+      onAutoMoment={autoMoment}
       onStop={stop}
       onCalibrate={() => (view = "calibrate")}
     />
