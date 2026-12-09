@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "id": "behringer-xr18",
+  "brand": "Behringer",
+  "model": "XR18",
+  "models": [
+    "XR18",
+    "X18",
+    "XR16",
+    "XR12",
+    "X32 Rack"
+  ],
+  "kind": "digital",
+  "summary": "Digital mixer. Tips will use channel numbers and its 4-band EQ.",
+  "verified": false,
+  "channels": {
+    "count": 16
+  },
+  "gain": {
+    "name": "Gain",
+    "minDb": -12,
+    "maxDb": 60
+  },
+  "lowCut": {
+    "available": true,
+    "type": "sweep",
+    "minHz": 20,
+    "maxHz": 400
+  },
+  "eq": {
+    "bands": [
+      {
+        "id": "low",
+        "name": "Low",
+        "shape": "shelf-low",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "lomid",
+        "name": "Low mid",
+        "shape": "bell",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "himid",
+        "name": "High mid",
+        "shape": "bell",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "high",
+        "name": "High",
+        "shape": "shelf-high",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      }
+    ]
+  },
+  "fader": {
+    "name": "channel fader",
+    "minDb": -90,
+    "maxDb": 10,
+    "unityDb": 0
+  },
+  "sends": [
+    {
+      "id": "bus1",
+      "name": "Bus 1",
+      "kind": "bus"
+    },
+    {
+      "id": "bus2",
+      "name": "Bus 2",
+      "kind": "bus"
+    },
+    {
+      "id": "bus3",
+      "name": "Bus 3",
+      "kind": "bus"
+    },
+    {
+      "id": "bus4",
+      "name": "Bus 4",
+      "kind": "bus"
+    },
+    {
+      "id": "bus5",
+      "name": "Bus 5",
+      "kind": "bus"
+    },
+    {
+      "id": "bus6",
+      "name": "Bus 6",
+      "kind": "bus"
+    },
+    {
+      "id": "fx1",
+      "name": "FX 1",
+      "kind": "fx"
+    },
+    {
+      "id": "fx2",
+      "name": "FX 2",
+      "kind": "fx"
+    },
+    {
+      "id": "fx3",
+      "name": "FX 3",
+      "kind": "fx"
+    },
+    {
+      "id": "fx4",
+      "name": "FX 4",
+      "kind": "fx"
+    }
+  ],
+  "mains": {
+    "name": "Main LR"
+  },
+  "knobs": {
+    "style": "digital"
+  },
+  "graphicEq": {
+    "onMixer": true,
+    "bands": 31,
+    "where": "on each bus and on Main LR"
+  },
+  "stepLimitDb": 3,
+  "notes": "Edit the mixer from X Air Edit on a tablet or laptop, or from the app on a phone."
+}
