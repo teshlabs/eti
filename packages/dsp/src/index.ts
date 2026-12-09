@@ -28,3 +28,5 @@ export type {
 } from "./feedback/tracker";
 export { createFeedbackDetector } from "./feedback/detector";
 export type { FeedbackDetector, FeedbackDetectorOptions } from "./feedback/detector";
+export { createLeqMeter } from "./leq";
+export type { LeqLevels, LeqMeter, LeqOptions, LeqWeighting } from "./leq";
