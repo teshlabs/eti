@@ -39,3 +39,9 @@
   note: "If the sub looks dead, say that, not that the sound is thin or the bass is light."
   when_active: [sub-not-working]
   suppress: [sub-too-light, thin-overall]
+
+- id: bass-is-why-the-kick-is-buried
+  kind: suppress
+  note: "When the bass is fighting the kick, the bass is the cause; do not also say the kick is quiet."
+  when_active: [kick-bass-fight]
+  suppress: [kick-buried]

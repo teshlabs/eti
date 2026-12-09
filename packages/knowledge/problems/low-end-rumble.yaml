@@ -2,7 +2,8 @@ id: low-end-rumble
 name: Low rumble from the stage
 family: low-end
 status: draft-needs-daniel-review
-measurable: true
+measurable: false
+unmeasured_reason: "Energy under 40 Hz is below the first analysis band, which starts at 50 Hz. It needs a dedicated low band."
 detect:
   all:
     - { metric: lowend.rumble_db, gt: 6 }

@@ -748,7 +748,8 @@
    "name": "Low rumble from the stage",
    "family": "low-end",
    "status": "draft-needs-daniel-review",
-   "measurable": true,
+   "measurable": false,
+   "unmeasured_reason": "Energy under 40 Hz is below the first analysis band, which starts at 50 Hz. It needs a dedicated low band.",
    "detect": {
     "all": [
      {
@@ -3942,6 +3943,17 @@
    "suppress": [
     "sub-too-light",
     "thin-overall"
+   ]
+  },
+  {
+   "id": "bass-is-why-the-kick-is-buried",
+   "kind": "suppress",
+   "note": "When the bass is fighting the kick, the bass is the cause; do not also say the kick is quiet.",
+   "when_active": [
+    "kick-bass-fight"
+   ],
+   "suppress": [
+    "kick-buried"
    ]
   }
  ]
