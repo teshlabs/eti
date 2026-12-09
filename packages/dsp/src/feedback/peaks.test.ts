@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+import { createSpectrumAnalyser } from "../spectrum";
+import { createRng, gaussian, pinkNoise, sine } from "../testing";
+import { RATIO_CAP_DB, findPeaks } from "./peaks";
+
+const SR = 48000;
+const N = 8192;
+const BIN = SR / N;
+
+function spectrumOf(x: Float32Array): Float64Array {
+  return createSpectrumAnalyser(N).analyse(x.subarray(0, N)).slice();
+}
+
+function mix(...parts: Float32Array[]): Float32Array {
+  const out = new Float32Array(N);
+  for (const p of parts) for (let i = 0; i < N; i++) out[i] = (out[i] as number) + (p[i] as number);
+  return out;
+}
+
+const tone = (frequency: number, amplitude: number): Float32Array =>
+  sine({ sampleRate: SR, durationSeconds: 0.5, frequency, amplitude });
+
+describe("findPeaks on a single tone", () => {
+  it.each([1000, 1003.7, 2500.2, 4000 + BIN / 2])("finds %s Hz to within a twentieth of a bin", (f) => {
+    const [top] = findPeaks(spectrumOf(tone(f, 0.5)), { sampleRate: SR });
+    expect(Math.abs((top?.frequency as number) - f)).toBeLessThan(BIN / 20 + 0.05);
+  });
+
+  it("reports the tone's own level in dBFS", () => {
+    const [top] = findPeaks(spectrumOf(tone(1000, 0.5)), { sampleRate: SR });
+    expect(top?.levelDb).toBeCloseTo(-9.03, 0);
+  });
+
+  it("gives a clean tone high ratios on all three measures", () => {
+    const [top] = findPeaks(spectrumOf(tone(1000, 0.5)), { sampleRate: SR });
+    expect(top?.peakToAverageDb).toBeGreaterThan(30);
+    expect(top?.peakToNeighbourDb).toBeGreaterThan(40);
+    expect(top?.peakToHarmonicDb).toBeGreaterThan(40);
+  });
+
+  it("returns one peak for one tone, not its sidelobes", () => {
+    const peaks = findPeaks(spectrumOf(tone(1000, 0.5)), { sampleRate: SR });
+    const strong = peaks.filter((p) => p.levelDb > -60);
+    expect(strong).toHaveLength(1);
+  });
+});
+
+describe("findPeaks on harmonic sounds", () => {
+  it("measures a 2nd harmonic 6 dB down as a peak-to-harmonic ratio near 6 dB", () => {
+    const x = mix(tone(500, 0.4), tone(1000, 0.2), tone(1500, 0.1));
+    const [top] = findPeaks(spectrumOf(x), { sampleRate: SR });
+    expect(top?.frequency).toBeCloseTo(500, 0);
+    expect(top?.peakToHarmonicDb).toBeCloseTo(6, 0);
+  });
+
+  it("gives a note with strong overtones a much lower peak-to-harmonic ratio than a pure tone", () => {
+    const pure = findPeaks(spectrumOf(tone(440, 0.4)), { sampleRate: SR })[0];
+    const note = findPeaks(spectrumOf(mix(tone(440, 0.4), tone(880, 0.35), tone(1320, 0.3))), { sampleRate: SR })[0];
+    expect((pure?.peakToHarmonicDb as number) - (note?.peakToHarmonicDb as number)).toBeGreaterThan(30);
+  });
+
+  it("treats a tone with no harmonic under Nyquist as harmonic-free", () => {
+    const [top] = findPeaks(spectrumOf(tone(11000, 0.4)), { sampleRate: SR, maxHz: 12000 });
+    expect(top?.peakToHarmonicDb).toBe(RATIO_CAP_DB);
+  });
+});
+
+describe("findPeaks on a wide peak", () => {
+  it("gives a narrow-band noise burst a much lower peak-to-neighbour ratio than a tone", () => {
+    // Noise about 100 Hz wide around 1 kHz, built as a sum of close sines with random phases.
+    // It must be wider than the window's own main lobe (about 23 Hz here), or no
+    // neighbour measure could tell it from a tone.
+    const rng = createRng(3);
+    const parts: Float32Array[] = [];
+    for (let f = 950; f <= 1050; f += 1.7) {
+      parts.push(sine({ sampleRate: SR, durationSeconds: 0.5, frequency: f, amplitude: 0.02, phase: rng() * 6.28 }));
+    }
+    const wide = findPeaks(spectrumOf(mix(...parts)), { sampleRate: SR })[0];
+    const narrow = findPeaks(spectrumOf(tone(1000, 0.3)), { sampleRate: SR })[0];
+    expect((narrow?.peakToNeighbourDb as number) - (wide?.peakToNeighbourDb as number)).toBeGreaterThan(20);
+  });
+});
+
+describe("findPeaks on noise", () => {
+  it("finds only weak, unremarkable peaks in white noise", () => {
+    const rng = createRng(11);
+    const x = Float32Array.from({ length: N }, () => 0.1 * gaussian(rng));
+    for (const p of findPeaks(spectrumOf(x), { sampleRate: SR })) {
+      expect(p.peakToNeighbourDb).toBeLessThan(15);
+      expect(p.peakToAverageDb).toBeLessThan(20);
+    }
+  });
+
+  it("finds only unremarkable peaks in pink noise", () => {
+    const x = pinkNoise({ sampleRate: SR, durationSeconds: 1, rms: 0.1 });
+    for (const p of findPeaks(spectrumOf(x), { sampleRate: SR })) expect(p.peakToNeighbourDb).toBeLessThan(18);
+  });
+});
+
+describe("findPeaks selection", () => {
+  it("orders peaks loudest first and finds both of two tones", () => {
+    const peaks = findPeaks(spectrumOf(mix(tone(700, 0.1), tone(3000, 0.4))), { sampleRate: SR });
+    expect(peaks[0]?.frequency).toBeCloseTo(3000, 0);
+    expect(peaks[1]?.frequency).toBeCloseTo(700, 0);
+  });
+
+  it("ignores tones outside the range", () => {
+    const peaks = findPeaks(spectrumOf(tone(60, 0.5)), { sampleRate: SR, minHz: 100 });
+    expect(peaks.every((p) => p.frequency >= 100)).toBe(true);
+    expect(peaks.filter((p) => p.levelDb > -40)).toHaveLength(0);
+  });
+
+  it("keeps at most maxPeaks", () => {
+    const rng = createRng(5);
+    const x = Float32Array.from({ length: N }, () => 0.1 * gaussian(rng));
+    expect(findPeaks(spectrumOf(x), { sampleRate: SR, maxPeaks: 3 })).toHaveLength(3);
+  });
+
+  it("returns nothing for silence", () => {
+    expect(findPeaks(new Float64Array(N / 2 + 1), { sampleRate: SR })).toEqual([]);
+  });
+});

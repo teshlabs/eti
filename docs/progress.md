@@ -2,6 +2,7 @@
 
 A short running log. Newest first.
 
+- 2026-12-09: Phase 1 task 5: feedback peak picking with peak-to-average, peak-to-neighbour and peak-to-harmonic ratios. Next: persistence and growth (task 6).
 - 2026-12-09: Phase 1 task 2: A, C and K weighting and momentary and short-term loudness in packages/dsp. Next: feedback tracker part 1.
 - 2026-12-09: Phase 1 task 1: FFT, Parseval-scaled spectrum, 1/3 and 1/6-octave bands and a streaming band analyser in packages/dsp. Next: A, C and K weighting with loudness.
 - 2026-12-09: Phase 0 done. Exit check passed on Daniel's Galaxy S21 FE in Chrome:
