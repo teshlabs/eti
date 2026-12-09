@@ -24,3 +24,5 @@ export { createServiceLog, emptySnapshot, rangeFor, BUCKET_SECONDS } from "./ser
 export type { ServiceInput, ServiceLog, ServiceSegment, ServiceSnapshot } from "./service-log";
 export { buildReport, formatClock, formatDuration } from "./report";
 export type { ReportFix, ReportSegment, ReportStat, ServiceReport } from "./report";
+export { createWatchdog } from "./watchdog";
+export type { Watchdog, WatchdogOptions, WatchdogState } from "./watchdog";

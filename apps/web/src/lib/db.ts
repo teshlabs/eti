@@ -19,6 +19,10 @@ const MIGRATIONS: Array<(db: IDBDatabase) => void> = [
   (db) => {
     db.createObjectStore("labels", { keyPath: ["sessionId", "segment"] });
   },
+  // 4: finished services and their reports, kept so Home can show past Sundays and last Sunday's list
+  (db) => {
+    db.createObjectStore("services", { keyPath: "id" });
+  },
 ];
 
 export function openDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
