@@ -267,6 +267,38 @@ describe("feedback while a fix is being checked", () => {
   });
 });
 
+describe("while the phone is clipping", () => {
+  // The listen guard drops its confidence to 0.3 for clipping, which used to switch all advice off.
+  const clip = { confidence: 0.3, guardIssues: ["clipping"] as const };
+
+  it("still advises a ringing mic", () => {
+    const d = createDecider();
+    const state = run(d, 0, 6, () => sit({ "feedback.risk": 1, "feedback.freq_hz": 2500 }, { "feedback.ringing": true, "level.clipping": true }), clip);
+    expect(state.cards[0]?.problemId).toBe("feedback-active");
+  });
+
+  it("still advises when the room is too loud", () => {
+    const d = createDecider();
+    const state = run(d, 0, 20, () => sit({}, { "level.clipping": true, "level.too_loud_for_moment": true }, { moment: "worship" }), clip);
+    expect(state.cards.map((c) => c.problemId)).toContain("too-loud-for-moment");
+    expect(state.status).toBe("advice");
+  });
+
+  it("keeps balance and tone advice off", () => {
+    const d = createDecider();
+    const state = run(d, 0, 20, () => sit({ "zone.boom.dev_db": 8 }, { "level.clipping": true }), clip);
+    // Only the distortion advice itself comes through; the heavy sub reading is not trusted.
+    expect(state.cards.map((c) => c.problemId)).not.toContain("sub-too-heavy");
+  });
+
+  it("stays off for everything when something else is wrong with the listening too", () => {
+    const d = createDecider();
+    const state = run(d, 0, 20, () => sit({}, { "level.clipping": true, "level.too_loud_for_moment": true }, { moment: "worship" }), { confidence: 0.2, guardIssues: ["clipping", "covered"] });
+    expect(state.cards).toEqual([]);
+    expect(state.status).toBe("unsure");
+  });
+});
+
 describe("the log for the report", () => {
   it("records what was advised, done and found", () => {
     const d = createDecider();

@@ -76,6 +76,8 @@ export interface DecideInput {
   confidence: number;
   /** False in the first seconds of a moment, while the moment is still only a guess. */
   momentConfirmed: boolean;
+  /** What the listen guard reports, such as "clipping". Lets clipping alone leave loudness and feedback advice on. */
+  guardIssues?: readonly string[];
 }
 
 export interface DeciderOptions {
@@ -113,6 +115,13 @@ const LEVEL_MOVE_DB = 4;
 const READING_SECONDS = 5;
 /** Volunteers change the mixer first and tap afterwards; this much of the lead-up to the tap is not trusted as "before". */
 const TAP_LAG_SECONDS = 10;
+
+/**
+ * Problems that may still be advised while the phone is clipping. Clipping means the room is louder
+ * than the phone can measure, which is itself the likely cause, and it does not make a ring or a
+ * "too loud" reading less true. Balance and tone readings are not trustworthy then and stay off.
+ */
+const ALLOWED_WHILE_CLIPPING: ReadonlySet<string> = new Set(["too-loud-for-moment", "clipping-distortion", "ear-exposure-high"]);
 
 const INVERSE = { cut: "boost", boost: "cut", down: "up", up: "down" } as const;
 
@@ -185,6 +194,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
   let confidenceNow = 1;
   let currentKey: string | null = null;
   let lastMoment: string | null = null;
+  let clippingOnly = false;
   // When the card now at the front reached it, in engine seconds.
   let frontSince = 0;
 
@@ -242,7 +252,12 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     ctxRef = context;
     lastMoment = situation.moment ?? null;
     now = timeSeconds;
-    confidenceNow = input.confidence;
+    // Clipping on its own is the one reason that lets some advice through; any other problem with
+    // the listening (covered, handled, silent) still stops everything.
+    const issues = input.guardIssues ?? [];
+    clippingOnly = issues.includes("clipping") && issues.every((i) => i === "clipping");
+    const confidenceIn = clippingOnly ? 1 : input.confidence;
+    confidenceNow = clippingOnly ? 1 : input.confidence;
     if (timeSeconds - lastSample >= 1) {
       history.push({ t: timeSeconds, metrics: { ...situation.metrics } });
       lastSample = timeSeconds;
@@ -266,7 +281,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
 
     // Which problems are happening.
     const active: Array<{ problem: Problem; causeId: string }> = [];
-    const trustedEnough = input.confidence >= 0.5;
+    const trustedEnough = confidenceIn >= 0.5;
     for (const problem of measurable) {
       const match = matchProblem(problem, situation);
       if (!match.holds) {
@@ -276,7 +291,8 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       const since = heldSince.get(problem.id) ?? timeSeconds;
       heldSince.set(problem.id, since);
       // A moment still being guessed is less certain; feedback does not depend on the moment.
-      const confidence = input.confidence * (input.momentConfirmed || problem.family === "feedback" ? 1 : 0.85);
+      const confidence = confidenceIn * (input.momentConfirmed || problem.family === "feedback" ? 1 : 0.85);
+      if (clippingOnly && problem.family !== "feedback" && !ALLOWED_WHILE_CLIPPING.has(problem.id)) continue;
       if (!trustedEnough || timeSeconds - since < match.persistsSeconds || confidence < problem.detect.confidence_min) continue;
       if ((mutedUntil.get(problem.id) ?? 0) > timeSeconds) continue;
       active.push({ problem, causeId: pickCause(problem, situation) });
@@ -318,7 +334,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       }
       if (chosen === null) continue;
       const severity = severityOf(problem, situation);
-      const confidence = input.confidence * (input.momentConfirmed || problem.family === "feedback" ? 1 : 0.85);
+      const confidence = confidenceIn * (input.momentConfirmed || problem.family === "feedback" ? 1 : 0.85);
       // The count goes up the moment a problem reaches the front, so while it stays there the wording
       // must not move to the next variant, or the card would change under the volunteer's thumb.
       const shown = Math.max(0, (shownCount.get(problem.id) ?? 0) - (problem.id === currentKey ? 1 : 0));

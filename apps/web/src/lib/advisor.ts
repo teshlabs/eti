@@ -67,6 +67,7 @@ export function createAdvisor(decider: Decider = createDecider()): Advisor {
         situation,
         context,
         confidence: input.frame.guard.confidence,
+        guardIssues: input.frame.guard.issues,
         // A moment a person set, or one the tracker has held long enough, is firm enough to act on.
         momentConfirmed: input.moment?.status === "confirmed" || input.moment?.status === "manual",
       });
