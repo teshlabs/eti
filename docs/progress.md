@@ -2,6 +2,10 @@
 
 A short running log. Newest first.
 
+- 2026-12-09: Phase 0 done. Exit check passed on Daniel's Galaxy S21 FE in Chrome:
+  mic live, 48000 Hz, 1 channel, echo cancellation, noise suppression and auto gain
+  all report Off. CI is green and the replay tool runs on a test WAV. Next: Phase 1
+  (Hear).
 - 2026-12-09: wrangler.jsonc (name eti, static assets from apps/web/dist, single-page
   app fallback, empty previews block). Validated with a wrangler dry run. Phase 0
   build is complete; remaining exit criteria need Daniel: connect the repo in the
