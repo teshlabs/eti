@@ -111,6 +111,14 @@ None of these has been run on a phone. The APK builds in CI; nothing below has b
 - A Play Store listing, an app icon and splash screen of our own, and an in-app update prompt. The icon is still the Capacitor default.
 - An iOS app. Not planned for the pilot.
 
+## Later: after the code review
+- A setting for "my EQ knobs are at the middle" (MixContext.knobsAtCentre exists and is tested, but no screen sets it, so advice always says a turn from where the knob is now).
+- The app does not send an app-check token yet, because it does not call workers/brain. When it does, it must run a Turnstile challenge before each call and send the token in `x-eti-app-check`.
+- Play Integrity for the Android app, if Daniel wants it (docs/questions.md item 32).
+- Field check: run a real fix, tap "I did it" a while after making the change, and see that the before and after in the report are sensible.
+- Field check: a ring that starts while a fix is being checked puts the ring first on the phone.
+- Field check: in a loud room that makes the phone clip, feedback and too-loud tips still appear.
+
 ## Soundcheck ideas not built in Phase 2
 
 - Left and right speaker check, and subwoofer against tops. The sweep plays through everything at once from one phone, so the app cannot say "both main speakers working" yet. Needs a second set of passes with one side muted, guided step by step.
