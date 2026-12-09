@@ -8,3 +8,5 @@ export { echoWord, reliabilityNote, roomFindings, summariseRoom } from "./room";
 export type { RoomFinding, RoomPeak, RoomSummary } from "./room";
 export { evaluatePhoneCheck } from "./phone-check";
 export type { CheckState, PhoneCheckInput, PhoneCheckItem, PhoneCheckResult } from "./phone-check";
+export { createMomentTracker } from "./moment-tracker";
+export type { MomentState, MomentStatus, MomentTracker, MomentTrackerOptions } from "./moment-tracker";
