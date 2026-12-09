@@ -177,4 +177,15 @@ describe("the log for the report", () => {
     expect(d.state().log.map((l) => l.kind)).toEqual(["advised", "done", "result"]);
     expect(d.state().log[2]?.result).toBe("helped");
   });
+
+  it("keeps the same words on the card while it stays at the front", () => {
+    const d = createDecider();
+    const seen = new Set<string>();
+    for (let t = 0; t < 40; t++) {
+      const state = d.update({ timeSeconds: t, situation: heavySub(), context: context(), confidence: 0.9, momentConfirmed: true });
+      const front = state.cards[0];
+      if (front) seen.add(front.advice.instruction);
+    }
+    expect(seen.size).toBe(1);
+  });
 });

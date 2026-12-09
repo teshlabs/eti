@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import { SUNDAY, calibrate, runService, type ServiceRun } from "./service";
+
+// A whole service replayed through the real chain takes a while; it is done once and read many times.
+let plain: ServiceRun;
+let restarted: ServiceRun;
+const offset = calibrate();
+
+describe("a full synthetic service", () => {
+  it("replays to the end without a crash and in far less than real time", () => {
+    plain = runService(SUNDAY, offset);
+    expect(plain.audioSeconds).toBeCloseTo(660, 0);
+    expect(plain.elapsedSeconds).toBeLessThan(plain.audioSeconds / 5);
+  }, 120_000);
+
+  it("reports the length and the moments in order", () => {
+    const r = plain.report;
+    expect(r.durationSeconds).toBeGreaterThan(655);
+    expect(r.durationSeconds).toBeLessThan(661);
+    expect(r.segments.map((s) => s.label)).toEqual(["Worship", "Sermon", "Notices"]);
+    const [worship, sermon, notices] = r.segments;
+    expect(worship?.to).toBeCloseTo(300, -1);
+    expect(sermon?.to).toBeCloseTo(600, -1);
+    expect(notices?.to).toBeCloseTo(660, -1);
+  });
+
+  it("reads the levels the script put in", () => {
+    const s = plain.snapshot;
+    // 60 s at 97 dB is over the worship range and over the 95 dB ceiling; a little more comes from the rings, which are loud.
+    expect(s.tooLoudSeconds).toBeGreaterThan(55);
+    expect(s.tooLoudSeconds).toBeLessThan(90);
+    expect(s.overCeilingSeconds).toBeGreaterThan(55);
+    expect(plain.report.inRangeShare).toBeGreaterThan(0.85);
+    expect(plain.report.inRangeShare).toBeLessThan(0.94);
+    // The loudest point is in the loud scene or at a ring peak, never in the quiet parts.
+    expect(plain.report.loudest?.db).toBeGreaterThanOrEqual(96);
+    // A scene's level, read back from the line the report draws: sermon is 76 dB.
+    const sermonPoints = plain.report.series.filter(([t]) => t > 330 && t < 380);
+    for (const [, db] of sermonPoints) expect(Math.abs(db - 76)).toBeLessThan(2);
+  });
+
+  it("catches both rings, at the right times and pitches", () => {
+    const rings = plain.report.rings;
+    expect(rings).toHaveLength(2);
+    expect(rings[0]?.t).toBeGreaterThan(300 + 100 - 2);
+    expect(rings[0]?.t).toBeLessThan(300 + 100 + 15);
+    expect(Math.abs((rings[0]?.hz ?? 0) - 2500)).toBeLessThan(60);
+    expect(rings[1]?.t).toBeGreaterThan(500 + 40 - 2);
+    expect(rings[1]?.t).toBeLessThan(500 + 40 + 15);
+    expect(Math.abs((rings[1]?.hz ?? 0) - 2540)).toBeLessThan(60);
+  });
+
+  it("gives the heavy bass first, listens, and reports the fix as helped", () => {
+    expect(plain.advice[0]?.problemId).toBe("sub-too-heavy");
+    expect(plain.advice[0]?.instruction).toMatch(/sub/i);
+    expect(plain.report.fixes).toHaveLength(1);
+    expect(plain.report.fixes[0]?.result).toBe("Helped");
+    expect(plain.report.fixes[0]?.what).toMatch(/sub/i);
+    // Advised after the problem had lasted a while, then done five seconds later.
+    expect(plain.report.fixes[0]?.t).toBeGreaterThan(10);
+    expect(plain.report.fixes[0]?.t).toBeLessThan(60);
+    expect(plain.report.stats[2]?.value).toBe("1 of 1");
+  });
+
+  it("puts feedback first when a mic rings", () => {
+    const first = plain.advice.find((a) => a.t > 400);
+    expect(first?.problemId).toBe("feedback-active");
+  });
+
+  it("builds next Sunday's list from the rings and nothing invented", () => {
+    const list = plain.report.nextSunday;
+    expect(list[0]).toMatch(/Something rang 2 times near 2\.5 kHz/);
+    // The bass was fixed within a minute, so it is not carried over as a standing problem.
+    expect(list.some((x) => /sub/i.test(x))).toBe(false);
+    expect(list.length).toBeLessThanOrEqual(5);
+  });
+
+  it("counts the ears honestly: a short service at about 80 dB uses very little of the day", () => {
+    expect(plain.report.ears.word).toBe("Safe");
+    expect(plain.report.ears.fraction).toBeGreaterThan(0.01);
+    expect(plain.report.ears.fraction).toBeLessThan(0.2);
+  });
+
+  it("gives the same report after the engine is restarted halfway", () => {
+    restarted = runService({ ...SUNDAY, restartAt: 400 }, offset);
+    const a = plain.report;
+    const b = restarted.report;
+    expect(restarted.snapshot.restarts).toBe(1);
+    // The service clock carries on across the restart, give or take the second lost to it.
+    expect(Math.abs(b.durationSeconds - a.durationSeconds)).toBeLessThan(4);
+    expect(b.segments.map((s) => s.label)).toEqual(a.segments.map((s) => s.label));
+    expect(Math.abs((b.inRangeShare ?? 0) - (a.inRangeShare ?? 0))).toBeLessThan(0.03);
+    expect(b.rings).toHaveLength(a.rings.length);
+    expect(b.fixes.map((f) => f.result)).toEqual(a.fixes.map((f) => f.result));
+    expect(b.nextSunday[0]).toBe(a.nextSunday[0]);
+  }, 120_000);
+});

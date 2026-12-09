@@ -13,7 +13,8 @@
     "replay": "tsx src/cli.ts",
     "make-test-wav": "tsx src/make-test-wav.ts",
     "fetch": "tsx src/fetch-cli.ts",
-    "eval": "tsx src/eval-cli.ts ../../docs/eval/situations.json"
+    "eval": "tsx src/eval-cli.ts ../../docs/eval/situations.json",
+    "service": "tsx src/service-cli.ts"
   },
   "dependencies": {
     "@eti/engine": "*",
