@@ -10,3 +10,7 @@ export { evaluatePhoneCheck } from "./phone-check";
 export type { CheckState, PhoneCheckInput, PhoneCheckItem, PhoneCheckResult } from "./phone-check";
 export { createMomentTracker } from "./moment-tracker";
 export type { MomentState, MomentStatus, MomentTracker, MomentTrackerOptions } from "./moment-tracker";
+export { createInstrumentTracker } from "./instrument-tracker";
+export type { InstrumentState, InstrumentTracker, InstrumentTrackerOptions } from "./instrument-tracker";
+export { MOMENT_LOUDNESS, SAFETY_CEILING_DB, loudnessForMoment } from "./targets";
+export type { LoudnessRange, MomentLoudness } from "./targets";
