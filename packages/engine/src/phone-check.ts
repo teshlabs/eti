@@ -45,29 +45,29 @@ export function evaluatePhoneCheck(input: PhoneCheckInput): PhoneCheckResult {
 
   const mic: PhoneCheckItem = input.micWorking
     ? { id: "mic", label: "Microphone is working", state: "pass", detail: "" }
-    : { id: "mic", label: "Microphone is working", state: "fail", detail: "Etí hears nothing. Check the phone is not muted and nothing is blocking the microphone." };
+    : { id: "mic", label: "Microphone is not working", state: "fail", detail: "Etí hears nothing. Check the phone is not muted and nothing is blocking the microphone." };
 
   // The browser's report and the played test can disagree; either one finding processing is enough to warn.
   let processing: PhoneCheckItem;
   if (test && test.heard && !test.clean && (test.gainRiding || test.noiseSuppression || test.bandLimited)) {
     const what = test.gainRiding ? "is evening out the volume" : test.noiseSuppression ? "is hiding steady sounds as noise" : "is cutting the high pitches";
-    processing = { id: "processing", label: "Phone noise cleaning is off", state: "fail", detail: `The phone ${what}, so Etí will be less sure. On the Android app this is fixed.` };
+    processing = { id: "processing", label: "Phone is still changing the sound", state: "fail", detail: `The phone ${what}, so Etí will be less sure. On the Android app this is fixed.` };
   } else if (input.captureProcessingOff === false) {
-    processing = { id: "processing", label: "Phone noise cleaning is off", state: "fail", detail: "The phone is still cleaning up the sound, so Etí will be less sure. On the Android app this is fixed." };
+    processing = { id: "processing", label: "Phone is still changing the sound", state: "fail", detail: "The phone is still cleaning up the sound, so Etí will be less sure. On the Android app this is fixed." };
   } else if (input.captureProcessingOff === true || (test && test.heard && test.clean)) {
     processing = { id: "processing", label: "Phone noise cleaning is off", state: "pass", detail: "" };
   } else {
-    processing = { id: "processing", label: "Phone noise cleaning is off", state: "unknown", detail: "This browser does not say. Etí will treat the results with care." };
+    processing = { id: "processing", label: "Not sure if the phone is changing the sound", state: "unknown", detail: "This browser does not say. Etí will treat the results with care." };
   }
 
   const covered: PhoneCheckItem =
     issues.has("covered") || test?.covered === true
-      ? { id: "covered", label: "Mic is not covered", state: "fail", detail: "Something may be covering the microphone. Take the phone out of the pocket or case edge and face the mic to the stage." }
+      ? { id: "covered", label: "Mic may be covered", state: "fail", detail: "Something may be covering the microphone. Take the phone out of a pocket or from under your hand, and face the mic to the stage." }
       : { id: "covered", label: "Mic is not covered", state: "pass", detail: "" };
 
   const steady: PhoneCheckItem =
     issues.has("handling") || input.moved === true
-      ? { id: "steady", label: "Phone is steady", state: "fail", detail: "The phone is being moved or touched. Hold it still or rest it on a seat back." }
+      ? { id: "steady", label: "Phone is being moved", state: "fail", detail: "The phone is being moved or touched. Hold it still or rest it on a seat back." }
       : { id: "steady", label: "Phone is steady", state: "pass", detail: "" };
 
   const items = [mic, processing, covered, steady];

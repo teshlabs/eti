@@ -17,6 +17,13 @@
   import type { AnalysisFrame } from "@eti/engine";
   import { loadCalibration, type CalibrationRecord } from "./lib/calibration";
   import { openDb } from "./lib/db";
+  import Setup from "./Setup.svelte";
+  import Mixer from "./Mixer.svelte";
+  import Soundcheck from "./Soundcheck.svelte";
+  import { loadSetting, saveSetting } from "./lib/settings";
+  import { SETUP_KEY, defaultSetup, sanitiseSetup, setupSummary, type SetupRecord } from "./lib/setup";
+  import { MIXER_KEY, defaultMixer, profileFor, reconcileChannels, sanitiseMixer, type MixerRecord } from "./lib/mixer-setup";
+  import { ROOM_KEY, roomStatus, type RoomRecord } from "./lib/room-store";
 
   type Screen = "idle" | "asking" | "live" | "failed";
 
@@ -25,16 +32,64 @@
   let failure = $state("");
   let frame = $state.raw<AnalysisFrame | null>(null);
   let numbersOpen = $state(false);
-  let view = $state<"main" | "about" | "calibrate">("main");
+  let view = $state<"main" | "about" | "calibrate" | "setup" | "mixer" | "soundcheck">("main");
   let calibration = $state<CalibrationRecord | null>(null);
+  let setup = $state<SetupRecord | null>(null);
+  let mixer = $state<MixerRecord | null>(null);
+  let room = $state<RoomRecord | null>(null);
+  let setupSaved = $state(false);
 
-  // The saved offset turns dBFS into dB SPL on the Live screen; load it once at start.
+  // The saved offset turns dBFS into dB SPL on the Live screen; the setup, mixer and room
+  // come back from the last visit. All are loaded once at start.
   void openDb()
     .then(async (db) => {
       calibration = await loadCalibration(db);
+      const savedSetup = await loadSetting<unknown>(db, SETUP_KEY);
+      setupSaved = savedSetup !== null;
+      setup = savedSetup === null ? defaultSetup() : sanitiseSetup(savedSetup);
+      const savedMixer = await loadSetting<unknown>(db, MIXER_KEY);
+      mixer = savedMixer === null ? defaultMixer(setup) : sanitiseMixer(savedMixer, setup);
+      room = await loadSetting<RoomRecord>(db, ROOM_KEY);
       db.close();
     })
-    .catch(() => {});
+    .catch(() => {
+      setup = defaultSetup();
+      mixer = defaultMixer(setup);
+    });
+
+  async function persist(key: string, value: unknown): Promise<void> {
+    try {
+      const db = await openDb();
+      await saveSetting(db, key, value);
+      db.close();
+    } catch {
+      // Not being able to save must not stop the volunteer from working; the next change tries again.
+    }
+  }
+
+  function changeSetup(next: SetupRecord): void {
+    setup = { ...next, updatedAt: Date.now() };
+    setupSaved = true;
+    void persist(SETUP_KEY, setup);
+  }
+
+  function changeMixer(next: MixerRecord): void {
+    const merged = { ...next, updatedAt: Date.now() };
+    merged.profileId = profileFor(merged).id;
+    mixer = merged;
+    void persist(MIXER_KEY, merged);
+  }
+
+  // Going from step 1 to step 2 brings the channel list in line with the counts, keeping renames.
+  function toMixer(): void {
+    if (setup && mixer) changeMixer({ ...mixer, channels: reconcileChannels(mixer.channels, setup) });
+    view = "mixer";
+  }
+
+  function changeRoom(next: RoomRecord): void {
+    room = next;
+    void persist(ROOM_KEY, next);
+  }
   let developerMode = $state(readDeveloperMode(localStorage));
 
   let capture = $state<LiveCapture | null>(null);
@@ -88,7 +143,21 @@
     {/if}
   </header>
 
-  {#if view === "calibrate"}
+  {#if view === "setup" && setup}
+    <Setup value={setup} onChange={changeSetup} onNext={toMixer} onBack={() => (view = "main")} />
+  {:else if view === "mixer" && mixer}
+    <Mixer value={mixer} onChange={changeMixer} onNext={() => (view = "soundcheck")} onBack={() => (view = "setup")} />
+  {:else if view === "soundcheck"}
+    <Soundcheck
+      saved={room}
+      onResult={changeRoom}
+      onStartListening={() => {
+        view = "main";
+        void start();
+      }}
+      onBack={() => (view = "mixer")}
+    />
+  {:else if view === "calibrate"}
     <Calibrate
       current={calibration}
       onSaved={(record) => {
@@ -113,6 +182,24 @@
     <h1>Etí</h1>
     <p class="dim">Put the phone where the congregation sits, then start listening.</p>
   </section>
+
+  {#if screen === "idle" && setup && mixer}
+    <section class="card church">
+      <h2>Your church</h2>
+      {#if setupSaved}
+        <p class="dim">{mixer.brand === "Not sure" ? "Mixer not named" : `${mixer.brand} ${mixer.model}`} · {setupSummary(setup)}</p>
+        <p class="dim">{roomStatus(room)}</p>
+      {:else}
+        <p class="dim">Tell Etí what you have and learn the room. It takes about five minutes.</p>
+      {/if}
+      <button class="primary" onclick={() => (view = "setup")}>
+        <span class="title">{setupSaved ? "Change your setup" : "Set up your church"}</span>
+      </button>
+      {#if setupSaved}
+        <button class="secondary" onclick={() => (view = "soundcheck")}>{room ? "Do the soundcheck again" : "Start soundcheck"}</button>
+      {/if}
+    </section>
+  {/if}
 
   {#if screen === "idle" || screen === "failed" || screen === "asking"}
     <button class="primary" onclick={start} disabled={screen === "asking"}>

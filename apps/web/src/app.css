@@ -48,3 +48,175 @@ button {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
+
+/* Shared pieces for the screens. Names are plain so a screen reads like the design file. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.topbar-note {
+  font-size: 15px;
+  color: var(--dim);
+}
+.linkbtn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  text-align: left;
+}
+.title {
+  margin: 0;
+  font-size: 26px;
+  line-height: 30px;
+  font-weight: 600;
+}
+.lede {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--dim);
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.panel {
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+}
+.h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+.h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dim);
+}
+.dim {
+  color: var(--dim);
+}
+.small {
+  font-size: 13px;
+  line-height: 18px;
+}
+.btn {
+  min-height: 52px;
+  border-radius: 12px;
+  border: 0;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.btn.accent {
+  background: var(--accent);
+  color: var(--bg);
+}
+.btn.light {
+  background: var(--text);
+  color: var(--bg);
+}
+.btn.outline {
+  background: transparent;
+  color: var(--text);
+  border: 1.5px solid var(--border-strong);
+  font-size: 15px;
+  min-height: 48px;
+}
+.btn.dashed {
+  background: transparent;
+  color: var(--text);
+  border: 1.5px dashed var(--border-strong);
+  font-size: 16px;
+  font-weight: 400;
+  min-height: 48px;
+}
+.notice {
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  padding: 12px 16px;
+  color: var(--accent);
+  margin: 0;
+}
+.field {
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  padding: 0 14px;
+  width: 100%;
+}
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.choice {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.choice[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
