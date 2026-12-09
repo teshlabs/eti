@@ -9,6 +9,7 @@
     type LiveCapture,
     type Stage,
   } from "./lib/capture";
+  import { formatLevel, numberRows } from "./lib/format";
 
   type Screen = "idle" | "asking" | "live" | "failed";
 
@@ -22,6 +23,8 @@
 
   // The bar covers -60 dBFS to 0 dBFS.
   const levelPercent = $derived(levelDb === null ? 0 : Math.max(0, Math.min(100, ((levelDb + 60) / 60) * 100)));
+
+  const numbers = $derived(report ? numberRows(report) : []);
 
   const stageWord: Record<Stage, string> = { off: "Off", on: "On", unknown: "Not reported" };
 
@@ -50,6 +53,7 @@
     capture?.stop();
     capture = null;
     levelDb = null;
+    report = null;
     screen = "idle";
   }
 </script>
@@ -75,11 +79,11 @@
   {:else if report}
     <section class="card" aria-live="polite">
       <h2>Microphone is live</h2>
-      <div class="meter" role="img" aria-label={levelDb === null ? "No sound" : `Level ${Math.round(levelDb)} decibels`}>
+      <div class="meter" role="img" aria-label={levelDb === null ? "No sound" : `Level ${Math.round(levelDb)} decibels full scale`}>
         <div class="bar" style:width="{levelPercent}%"></div>
       </div>
       <p class="dim small">
-        {levelDb === null ? "No sound yet" : `${Math.round(levelDb)} dB below full scale`}
+        {formatLevel(levelDb) ?? "No sound yet"}
       </p>
     </section>
 
@@ -101,15 +105,17 @@
       </dl>
     </section>
 
-    <details class="card">
-      <summary>Numbers</summary>
-      <dl>
-        <dt>Sample rate (audio)</dt><dd>{report.contextSampleRate} Hz</dd>
-        <dt>Sample rate (microphone)</dt><dd>{report.trackSampleRate === null ? "Not reported" : `${report.trackSampleRate} Hz`}</dd>
-        <dt>Channels</dt><dd>{report.channelCount ?? "Not reported"}</dd>
-      </dl>
-      <p class="dim small wrap">Asked for: {JSON.stringify(RAW_CONSTRAINTS)}</p>
-    </details>
+    {#if numbers.length > 0}
+      <details class="card">
+        <summary>Numbers</summary>
+        <dl>
+          {#each numbers as row (row.label)}
+            <dt>{row.label}</dt><dd>{row.value}</dd>
+          {/each}
+        </dl>
+        <p class="dim small wrap">Asked for: {JSON.stringify(RAW_CONSTRAINTS)}</p>
+      </details>
+    {/if}
 
     <button class="secondary" onclick={stop}>Stop listening</button>
   {/if}
