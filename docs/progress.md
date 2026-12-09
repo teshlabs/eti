@@ -2,6 +2,8 @@
 
 A short running log. Newest first.
 
+- 2026-12-09: Phase 2 (Room) code complete on branch phase-2. packages/mixers (schema, 8 profiles, knob positions, EQ band picking); packages/dsp room measurement (Farina sweep, deconvolution, Schroeder RT60, third-octave response, repeatability within 1 dB, processing test); packages/engine room findings and phone check; web Setup, Mixer and Soundcheck screens with IndexedDB storage and a worker for the analysis. Synthetic rooms measured within 10%. Field checks pending (docs/later.md). Open questions in docs/questions.md. Next: Phase 3 (Recognise) on branch phase-3.
+
 - 2026-12-09: Phase 1 code is complete (all twelve tasks merged, PRs 14 to 24). Its field checks are pending and listed in docs/later.md under "Field checks pending": two recorded services with no false alarm, meters within 2 dB after calibration, induced ring on the S21 FE, audio thread budget. Starting Phase 2 (Room) on branch phase-2.
 
 - 2026-12-09: Replay runs the full pipeline and checks no false ring and rings caught. Fixed a missed ring next to a held note. Real-service tuning still open.

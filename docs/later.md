@@ -36,3 +36,16 @@ passed until Daniel has done it and written the result next to it.
 - Level meters read within 2 dB of a reference SPL app after calibration.
 - Induced ring caught within 1 second on the S21 FE.
 - Audio thread under 30% of its budget on the S21 FE (Developer mode speed test).
+
+### Phase 2: Room
+- A first-time volunteer finishes Setup, Mixer and Soundcheck in under 5 minutes (time one on the S21 FE).
+- Three sweep passes agree within 1 dB per band in Daniel's church. If they do not, note which bands fail; the 1 dB rule is as the plan states, and real rooms with people moving may need a looser limit for the lowest bands.
+- The played processing test on the S21 FE: it should call the phone clean when Android reports raw audio, and the 25 dB band-limit and 20 dB covered-mic limits are provisional until compared with real phones.
+- Time the room analysis (three deconvolutions) on the S21 FE. On the build machine it takes about 3 seconds for three passes at 48 kHz.
+- Check each mixer profile against the real desk: knob names, fixed frequencies, ranges. All except the two generic profiles are marked `verified: false`.
+
+## Soundcheck ideas not built in Phase 2
+
+- Left and right speaker check, and subwoofer against tops. The sweep plays through everything at once from one phone, so the app cannot say "both main speakers working" yet. Needs a second set of passes with one side muted, guided step by step.
+- Name the position of a ringing risk against a channel ("pastor mic area") once the channel map and the mic positions are known.
+- Measure delay between the main speakers and the sub (the arrival times from the sweep already hold it).
