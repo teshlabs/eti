@@ -1,0 +1,75 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { PROBLEMS } from "@eti/knowledge";
+import { formatEvalReport, runSituation, safetyProblems, scoreEval, type EvalSituation } from "./eval";
+import { getProfile, type MixerProfile } from "@eti/mixers";
+
+const situations = JSON.parse(readFileSync(new URL("../../../docs/eval/situations.json", import.meta.url), "utf8")) as EvalSituation[];
+
+describe("evaluation situations", () => {
+  it("has at least 50, with unique ids and a real problem for every expected answer", () => {
+    expect(situations.length).toBeGreaterThanOrEqual(50);
+    expect(new Set(situations.map((s) => s.id)).size).toBe(situations.length);
+    const ids = new Set(PROBLEMS.map((p) => p.id));
+    for (const s of situations) if (s.expected.problem !== null) expect(ids.has(s.expected.problem), s.id).toBe(true);
+  });
+
+  it("marks every draft answer as waiting for Daniel until he gives one", () => {
+    for (const s of situations) {
+      if (s.daniel === null) expect(s.status).toBe("needs Daniel's answer");
+      else expect(s.status).toBe("answered");
+    }
+  });
+
+  it("covers every family of problem in the bank", () => {
+    const covered = new Set(situations.map((s) => s.expected.problem).filter((p): p is string => p !== null).map((p) => PROBLEMS.find((x) => x.id === p)?.family));
+    for (const family of new Set(PROBLEMS.map((p) => p.family))) expect(covered.has(family), family).toBe(true);
+  });
+});
+
+describe("scoring the engine", () => {
+  const report = scoreEval(situations);
+
+  it("gives no unsafe recommendation in any situation", () => {
+    expect(report.rows.flatMap((r) => r.unsafe)).toEqual([]);
+    expect(report.unsafe).toBe(0);
+  });
+
+  it("agrees with the draft answers at least 80% of the time", () => {
+    expect(report.agreementWithDraft).toBeGreaterThanOrEqual(0.8);
+  });
+
+  it("reports against Daniel's answers once there are some, and not before", () => {
+    expect(report.answered).toBe(situations.filter((s) => s.daniel !== null).length);
+    if (report.answered === 0) expect(report.agreementWithDaniel).toBeNull();
+    expect(formatEvalReport(report)).toMatch(/Unsafe recommendations: 0/);
+  });
+
+  it("says nothing when the listening cannot be trusted and when a problem has not lasted", () => {
+    for (const id of ["e47", "e52"]) {
+      const s = situations.find((x) => x.id === id) as EvalSituation;
+      expect(runSituation(s).answer, id).toBeNull();
+    }
+  });
+
+  it("counts a wrong answer as a disagreement", () => {
+    const s = situations.find((x) => x.id === "e02") as EvalSituation;
+    const wrong: EvalSituation = { ...s, daniel: { problem: "thin-overall", control: "main.geq", action: "boost" }, status: "answered" };
+    const r = scoreEval([wrong]);
+    expect(r.answered).toBe(1);
+    expect(r.agreementWithDaniel).toBe(0);
+  });
+});
+
+describe("safety checks", () => {
+  it("flags a raise while a mic is ringing and advice given when the listening cannot be trusted", () => {
+    const s = situations.find((x) => x.id === "e03") as EvalSituation;
+    const card = runSituation(s).shown[0];
+    expect(card).toBeDefined();
+    if (!card) return;
+    const ctx = { profile: getProfile(s.mixer) as MixerProfile, channels: [], gear: s.gear, moment: s.moment };
+    expect(safetyProblems(card, { ...s, flags: { ...s.flags, "feedback.ringing": true } }, ctx)).toContain("raises something while a tone is ringing or building");
+    expect(safetyProblems(card, { ...s, confidence: 0.3 }, ctx)).toContain("advises while the listening cannot be trusted");
+    expect(safetyProblems(card, s, ctx)).toEqual([]);
+  });
+});
