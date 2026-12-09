@@ -12,7 +12,16 @@ import type { Dropped, GroundedRecommendation } from "./ground";
 import { callAnthropic, parseModelOutput, type ModelRunner } from "./model";
 import { MAX_BODY_BYTES, parseRequest } from "./request";
 
+/** The shape of Cloudflare's Workers Rate Limiting binding. */
+export interface RateLimiter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
 export interface Env {
+  /** Per-address limit, a rate limiting binding in wrangler.jsonc. Without it the Worker refuses to run. */
+  IP_LIMIT?: RateLimiter | undefined;
+  /** The Cloudflare Turnstile secret, set as a Worker secret. Without it the Worker refuses to run. */
+  TURNSTILE_SECRET?: string | undefined;
   ANTHROPIC_API_KEY?: string | undefined;
   USAGE?: KvLike | undefined;
   /** Model for short live answers. Set in wrangler.jsonc. */
@@ -29,6 +38,28 @@ export interface Env {
 export interface Deps {
   runModel: ModelRunner;
   now: () => Date;
+  /** Checks the app-check token the app sends. True only for a token Cloudflare accepts. */
+  verifyAppCheck?: (token: string, secret: string, ip: string | null) => Promise<boolean>;
+}
+
+/** Header the app sends its app-check token in. */
+export const APP_CHECK_HEADER = "x-eti-app-check";
+
+/**
+ * Asks Cloudflare Turnstile whether a token came from a real, freshly passed challenge on a site
+ * registered for this app. A token works once, so one captured from the app cannot be replayed.
+ */
+export async function verifyTurnstile(token: string, secret: string, ip: string | null): Promise<boolean> {
+  try {
+    const form = new URLSearchParams({ secret, response: token });
+    if (ip) form.set("remoteip", ip);
+    const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
+    if (!res.ok) return false;
+    return ((await res.json()) as { success?: unknown }).success === true;
+  } catch {
+    // If Cloudflare cannot be reached nothing is let through: the app falls back to its own advice.
+    return false;
+  }
 }
 
 export interface BrainResponse {
@@ -43,7 +74,7 @@ const defaults: Deps = { runModel: callAnthropic, now: () => new Date() };
 function corsHeaders(request: Request, env: Env): Record<string, string> {
   const origin = request.headers.get("origin");
   const allowed = (env.ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  if (origin && allowed.includes(origin)) return { "access-control-allow-origin": origin, vary: "origin", "access-control-allow-headers": "content-type", "access-control-allow-methods": "POST, GET, OPTIONS" };
+  if (origin && allowed.includes(origin)) return { "access-control-allow-origin": origin, vary: "origin", "access-control-allow-headers": `content-type, ${APP_CHECK_HEADER}`, "access-control-allow-methods": "POST, GET, OPTIONS" };
   return {};
 }
 
@@ -56,6 +87,16 @@ export async function handle(request: Request, env: Env, deps: Deps = defaults):
   if (url.pathname === "/health" && request.method === "GET") return reply({ ok: true, configured: Boolean(env.ANTHROPIC_API_KEY && env.USAGE) });
   if (url.pathname !== "/advise") return reply({ error: "not-found" }, 404);
   if (request.method !== "POST") return reply({ error: "method-not-allowed" }, 405);
+
+  // The gates below run before anything is read or paid for. Each refuses rather than runs open
+  // when it is not set up, the same as the key and counter further down.
+  if (!env.IP_LIMIT || !env.TURNSTILE_SECRET) return reply({ error: "not-configured" }, 503);
+  const ip = request.headers.get("cf-connecting-ip");
+  // A call with no address cannot be counted, so it shares one bucket: a flood of them is limited too.
+  if (!(await env.IP_LIMIT.limit({ key: ip ?? "unknown" })).success) return reply({ error: "rate-limit" }, 429);
+  const token = request.headers.get(APP_CHECK_HEADER);
+  if (!token) return reply({ error: "app-check-required" }, 401);
+  if (!(await (deps.verifyAppCheck ?? verifyTurnstile)(token, env.TURNSTILE_SECRET, ip))) return reply({ error: "app-check-failed" }, 403);
 
   const text = await request.text();
   if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return reply({ error: "too-large" }, 413);

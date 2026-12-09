@@ -29,8 +29,8 @@ export function brainRequestFor(s: EvalSituation, deviceId: string): Record<stri
   };
 }
 
-export async function askBrain(s: EvalSituation, baseUrl: string, fetcher: Fetcher, deviceId = "eval-device-0000000000"): Promise<Outcome> {
-  const res = await fetcher(`${baseUrl.replace(/\/$/, "")}/advise`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(brainRequestFor(s, deviceId)) });
+export async function askBrain(s: EvalSituation, baseUrl: string, fetcher: Fetcher, deviceId = "eval-device-0000000000", appCheckToken = "eval-token"): Promise<Outcome> {
+  const res = await fetcher(`${baseUrl.replace(/\/$/, "")}/advise`, { method: "POST", headers: { "content-type": "application/json", "x-eti-app-check": appCheckToken }, body: JSON.stringify(brainRequestFor(s, deviceId)) });
   // A refusal or a failure is "no advice", which is what the app would show.
   if (!res.ok) return { id: s.id, answer: null, shown: [], unsafe: [] };
   const body = (await res.json()) as { recommendations?: Array<{ problem: string; control: string; action: string; amountDb: number | null; instruction: string }> };

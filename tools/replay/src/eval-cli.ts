@@ -15,7 +15,7 @@ async function main(): Promise<number> {
   if (brainUrl) {
     // The Worker answers from a prepared list, so ask for each situation first and then score the answers.
     const answers = new Map<string, Outcome>();
-    for (const s of situations) answers.set(s.id, await askBrain(s, brainUrl, (u, i) => fetch(u, i)));
+    for (const s of situations) answers.set(s.id, await askBrain(s, brainUrl, (u, i) => fetch(u, i), undefined, process.env["ETI_APP_CHECK_TOKEN"]));
     run = (s) => answers.get(s.id) ?? runSituation(s);
     console.log(`Scoring the reasoner at ${brainUrl}\n`);
   }

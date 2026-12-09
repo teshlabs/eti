@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CAPS, readCaps, spend, type KvLike } from "./caps";
 import { cleanNote, ground } from "./ground";
-import { handle, type BrainResponse, type Env } from "./index";
+import { handle, verifyTurnstile, type BrainResponse, type Env, type RateLimiter } from "./index";
 import { parseModelOutput, userContent } from "./model";
 import { parseRequest, type BrainRequest } from "./request";
 
@@ -169,9 +169,11 @@ describe("caps", () => {
 });
 
 describe("the Worker", () => {
-  const post = (body: unknown, headers: Record<string, string> = {}): Request => new Request("https://brain.test/advise", { method: "POST", body: JSON.stringify(body), headers });
-  const env = (over: Partial<Env> = {}): Env => ({ ANTHROPIC_API_KEY: "test-key-not-real", USAGE: fakeKv(), MODEL_LIVE: "live-model", MODEL_REPORT: "report-model", ...over });
-  const deps = (output: unknown) => ({ runModel: async () => output, now: () => new Date("2026-12-09T10:00:00Z") });
+  const post = (body: unknown, headers: Record<string, string> = {}): Request => new Request("https://brain.test/advise", { method: "POST", body: JSON.stringify(body), headers: { "x-eti-app-check": "good-token", "cf-connecting-ip": "203.0.113.7", ...headers } });
+  const allowAll: RateLimiter = { limit: async () => ({ success: true }) };
+  const env = (over: Partial<Env> = {}): Env => ({ ANTHROPIC_API_KEY: "test-key-not-real", USAGE: fakeKv(), MODEL_LIVE: "live-model", MODEL_REPORT: "report-model", IP_LIMIT: allowAll, TURNSTILE_SECRET: "turnstile-secret", ...over });
+  const verifyAppCheck = async (token: string): Promise<boolean> => token === "good-token";
+  const deps = (output: unknown) => ({ runModel: async () => output, now: () => new Date("2026-12-09T10:00:00Z"), verifyAppCheck });
 
   it("answers with grounded advice and names the configured model", async () => {
     const res = await handle(post(request()), env(), deps({ recommendations: [subDown] }));
@@ -183,7 +185,7 @@ describe("the Worker", () => {
 
   it("uses the report model for a report", async () => {
     let used = "";
-    await handle(post(request({ kind: "report" })), env(), { now: () => new Date(), runModel: async (c) => ((used = c.model), { recommendations: [] }) });
+    await handle(post(request({ kind: "report" })), env(), { now: () => new Date(), verifyAppCheck, runModel: async (c) => ((used = c.model), { recommendations: [] }) });
     expect(used).toBe("report-model");
   });
 
@@ -196,7 +198,7 @@ describe("the Worker", () => {
 
   it("spends nothing and calls nothing when there is nothing to reason about or the listening is poor", async () => {
     let calls = 0;
-    const d = { now: () => new Date(), runModel: async () => (calls++, { recommendations: [] }) };
+    const d = { now: () => new Date(), verifyAppCheck, runModel: async () => (calls++, { recommendations: [] }) };
     for (const r of [request({ active: [] }), request({ confidence: 0.3 })]) {
       const res = await handle(post(r), env(), d);
       expect(res.status).toBe(200);
@@ -220,7 +222,7 @@ describe("the Worker", () => {
   });
 
   it("answers 502 when the model fails or answers off shape, without leaking its words", async () => {
-    const failing = { now: () => new Date(), runModel: async () => { throw new Error("boom secret-detail"); } };
+    const failing = { now: () => new Date(), verifyAppCheck, runModel: async () => { throw new Error("boom secret-detail"); } };
     const res = await handle(post(request()), env(), failing);
     expect(res.status).toBe(502);
     expect(await res.text()).not.toContain("secret-detail");
@@ -230,8 +232,8 @@ describe("the Worker", () => {
 
   it("rejects bad requests, big bodies and wrong methods", async () => {
     expect((await handle(post({ nope: 1 }), env(), deps({}))).status).toBe(400);
-    expect((await handle(new Request("https://brain.test/advise", { method: "POST", body: "{not json" }), env(), deps({}))).status).toBe(400);
-    expect((await handle(new Request("https://brain.test/advise", { method: "POST", body: "x".repeat(20000) }), env(), deps({}))).status).toBe(413);
+    expect((await handle(new Request("https://brain.test/advise", { method: "POST", body: "{not json", headers: { "x-eti-app-check": "good-token" } }), env(), deps({}))).status).toBe(400);
+    expect((await handle(new Request("https://brain.test/advise", { method: "POST", body: "x".repeat(20000), headers: { "x-eti-app-check": "good-token" } }), env(), deps({}))).status).toBe(413);
     expect((await handle(new Request("https://brain.test/advise"), env(), deps({}))).status).toBe(405);
     expect((await handle(new Request("https://brain.test/other"), env(), deps({}))).status).toBe(404);
   });
@@ -249,5 +251,97 @@ describe("the Worker", () => {
     expect(ok.headers.get("access-control-allow-origin")).toBe("https://app.example.org");
     const other = await handle(post(request({ active: [] }), { origin: "https://evil.example" }), e, deps({}));
     expect(other.headers.get("access-control-allow-origin")).toBeNull();
+  });
+
+  describe("who may call it", () => {
+    function counting(): { calls: number; deps: ReturnType<typeof deps> & { runModel: () => Promise<unknown> } } {
+      const state = { calls: 0, deps: null as never };
+      state.deps = { runModel: async () => (state.calls++, { recommendations: [] }), now: () => new Date("2026-12-09T10:00:00Z"), verifyAppCheck } as never;
+      return state;
+    }
+
+    it("limits each address, before reading the body or calling the model", async () => {
+      const seen: string[] = [];
+      const limiter: RateLimiter = { limit: async ({ key }) => (seen.push(key), { success: seen.length <= 2 }) };
+      const c = counting();
+      const e = env({ IP_LIMIT: limiter });
+      expect((await handle(post(request()), e, c.deps)).status).toBe(200);
+      expect((await handle(post(request()), e, c.deps)).status).toBe(200);
+      const third = await handle(post(request()), e, c.deps);
+      expect(third.status).toBe(429);
+      expect(((await third.json()) as { error: string }).error).toBe("rate-limit");
+      expect(c.calls).toBe(2);
+      expect(seen).toEqual(["203.0.113.7", "203.0.113.7", "203.0.113.7"]);
+    });
+
+    it("counts a call with no address in a shared bucket instead of letting it through uncounted", async () => {
+      const seen: string[] = [];
+      const limiter: RateLimiter = { limit: async ({ key }) => (seen.push(key), { success: true }) };
+      const req = new Request("https://brain.test/advise", { method: "POST", body: JSON.stringify(request()), headers: { "x-eti-app-check": "good-token" } });
+      await handle(req, env({ IP_LIMIT: limiter }), deps({ recommendations: [] }));
+      expect(seen).toEqual(["unknown"]);
+    });
+
+    it("refuses a call with no app-check token", async () => {
+      const c = counting();
+      const req = new Request("https://brain.test/advise", { method: "POST", body: JSON.stringify(request()), headers: { "cf-connecting-ip": "203.0.113.7" } });
+      expect((await handle(req, env(), c.deps)).status).toBe(401);
+      expect(c.calls).toBe(0);
+    });
+
+    it("refuses a token Cloudflare does not accept, and spends nothing", async () => {
+      const c = counting();
+      const kv = fakeKv();
+      const res = await handle(post(request(), { "x-eti-app-check": "forged" }), env({ USAGE: kv }), c.deps);
+      expect(res.status).toBe(403);
+      expect(c.calls).toBe(0);
+      expect(kv.data.size).toBe(0);
+    });
+
+    it("refuses to run when the limiter or the app-check secret is not set up", async () => {
+      expect((await handle(post(request()), env({ IP_LIMIT: undefined }), deps({}))).status).toBe(503);
+      expect((await handle(post(request()), env({ TURNSTILE_SECRET: undefined }), deps({}))).status).toBe(503);
+    });
+
+    it("keeps the global monthly cap even for a caller that passes every check", async () => {
+      const e = env({ MONTHLY_CAP: "1" });
+      expect((await handle(post(request({ deviceId: "aaaaaaaaaaaaaaaa" })), e, deps({ recommendations: [] }))).status).toBe(200);
+      const res = await handle(post(request({ deviceId: "bbbbbbbbbbbbbbbb" })), e, deps({ recommendations: [] }));
+      expect(res.status).toBe(429);
+      expect(((await res.json()) as { which: string }).which).toBe("monthly");
+    });
+  });
+
+  describe("the Turnstile check", () => {
+    const original = globalThis.fetch;
+    const answer = (body: unknown, ok = true): void => {
+      globalThis.fetch = (async () => new Response(JSON.stringify(body), { status: ok ? 200 : 500 })) as typeof fetch;
+    };
+
+    it("accepts only an explicit success", async () => {
+      try {
+        answer({ success: true });
+        expect(await verifyTurnstile("t", "s", "1.2.3.4")).toBe(true);
+        answer({ success: false });
+        expect(await verifyTurnstile("t", "s", null)).toBe(false);
+        answer({});
+        expect(await verifyTurnstile("t", "s", null)).toBe(false);
+        answer({ success: true }, false);
+        expect(await verifyTurnstile("t", "s", null)).toBe(false);
+      } finally {
+        globalThis.fetch = original;
+      }
+    });
+
+    it("lets nothing through when Cloudflare cannot be reached", async () => {
+      try {
+        globalThis.fetch = (async () => {
+          throw new Error("network down");
+        }) as typeof fetch;
+        expect(await verifyTurnstile("t", "s", null)).toBe(false);
+      } finally {
+        globalThis.fetch = original;
+      }
+    });
   });
 });
