@@ -128,8 +128,14 @@ export function findPeaks(spectrum: Float64Array, options: PeakOptions): Spectra
       const centre = Math.round((frequency * ratio) / binWidth);
       // Need room either side for both the line and the floor around it.
       if (centre - NEIGHBOUR_FAR < 1 || centre + NEIGHBOUR_FAR > bins - 1) continue;
+      // A related line must be a peak of its own. Taking the largest of three bins also
+      // picked up the skirt of an unrelated strong note a couple of bins away, which hid
+      // a real ring from the harmonic test.
       let line = 0;
-      for (let d = -1; d <= 1; d++) line = Math.max(line, spectrum[centre + d] as number);
+      for (let d = -1; d <= 1; d++) {
+        const v = spectrum[centre + d] as number;
+        if (v >= (spectrum[centre + d - 1] as number) && v >= (spectrum[centre + d + 1] as number)) line = Math.max(line, v);
+      }
       let floor = 0;
       for (let d = NEIGHBOUR_NEAR; d <= NEIGHBOUR_FAR; d++) {
         floor += (spectrum[centre - d] as number) + (spectrum[centre + d] as number);
