@@ -26,6 +26,7 @@ const RESULT_TEXT: Record<Card["state"], { status: string | null; tone: FixView[
   "no-change": { status: "No change. Etí will try another way.", tone: "normal" },
   worse: { status: "Worse. Put it back.", tone: "bad" },
   undone: { status: "Put back.", tone: "normal" },
+  unclear: { status: "Couldn't tell. The music changed while Etí was listening.", tone: "normal" },
 };
 
 export function fixViews(state: DecisionState): FixView[] {

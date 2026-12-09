@@ -101,6 +101,8 @@ export function createSituationBuilder(): SituationBuilder {
       // Level
       const spl = offsetDb !== null && Number.isFinite(frame.level.aSlowDbfs) ? frame.level.aSlowDbfs + offsetDb : null;
       metrics["level.spl_a"] = spl;
+      // Uncalibrated overall level, so the decision layer can tell when the music itself moved while a fix was being checked.
+      metrics["level.dbfs"] = Number.isFinite(frame.level.aSlowDbfs) && frame.level.aSlowDbfs > -90 ? frame.level.aSlowDbfs : null;
       let over: number | null = null;
       let under: number | null = null;
       if (spl !== null && moment !== null) {

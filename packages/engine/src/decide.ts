@@ -26,7 +26,7 @@ import {
  * move is followed by a cool-down so a second change is not stacked on one still being heard.
  */
 
-export type CardState = "todo" | "checking" | "helped" | "no-change" | "worse" | "undone";
+export type CardState = "todo" | "checking" | "helped" | "no-change" | "worse" | "undone" | "unclear";
 
 export interface Card {
   problemId: string;
@@ -63,7 +63,7 @@ export interface LogEntry {
   kind: "advised" | "done" | "result" | "undone" | "skipped";
   problemId: string;
   text: string;
-  result?: "helped" | "no-change" | "worse";
+  result?: "helped" | "no-change" | "worse" | "unclear";
   before?: number | null;
   after?: number | null;
 }
@@ -107,6 +107,8 @@ const BIG_MOVE_DB = 3;
 const HELPED_FRACTION = 0.6;
 /** Fraction of the expected change in the wrong direction that counts as worse. */
 const WORSE_FRACTION = 0.3;
+/** The overall level moving this much while a fix is being checked means the music changed, not the fix. */
+const LEVEL_MOVE_DB = 4;
 /** Seconds of history averaged for a before or after reading. */
 const READING_SECONDS = 5;
 /** Volunteers change the mixer first and tap afterwards; this much of the lead-up to the tap is not trusted as "before". */
@@ -150,6 +152,11 @@ interface InFlight {
   startedAt: number;
   endsAt: number;
   before: number | null;
+  /** The moment when the volunteer tapped, to notice it changing under the check. */
+  moment: string | null;
+  momentChanged: boolean;
+  /** Overall level before the change, to notice the music getting louder or softer. */
+  levelBefore: number | null;
 }
 
 export function createDecider(options: DeciderOptions = {}): Decider {
@@ -177,6 +184,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
   let now = 0;
   let confidenceNow = 1;
   let currentKey: string | null = null;
+  let lastMoment: string | null = null;
   // When the card now at the front reached it, in engine seconds.
   let frontSince = 0;
 
@@ -205,12 +213,18 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     const { verify } = f.problem;
     const after = reading(verify.metric, f.endsAt);
     const before = f.before;
-    let kind: "helped" | "no-change" | "worse" = "no-change";
+    let kind: "helped" | "no-change" | "worse" | "unclear" = "no-change";
     if (before !== null && after !== null) {
       const improvement = verify.expect === "drop" ? before - after : after - before;
       if (improvement >= HELPED_FRACTION * verify.by) kind = "helped";
       else if (improvement <= -WORSE_FRACTION * verify.by) kind = "worse";
     }
+    // A change of moment, or the whole sound moving a long way for reasons the fix's own measure
+    // does not cover, means the check measured the music and not the fix. Say so rather than guess.
+    const levelAfter = reading("level.dbfs", f.endsAt);
+    const ownLevel = verify.metric.startsWith("level.");
+    const levelMoved = !ownLevel && f.levelBefore !== null && levelAfter !== null && Math.abs(levelAfter - f.levelBefore) > LEVEL_MOVE_DB;
+    if (f.momentChanged || levelMoved) kind = "unclear";
     const inverse = kind === "worse" ? inverseFix(f.fix) : null;
     return {
       ...f.card,
@@ -226,6 +240,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
   function compute(input: DecideInput): void {
     const { situation, context, timeSeconds } = input;
     ctxRef = context;
+    lastMoment = situation.moment ?? null;
     now = timeSeconds;
     confidenceNow = input.confidence;
     if (timeSeconds - lastSample >= 1) {
@@ -234,12 +249,15 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       while (history.length > 0 && (history[0] as { t: number }).t < timeSeconds - 90) history.shift();
     }
 
+    if (flight && situation.moment !== flight.moment) flight.momentChanged = true;
+
     // Close a fix whose listening window is over.
     if (flight && timeSeconds >= flight.endsAt) {
       const done = result(flight);
-      const entry: LogEntry = { timeSeconds, kind: "result", problemId: done.problemId, text: done.advice.instruction, result: done.state as "helped" | "no-change" | "worse", before: done.before, after: done.after };
+      const entry: LogEntry = { timeSeconds, kind: "result", problemId: done.problemId, text: done.advice.instruction, result: done.state as "helped" | "no-change" | "worse" | "unclear", before: done.before, after: done.after };
       log.push(entry);
-      if (done.state !== "helped") tried.add(`${flight.problem.id}:${flight.causeKey}:${flight.fixIndex}`);
+      // Not tried if it could not be told: the fix may well have worked.
+      if (done.state !== "helped" && done.state !== "unclear") tried.add(`${flight.problem.id}:${flight.causeKey}:${flight.fixIndex}`);
       recent.unshift(done);
       recentUntil.set(done.problemId, timeSeconds + resultShown);
       flight = null;
@@ -409,6 +427,9 @@ export function createDecider(options: DeciderOptions = {}): Decider {
         startedAt: timeSeconds,
         endsAt: timeSeconds + window,
         before,
+        moment: lastMoment,
+        momentChanged: false,
+        levelBefore: beforeReading("level.dbfs", timeSeconds),
       };
       const big = (flight.fix.amount_db ?? 0) >= BIG_MOVE_DB || flight.fix.control === "channel.fader" || flight.fix.control === "main.fader" || flight.fix.control === "sub.level";
       if (big) coolingUntil = Math.max(coolingUntil, timeSeconds + coolDown);

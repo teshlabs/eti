@@ -168,6 +168,42 @@ describe("the before reading", () => {
   });
 });
 
+describe("results the music can fool", () => {
+  const steady = (t: number, level = -20, moment: Situation["moment"] = "sermon") => sit({ "zone.boom.dev_db": t < 12 ? 6 : 2, "level.dbfs": level }, {}, { moment });
+
+  function checked(make: (t: number) => Situation) {
+    const d = createDecider();
+    run(d, 0, 12, (t) => steady(t));
+    d.didIt(12);
+    return { d, state: run(d, 12, 20, make) };
+  }
+
+  it("still says Helped when only the fix's own measure moved", () => {
+    expect(checked((t) => steady(t)).state.cards[0]?.state).toBe("helped");
+  });
+
+  it("says Couldn't tell when the moment changes during the check", () => {
+    const { state } = checked((t) => steady(t, -20, t < 18 ? "sermon" : "worship"));
+    expect(state.cards[0]?.state).toBe("unclear");
+    expect(state.log.at(-1)?.result).toBe("unclear");
+  });
+
+  it("says Couldn't tell when the whole level moves by more than 4 dB", () => {
+    const { state } = checked((t) => steady(t, t < 18 ? -20 : -14));
+    expect(state.cards[0]?.state).toBe("unclear");
+  });
+
+  it("ignores a level move of 4 dB or less", () => {
+    expect(checked((t) => steady(t, t < 18 ? -20 : -17)).state.cards[0]?.state).toBe("helped");
+  });
+
+  it("does not count a Couldn't tell as tried, so the same fix is offered again", () => {
+    const { d } = checked((t) => sit({ "zone.boom.dev_db": 6, "level.dbfs": t < 18 ? -20 : -10 }));
+    const again = run(d, 44, 30, () => sit({ "zone.boom.dev_db": 6, "level.dbfs": -10 }));
+    expect(again.cards.find((c) => c.state === "todo")?.advice.fix.control).toBe("sub.level");
+  });
+});
+
 describe("cool-down", () => {
   it("waits 20 seconds after a big move before giving the next advice", () => {
     const d = createDecider({ resultShownSeconds: 5 });
