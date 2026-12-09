@@ -1,0 +1,42 @@
+id: feedback-building
+name: Feedback is about to ring
+family: feedback
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { flag: feedback.building }
+    - { not: { flag: feedback.ringing } }
+  confidence_min: 0.6
+severity:
+  base: 3
+  raise_if:
+    - { moment: [sermon, prayer] }
+causes:
+  - id: mic-too-hot
+    label: A mic is close to ringing
+    when: { moment: [sermon, prayer, announcements, praise, worship, choir, solo-keys] }
+  - id: room-ring
+    label: The room favours this pitch
+fixes:
+  mic-too-hot:
+    - { control: channel.fader, channel_of: likely_mic, action: down, amount_db: 3 }
+    - { control: channel.eq, channel_of: likely_mic, action: cut, freq_hz: 2500, amount_db: 3 }
+  room-ring:
+    - { control: main.geq, action: cut, freq_hz: 2500, amount_db: 3 }
+    - { control: channel.fader, channel_of: likely_mic, action: down, amount_db: 3 }
+avoid:
+  - { control: channel.fader, action: up }
+  - { control: channel.gain, action: up }
+  - { control: channel.eq, action: boost }
+verify:
+  metric: feedback.risk
+  expect: drop
+  by: 0.2
+  window_s: 10
+words:
+  symptom: "A mic is close to ringing"
+  why: "A tone is growing in the room. Act now and it never rings."
+  means: "Not ringing yet, but a note is building up each moment, the way it does just before feedback starts."
+  matters: "Catching it now means nobody hears it. Once it rings it is loud and sudden."
+  careful: "A small cut is enough. Do not pull the mic down so far that the pastor can no longer be heard."

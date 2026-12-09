@@ -1,0 +1,33 @@
+id: voice-distorting
+name: A voice is distorting
+family: voices
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { flag: level.clipping }
+    - { any: [{ instrument: speech, present: true }, { instrument: singing, present: true }] }
+    - { persists_s: 3 }
+  confidence_min: 0.6
+severity:
+  base: 3
+causes:
+  - id: gain-too-hot
+    label: The input gain on a voice channel is too high
+fixes:
+  gain-too-hot:
+    - { control: channel.gain, channel_of: likely_mic, action: down, amount_db: 4 }
+    - { control: physical.mic_technique, action: ask, hint: "Ask the speaker to move the mic back a little." }
+avoid:
+  - { control: channel.gain, action: up }
+verify:
+  metric: level.spl_a
+  expect: drop
+  by: 1
+  window_s: 10
+words:
+  symptom: "A voice is distorting"
+  why: "The voice is too strong going into the mixer, so it crackles and breaks up."
+  means: "A crackly, rough sound on loud words. It is the mixer's input running out of room."
+  matters: "Distortion cannot be fixed later. It makes every loud word harsh and unclear."
+  careful: "Fix it at the gain knob, not the fader. Bring the gain down until the red light stops."

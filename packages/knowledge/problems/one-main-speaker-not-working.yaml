@@ -1,0 +1,31 @@
+id: one-main-speaker-not-working
+name: One main speaker is not working
+family: system
+status: draft-needs-daniel-review
+measurable: false
+unmeasured_reason: "One phone in one spot cannot tell left from right. A two-position soundcheck is listed in docs/later.md."
+detect:
+  all:
+    - { flag: gear.geq }
+  confidence_min: 0.6
+severity:
+  base: 4
+causes:
+  - id: speaker-off
+    label: A main speaker is off, unplugged or has failed
+fixes:
+  speaker-off:
+    - { control: physical.speaker, action: check, hint: "Walk to each side of the room and listen. Check power and the cable for the side that is quiet." }
+avoid:
+  - { control: main.fader, action: up }
+verify:
+  metric: level.spl_a
+  expect: rise
+  by: 2
+  window_s: 20
+words:
+  symptom: "One main speaker may be off"
+  why: "The sound is coming from only one side, so half the room hears less."
+  means: "One side of the room is quieter, or the sound seems to come from one corner."
+  matters: "People on the quiet side miss the message and do not know why."
+  careful: "Check cables and power before changing the mixer. Do not turn the other side up to compensate."

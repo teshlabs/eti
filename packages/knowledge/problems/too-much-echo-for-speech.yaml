@@ -1,0 +1,35 @@
+id: too-much-echo-for-speech
+name: Too much echo for speech
+family: room
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { metric: room.rt60_s, gt: 1.4 }
+    - { instrument: speech, present: true }
+    - { moment: [sermon, prayer, announcements] }
+    - { persists_s: 10 }
+  confidence_min: 0.6
+severity:
+  base: 3
+causes:
+  - id: loud-in-echoey-room
+    label: The speech is loud in a room that echoes
+fixes:
+  loud-in-echoey-room:
+    - { control: main.fader, action: down, amount_db: 2 }
+    - { control: channel.eq, channel_of: pastor, action: cut, freq_hz: 300, amount_db: 3 }
+    - { control: physical.room, action: ask, hint: "Curtains, carpet and closing windows or doors all reduce echo." }
+avoid:
+  - { control: main.fader, action: up }
+verify:
+  metric: speech.clarity_gap_db
+  expect: drop
+  by: 2
+  window_s: 20
+words:
+  symptom: "The room echoes too much"
+  why: "Sound bounces round the room and arrives late, which smears the words."
+  means: "After each word the room keeps talking for a moment, so the sentences run together."
+  matters: "Echo is the main reason people leave a sermon unable to say what was said."
+  careful: "Louder makes echo worse. Aim the speakers at the people, not the walls, and keep the pastor close to the mic."

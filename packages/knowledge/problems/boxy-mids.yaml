@@ -1,0 +1,37 @@
+id: boxy-mids
+name: Boxy mids
+family: tone
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { metric: zone.body.dev_db, gt: 4 }
+    - { persists_s: 8 }
+  confidence_min: 0.7
+severity:
+  base: 2
+causes:
+  - id: voice-mic-boxy
+    label: A voice mic sounds boxed in
+    when: { instrument: speech, present: true }
+  - id: mix-boxy
+    label: The whole mix is boxy
+fixes:
+  voice-mic-boxy:
+    - { control: channel.eq, channel_of: likely_mic, action: cut, freq_hz: 500, amount_db: 3 }
+  mix-boxy:
+    - { control: main.geq, action: cut, freq_hz: 500, amount_db: 3 }
+    - { control: channel.eq, channel_of: dominant_instrument, action: cut, freq_hz: 500, amount_db: 2 }
+avoid:
+  - { control: channel.eq, action: boost, above_hz: 400 }
+verify:
+  metric: zone.body.dev_db
+  expect: drop
+  by: 1.5
+  window_s: 15
+words:
+  symptom: "The sound is boxy"
+  why: "Too much around 500 Hz makes the sound hollow, like talking in a cupboard."
+  means: "A honky, boxed-in sound, as if people are talking inside a box."
+  matters: "A boxy sound is tiring and makes voices sound far away."
+  careful: "A small cut is enough. A big cut here makes the voice thin."

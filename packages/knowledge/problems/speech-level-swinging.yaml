@@ -1,0 +1,38 @@
+id: speech-level-swinging
+name: Speech level swings
+family: dynamics
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { instrument: speech, present: true }
+    - { metric: level.swing_db, gt: 10 }
+    - { not: { instrument: singing, present: true } }
+    - { persists_s: 15 }
+  confidence_min: 0.6
+severity:
+  base: 2
+causes:
+  - id: needs-compression
+    label: A speaker needs a compressor
+    when: { flag: mixer.digital }
+  - id: needs-riding
+    label: The level needs riding by hand
+fixes:
+  needs-compression:
+    - { control: channel.compressor, channel_of: pastor, action: turn_on }
+  needs-riding:
+    - { control: physical.mic_technique, action: ask, hint: "Ask the speaker to keep the mic at the same distance from the mouth." }
+avoid:
+  - { control: channel.gain, action: up }
+verify:
+  metric: level.swing_db
+  expect: drop
+  by: 3
+  window_s: 30
+words:
+  symptom: "The speech level swings"
+  why: "The level moves a lot from word to word, so quiet words get lost."
+  means: "Some sentences are much quieter than others and the listener keeps adjusting."
+  matters: "People strain to hear the quiet parts and miss the message."
+  careful: "A compressor should be gentle. If it is heavy the voice sounds squashed."

@@ -1,0 +1,47 @@
+id: feedback-active
+name: Feedback is ringing
+family: feedback
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { flag: feedback.ringing }
+  confidence_min: 0.6
+severity:
+  base: 4
+causes:
+  - id: open-mic-near-speaker
+    label: A mic is picking up its own speaker
+    when: { moment: [sermon, prayer, announcements] }
+  - id: vocal-mic-gain
+    label: A vocal mic is turned up too far for the room
+    when: { moment: [praise, worship, choir, solo-keys, offering] }
+  - id: room-ring
+    label: The room rings at this pitch
+fixes:
+  open-mic-near-speaker:
+    - { control: channel.fader, channel_of: likely_mic, action: down, amount_db: 6 }
+    - { control: channel.eq, channel_of: likely_mic, action: cut, freq_hz: 2500, amount_db: 4 }
+    - { control: physical.mic_position, action: move_away, hint: "Hold or point the mic away from the speakers." }
+  vocal-mic-gain:
+    - { control: channel.fader, channel_of: likely_mic, action: down, amount_db: 6 }
+    - { control: physical.mic_position, action: move_away, hint: "Keep the mic behind the front of the speakers." }
+  room-ring:
+    - { control: main.geq, action: cut, freq_hz: 2500, amount_db: 3 }
+    - { control: channel.fader, channel_of: likely_mic, action: down, amount_db: 4 }
+avoid:
+  - { control: channel.fader, action: up }
+  - { control: channel.gain, action: up }
+  - { control: channel.eq, action: boost }
+  - { control: main.fader, action: up }
+verify:
+  metric: feedback.risk
+  expect: drop
+  by: 0.5
+  window_s: 10
+words:
+  symptom: "Feedback is ringing"
+  why: "A mic is hearing its own speaker, so the sound feeds back and grows until it screams."
+  means: "A loud ringing or howling tone that gets louder by itself. The sound goes from the speakers into a mic and back out again, round and round."
+  matters: "It hurts ears, frightens people and stops the service. It can also damage speakers if it goes on."
+  careful: "Pull the fader down first, fast. Do not turn anything up while it rings. Once it stops, bring the mic back up a little at a time."

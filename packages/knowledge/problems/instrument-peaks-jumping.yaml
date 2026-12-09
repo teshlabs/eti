@@ -1,0 +1,39 @@
+id: instrument-peaks-jumping
+name: Instrument peaks jump out
+family: dynamics
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { metric: level.peak_jump_db, gt: 10 }
+    - { not: { instrument: speech, present: true } }
+    - { persists_s: 10 }
+  confidence_min: 0.6
+severity:
+  base: 2
+causes:
+  - id: loud-peaks
+    label: Some notes or hits jump out above the rest
+    when: { flag: mixer.digital }
+  - id: loud-peaks-analog
+    label: Some notes or hits jump out above the rest
+fixes:
+  loud-peaks:
+    - { control: channel.compressor, channel_of: dominant_instrument, action: turn_on }
+    - { control: channel.fader, channel_of: dominant_instrument, action: down, amount_db: 2 }
+  loud-peaks-analog:
+    - { control: channel.fader, channel_of: dominant_instrument, action: down, amount_db: 2 }
+    - { control: physical.mic_technique, action: ask, hint: "Ask the player to keep a steadier touch." }
+avoid:
+  - { control: channel.fader, action: up }
+verify:
+  metric: level.peak_jump_db
+  expect: drop
+  by: 3
+  window_s: 20
+words:
+  symptom: "Some peaks jump out"
+  why: "A few notes or hits are much louder than the rest, which makes the sound jumpy."
+  means: "Most of the playing is fine, but now and then something jumps out and startles you."
+  matters: "Jumpy peaks make the room uncomfortable, and they raise the loudness in your ears."
+  careful: "Do not turn the whole instrument down too far. Only the peaks need taming."

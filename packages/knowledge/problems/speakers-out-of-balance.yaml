@@ -1,0 +1,31 @@
+id: speakers-out-of-balance
+name: Speakers are out of balance
+family: system
+status: draft-needs-daniel-review
+measurable: false
+unmeasured_reason: "One phone in one spot cannot tell left from right. A two-position soundcheck is listed in docs/later.md."
+detect:
+  all:
+    - { flag: gear.geq }
+  confidence_min: 0.6
+severity:
+  base: 2
+causes:
+  - id: levels-differ
+    label: The two sides are at different levels
+fixes:
+  levels-differ:
+    - { control: physical.speaker, action: check, hint: "Check that the left and right amplifier levels, or processor outputs, are the same." }
+avoid:
+  - { control: main.fader, action: up }
+verify:
+  metric: level.spl_a
+  expect: rise
+  by: 1
+  window_s: 20
+words:
+  symptom: "The two sides sound different"
+  why: "One speaker is louder than the other, so the sound leans to one side."
+  means: "Walking from one side of the room to the other the level changes a lot."
+  matters: "People on the quiet side hear less of the message."
+  careful: "Set both sides equal at the amplifiers, not at the mixer."

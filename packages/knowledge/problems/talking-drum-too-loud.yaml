@@ -1,0 +1,32 @@
+id: talking-drum-too-loud
+name: The talking drum is too loud
+family: balance
+status: draft-needs-daniel-review
+measurable: false
+unmeasured_reason: "Etí cannot pick out a talking drum yet. YAMNet has no class for it and its level in the mix cannot be measured."
+detect:
+  all:
+    - { instrument: talking, present: true }
+    - { metric: balance.dominance_db, gt: 6 }
+  confidence_min: 0.6
+severity:
+  base: 1
+causes:
+  - id: talking-high
+    label: The talking drum is turned up too far
+fixes:
+  talking-high:
+    - { control: channel.fader, channel_of: talking, action: down, amount_db: 3 }
+avoid:
+  - { control: channel.fader, action: up }
+verify:
+  metric: balance.dominance_db
+  expect: drop
+  by: 2
+  window_s: 15
+words:
+  symptom: "The talking drum is too loud"
+  why: "The talking drum is louder than the singing and the other instruments."
+  means: "The talking drum cuts over everything. Its sharp attacks stand out."
+  matters: "Its sharp sound is tiring if it is too loud and it covers the singing."
+  careful: "Bring it down slowly. It should add colour, not lead."

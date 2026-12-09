@@ -1,0 +1,33 @@
+id: organ-swamping
+name: The organ swamps the mix
+family: balance
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { instrument: organ, present: true }
+    - { metric: zone.warmth.dev_db, gt: 4 }
+    - { persists_s: 10 }
+  confidence_min: 0.6
+severity:
+  base: 2
+causes:
+  - id: organ-loud
+    label: The organ is too loud in the low-middle
+fixes:
+  organ-loud:
+    - { control: channel.eq, channel_of: organ, action: cut, freq_hz: 300, amount_db: 3 }
+    - { control: channel.fader, channel_of: organ, action: down, amount_db: 3 }
+avoid:
+  - { control: channel.fader, action: up }
+verify:
+  metric: zone.warmth.dev_db
+  expect: drop
+  by: 2
+  window_s: 15
+words:
+  symptom: "The organ is too big"
+  why: "The organ fills the low and middle of the sound and covers the rest of the band."
+  means: "The organ is a wall of sound that sits on top of the voices and other instruments."
+  matters: "An organ is full by nature. Too much of it hides the words of the song."
+  careful: "Cut the low-middle first, then trim the fader only if needed."

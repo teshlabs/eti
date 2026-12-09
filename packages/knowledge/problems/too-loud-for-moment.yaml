@@ -1,0 +1,35 @@
+id: too-loud-for-moment
+name: Too loud for the moment
+family: level
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { flag: level.too_loud_for_moment }
+    - { persists_s: 10 }
+  confidence_min: 0.7
+severity:
+  base: 3
+  raise_if:
+    - { moment: [sermon, prayer, announcements] }
+    - { flag: ears.high }
+causes:
+  - id: whole-room-loud
+    label: The whole system is louder than this moment needs
+fixes:
+  whole-room-loud:
+    - { control: main.fader, action: down, amount_db: 3 }
+avoid:
+  - { control: main.fader, action: up }
+  - { control: channel.fader, action: up }
+verify:
+  metric: level.over_moment_db
+  expect: drop
+  by: 2
+  window_s: 15
+words:
+  symptom: "The room is too loud"
+  why: "The level is above what is comfortable for this part of the service."
+  means: "The sound is louder than this part of the service needs, going by the range for the moment."
+  matters: "Loud sound tires ears, hides words and can harm hearing over a long service."
+  careful: "Bring the main level down a little. If voices vanish, bring the band down instead."

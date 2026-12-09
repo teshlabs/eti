@@ -1,0 +1,39 @@
+id: choir-unclear
+name: The choir is unclear
+family: voices
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { instrument: choir, present: true }
+    - { any: [{ metric: zone.warmth.dev_db, gt: 3 }, { metric: zone.clarity.dev_db, lt: -3 }] }
+    - { moment: [choir] }
+    - { persists_s: 10 }
+  confidence_min: 0.6
+severity:
+  base: 2
+causes:
+  - id: choir-muddy
+    label: The choir mics are collecting low-middle and room sound
+    when: { metric: zone.warmth.dev_db, gt: 3 }
+  - id: choir-dull
+    label: The choir lacks clarity
+fixes:
+  choir-muddy:
+    - { control: channel.eq, channel_of: choir, action: cut, freq_hz: 300, amount_db: 3 }
+    - { control: channel.lowcut, channel_of: choir, action: turn_on }
+  choir-dull:
+    - { control: channel.eq, channel_of: choir, action: boost, freq_hz: 3000, amount_db: 2 }
+avoid:
+  - { control: channel.fader, action: up }
+verify:
+  metric: zone.warmth.dev_db
+  expect: drop
+  by: 1.5
+  window_s: 15
+words:
+  symptom: "The choir sounds unclear"
+  why: "The choir mics are picking up mud and room sound, so the words blur."
+  means: "The choir sounds like a wash. You hear the volume but not the words."
+  matters: "A choir that cannot be understood loses the message of the song."
+  careful: "Cut a little at a time. A choir needs to keep its fullness."

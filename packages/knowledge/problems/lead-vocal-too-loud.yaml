@@ -1,0 +1,33 @@
+id: lead-vocal-too-loud
+name: Lead vocal is too loud
+family: voices
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { instrument: singing, present: true }
+    - { flag: level.too_loud_for_moment }
+    - { metric: zone.clarity.dev_db, gt: 2 }
+    - { persists_s: 10 }
+  confidence_min: 0.6
+severity:
+  base: 2
+causes:
+  - id: vocal-high
+    label: The lead vocal is turned up too far
+fixes:
+  vocal-high:
+    - { control: channel.fader, channel_of: lead, action: down, amount_db: 2 }
+avoid:
+  - { control: channel.fader, action: up }
+verify:
+  metric: level.over_moment_db
+  expect: drop
+  by: 2
+  window_s: 15
+words:
+  symptom: "The lead vocal is too loud"
+  why: "The voice is sticking out above the band and the room is louder than it should be."
+  means: "The lead singer is much louder than everything else and the blend is lost."
+  matters: "A voice that is too loud tires the ears and leaves no space for the congregation to sing."
+  careful: "Small step. Singers vary during a song so watch a verse and a chorus before moving again."

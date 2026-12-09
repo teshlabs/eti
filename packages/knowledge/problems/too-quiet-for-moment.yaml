@@ -1,0 +1,34 @@
+id: too-quiet-for-moment
+name: Too quiet for the moment
+family: level
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { flag: level.too_quiet_for_moment }
+    - { not: { moment: [silence-crowd] } }
+    - { persists_s: 10 }
+  confidence_min: 0.7
+severity:
+  base: 2
+  raise_if:
+    - { moment: [praise] }
+causes:
+  - id: whole-room-quiet
+    label: The system is quieter than this moment needs
+fixes:
+  whole-room-quiet:
+    - { control: main.fader, action: up, amount_db: 2 }
+avoid:
+  - { control: main.fader, action: down }
+verify:
+  metric: level.under_moment_db
+  expect: drop
+  by: 2
+  window_s: 15
+words:
+  symptom: "The room is too quiet"
+  why: "The level is below what this part of the service needs, so it feels flat."
+  means: "People at the back have to strain, and the music lacks energy."
+  matters: "Praise needs energy and a sermon needs to be heard clearly. A quiet room fails both."
+  careful: "Bring the main level up a little at a time and listen for feedback."

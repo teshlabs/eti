@@ -1,0 +1,48 @@
+id: pastor-speech-unclear
+name: The pastor is hard to understand
+family: voices
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { instrument: speech, present: true }
+    - { moment: [sermon, prayer, announcements] }
+    - { any: [{ metric: speech.modulation, lt: 0.3 }, { metric: speech.clarity_gap_db, gt: 3 }] }
+    - { persists_s: 8 }
+  confidence_min: 0.6
+severity:
+  base: 3
+  raise_if:
+    - { moment: [sermon] }
+causes:
+  - id: echo-smears
+    label: The room echo is smearing the words
+    when: { metric: room.rt60_s, gt: 1.6 }
+  - id: mud-covers
+    label: Low-middle sound is covering the words
+    when: { metric: zone.warmth.dev_db, gt: 3 }
+  - id: lacks-clarity
+    label: The speech lacks upper-middle clarity
+fixes:
+  echo-smears:
+    - { control: main.fader, action: down, amount_db: 2 }
+    - { control: channel.eq, channel_of: pastor, action: boost, freq_hz: 3000, amount_db: 2 }
+  mud-covers:
+    - { control: channel.eq, channel_of: pastor, action: cut, freq_hz: 300, amount_db: 3 }
+    - { control: channel.lowcut, channel_of: pastor, action: turn_on }
+  lacks-clarity:
+    - { control: channel.eq, channel_of: pastor, action: boost, freq_hz: 3000, amount_db: 2 }
+    - { control: physical.mic_technique, action: ask, hint: "Ask the pastor to hold the mic a hand's width from the mouth." }
+avoid:
+  - { control: channel.fader, action: up }
+verify:
+  metric: speech.clarity_gap_db
+  expect: drop
+  by: 2
+  window_s: 15
+words:
+  symptom: "The pastor is hard to understand"
+  why: "The words are being smeared by echo or covered by low-middle sound."
+  means: "The pastor is loud enough, but you cannot make out every word, especially at the back."
+  matters: "The message is the reason people came. If they cannot understand, the sound has failed."
+  careful: "Do not just turn the pastor up. Louder means more echo and a higher chance of feedback."

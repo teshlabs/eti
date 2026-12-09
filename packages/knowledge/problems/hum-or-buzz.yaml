@@ -1,0 +1,32 @@
+id: hum-or-buzz
+name: Hum or buzz
+family: room
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { metric: noise.hum_db, gt: 8 }
+    - { persists_s: 15 }
+  confidence_min: 0.5
+severity:
+  base: 2
+causes:
+  - id: cable-or-ground
+    label: A cable or a power ground is making the hum
+fixes:
+  cable-or-ground:
+    - { control: physical.cable, action: check, hint: "Unplug channels one at a time to find which one the hum stops on, then swap that cable." }
+    - { control: channel.lowcut, channel_of: likely_mic, action: turn_on }
+avoid:
+  - { control: channel.eq, action: boost, below_hz: 200 }
+verify:
+  metric: noise.hum_db
+  expect: drop
+  by: 4
+  window_s: 20
+words:
+  symptom: "There is a hum"
+  why: "A steady low tone at the mains frequency is coming through the system."
+  means: "A constant low drone or buzz that is there between songs and under the speaking."
+  matters: "Hum is heard most in the quiet moments like prayer. It also uses speaker power."
+  careful: "Look for the cause first. EQ cannot remove hum without making the sound thin."

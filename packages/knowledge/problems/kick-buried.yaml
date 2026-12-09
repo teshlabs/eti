@@ -1,0 +1,35 @@
+id: kick-buried
+name: The kick is buried
+family: low-end
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { instrument: kit, present: true }
+    - { metric: lowend.kick_punch_db, lt: 4 }
+    - { metric: lowend.kick_count, gt: 3 }
+    - { moment: [praise, worship, offering] }
+    - { persists_s: 10 }
+  confidence_min: 0.6
+severity:
+  base: 1
+causes:
+  - id: kick-level
+    label: The kick channel is too quiet
+fixes:
+  kick-level:
+    - { control: channel.fader, channel_of: kit, action: up, amount_db: 2 }
+    - { control: channel.eq, channel_of: kit, action: boost, freq_hz: 80, amount_db: 2 }
+avoid:
+  - { control: channel.fader, action: down }
+verify:
+  metric: lowend.kick_punch_db
+  expect: rise
+  by: 2
+  window_s: 15
+words:
+  symptom: "The kick has no punch"
+  why: "The kick hits are soft against the steady bass, so the beat feels weak."
+  means: "You can hear the kick but it does not hit. It is soft and disappears under the bass."
+  matters: "Without a clear kick the band loses its pulse and the singing loses its drive."
+  careful: "Bring it up a little. Too much kick overwhelms everything else and makes the room shake."

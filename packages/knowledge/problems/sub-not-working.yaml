@@ -1,0 +1,34 @@
+id: sub-not-working
+name: The sub is not working
+family: system
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { metric: zone.boom.dev_db, lt: -9 }
+    - { instrument: kit, present: true }
+    - { moment: [praise, worship] }
+    - { persists_s: 15 }
+  confidence_min: 0.6
+severity:
+  base: 3
+causes:
+  - id: sub-off
+    label: The sub is off, muted or unplugged
+fixes:
+  sub-off:
+    - { control: physical.speaker, action: check, hint: "Check the sub is switched on, plugged in and not muted on its own amplifier." }
+    - { control: sub.level, action: up, amount_db: 3 }
+avoid:
+  - { control: main.fader, action: up }
+verify:
+  metric: zone.boom.dev_db
+  expect: rise
+  by: 4
+  window_s: 20
+words:
+  symptom: "The sub seems to be off"
+  why: "There is almost no deep bass even though the drums are playing."
+  means: "The kick drum is heard but there is nothing underneath it."
+  matters: "A silent sub makes praise feel empty. It is usually a switch or a cable."
+  careful: "Check it is on before you turn anything up."

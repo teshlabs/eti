@@ -1,0 +1,33 @@
+id: plosives
+name: Plosive pops
+family: voices
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { instrument: speech, present: true }
+    - { metric: lowend.thump_count, gt: 4 }
+    - { persists_s: 8 }
+  confidence_min: 0.5
+severity:
+  base: 2
+causes:
+  - id: p-sounds-thump
+    label: P and B sounds are puffing into the mic
+fixes:
+  p-sounds-thump:
+    - { control: channel.lowcut, channel_of: pastor, action: turn_on }
+    - { control: physical.mic_technique, action: ask, hint: "Ask the speaker to hold the mic slightly below the mouth, pointing up." }
+avoid:
+  - { control: channel.eq, action: boost, below_hz: 150 }
+verify:
+  metric: lowend.thump_count
+  expect: drop
+  by: 2
+  window_s: 20
+words:
+  symptom: "P and B sounds are popping"
+  why: "Puffs of breath hit the mic on P and B sounds and make low thumps."
+  means: "A small thump on words that start with P or B."
+  matters: "Pops are loud in the speakers and make speech tiring to listen to."
+  careful: "Mic position fixes more than EQ does. Use the low cut as a back-up."

@@ -1,0 +1,210 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { PROFILES, getProfile } from "@eti/mixers";
+import { readBankSource, serialiseBank } from "../scripts/bank-source";
+import { COMBINATIONS, FAMILIES, FLAGS, METRICS, PROBLEMS, RAISING_ACTIONS, buildAdvice, checkFix, evaluate, getProblem, matchProblem, pickCause, severityOf, validateProblem, type ChannelInfo, type MixContext, type Problem, type Situation } from "./index";
+
+const CHANNELS: ChannelInfo[] = [
+  { n: 1, role: "pastor", name: "Pastor mic" },
+  { n: 2, role: "lead", name: "Lead vocal" },
+  { n: 3, role: "backing", name: "Backing vocal 1" },
+  { n: 4, role: "keys", name: "Keyboard" },
+  { n: 5, role: "kit", name: "Drum kit" },
+  { n: 6, role: "bass", name: "Bass guitar" },
+  { n: 7, role: "guitar", name: "Guitar" },
+  { n: 8, role: "talking", name: "Talking drum" },
+  { n: 9, role: "organ", name: "Organ" },
+  { n: 10, role: "choir", name: "Choir mic 1" },
+];
+
+function ctxFor(profileId: string, over: Partial<MixContext> = {}): MixContext {
+  const profile = getProfile(profileId);
+  if (!profile) throw new Error(profileId);
+  return { profile, channels: CHANNELS, gear: { geq: true, subAux: true, comp: true }, moment: "sermon", ...over };
+}
+
+const empty: Situation = { metrics: {}, flags: {}, moment: null, instruments: {} };
+
+describe("the problem bank", () => {
+  const source = readBankSource();
+
+  it("has no errors in any source file", () => {
+    expect(source.errors).toEqual([]);
+  });
+  it("is compiled and up to date", () => {
+    const committed = readFileSync(new URL("./bank.generated.json", import.meta.url), "utf8");
+    expect(committed, "run `npm run build:bank -w @eti/knowledge`").toBe(serialiseBank(source));
+  });
+  it("holds the whole version 1 catalogue: at least 50 entries over all nine families", () => {
+    expect(PROBLEMS.length).toBeGreaterThanOrEqual(50);
+    for (const f of FAMILIES) expect(PROBLEMS.some((p) => p.family === f), f).toBe(true);
+  });
+  it("marks every entry as a draft for Daniel to review", () => {
+    expect(PROBLEMS.filter((p) => p.status !== "draft-needs-daniel-review").map((p) => p.id)).toEqual([]);
+  });
+  it("names every entry in the catalogue of docs/problem-bank.md", () => {
+    const wanted = [
+      "feedback-active", "feedback-building", "monitor-feedback", "room-ringing-after-notes",
+      "sub-too-heavy", "sub-too-light", "boomy-room-mode", "kick-bass-fight", "kick-buried", "bass-guitar-too-loud", "low-end-rumble", "wind-or-pop-on-mic",
+      "lowmid-buildup", "boxy-mids", "harsh-upper-mids", "too-bright-hissy", "dull-lacking-air", "thin-overall", "nasal-vocal",
+      "lead-vocal-buried", "lead-vocal-too-loud", "backing-overpowering-lead", "choir-unclear", "pastor-speech-unclear", "pastor-level-swings", "sibilance", "plosives", "voice-distorting",
+      "instrument-dominating", "keys-covering-vocals", "drums-dominating", "talking-drum-too-loud", "talking-drum-too-soft", "guitar-or-violin-lost", "organ-swamping",
+      "speech-level-swinging", "instrument-peaks-jumping", "over-compression-pumping",
+      "too-loud-for-moment", "too-quiet-for-moment", "ear-exposure-high", "clipping-distortion",
+      "too-much-echo-for-speech", "hum-or-buzz", "hiss", "open-mics-adding-noise", "crowd-noise-covering-speech",
+      "one-main-speaker-not-working", "speakers-out-of-balance", "sub-not-working",
+    ];
+    expect(wanted.filter((id) => getProblem(id) === undefined)).toEqual([]);
+  });
+  it("says why when something cannot be measured, and measures the rest", () => {
+    const unmeasured = PROBLEMS.filter((p) => !p.measurable);
+    expect(unmeasured.length).toBeGreaterThan(0);
+    expect(unmeasured.every((p) => (p.unmeasured_reason ?? "").length > 20)).toBe(true);
+    expect(PROBLEMS.filter((p) => p.measurable).length).toBeGreaterThanOrEqual(35);
+  });
+  it("never lets a feedback fix raise anything", () => {
+    for (const p of PROBLEMS.filter((p) => p.family === "feedback"))
+      for (const fixes of Object.values(p.fixes)) for (const f of fixes) expect(RAISING_ACTIONS).not.toContain(f.action);
+  });
+  it("only names metrics and flags that exist", () => {
+    for (const m of ["zone.boom.dev_db", "feedback.risk"]) expect(METRICS[m]).toBeDefined();
+    expect(FLAGS["feedback.ringing"]).toBeDefined();
+  });
+  it("has combination rules that all name real problems", () => {
+    expect(COMBINATIONS.length).toBeGreaterThanOrEqual(5);
+    expect(COMBINATIONS.map((c) => c.kind).sort()).toEqual(expect.arrayContaining(["suppress", "merge_cause", "no_raise_while"]));
+  });
+});
+
+describe("the validator", () => {
+  const good = (): Problem => structuredClone(getProblem("sub-too-heavy") as Problem);
+  it("accepts a bank entry", () => expect(validateProblem(good())).toEqual([]));
+  it("catches an unknown metric, a missing fallback cause and a raising feedback fix", () => {
+    const a = good();
+    (a.detect.all[0] as { metric: string }).metric = "zone.boomm.dev_db";
+    expect(validateProblem(a).join("\n")).toMatch(/unknown metric/);
+    const b = good();
+    (b.causes[b.causes.length - 1] as { when?: unknown }).when = { flag: "gear.geq" };
+    expect(validateProblem(b).join("\n")).toMatch(/fallback/);
+    const c = structuredClone(getProblem("feedback-active") as Problem);
+    (c.fixes["open-mic-near-speaker"] as unknown[]).push({ control: "channel.fader", channel_of: "pastor", action: "up", amount_db: 2 });
+    expect(validateProblem(c).join("\n")).toMatch(/must not raise/);
+  });
+  it("catches a control that cannot do the action, a missing amount and an oversize amount", () => {
+    const a = good();
+    (a.fixes["sub-level"] as unknown[])[0] = { control: "channel.mute", channel_of: "pastor", action: "down" };
+    expect(validateProblem(a).join("\n")).toMatch(/cannot "down"/);
+    const b = good();
+    (b.fixes["sub-level"] as unknown[])[0] = { control: "sub.level", action: "down" };
+    expect(validateProblem(b).join("\n")).toMatch(/amount_db/);
+    const c = good();
+    (c.fixes["sub-level"] as unknown[])[0] = { control: "sub.level", action: "down", amount_db: 30 };
+    expect(validateProblem(c).join("\n")).toMatch(/amount_db/);
+  });
+  it("catches a problem that cannot be measured with no reason", () => {
+    const p = good();
+    p.measurable = false;
+    expect(validateProblem(p).join("\n")).toMatch(/unmeasured_reason/);
+  });
+});
+
+describe("evaluating what was measured", () => {
+  const sub = getProblem("sub-too-heavy") as Problem;
+  const s = (metrics: Situation["metrics"], extra: Partial<Situation> = {}): Situation => ({ ...empty, metrics, ...extra });
+
+  it("fires on a measured excess and waits out the persistence time", () => {
+    const m = matchProblem(sub, s({ "zone.boom.dev_db": 6 }));
+    expect(m.holds).toBe(true);
+    expect(m.persistsSeconds).toBe(8);
+    expect(matchProblem(sub, s({ "zone.boom.dev_db": 2 })).holds).toBe(false);
+  });
+  it("never fires on a value that was not measured", () => {
+    expect(matchProblem(sub, s({})).holds).toBe(false);
+    expect(matchProblem(sub, s({ "zone.boom.dev_db": null })).holds).toBe(false);
+  });
+  it("treats not knowing an instrument as not a match, either way", () => {
+    expect(evaluate({ instrument: "talking", present: true }, s({}, { instruments: { talking: null } }))).toBe(false);
+    expect(evaluate({ instrument: "talking", present: false }, s({}, { instruments: { talking: null } }))).toBe(false);
+    expect(evaluate({ instrument: "kit", present: false }, s({}, { instruments: { kit: false } }))).toBe(true);
+  });
+  it("raises severity by the moment", () => {
+    expect(severityOf(sub, s({}, { moment: "praise" }))).toBe(2);
+    expect(severityOf(sub, s({}, { moment: "sermon" }))).toBe(3);
+  });
+  it("picks the first cause that fits and falls back to the last", () => {
+    const mud = getProblem("lowmid-buildup") as Problem;
+    expect(pickCause(mud, s({}, { instruments: { keys: true } }))).toBe("keys-lowmid");
+    expect(pickCause(mud, s({ "room.bass_build_up_db": 6 }))).toBe("room-mode");
+    expect(pickCause(mud, s({}))).toBe("too-much-low-mid");
+  });
+});
+
+describe("the sentence builder", () => {
+  const mud = getProblem("lowmid-buildup") as Problem;
+  const fix = (mud.fixes["keys-lowmid"] as NonNullable<Problem["fixes"][string]>)[0]!;
+
+  it("speaks in dB on a digital desk and names the channel, band and pitch", () => {
+    const a = buildAdvice(mud, "keys-lowmid", fix, ctxFor("behringer-xr18", { dominantRole: "keys" }));
+    expect(a.instruction).toMatch(/Channel 4 \(Keyboard\)/);
+    expect(a.instruction).toMatch(/about 3 dB/);
+    expect(a.sentence.startsWith("The sound is muddy. ")).toBe(true);
+    expect(a.sentence.endsWith("blurs the band.")).toBe(true);
+  });
+  it("speaks in clock positions on an analog desk, from 12 o'clock", () => {
+    const a = buildAdvice(mud, "keys-lowmid", fix, ctxFor("yamaha-mg", { dominantRole: "keys" }));
+    expect(a.instruction).toMatch(/from 12 o'clock to about \d+ o'clock/);
+    expect(a.instruction).not.toMatch(/dB/);
+  });
+  it("says so when a fixed EQ band cannot reach the pitch", () => {
+    const a = buildAdvice(mud, "keys-lowmid", fix, ctxFor("behringer-xenyx", { dominantRole: "keys" }));
+    expect(a.notes.join(" ")).toMatch(/will not land exactly/);
+  });
+  it("clamps the amount to the mixer's step limit and says it did", () => {
+    const strong = { control: "channel.fader" as const, channel_of: "lead" as const, action: "down" as const, amount_db: 10 };
+    const profile = getProfile("behringer-xr18")!;
+    const a = buildAdvice(mud, "keys-lowmid", strong, ctxFor("behringer-xr18"));
+    expect(a.amountDb).toBe(Math.min(10, profile.stepLimitDb));
+    expect(a.limited).toBe(profile.stepLimitDb < 10);
+  });
+  it("uses a different verb for a different variant, and the same words for the same one", () => {
+    const words = [0, 1, 2].map((v) => buildAdvice(mud, "keys-lowmid", fix, ctxFor("behringer-xr18", { dominantRole: "keys" }), v).instruction);
+    expect(new Set(words).size).toBe(3);
+    expect(buildAdvice(mud, "keys-lowmid", fix, ctxFor("behringer-xr18"), 4).instruction).toBe(buildAdvice(mud, "keys-lowmid", fix, ctxFor("behringer-xr18"), 4).instruction);
+  });
+  it("skips a fix for a channel the church does not have, and for gear it lacks", () => {
+    const noOrgan = { ...ctxFor("behringer-xr18"), channels: CHANNELS.filter((c) => c.role !== "organ") };
+    expect(checkFix({ control: "channel.fader", channel_of: "organ", action: "down", amount_db: 2 }, noOrgan).available).toBe(false);
+    const noGeq = ctxFor("behringer-xr18", { gear: { geq: false, subAux: true, comp: false } });
+    expect(checkFix({ control: "main.geq", action: "cut", freq_hz: 250, amount_db: 2 }, noGeq).available).toBe(false);
+    expect(checkFix({ control: "channel.compressor", channel_of: "pastor", action: "turn_on" }, ctxFor("yamaha-mg", { gear: { geq: false, subAux: false, comp: false } })).available).toBe(false);
+  });
+  it("points the likely mic at the pastor in a sermon and the lead in praise", () => {
+    const ringing = getProblem("feedback-active") as Problem;
+    const f = (ringing.fixes["open-mic-near-speaker"] as NonNullable<Problem["fixes"][string]>)[0]!;
+    expect(buildAdvice(ringing, "open-mic-near-speaker", f, ctxFor("behringer-xr18", { moment: "sermon" })).channel?.role).toBe("pastor");
+    expect(buildAdvice(ringing, "open-mic-near-speaker", f, ctxFor("behringer-xr18", { moment: "praise" })).channel?.role).toBe("lead");
+  });
+
+  it("builds one short line, with a reason and numbered steps, for every fix of every problem on every mixer profile", () => {
+    let built = 0;
+    for (const profile of PROFILES) {
+      const ctx = ctxFor(profile.id, { dominantRole: "keys" });
+      for (const p of PROBLEMS)
+        for (const [causeId, fixes] of Object.entries(p.fixes))
+          for (const f of fixes) {
+            if (!checkFix(f, ctx).available) continue;
+            const a = buildAdvice(p, causeId, f, ctx);
+            built++;
+            const where = `${profile.id} ${p.id} ${causeId}`;
+            expect(a.instruction.length, where).toBeLessThanOrEqual(170);
+            expect(a.instruction.length, where).toBeGreaterThan(8);
+            expect(a.instruction, where).not.toMatch(/undefined|NaN|\{|\}/);
+            expect(a.reason.length, where).toBeLessThanOrEqual(140);
+            expect(a.steps.length, where).toBeGreaterThanOrEqual(2);
+            expect(a.steps[a.steps.length - 1], where).toMatch(/I did it/);
+            if (a.amountDb !== null) expect(a.amountDb, where).toBeLessThanOrEqual(profile.stepLimitDb);
+          }
+    }
+    expect(built).toBeGreaterThan(500);
+  });
+});

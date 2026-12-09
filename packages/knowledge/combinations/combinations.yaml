@@ -1,0 +1,41 @@
+# Rules that run before ranking. See docs/problem-bank.md section 1.4.
+- id: safety-first
+  kind: no_raise_while
+  note: "While a mic is ringing or about to ring, nothing may be turned up. Feedback comes first."
+  while_any_active: [feedback-active, feedback-building, monitor-feedback]
+
+- id: feedback-hides-the-rest
+  kind: suppress
+  note: "Ringing is the only thing worth saying while it rings; everything else waits."
+  when_active: [feedback-active]
+  suppress: [lead-vocal-buried, keys-covering-vocals, pastor-speech-unclear, lowmid-buildup, boxy-mids, harsh-upper-mids, thin-overall, dull-lacking-air, too-quiet-for-moment]
+
+- id: cut-keys-before-boosting-vocal
+  kind: suppress
+  note: "When keys are covering the voice, cut the keys. Boosting the vocal into a crowded mix raises the risk of feedback."
+  when_active: [keys-covering-vocals]
+  suppress: [lead-vocal-buried]
+
+- id: mud-and-boom-share-a-room-mode
+  kind: merge_cause
+  note: "Muddy and boomy from the same room mode is one graphic EQ move, not two."
+  problems: [boomy-room-mode, lowmid-buildup]
+  cause: room-mode
+
+- id: too-loud-explains-the-rest
+  kind: suppress
+  note: "If the whole room is too loud for the moment, bring that down first; many other complaints follow from it."
+  when_active: [too-loud-for-moment]
+  suppress: [lead-vocal-too-loud, drums-dominating, harsh-upper-mids, too-bright-hissy]
+
+- id: distortion-before-tone
+  kind: suppress
+  note: "A distorting system cannot be shaped with EQ; fix the level first."
+  when_active: [clipping-distortion, voice-distorting]
+  suppress: [lowmid-buildup, boxy-mids, harsh-upper-mids, too-bright-hissy, dull-lacking-air, thin-overall, sibilance]
+
+- id: sub-not-working-is-not-thin
+  kind: suppress
+  note: "If the sub looks dead, say that, not that the sound is thin or the bass is light."
+  when_active: [sub-not-working]
+  suppress: [sub-too-light, thin-overall]

@@ -1,0 +1,40 @@
+id: room-ringing-after-notes
+name: The room rings after notes stop
+family: feedback
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { metric: feedback.tail_s, gt: 0.6 }
+    - { not: { flag: feedback.ringing } }
+    - { persists_s: 6 }
+  confidence_min: 0.5
+severity:
+  base: 2
+causes:
+  - id: room-peak
+    label: The room favours one pitch
+    when: { metric: room.ring_risk_hz, gt: 0 }
+  - id: mic-gain-high
+    label: Mics are turned up near the edge
+fixes:
+  room-peak:
+    - { control: main.geq, action: cut, freq_hz: 2500, amount_db: 2 }
+    - { control: channel.fader, channel_of: likely_mic, action: down, amount_db: 2 }
+  mic-gain-high:
+    - { control: channel.fader, channel_of: likely_mic, action: down, amount_db: 2 }
+    - { control: physical.mic_position, action: move_away, hint: "Check that no mic points at a speaker." }
+avoid:
+  - { control: channel.fader, action: up }
+  - { control: channel.eq, action: boost }
+verify:
+  metric: feedback.tail_s
+  expect: drop
+  by: 0.2
+  window_s: 15
+words:
+  symptom: "A note rings on after the music stops"
+  why: "A tone keeps hanging in the room, a sign that a mic is close to the edge of feedback."
+  means: "After a chord or a word ends you can still hear a faint whistle or ring that fades slowly."
+  matters: "It is a warning. The more it hangs, the less room there is before real feedback."
+  careful: "Small changes only. Turn down gently and listen."

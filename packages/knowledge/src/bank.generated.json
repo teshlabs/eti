@@ -1,0 +1,3948 @@
+{
+ "problems": [
+  {
+   "id": "feedback-active",
+   "name": "Feedback is ringing",
+   "family": "feedback",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "flag": "feedback.ringing"
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 4
+   },
+   "causes": [
+    {
+     "id": "open-mic-near-speaker",
+     "label": "A mic is picking up its own speaker",
+     "when": {
+      "moment": [
+       "sermon",
+       "prayer",
+       "announcements"
+      ]
+     }
+    },
+    {
+     "id": "vocal-mic-gain",
+     "label": "A vocal mic is turned up too far for the room",
+     "when": {
+      "moment": [
+       "praise",
+       "worship",
+       "choir",
+       "solo-keys",
+       "offering"
+      ]
+     }
+    },
+    {
+     "id": "room-ring",
+     "label": "The room rings at this pitch"
+    }
+   ],
+   "fixes": {
+    "open-mic-near-speaker": [
+     {
+      "control": "channel.fader",
+      "channel_of": "likely_mic",
+      "action": "down",
+      "amount_db": 6
+     },
+     {
+      "control": "channel.eq",
+      "channel_of": "likely_mic",
+      "action": "cut",
+      "freq_hz": 2500,
+      "amount_db": 4
+     },
+     {
+      "control": "physical.mic_position",
+      "action": "move_away",
+      "hint": "Hold or point the mic away from the speakers."
+     }
+    ],
+    "vocal-mic-gain": [
+     {
+      "control": "channel.fader",
+      "channel_of": "likely_mic",
+      "action": "down",
+      "amount_db": 6
+     },
+     {
+      "control": "physical.mic_position",
+      "action": "move_away",
+      "hint": "Keep the mic behind the front of the speakers."
+     }
+    ],
+    "room-ring": [
+     {
+      "control": "main.geq",
+      "action": "cut",
+      "freq_hz": 2500,
+      "amount_db": 3
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "likely_mic",
+      "action": "down",
+      "amount_db": 4
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    },
+    {
+     "control": "channel.gain",
+     "action": "up"
+    },
+    {
+     "control": "channel.eq",
+     "action": "boost"
+    },
+    {
+     "control": "main.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "feedback.risk",
+    "expect": "drop",
+    "by": 0.5,
+    "window_s": 10
+   },
+   "words": {
+    "symptom": "Feedback is ringing",
+    "why": "A mic is hearing its own speaker, so the sound feeds back and grows until it screams.",
+    "means": "A loud ringing or howling tone that gets louder by itself. The sound goes from the speakers into a mic and back out again, round and round.",
+    "matters": "It hurts ears, frightens people and stops the service. It can also damage speakers if it goes on.",
+    "careful": "Pull the fader down first, fast. Do not turn anything up while it rings. Once it stops, bring the mic back up a little at a time."
+   }
+  },
+  {
+   "id": "feedback-building",
+   "name": "Feedback is about to ring",
+   "family": "feedback",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "flag": "feedback.building"
+     },
+     {
+      "not": {
+       "flag": "feedback.ringing"
+      }
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 3,
+    "raise_if": [
+     {
+      "moment": [
+       "sermon",
+       "prayer"
+      ]
+     }
+    ]
+   },
+   "causes": [
+    {
+     "id": "mic-too-hot",
+     "label": "A mic is close to ringing",
+     "when": {
+      "moment": [
+       "sermon",
+       "prayer",
+       "announcements",
+       "praise",
+       "worship",
+       "choir",
+       "solo-keys"
+      ]
+     }
+    },
+    {
+     "id": "room-ring",
+     "label": "The room favours this pitch"
+    }
+   ],
+   "fixes": {
+    "mic-too-hot": [
+     {
+      "control": "channel.fader",
+      "channel_of": "likely_mic",
+      "action": "down",
+      "amount_db": 3
+     },
+     {
+      "control": "channel.eq",
+      "channel_of": "likely_mic",
+      "action": "cut",
+      "freq_hz": 2500,
+      "amount_db": 3
+     }
+    ],
+    "room-ring": [
+     {
+      "control": "main.geq",
+      "action": "cut",
+      "freq_hz": 2500,
+      "amount_db": 3
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "likely_mic",
+      "action": "down",
+      "amount_db": 3
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    },
+    {
+     "control": "channel.gain",
+     "action": "up"
+    },
+    {
+     "control": "channel.eq",
+     "action": "boost"
+    }
+   ],
+   "verify": {
+    "metric": "feedback.risk",
+    "expect": "drop",
+    "by": 0.2,
+    "window_s": 10
+   },
+   "words": {
+    "symptom": "A mic is close to ringing",
+    "why": "A tone is growing in the room. Act now and it never rings.",
+    "means": "Not ringing yet, but a note is building up each moment, the way it does just before feedback starts.",
+    "matters": "Catching it now means nobody hears it. Once it rings it is loud and sudden.",
+    "careful": "A small cut is enough. Do not pull the mic down so far that the pastor can no longer be heard."
+   }
+  },
+  {
+   "id": "monitor-feedback",
+   "name": "Stage monitor is feeding back",
+   "family": "feedback",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "any": [
+       {
+        "flag": "feedback.ringing"
+       },
+       {
+        "flag": "feedback.building"
+       }
+      ]
+     },
+     {
+      "metric": "feedback.freq_hz",
+      "lt": 1600
+     },
+     {
+      "moment": [
+       "praise",
+       "worship",
+       "choir",
+       "solo-keys"
+      ]
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 3
+   },
+   "causes": [
+    {
+     "id": "monitor-send-high",
+     "label": "The monitor is too loud for the mic that feeds it",
+     "when": {
+      "metric": "feedback.freq_hz",
+      "gt": 300
+     }
+    },
+    {
+     "id": "low-howl",
+     "label": "A low howl from a monitor or the stage"
+    }
+   ],
+   "fixes": {
+    "monitor-send-high": [
+     {
+      "control": "channel.monitor_send",
+      "channel_of": "likely_mic",
+      "action": "down",
+      "amount_db": 4
+     },
+     {
+      "control": "physical.mic_position",
+      "action": "move_away",
+      "hint": "Turn the monitor wedge so it points at the back of the mic."
+     }
+    ],
+    "low-howl": [
+     {
+      "control": "channel.monitor_send",
+      "channel_of": "likely_mic",
+      "action": "down",
+      "amount_db": 4
+     },
+     {
+      "control": "channel.lowcut",
+      "channel_of": "likely_mic",
+      "action": "turn_on"
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.monitor_send",
+     "action": "up"
+    },
+    {
+     "control": "channel.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "feedback.risk",
+    "expect": "drop",
+    "by": 0.3,
+    "window_s": 10
+   },
+   "words": {
+    "symptom": "A stage monitor may be feeding back",
+    "why": "The monitor sends a mic's own sound back into it, which builds into a ring.",
+    "means": "A ring or howl that comes from the stage speakers, usually when the singer stands near them.",
+    "matters": "Feedback on stage spreads to the whole room and singers stop trusting what they hear.",
+    "careful": "Turn the monitor down a little at a time. Singers need to hear themselves, so do not cut it out."
+   }
+  },
+  {
+   "id": "room-ringing-after-notes",
+   "name": "The room rings after notes stop",
+   "family": "feedback",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "feedback.tail_s",
+      "gt": 0.6
+     },
+     {
+      "not": {
+       "flag": "feedback.ringing"
+      }
+     },
+     {
+      "persists_s": 6
+     }
+    ],
+    "confidence_min": 0.5
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "room-peak",
+     "label": "The room favours one pitch",
+     "when": {
+      "metric": "room.ring_risk_hz",
+      "gt": 0
+     }
+    },
+    {
+     "id": "mic-gain-high",
+     "label": "Mics are turned up near the edge"
+    }
+   ],
+   "fixes": {
+    "room-peak": [
+     {
+      "control": "main.geq",
+      "action": "cut",
+      "freq_hz": 2500,
+      "amount_db": 2
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "likely_mic",
+      "action": "down",
+      "amount_db": 2
+     }
+    ],
+    "mic-gain-high": [
+     {
+      "control": "channel.fader",
+      "channel_of": "likely_mic",
+      "action": "down",
+      "amount_db": 2
+     },
+     {
+      "control": "physical.mic_position",
+      "action": "move_away",
+      "hint": "Check that no mic points at a speaker."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    },
+    {
+     "control": "channel.eq",
+     "action": "boost"
+    }
+   ],
+   "verify": {
+    "metric": "feedback.tail_s",
+    "expect": "drop",
+    "by": 0.2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "A note rings on after the music stops",
+    "why": "A tone keeps hanging in the room, a sign that a mic is close to the edge of feedback.",
+    "means": "After a chord or a word ends you can still hear a faint whistle or ring that fades slowly.",
+    "matters": "It is a warning. The more it hangs, the less room there is before real feedback.",
+    "careful": "Small changes only. Turn down gently and listen."
+   }
+  },
+  {
+   "id": "bass-guitar-too-loud",
+   "name": "The bass guitar is too loud",
+   "family": "low-end",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "instrument": "bass",
+      "present": true
+     },
+     {
+      "metric": "zone.boom.dev_db",
+      "gt": 4
+     },
+     {
+      "metric": "zone.warmth.dev_db",
+      "gt": 1
+     },
+     {
+      "persists_s": 10
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "bass-fader",
+     "label": "The bass guitar is turned up too far"
+    }
+   ],
+   "fixes": {
+    "bass-fader": [
+     {
+      "control": "channel.fader",
+      "channel_of": "bass",
+      "action": "down",
+      "amount_db": 3
+     },
+     {
+      "control": "channel.eq",
+      "channel_of": "bass",
+      "action": "cut",
+      "freq_hz": 100,
+      "amount_db": 3
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "zone.boom.dev_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The bass guitar is too loud",
+    "why": "The bass guitar is pushing up the low end and covering the other instruments.",
+    "means": "The bass guitar rumbles under everything and you hear it more than the voices.",
+    "matters": "A loud bass takes up the space that voices and keys need, and tires the ears.",
+    "careful": "Take it down a little at a time. The bass should be felt more than heard."
+   }
+  },
+  {
+   "id": "boomy-room-mode",
+   "name": "One bass note booms in the room",
+   "family": "low-end",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "zone.boom.dev_db",
+      "gt": 3
+     },
+     {
+      "metric": "room.bass_build_up_db",
+      "gt": 4
+     },
+     {
+      "persists_s": 8
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "room-mode",
+     "label": "The room boosts one bass pitch",
+     "when": {
+      "flag": "gear.geq"
+     }
+    },
+    {
+     "id": "room-mode-no-geq",
+     "label": "The room boosts one bass pitch"
+    }
+   ],
+   "fixes": {
+    "room-mode": [
+     {
+      "control": "main.geq",
+      "action": "cut",
+      "freq_hz": 100,
+      "amount_db": 3
+     },
+     {
+      "control": "sub.level",
+      "action": "down",
+      "amount_db": 2
+     }
+    ],
+    "room-mode-no-geq": [
+     {
+      "control": "sub.level",
+      "action": "down",
+      "amount_db": 3
+     },
+     {
+      "control": "physical.room",
+      "action": "ask",
+      "hint": "If you can, move the sub away from a corner or a wall."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "main.geq",
+     "action": "boost",
+     "below_hz": 250
+    }
+   ],
+   "verify": {
+    "metric": "zone.boom.dev_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "One bass note booms",
+    "why": "The room itself strengthens one low pitch, so some notes boom louder than others.",
+    "means": "Some bass notes are much louder than the ones next to them, and the boom changes depending on where you sit.",
+    "matters": "It makes the bass muddy and covers the words. Turning everything down loses the weight you want.",
+    "careful": "Cut a narrow band, not the whole bass. Walk the room to check it sounds even."
+   }
+  },
+  {
+   "id": "kick-bass-fight",
+   "name": "Kick and bass are fighting",
+   "family": "low-end",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "instrument": "kit",
+      "present": true
+     },
+     {
+      "instrument": "bass",
+      "present": true
+     },
+     {
+      "metric": "lowend.sustained_over_punch_db",
+      "gt": 2
+     },
+     {
+      "persists_s": 10
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "bass-heavy",
+     "label": "The bass guitar is filling the space the kick needs"
+    }
+   ],
+   "fixes": {
+    "bass-heavy": [
+     {
+      "control": "channel.eq",
+      "channel_of": "bass",
+      "action": "cut",
+      "freq_hz": 100,
+      "amount_db": 3
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "bass",
+      "action": "down",
+      "amount_db": 2
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.eq",
+     "action": "boost",
+     "below_hz": 200
+    }
+   ],
+   "verify": {
+    "metric": "lowend.sustained_over_punch_db",
+    "expect": "drop",
+    "by": 1.5,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "Kick and bass are fighting",
+    "why": "The bass fills the same low range as the kick, so neither is clear.",
+    "means": "The kick drum and the bass guitar play in the same deep range and blur into one lump.",
+    "matters": "A clear kick gives the beat. When it is buried the band feels loose.",
+    "careful": "Take a little off the bass first. Do not boost the kick until the bass is under control."
+   }
+  },
+  {
+   "id": "kick-buried",
+   "name": "The kick is buried",
+   "family": "low-end",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "instrument": "kit",
+      "present": true
+     },
+     {
+      "metric": "lowend.kick_punch_db",
+      "lt": 4
+     },
+     {
+      "metric": "lowend.kick_count",
+      "gt": 3
+     },
+     {
+      "moment": [
+       "praise",
+       "worship",
+       "offering"
+      ]
+     },
+     {
+      "persists_s": 10
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 1
+   },
+   "causes": [
+    {
+     "id": "kick-level",
+     "label": "The kick channel is too quiet"
+    }
+   ],
+   "fixes": {
+    "kick-level": [
+     {
+      "control": "channel.fader",
+      "channel_of": "kit",
+      "action": "up",
+      "amount_db": 2
+     },
+     {
+      "control": "channel.eq",
+      "channel_of": "kit",
+      "action": "boost",
+      "freq_hz": 80,
+      "amount_db": 2
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "down"
+    }
+   ],
+   "verify": {
+    "metric": "lowend.kick_punch_db",
+    "expect": "rise",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The kick has no punch",
+    "why": "The kick hits are soft against the steady bass, so the beat feels weak.",
+    "means": "You can hear the kick but it does not hit. It is soft and disappears under the bass.",
+    "matters": "Without a clear kick the band loses its pulse and the singing loses its drive.",
+    "careful": "Bring it up a little. Too much kick overwhelms everything else and makes the room shake."
+   }
+  },
+  {
+   "id": "low-end-rumble",
+   "name": "Low rumble from the stage",
+   "family": "low-end",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "lowend.rumble_db",
+      "gt": 6
+     },
+     {
+      "persists_s": 10
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "rumble-on-mic",
+     "label": "Stage noise or handling is going into the mics"
+    }
+   ],
+   "fixes": {
+    "rumble-on-mic": [
+     {
+      "control": "channel.lowcut",
+      "channel_of": "likely_mic",
+      "action": "turn_on"
+     },
+     {
+      "control": "physical.mic_technique",
+      "action": "check",
+      "hint": "Check that mic stands are not touching the stage and nobody is tapping them."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.eq",
+     "action": "boost",
+     "below_hz": 100
+    }
+   ],
+   "verify": {
+    "metric": "lowend.rumble_db",
+    "expect": "drop",
+    "by": 3,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "There is a low rumble",
+    "why": "Very deep noise from the stage or a mic stand is being sent to the speakers.",
+    "means": "A deep, steady rumble under the sound that is not part of the music. It makes the speakers work hard for nothing.",
+    "matters": "Rumble eats power and makes the real bass muddy. It can also push a speaker beyond its limit.",
+    "careful": "Use the low-cut button on vocal channels. Leave it off on the kick and bass."
+   }
+  },
+  {
+   "id": "sub-too-heavy",
+   "name": "Subwoofers are too heavy",
+   "family": "low-end",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "zone.boom.dev_db",
+      "gt": 4
+     },
+     {
+      "persists_s": 8
+     }
+    ],
+    "confidence_min": 0.7
+   },
+   "severity": {
+    "base": 2,
+    "raise_if": [
+     {
+      "moment": [
+       "sermon",
+       "prayer",
+       "announcements"
+      ]
+     }
+    ]
+   },
+   "causes": [
+    {
+     "id": "sub-level",
+     "label": "The sub is turned up too far",
+     "when": {
+      "flag": "gear.geq"
+     }
+    },
+    {
+     "id": "sub-level-plain",
+     "label": "The sub is turned up too far"
+    }
+   ],
+   "fixes": {
+    "sub-level": [
+     {
+      "control": "sub.level",
+      "action": "down",
+      "amount_db": 3
+     },
+     {
+      "control": "main.geq",
+      "action": "cut",
+      "freq_hz": 80,
+      "amount_db": 3
+     }
+    ],
+    "sub-level-plain": [
+     {
+      "control": "sub.level",
+      "action": "down",
+      "amount_db": 3
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "sub.level",
+     "action": "up"
+    },
+    {
+     "control": "main.geq",
+     "action": "boost",
+     "below_hz": 160
+    }
+   ],
+   "verify": {
+    "metric": "zone.boom.dev_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The sub is too heavy",
+    "why": "Too much deep bass covers the words and tires people's ears.",
+    "means": "The deep bass from the subs is louder than the rest of the sound. In the seats it feels like a boom under everything.",
+    "matters": "Too much bass covers the words and tires people's ears. During a sermon, words come first.",
+    "careful": "Small moves, one at a time. If the music starts to sound thin, bring it back up a little. The app will tell you."
+   }
+  },
+  {
+   "id": "sub-too-light",
+   "name": "Subwoofers are too light",
+   "family": "low-end",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "zone.boom.dev_db",
+      "lt": -5
+     },
+     {
+      "moment": [
+       "praise",
+       "worship",
+       "choir",
+       "solo-keys",
+       "offering"
+      ]
+     },
+     {
+      "persists_s": 10
+     }
+    ],
+    "confidence_min": 0.7
+   },
+   "severity": {
+    "base": 1,
+    "raise_if": [
+     {
+      "moment": [
+       "praise"
+      ]
+     }
+    ]
+   },
+   "causes": [
+    {
+     "id": "sub-level-low",
+     "label": "The sub is turned down or off"
+    }
+   ],
+   "fixes": {
+    "sub-level-low": [
+     {
+      "control": "sub.level",
+      "action": "up",
+      "amount_db": 3
+     },
+     {
+      "control": "physical.speaker",
+      "action": "check",
+      "hint": "Check that the sub is switched on and plugged in."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "sub.level",
+     "action": "down"
+    }
+   ],
+   "verify": {
+    "metric": "zone.boom.dev_db",
+    "expect": "rise",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The bass feels thin",
+    "why": "There is little deep bass, so the music lacks weight.",
+    "means": "The low end is quieter than it should be for this music. Drums and bass sound small.",
+    "matters": "Praise needs a solid base to feel full. Without it the room feels flat and people join in less.",
+    "careful": "Bring the sub up slowly. Stop when the weight is there but the words stay clear."
+   }
+  },
+  {
+   "id": "wind-or-pop-on-mic",
+   "name": "Wind or pops on a mic",
+   "family": "low-end",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "lowend.thump_count",
+      "gt": 3
+     },
+     {
+      "instrument": "kit",
+      "present": false
+     },
+     {
+      "persists_s": 8
+     }
+    ],
+    "confidence_min": 0.5
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "breath-on-mic",
+     "label": "Breath is hitting the mic"
+    }
+   ],
+   "fixes": {
+    "breath-on-mic": [
+     {
+      "control": "channel.lowcut",
+      "channel_of": "likely_mic",
+      "action": "turn_on"
+     },
+     {
+      "control": "physical.mic_technique",
+      "action": "ask",
+      "hint": "Ask the speaker to hold the mic a little to the side of the mouth."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.eq",
+     "action": "boost",
+     "below_hz": 150
+    }
+   ],
+   "verify": {
+    "metric": "lowend.thump_count",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 20
+   },
+   "words": {
+    "symptom": "The mic is popping",
+    "why": "Breath or wind is hitting the mic and making low thumps.",
+    "means": "Short low thumps when someone says P or B, or when wind blows over the mic.",
+    "matters": "Thumps are distracting and hard on the speakers.",
+    "careful": "Fix it by how the mic is held first. A low cut helps but cannot cure a mic that is too close."
+   }
+  },
+  {
+   "id": "boxy-mids",
+   "name": "Boxy mids",
+   "family": "tone",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "zone.body.dev_db",
+      "gt": 4
+     },
+     {
+      "persists_s": 8
+     }
+    ],
+    "confidence_min": 0.7
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "voice-mic-boxy",
+     "label": "A voice mic sounds boxed in",
+     "when": {
+      "instrument": "speech",
+      "present": true
+     }
+    },
+    {
+     "id": "mix-boxy",
+     "label": "The whole mix is boxy"
+    }
+   ],
+   "fixes": {
+    "voice-mic-boxy": [
+     {
+      "control": "channel.eq",
+      "channel_of": "likely_mic",
+      "action": "cut",
+      "freq_hz": 500,
+      "amount_db": 3
+     }
+    ],
+    "mix-boxy": [
+     {
+      "control": "main.geq",
+      "action": "cut",
+      "freq_hz": 500,
+      "amount_db": 3
+     },
+     {
+      "control": "channel.eq",
+      "channel_of": "dominant_instrument",
+      "action": "cut",
+      "freq_hz": 500,
+      "amount_db": 2
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.eq",
+     "action": "boost",
+     "above_hz": 400
+    }
+   ],
+   "verify": {
+    "metric": "zone.body.dev_db",
+    "expect": "drop",
+    "by": 1.5,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The sound is boxy",
+    "why": "Too much around 500 Hz makes the sound hollow, like talking in a cupboard.",
+    "means": "A honky, boxed-in sound, as if people are talking inside a box.",
+    "matters": "A boxy sound is tiring and makes voices sound far away.",
+    "careful": "A small cut is enough. A big cut here makes the voice thin."
+   }
+  },
+  {
+   "id": "dull-lacking-air",
+   "name": "Dull, no sparkle",
+   "family": "tone",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "zone.air.dev_db",
+      "lt": -6
+     },
+     {
+      "metric": "zone.clarity.dev_db",
+      "lt": -2
+     },
+     {
+      "persists_s": 10
+     }
+    ],
+    "confidence_min": 0.7
+   },
+   "severity": {
+    "base": 1,
+    "raise_if": [
+     {
+      "moment": [
+       "sermon",
+       "announcements"
+      ]
+     }
+    ]
+   },
+   "causes": [
+    {
+     "id": "highs-missing",
+     "label": "The highs are rolled off"
+    }
+   ],
+   "fixes": {
+    "highs-missing": [
+     {
+      "control": "main.geq",
+      "action": "boost",
+      "freq_hz": 4000,
+      "amount_db": 2
+     },
+     {
+      "control": "channel.eq",
+      "channel_of": "likely_mic",
+      "action": "boost",
+      "freq_hz": 5000,
+      "amount_db": 2
+     },
+     {
+      "control": "physical.speaker",
+      "action": "check",
+      "hint": "Check that the high horns on the speakers are switched on."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.eq",
+     "action": "cut",
+     "above_hz": 3000
+    }
+   ],
+   "verify": {
+    "metric": "zone.air.dev_db",
+    "expect": "rise",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The sound is dull",
+    "why": "The highs are missing, so words lose their edge and the music loses sparkle.",
+    "means": "The sound is dark and muffled. S sounds disappear and cymbals are barely there.",
+    "matters": "Words are harder to understand when the highs are missing, which hurts most in a sermon.",
+    "careful": "Boost a little and stay far from the feedback point. If it starts to ring, back off."
+   }
+  },
+  {
+   "id": "harsh-upper-mids",
+   "name": "Harsh upper-mids",
+   "family": "tone",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "zone.clarity.dev_db",
+      "gt": 4
+     },
+     {
+      "persists_s": 8
+     }
+    ],
+    "confidence_min": 0.7
+   },
+   "severity": {
+    "base": 2,
+    "raise_if": [
+     {
+      "flag": "ears.high"
+     }
+    ]
+   },
+   "causes": [
+    {
+     "id": "vocal-harsh",
+     "label": "A voice or a bright instrument is piercing",
+     "when": {
+      "any": [
+       {
+        "instrument": "singing",
+        "present": true
+       },
+       {
+        "instrument": "speech",
+        "present": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "system-harsh",
+     "label": "The speakers are bright in the upper-mids"
+    }
+   ],
+   "fixes": {
+    "vocal-harsh": [
+     {
+      "control": "channel.eq",
+      "channel_of": "likely_mic",
+      "action": "cut",
+      "freq_hz": 3000,
+      "amount_db": 3
+     },
+     {
+      "control": "main.geq",
+      "action": "cut",
+      "freq_hz": 3150,
+      "amount_db": 2
+     }
+    ],
+    "system-harsh": [
+     {
+      "control": "main.geq",
+      "action": "cut",
+      "freq_hz": 3150,
+      "amount_db": 3
+     },
+     {
+      "control": "main.fader",
+      "action": "down",
+      "amount_db": 2
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.eq",
+     "action": "boost",
+     "above_hz": 1500
+    }
+   ],
+   "verify": {
+    "metric": "zone.clarity.dev_db",
+    "expect": "drop",
+    "by": 1.5,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The sound is harsh",
+    "why": "Too much around 3 kHz makes voices and cymbals sharp and tiring.",
+    "means": "A sharp, piercing edge on voices, cymbals and keys, strongest when it gets loud.",
+    "matters": "Harsh sound makes people wince and pull back. It is the first thing that tires ears.",
+    "careful": "Cut slowly. Too much cut and the words become hard to understand."
+   }
+  },
+  {
+   "id": "lowmid-buildup",
+   "name": "Muddy low-mids",
+   "family": "tone",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "zone.warmth.dev_db",
+      "gt": 4
+     },
+     {
+      "persists_s": 8
+     }
+    ],
+    "confidence_min": 0.7
+   },
+   "severity": {
+    "base": 2,
+    "raise_if": [
+     {
+      "moment": [
+       "sermon",
+       "prayer",
+       "announcements"
+      ]
+     }
+    ]
+   },
+   "causes": [
+    {
+     "id": "keys-lowmid",
+     "label": "Keys are filling the low-middle",
+     "when": {
+      "any": [
+       {
+        "instrument": "keys",
+        "present": true
+       },
+       {
+        "instrument": "organ",
+        "present": true
+       },
+       {
+        "instrument": "piano",
+        "present": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "room-mode",
+     "label": "The room builds up this range",
+     "when": {
+      "metric": "room.bass_build_up_db",
+      "gt": 4
+     }
+    },
+    {
+     "id": "too-much-low-mid",
+     "label": "Too much low-middle in the mix"
+    }
+   ],
+   "fixes": {
+    "keys-lowmid": [
+     {
+      "control": "channel.eq",
+      "channel_of": "dominant_instrument",
+      "action": "cut",
+      "freq_hz": 300,
+      "amount_db": 3
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "dominant_instrument",
+      "action": "down",
+      "amount_db": 2
+     }
+    ],
+    "room-mode": [
+     {
+      "control": "main.geq",
+      "action": "cut",
+      "freq_hz": 250,
+      "amount_db": 2
+     }
+    ],
+    "too-much-low-mid": [
+     {
+      "control": "main.geq",
+      "action": "cut",
+      "freq_hz": 315,
+      "amount_db": 3
+     },
+     {
+      "control": "channel.eq",
+      "channel_of": "likely_mic",
+      "action": "cut",
+      "freq_hz": 300,
+      "amount_db": 3
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.eq",
+     "action": "boost",
+     "below_hz": 500
+    }
+   ],
+   "verify": {
+    "metric": "zone.warmth.dev_db",
+    "expect": "drop",
+    "by": 1.5,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The sound is muddy",
+    "why": "Too much low-middle sound covers the words and blurs the band.",
+    "means": "Low-mids are the 160 to 400 Hz range: the body of keys, guitars and voices. Too much of it sounds like a blanket over everything.",
+    "matters": "Mud makes words hard to follow, which matters most in a sermon or a prayer.",
+    "careful": "Cut a little and listen. Cutting too much makes the sound thin and cold."
+   }
+  },
+  {
+   "id": "nasal-vocal",
+   "name": "Nasal vocal",
+   "family": "tone",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "instrument": "singing",
+      "present": true
+     },
+     {
+      "metric": "tone.nasal_db",
+      "gt": 4
+     },
+     {
+      "persists_s": 8
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 1
+   },
+   "causes": [
+    {
+     "id": "honk-in-voice",
+     "label": "A voice has a honk around 1 kHz"
+    }
+   ],
+   "fixes": {
+    "honk-in-voice": [
+     {
+      "control": "channel.eq",
+      "channel_of": "lead",
+      "action": "cut",
+      "freq_hz": 1000,
+      "amount_db": 3
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.eq",
+     "action": "boost",
+     "above_hz": 700
+    }
+   ],
+   "verify": {
+    "metric": "tone.nasal_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "A voice sounds nasal",
+    "why": "A honk around 1 kHz makes the voice sound pinched.",
+    "means": "A pinched, nose-like quality in the voice, as if the singer has a cold.",
+    "matters": "A nasal voice pulls attention to the sound and not to the words.",
+    "careful": "A small cut is enough. Check the same singer in the quiet parts."
+   }
+  },
+  {
+   "id": "thin-overall",
+   "name": "Thin overall",
+   "family": "tone",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "zone.boom.dev_db",
+      "lt": -4
+     },
+     {
+      "metric": "zone.warmth.dev_db",
+      "lt": -3
+     },
+     {
+      "persists_s": 10
+     }
+    ],
+    "confidence_min": 0.7
+   },
+   "severity": {
+    "base": 1
+   },
+   "causes": [
+    {
+     "id": "lows-missing",
+     "label": "Low and low-middle sound is missing"
+    }
+   ],
+   "fixes": {
+    "lows-missing": [
+     {
+      "control": "main.geq",
+      "action": "boost",
+      "freq_hz": 200,
+      "amount_db": 2
+     },
+     {
+      "control": "sub.level",
+      "action": "up",
+      "amount_db": 2
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.lowcut",
+     "action": "turn_on"
+    }
+   ],
+   "verify": {
+    "metric": "zone.warmth.dev_db",
+    "expect": "rise",
+    "by": 1.5,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The sound is thin",
+    "why": "The low and low-middle sound is weak, so everything sounds small.",
+    "means": "The sound lacks body. Voices and instruments feel small and far away.",
+    "matters": "A thin sound makes people feel the music is distant and does not carry warmth.",
+    "careful": "Bring the low-mids up a little and stop before it turns muddy."
+   }
+  },
+  {
+   "id": "too-bright-hissy",
+   "name": "Too bright or hissy",
+   "family": "tone",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "zone.air.dev_db",
+      "gt": 5
+     },
+     {
+      "persists_s": 8
+     }
+    ],
+    "confidence_min": 0.7
+   },
+   "severity": {
+    "base": 1
+   },
+   "causes": [
+    {
+     "id": "high-boost",
+     "label": "The highs are turned up too far"
+    }
+   ],
+   "fixes": {
+    "high-boost": [
+     {
+      "control": "channel.eq",
+      "channel_of": "dominant_instrument",
+      "action": "cut",
+      "freq_hz": 8000,
+      "amount_db": 3
+     },
+     {
+      "control": "main.geq",
+      "action": "cut",
+      "freq_hz": 8000,
+      "amount_db": 3
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.eq",
+     "action": "boost",
+     "above_hz": 5000
+    }
+   ],
+   "verify": {
+    "metric": "zone.air.dev_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The sound is too bright",
+    "why": "There is too much treble, so cymbals and hiss stand out.",
+    "means": "The top end is louder than it should be. You hear hiss, sizzle and sharp cymbals.",
+    "matters": "Too much treble tires the ears and makes the room feel cold.",
+    "careful": "Take a little off the top only. A dull sound is worse than a slightly bright one."
+   }
+  },
+  {
+   "id": "backing-overpowering-lead",
+   "name": "Backing vocals overpower the lead",
+   "family": "voices",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "unmeasured_reason": "One phone in the seats cannot separate the backing singers from the lead singer.",
+   "detect": {
+    "all": [
+     {
+      "instrument": "singing",
+      "present": true
+     },
+     {
+      "metric": "band.vocal_cover_db",
+      "gt": 3
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "backing-high",
+     "label": "The backing vocals are turned up too far"
+    }
+   ],
+   "fixes": {
+    "backing-high": [
+     {
+      "control": "channel.fader",
+      "channel_of": "backing",
+      "action": "down",
+      "amount_db": 2
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "band.vocal_cover_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The backing vocals are too loud",
+    "why": "The backing singers are louder than the lead, so the song loses its focus.",
+    "means": "The harmony is stronger than the tune. You hear the backing first.",
+    "matters": "People follow the lead voice. If it is smaller than the backing, they get lost.",
+    "careful": "Bring the backing down a touch. They should support, not compete."
+   }
+  },
+  {
+   "id": "choir-unclear",
+   "name": "The choir is unclear",
+   "family": "voices",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "instrument": "choir",
+      "present": true
+     },
+     {
+      "any": [
+       {
+        "metric": "zone.warmth.dev_db",
+        "gt": 3
+       },
+       {
+        "metric": "zone.clarity.dev_db",
+        "lt": -3
+       }
+      ]
+     },
+     {
+      "moment": [
+       "choir"
+      ]
+     },
+     {
+      "persists_s": 10
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "choir-muddy",
+     "label": "The choir mics are collecting low-middle and room sound",
+     "when": {
+      "metric": "zone.warmth.dev_db",
+      "gt": 3
+     }
+    },
+    {
+     "id": "choir-dull",
+     "label": "The choir lacks clarity"
+    }
+   ],
+   "fixes": {
+    "choir-muddy": [
+     {
+      "control": "channel.eq",
+      "channel_of": "choir",
+      "action": "cut",
+      "freq_hz": 300,
+      "amount_db": 3
+     },
+     {
+      "control": "channel.lowcut",
+      "channel_of": "choir",
+      "action": "turn_on"
+     }
+    ],
+    "choir-dull": [
+     {
+      "control": "channel.eq",
+      "channel_of": "choir",
+      "action": "boost",
+      "freq_hz": 3000,
+      "amount_db": 2
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "zone.warmth.dev_db",
+    "expect": "drop",
+    "by": 1.5,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The choir sounds unclear",
+    "why": "The choir mics are picking up mud and room sound, so the words blur.",
+    "means": "The choir sounds like a wash. You hear the volume but not the words.",
+    "matters": "A choir that cannot be understood loses the message of the song.",
+    "careful": "Cut a little at a time. A choir needs to keep its fullness."
+   }
+  },
+  {
+   "id": "lead-vocal-buried",
+   "name": "Lead vocal is buried",
+   "family": "voices",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "instrument": "singing",
+      "present": true
+     },
+     {
+      "metric": "band.vocal_cover_db",
+      "gt": 3
+     },
+     {
+      "moment": [
+       "praise",
+       "worship",
+       "choir",
+       "solo-keys"
+      ]
+     },
+     {
+      "persists_s": 10
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 3
+   },
+   "causes": [
+    {
+     "id": "band-too-loud",
+     "label": "The band is covering the singer",
+     "when": {
+      "metric": "level.over_moment_db",
+      "gt": 0
+     }
+    },
+    {
+     "id": "vocal-low",
+     "label": "The lead vocal is turned down too far"
+    }
+   ],
+   "fixes": {
+    "band-too-loud": [
+     {
+      "control": "channel.fader",
+      "channel_of": "dominant_instrument",
+      "action": "down",
+      "amount_db": 3
+     }
+    ],
+    "vocal-low": [
+     {
+      "control": "channel.fader",
+      "channel_of": "lead",
+      "action": "up",
+      "amount_db": 2
+     },
+     {
+      "control": "channel.eq",
+      "channel_of": "lead",
+      "action": "boost",
+      "freq_hz": 3000,
+      "amount_db": 2
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "band.vocal_cover_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The lead vocal is buried",
+    "why": "The band is louder than the singer, so people cannot follow the words.",
+    "means": "The voice is there but you have to strain to hear it over the instruments.",
+    "matters": "In worship people sing the words they can hear. If the voice is buried they stop singing.",
+    "careful": "Bring the band down before you push the voice up. Turning the voice up raises the risk of feedback."
+   }
+  },
+  {
+   "id": "lead-vocal-too-loud",
+   "name": "Lead vocal is too loud",
+   "family": "voices",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "instrument": "singing",
+      "present": true
+     },
+     {
+      "flag": "level.too_loud_for_moment"
+     },
+     {
+      "metric": "zone.clarity.dev_db",
+      "gt": 2
+     },
+     {
+      "persists_s": 10
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "vocal-high",
+     "label": "The lead vocal is turned up too far"
+    }
+   ],
+   "fixes": {
+    "vocal-high": [
+     {
+      "control": "channel.fader",
+      "channel_of": "lead",
+      "action": "down",
+      "amount_db": 2
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "level.over_moment_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The lead vocal is too loud",
+    "why": "The voice is sticking out above the band and the room is louder than it should be.",
+    "means": "The lead singer is much louder than everything else and the blend is lost.",
+    "matters": "A voice that is too loud tires the ears and leaves no space for the congregation to sing.",
+    "careful": "Small step. Singers vary during a song so watch a verse and a chorus before moving again."
+   }
+  },
+  {
+   "id": "pastor-level-swings",
+   "name": "The pastor's level swings",
+   "family": "voices",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "instrument": "speech",
+      "present": true
+     },
+     {
+      "moment": [
+       "sermon",
+       "announcements",
+       "prayer"
+      ]
+     },
+     {
+      "metric": "level.swing_db",
+      "gt": 12
+     },
+     {
+      "persists_s": 15
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "wide-range",
+     "label": "The speaker goes from very quiet to shouting",
+     "when": {
+      "flag": "mixer.digital"
+     }
+    },
+    {
+     "id": "wide-range-analog",
+     "label": "The speaker goes from very quiet to shouting"
+    }
+   ],
+   "fixes": {
+    "wide-range": [
+     {
+      "control": "channel.compressor",
+      "channel_of": "pastor",
+      "action": "turn_on"
+     },
+     {
+      "control": "physical.mic_technique",
+      "action": "ask",
+      "hint": "Ask the pastor to keep the mic at the same distance."
+     }
+    ],
+    "wide-range-analog": [
+     {
+      "control": "physical.mic_technique",
+      "action": "ask",
+      "hint": "Ask the pastor to keep the mic at the same distance, and ride the fader by ear."
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "pastor",
+      "action": "down",
+      "amount_db": 2
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.gain",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "level.swing_db",
+    "expect": "drop",
+    "by": 3,
+    "window_s": 30
+   },
+   "words": {
+    "symptom": "The pastor goes from quiet to loud",
+    "why": "The speaking level jumps a lot, so some words are lost and some are too loud.",
+    "means": "The voice goes from a whisper to a shout. Some words are hard to hear and others are too much.",
+    "matters": "A swinging level makes people lean in and then jump back, and they miss words.",
+    "careful": "On a digital mixer a compressor evens it out. On an analog one, a steady mic distance helps most."
+   }
+  },
+  {
+   "id": "pastor-speech-unclear",
+   "name": "The pastor is hard to understand",
+   "family": "voices",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "instrument": "speech",
+      "present": true
+     },
+     {
+      "moment": [
+       "sermon",
+       "prayer",
+       "announcements"
+      ]
+     },
+     {
+      "any": [
+       {
+        "metric": "speech.modulation",
+        "lt": 0.3
+       },
+       {
+        "metric": "speech.clarity_gap_db",
+        "gt": 3
+       }
+      ]
+     },
+     {
+      "persists_s": 8
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 3,
+    "raise_if": [
+     {
+      "moment": [
+       "sermon"
+      ]
+     }
+    ]
+   },
+   "causes": [
+    {
+     "id": "echo-smears",
+     "label": "The room echo is smearing the words",
+     "when": {
+      "metric": "room.rt60_s",
+      "gt": 1.6
+     }
+    },
+    {
+     "id": "mud-covers",
+     "label": "Low-middle sound is covering the words",
+     "when": {
+      "metric": "zone.warmth.dev_db",
+      "gt": 3
+     }
+    },
+    {
+     "id": "lacks-clarity",
+     "label": "The speech lacks upper-middle clarity"
+    }
+   ],
+   "fixes": {
+    "echo-smears": [
+     {
+      "control": "main.fader",
+      "action": "down",
+      "amount_db": 2
+     },
+     {
+      "control": "channel.eq",
+      "channel_of": "pastor",
+      "action": "boost",
+      "freq_hz": 3000,
+      "amount_db": 2
+     }
+    ],
+    "mud-covers": [
+     {
+      "control": "channel.eq",
+      "channel_of": "pastor",
+      "action": "cut",
+      "freq_hz": 300,
+      "amount_db": 3
+     },
+     {
+      "control": "channel.lowcut",
+      "channel_of": "pastor",
+      "action": "turn_on"
+     }
+    ],
+    "lacks-clarity": [
+     {
+      "control": "channel.eq",
+      "channel_of": "pastor",
+      "action": "boost",
+      "freq_hz": 3000,
+      "amount_db": 2
+     },
+     {
+      "control": "physical.mic_technique",
+      "action": "ask",
+      "hint": "Ask the pastor to hold the mic a hand's width from the mouth."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "speech.clarity_gap_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The pastor is hard to understand",
+    "why": "The words are being smeared by echo or covered by low-middle sound.",
+    "means": "The pastor is loud enough, but you cannot make out every word, especially at the back.",
+    "matters": "The message is the reason people came. If they cannot understand, the sound has failed.",
+    "careful": "Do not just turn the pastor up. Louder means more echo and a higher chance of feedback."
+   }
+  },
+  {
+   "id": "plosives",
+   "name": "Plosive pops",
+   "family": "voices",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "instrument": "speech",
+      "present": true
+     },
+     {
+      "metric": "lowend.thump_count",
+      "gt": 4
+     },
+     {
+      "persists_s": 8
+     }
+    ],
+    "confidence_min": 0.5
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "p-sounds-thump",
+     "label": "P and B sounds are puffing into the mic"
+    }
+   ],
+   "fixes": {
+    "p-sounds-thump": [
+     {
+      "control": "channel.lowcut",
+      "channel_of": "pastor",
+      "action": "turn_on"
+     },
+     {
+      "control": "physical.mic_technique",
+      "action": "ask",
+      "hint": "Ask the speaker to hold the mic slightly below the mouth, pointing up."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.eq",
+     "action": "boost",
+     "below_hz": 150
+    }
+   ],
+   "verify": {
+    "metric": "lowend.thump_count",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 20
+   },
+   "words": {
+    "symptom": "P and B sounds are popping",
+    "why": "Puffs of breath hit the mic on P and B sounds and make low thumps.",
+    "means": "A small thump on words that start with P or B.",
+    "matters": "Pops are loud in the speakers and make speech tiring to listen to.",
+    "careful": "Mic position fixes more than EQ does. Use the low cut as a back-up."
+   }
+  },
+  {
+   "id": "sibilance",
+   "name": "Sibilance on a voice",
+   "family": "voices",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "sibilance.ratio_db",
+      "gt": -6
+     },
+     {
+      "any": [
+       {
+        "instrument": "speech",
+        "present": true
+       },
+       {
+        "instrument": "singing",
+        "present": true
+       }
+      ]
+     },
+     {
+      "persists_s": 8
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "s-sounds-sharp",
+     "label": "S and T sounds are too sharp"
+    }
+   ],
+   "fixes": {
+    "s-sounds-sharp": [
+     {
+      "control": "channel.eq",
+      "channel_of": "likely_mic",
+      "action": "cut",
+      "freq_hz": 7000,
+      "amount_db": 3
+     },
+     {
+      "control": "main.geq",
+      "action": "cut",
+      "freq_hz": 6300,
+      "amount_db": 2
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.eq",
+     "action": "boost",
+     "above_hz": 5000
+    }
+   ],
+   "verify": {
+    "metric": "sibilance.ratio_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "S sounds are too sharp",
+    "why": "The S and T sounds are strong against the rest of the voice, so they hiss.",
+    "means": "S and T sounds whistle or sizzle. The voice sounds spitty.",
+    "matters": "Sharp S sounds hurt the ears and make a long talk tiring.",
+    "careful": "Small cut only. Too much loses the clarity of the words."
+   }
+  },
+  {
+   "id": "voice-distorting",
+   "name": "A voice is distorting",
+   "family": "voices",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "flag": "level.clipping"
+     },
+     {
+      "any": [
+       {
+        "instrument": "speech",
+        "present": true
+       },
+       {
+        "instrument": "singing",
+        "present": true
+       }
+      ]
+     },
+     {
+      "persists_s": 3
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 3
+   },
+   "causes": [
+    {
+     "id": "gain-too-hot",
+     "label": "The input gain on a voice channel is too high"
+    }
+   ],
+   "fixes": {
+    "gain-too-hot": [
+     {
+      "control": "channel.gain",
+      "channel_of": "likely_mic",
+      "action": "down",
+      "amount_db": 4
+     },
+     {
+      "control": "physical.mic_technique",
+      "action": "ask",
+      "hint": "Ask the speaker to move the mic back a little."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.gain",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "level.spl_a",
+    "expect": "drop",
+    "by": 1,
+    "window_s": 10
+   },
+   "words": {
+    "symptom": "A voice is distorting",
+    "why": "The voice is too strong going into the mixer, so it crackles and breaks up.",
+    "means": "A crackly, rough sound on loud words. It is the mixer's input running out of room.",
+    "matters": "Distortion cannot be fixed later. It makes every loud word harsh and unclear.",
+    "careful": "Fix it at the gain knob, not the fader. Bring the gain down until the red light stops."
+   }
+  },
+  {
+   "id": "drums-dominating",
+   "name": "Drums dominate",
+   "family": "balance",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "instrument": "kit",
+      "present": true
+     },
+     {
+      "metric": "lowend.kick_punch_db",
+      "gt": 12
+     },
+     {
+      "flag": "level.too_loud_for_moment"
+     },
+     {
+      "persists_s": 10
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "drums-loud",
+     "label": "The drums are louder than the rest of the band"
+    }
+   ],
+   "fixes": {
+    "drums-loud": [
+     {
+      "control": "channel.fader",
+      "channel_of": "kit",
+      "action": "down",
+      "amount_db": 3
+     },
+     {
+      "control": "physical.room",
+      "action": "ask",
+      "hint": "Ask the drummer to play a little softer. A drum kit is loud without any help from the speakers."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "lowend.kick_punch_db",
+    "expect": "drop",
+    "by": 3,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The drums are too loud",
+    "why": "The drums are louder than the rest of the band and the room is louder than it should be.",
+    "means": "The drum kit is the first thing you hear and it drives over the singing.",
+    "matters": "Drums that are too loud crowd out voices and are hard on the ears near the front.",
+    "careful": "On a small stage the kit is already loud without the speakers. Ask the drummer too."
+   }
+  },
+  {
+   "id": "guitar-or-violin-lost",
+   "name": "Guitar or violin is lost",
+   "family": "balance",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "unmeasured_reason": "The level of one instrument inside the mix cannot be measured from one phone in the seats.",
+   "detect": {
+    "all": [
+     {
+      "any": [
+       {
+        "instrument": "guitar",
+        "present": true
+       },
+       {
+        "instrument": "violin",
+        "present": true
+       }
+      ]
+     },
+     {
+      "metric": "balance.dominance_db",
+      "lt": -6
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 1
+   },
+   "causes": [
+    {
+     "id": "lead-instrument-low",
+     "label": "A solo or lead instrument is turned down too far"
+    }
+   ],
+   "fixes": {
+    "lead-instrument-low": [
+     {
+      "control": "channel.fader",
+      "channel_of": "guitar",
+      "action": "up",
+      "amount_db": 2
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "down"
+    }
+   ],
+   "verify": {
+    "metric": "balance.dominance_db",
+    "expect": "rise",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The guitar or violin is lost",
+    "why": "The instrument is much quieter than the band, so its part cannot be heard.",
+    "means": "You can see someone playing but cannot hear the part they are playing.",
+    "matters": "Players notice when they cannot be heard, and the music loses its colour.",
+    "careful": "A small lift. If it still hides, check the player's input level too."
+   }
+  },
+  {
+   "id": "instrument-dominating",
+   "name": "One instrument dominates",
+   "family": "balance",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "unmeasured_reason": "The level of one instrument inside the mix cannot be measured from one phone in the seats.",
+   "detect": {
+    "all": [
+     {
+      "metric": "balance.dominance_db",
+      "gt": 6
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "one-too-loud",
+     "label": "One instrument is much louder than the rest"
+    }
+   ],
+   "fixes": {
+    "one-too-loud": [
+     {
+      "control": "channel.fader",
+      "channel_of": "dominant_instrument",
+      "action": "down",
+      "amount_db": 3
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "balance.dominance_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "One instrument is too loud",
+    "why": "One instrument stands out above the rest, so the band sounds lopsided.",
+    "means": "Your ear goes to one instrument all the time and the others get lost behind it.",
+    "matters": "A balanced band lets the voices lead. A single loud instrument pulls attention from the message.",
+    "careful": "Take down the loud one a little. Do not turn the others up to match."
+   }
+  },
+  {
+   "id": "keys-covering-vocals",
+   "name": "Keys cover the vocals",
+   "family": "balance",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "any": [
+       {
+        "instrument": "keys",
+        "present": true
+       },
+       {
+        "instrument": "piano",
+        "present": true
+       },
+       {
+        "instrument": "organ",
+        "present": true
+       }
+      ]
+     },
+     {
+      "any": [
+       {
+        "instrument": "singing",
+        "present": true
+       },
+       {
+        "instrument": "speech",
+        "present": true
+       }
+      ]
+     },
+     {
+      "metric": "band.vocal_cover_db",
+      "gt": 3
+     },
+     {
+      "persists_s": 10
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 3
+   },
+   "causes": [
+    {
+     "id": "keys-too-loud",
+     "label": "The keys are too loud in the voice range"
+    }
+   ],
+   "fixes": {
+    "keys-too-loud": [
+     {
+      "control": "channel.eq",
+      "channel_of": "dominant_instrument",
+      "action": "cut",
+      "freq_hz": 800,
+      "amount_db": 3
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "dominant_instrument",
+      "action": "down",
+      "amount_db": 2
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    },
+    {
+     "control": "channel.eq",
+     "action": "boost",
+     "below_hz": 4000
+    }
+   ],
+   "verify": {
+    "metric": "band.vocal_cover_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The keys cover the voice",
+    "why": "The keys fill the same range as the voice, so the words are hard to hear.",
+    "means": "Keyboard, piano or organ sits right on top of the singer or the pastor.",
+    "matters": "Words are the message. When keys cover them people cannot follow.",
+    "careful": "Take the keys down before you push the voice up. Boosting the voice raises the chance of feedback."
+   }
+  },
+  {
+   "id": "organ-swamping",
+   "name": "The organ swamps the mix",
+   "family": "balance",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "instrument": "organ",
+      "present": true
+     },
+     {
+      "metric": "zone.warmth.dev_db",
+      "gt": 4
+     },
+     {
+      "persists_s": 10
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "organ-loud",
+     "label": "The organ is too loud in the low-middle"
+    }
+   ],
+   "fixes": {
+    "organ-loud": [
+     {
+      "control": "channel.eq",
+      "channel_of": "organ",
+      "action": "cut",
+      "freq_hz": 300,
+      "amount_db": 3
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "organ",
+      "action": "down",
+      "amount_db": 3
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "zone.warmth.dev_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The organ is too big",
+    "why": "The organ fills the low and middle of the sound and covers the rest of the band.",
+    "means": "The organ is a wall of sound that sits on top of the voices and other instruments.",
+    "matters": "An organ is full by nature. Too much of it hides the words of the song.",
+    "careful": "Cut the low-middle first, then trim the fader only if needed."
+   }
+  },
+  {
+   "id": "talking-drum-too-loud",
+   "name": "The talking drum is too loud",
+   "family": "balance",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "unmeasured_reason": "Etí cannot pick out a talking drum yet. YAMNet has no class for it and its level in the mix cannot be measured.",
+   "detect": {
+    "all": [
+     {
+      "instrument": "talking",
+      "present": true
+     },
+     {
+      "metric": "balance.dominance_db",
+      "gt": 6
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 1
+   },
+   "causes": [
+    {
+     "id": "talking-high",
+     "label": "The talking drum is turned up too far"
+    }
+   ],
+   "fixes": {
+    "talking-high": [
+     {
+      "control": "channel.fader",
+      "channel_of": "talking",
+      "action": "down",
+      "amount_db": 3
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "balance.dominance_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The talking drum is too loud",
+    "why": "The talking drum is louder than the singing and the other instruments.",
+    "means": "The talking drum cuts over everything. Its sharp attacks stand out.",
+    "matters": "Its sharp sound is tiring if it is too loud and it covers the singing.",
+    "careful": "Bring it down slowly. It should add colour, not lead."
+   }
+  },
+  {
+   "id": "talking-drum-too-soft",
+   "name": "The talking drum is too soft",
+   "family": "balance",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "unmeasured_reason": "Etí cannot pick out a talking drum yet. YAMNet has no class for it and its level in the mix cannot be measured.",
+   "detect": {
+    "all": [
+     {
+      "instrument": "talking",
+      "present": true
+     },
+     {
+      "metric": "balance.dominance_db",
+      "lt": -6
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 1
+   },
+   "causes": [
+    {
+     "id": "talking-low",
+     "label": "The talking drum is turned down too far"
+    }
+   ],
+   "fixes": {
+    "talking-low": [
+     {
+      "control": "channel.fader",
+      "channel_of": "talking",
+      "action": "up",
+      "amount_db": 2
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "down"
+    }
+   ],
+   "verify": {
+    "metric": "balance.dominance_db",
+    "expect": "rise",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The talking drum is lost",
+    "why": "The talking drum is so soft it adds nothing to the music.",
+    "means": "You can see it being played but hardly hear it.",
+    "matters": "It gives the praise its local feel. If it is missing the music loses part of its character.",
+    "careful": "Bring it up a little and leave room for the voices."
+   }
+  },
+  {
+   "id": "instrument-peaks-jumping",
+   "name": "Instrument peaks jump out",
+   "family": "dynamics",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "level.peak_jump_db",
+      "gt": 10
+     },
+     {
+      "not": {
+       "instrument": "speech",
+       "present": true
+      }
+     },
+     {
+      "persists_s": 10
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "loud-peaks",
+     "label": "Some notes or hits jump out above the rest",
+     "when": {
+      "flag": "mixer.digital"
+     }
+    },
+    {
+     "id": "loud-peaks-analog",
+     "label": "Some notes or hits jump out above the rest"
+    }
+   ],
+   "fixes": {
+    "loud-peaks": [
+     {
+      "control": "channel.compressor",
+      "channel_of": "dominant_instrument",
+      "action": "turn_on"
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "dominant_instrument",
+      "action": "down",
+      "amount_db": 2
+     }
+    ],
+    "loud-peaks-analog": [
+     {
+      "control": "channel.fader",
+      "channel_of": "dominant_instrument",
+      "action": "down",
+      "amount_db": 2
+     },
+     {
+      "control": "physical.mic_technique",
+      "action": "ask",
+      "hint": "Ask the player to keep a steadier touch."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "level.peak_jump_db",
+    "expect": "drop",
+    "by": 3,
+    "window_s": 20
+   },
+   "words": {
+    "symptom": "Some peaks jump out",
+    "why": "A few notes or hits are much louder than the rest, which makes the sound jumpy.",
+    "means": "Most of the playing is fine, but now and then something jumps out and startles you.",
+    "matters": "Jumpy peaks make the room uncomfortable, and they raise the loudness in your ears.",
+    "careful": "Do not turn the whole instrument down too far. Only the peaks need taming."
+   }
+  },
+  {
+   "id": "over-compression-pumping",
+   "name": "Compression is pumping",
+   "family": "dynamics",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "unmeasured_reason": "Telling pumping from the music's own movement needs a model trained on real recordings.",
+   "detect": {
+    "all": [
+     {
+      "metric": "level.pumping_db",
+      "gt": 3
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 1
+   },
+   "causes": [
+    {
+     "id": "compressor-too-hard",
+     "label": "A compressor is working too hard"
+    }
+   ],
+   "fixes": {
+    "compressor-too-hard": [
+     {
+      "control": "channel.compressor",
+      "channel_of": "dominant_instrument",
+      "action": "turn_on",
+      "hint": "Ease the compressor off: raise the threshold or lower the ratio."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.compressor",
+     "action": "turn_on"
+    }
+   ],
+   "verify": {
+    "metric": "level.pumping_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 20
+   },
+   "words": {
+    "symptom": "The sound is pumping",
+    "why": "A compressor is squashing the sound so it breathes in and out.",
+    "means": "The background level rises and falls in time with loud hits, like the sound is breathing.",
+    "matters": "Pumping makes music feel unnatural and tiring.",
+    "careful": "Ease the compressor off a little at a time until the breathing stops."
+   }
+  },
+  {
+   "id": "speech-level-swinging",
+   "name": "Speech level swings",
+   "family": "dynamics",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "instrument": "speech",
+      "present": true
+     },
+     {
+      "metric": "level.swing_db",
+      "gt": 10
+     },
+     {
+      "not": {
+       "instrument": "singing",
+       "present": true
+      }
+     },
+     {
+      "persists_s": 15
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "needs-compression",
+     "label": "A speaker needs a compressor",
+     "when": {
+      "flag": "mixer.digital"
+     }
+    },
+    {
+     "id": "needs-riding",
+     "label": "The level needs riding by hand"
+    }
+   ],
+   "fixes": {
+    "needs-compression": [
+     {
+      "control": "channel.compressor",
+      "channel_of": "pastor",
+      "action": "turn_on"
+     }
+    ],
+    "needs-riding": [
+     {
+      "control": "physical.mic_technique",
+      "action": "ask",
+      "hint": "Ask the speaker to keep the mic at the same distance from the mouth."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.gain",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "level.swing_db",
+    "expect": "drop",
+    "by": 3,
+    "window_s": 30
+   },
+   "words": {
+    "symptom": "The speech level swings",
+    "why": "The level moves a lot from word to word, so quiet words get lost.",
+    "means": "Some sentences are much quieter than others and the listener keeps adjusting.",
+    "matters": "People strain to hear the quiet parts and miss the message.",
+    "careful": "A compressor should be gentle. If it is heavy the voice sounds squashed."
+   }
+  },
+  {
+   "id": "clipping-distortion",
+   "name": "The system is distorting",
+   "family": "level",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "flag": "level.clipping"
+     },
+     {
+      "persists_s": 2
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 3
+   },
+   "causes": [
+    {
+     "id": "input-hot",
+     "label": "An input is too hot",
+     "when": {
+      "instrument": "kit",
+      "present": true
+     }
+    },
+    {
+     "id": "main-hot",
+     "label": "The main level is too high"
+    }
+   ],
+   "fixes": {
+    "main-hot": [
+     {
+      "control": "main.fader",
+      "action": "down",
+      "amount_db": 3
+     }
+    ],
+    "input-hot": [
+     {
+      "control": "channel.gain",
+      "channel_of": "dominant_instrument",
+      "action": "down",
+      "amount_db": 3
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "main.fader",
+     "action": "up"
+    },
+    {
+     "control": "channel.gain",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "level.spl_a",
+    "expect": "drop",
+    "by": 1,
+    "window_s": 10
+   },
+   "words": {
+    "symptom": "The sound is distorting",
+    "why": "Something is too hot, so the sound is crackling and breaking up.",
+    "means": "A rough, crackling edge on loud parts. It could be the mixer, an amplifier or the phone's mic.",
+    "matters": "Distortion is ugly and can damage speakers. It cannot be removed later.",
+    "careful": "If the phone's microphone is overloading, move the phone further from the loud source before changing anything on the mixer."
+   }
+  },
+  {
+   "id": "ear-exposure-high",
+   "name": "Ear exposure is high",
+   "family": "level",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "flag": "ears.high"
+     }
+    ],
+    "confidence_min": 0.7
+   },
+   "severity": {
+    "base": 3
+   },
+   "causes": [
+    {
+     "id": "long-and-loud",
+     "label": "The room has been loud for a long time"
+    }
+   ],
+   "fixes": {
+    "long-and-loud": [
+     {
+      "control": "main.fader",
+      "action": "down",
+      "amount_db": 3
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "main.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "level.dose_fraction",
+    "expect": "drop",
+    "by": 0.02,
+    "window_s": 60
+   },
+   "words": {
+    "symptom": "People's ears have had a lot",
+    "why": "The room has been loud for long enough to use up much of the safe daily limit.",
+    "means": "Adding up how loud and how long, the room is close to what hearing experts say is safe in a day.",
+    "matters": "Hearing damage builds up slowly and cannot be undone. Volunteers who mix every week are at most risk.",
+    "careful": "A few decibels down makes a big difference over time. Quiet the quiet parts too."
+   }
+  },
+  {
+   "id": "too-loud-for-moment",
+   "name": "Too loud for the moment",
+   "family": "level",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "flag": "level.too_loud_for_moment"
+     },
+     {
+      "persists_s": 10
+     }
+    ],
+    "confidence_min": 0.7
+   },
+   "severity": {
+    "base": 3,
+    "raise_if": [
+     {
+      "moment": [
+       "sermon",
+       "prayer",
+       "announcements"
+      ]
+     },
+     {
+      "flag": "ears.high"
+     }
+    ]
+   },
+   "causes": [
+    {
+     "id": "whole-room-loud",
+     "label": "The whole system is louder than this moment needs"
+    }
+   ],
+   "fixes": {
+    "whole-room-loud": [
+     {
+      "control": "main.fader",
+      "action": "down",
+      "amount_db": 3
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "main.fader",
+     "action": "up"
+    },
+    {
+     "control": "channel.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "level.over_moment_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The room is too loud",
+    "why": "The level is above what is comfortable for this part of the service.",
+    "means": "The sound is louder than this part of the service needs, going by the range for the moment.",
+    "matters": "Loud sound tires ears, hides words and can harm hearing over a long service.",
+    "careful": "Bring the main level down a little. If voices vanish, bring the band down instead."
+   }
+  },
+  {
+   "id": "too-quiet-for-moment",
+   "name": "Too quiet for the moment",
+   "family": "level",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "flag": "level.too_quiet_for_moment"
+     },
+     {
+      "not": {
+       "moment": [
+        "silence-crowd"
+       ]
+      }
+     },
+     {
+      "persists_s": 10
+     }
+    ],
+    "confidence_min": 0.7
+   },
+   "severity": {
+    "base": 2,
+    "raise_if": [
+     {
+      "moment": [
+       "praise"
+      ]
+     }
+    ]
+   },
+   "causes": [
+    {
+     "id": "whole-room-quiet",
+     "label": "The system is quieter than this moment needs"
+    }
+   ],
+   "fixes": {
+    "whole-room-quiet": [
+     {
+      "control": "main.fader",
+      "action": "up",
+      "amount_db": 2
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "main.fader",
+     "action": "down"
+    }
+   ],
+   "verify": {
+    "metric": "level.under_moment_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 15
+   },
+   "words": {
+    "symptom": "The room is too quiet",
+    "why": "The level is below what this part of the service needs, so it feels flat.",
+    "means": "People at the back have to strain, and the music lacks energy.",
+    "matters": "Praise needs energy and a sermon needs to be heard clearly. A quiet room fails both.",
+    "careful": "Bring the main level up a little at a time and listen for feedback."
+   }
+  },
+  {
+   "id": "crowd-noise-covering-speech",
+   "name": "Crowd noise covers speech",
+   "family": "room",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "unmeasured_reason": "Crowd noise is told apart from speech by the recogniser only in broad terms; the level of each is not measured.",
+   "detect": {
+    "all": [
+     {
+      "instrument": "speech",
+      "present": true
+     },
+     {
+      "moment": [
+       "silence-crowd"
+      ]
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 1
+   },
+   "causes": [
+    {
+     "id": "noisy-room",
+     "label": "The room is noisy while someone speaks"
+    }
+   ],
+   "fixes": {
+    "noisy-room": [
+     {
+      "control": "physical.room",
+      "action": "ask",
+      "hint": "Ask the host to settle the room before the next speaker."
+     },
+     {
+      "control": "main.fader",
+      "action": "up",
+      "amount_db": 2
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "main.fader",
+     "action": "down"
+    }
+   ],
+   "verify": {
+    "metric": "noise.floor_db",
+    "expect": "drop",
+    "by": 3,
+    "window_s": 20
+   },
+   "words": {
+    "symptom": "The crowd is louder than the speaker",
+    "why": "Talking in the room is covering the voice from the stage.",
+    "means": "People are chatting and the speaker cannot be heard over them.",
+    "matters": "A speaker who has to shout strains and the message is lost.",
+    "careful": "Louder helps only for a short time. Asking for quiet works better."
+   }
+  },
+  {
+   "id": "hiss",
+   "name": "Hiss",
+   "family": "room",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "noise.hiss_db",
+      "gt": 6
+     },
+     {
+      "moment": [
+       "silence-crowd",
+       "prayer"
+      ]
+     },
+     {
+      "persists_s": 15
+     }
+    ],
+    "confidence_min": 0.5
+   },
+   "severity": {
+    "base": 1
+   },
+   "causes": [
+    {
+     "id": "gain-too-high",
+     "label": "Input gains are turned up too far"
+    }
+   ],
+   "fixes": {
+    "gain-too-high": [
+     {
+      "control": "channel.gain",
+      "channel_of": "likely_mic",
+      "action": "down",
+      "amount_db": 3
+     },
+     {
+      "control": "channel.mute",
+      "channel_of": "likely_mic",
+      "action": "mute",
+      "hint": "Mute channels nobody is using."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.gain",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "noise.hiss_db",
+    "expect": "drop",
+    "by": 3,
+    "window_s": 20
+   },
+   "words": {
+    "symptom": "There is a hiss",
+    "why": "A steady hiss is coming through the system when nothing is playing.",
+    "means": "A constant shh in the quiet moments, like a gas leak.",
+    "matters": "Hiss is most noticeable in prayer and quiet moments, and it tires the ears.",
+    "careful": "Mute what is not in use before you touch any EQ."
+   }
+  },
+  {
+   "id": "hum-or-buzz",
+   "name": "Hum or buzz",
+   "family": "room",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "noise.hum_db",
+      "gt": 8
+     },
+     {
+      "persists_s": 15
+     }
+    ],
+    "confidence_min": 0.5
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "cable-or-ground",
+     "label": "A cable or a power ground is making the hum"
+    }
+   ],
+   "fixes": {
+    "cable-or-ground": [
+     {
+      "control": "physical.cable",
+      "action": "check",
+      "hint": "Unplug channels one at a time to find which one the hum stops on, then swap that cable."
+     },
+     {
+      "control": "channel.lowcut",
+      "channel_of": "likely_mic",
+      "action": "turn_on"
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.eq",
+     "action": "boost",
+     "below_hz": 200
+    }
+   ],
+   "verify": {
+    "metric": "noise.hum_db",
+    "expect": "drop",
+    "by": 4,
+    "window_s": 20
+   },
+   "words": {
+    "symptom": "There is a hum",
+    "why": "A steady low tone at the mains frequency is coming through the system.",
+    "means": "A constant low drone or buzz that is there between songs and under the speaking.",
+    "matters": "Hum is heard most in the quiet moments like prayer. It also uses speaker power.",
+    "careful": "Look for the cause first. EQ cannot remove hum without making the sound thin."
+   }
+  },
+  {
+   "id": "open-mics-adding-noise",
+   "name": "Open mics add noise",
+   "family": "room",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "unmeasured_reason": "One phone cannot tell which channel is open and adding noise. It needs the mixer's own meters.",
+   "detect": {
+    "all": [
+     {
+      "metric": "noise.floor_db",
+      "gt": 6
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "unused-mics-open",
+     "label": "Mics that nobody is using are turned up"
+    }
+   ],
+   "fixes": {
+    "unused-mics-open": [
+     {
+      "control": "channel.mute",
+      "channel_of": "backing",
+      "action": "mute",
+      "hint": "Mute every mic nobody is using."
+     },
+     {
+      "control": "channel.gate",
+      "channel_of": "backing",
+      "action": "turn_on"
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "noise.floor_db",
+    "expect": "drop",
+    "by": 3,
+    "window_s": 20
+   },
+   "words": {
+    "symptom": "Open mics add noise",
+    "why": "Every open mic adds a little room noise and the total grows.",
+    "means": "The background sound gets bigger the more mics are open.",
+    "matters": "Noise lowers clarity and also raises the chance of feedback.",
+    "careful": "Mute mics when they are not in use, and un-mute them before the person speaks."
+   }
+  },
+  {
+   "id": "too-much-echo-for-speech",
+   "name": "Too much echo for speech",
+   "family": "room",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "room.rt60_s",
+      "gt": 1.4
+     },
+     {
+      "instrument": "speech",
+      "present": true
+     },
+     {
+      "moment": [
+       "sermon",
+       "prayer",
+       "announcements"
+      ]
+     },
+     {
+      "persists_s": 10
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 3
+   },
+   "causes": [
+    {
+     "id": "loud-in-echoey-room",
+     "label": "The speech is loud in a room that echoes"
+    }
+   ],
+   "fixes": {
+    "loud-in-echoey-room": [
+     {
+      "control": "main.fader",
+      "action": "down",
+      "amount_db": 2
+     },
+     {
+      "control": "channel.eq",
+      "channel_of": "pastor",
+      "action": "cut",
+      "freq_hz": 300,
+      "amount_db": 3
+     },
+     {
+      "control": "physical.room",
+      "action": "ask",
+      "hint": "Curtains, carpet and closing windows or doors all reduce echo."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "main.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "speech.clarity_gap_db",
+    "expect": "drop",
+    "by": 2,
+    "window_s": 20
+   },
+   "words": {
+    "symptom": "The room echoes too much",
+    "why": "Sound bounces round the room and arrives late, which smears the words.",
+    "means": "After each word the room keeps talking for a moment, so the sentences run together.",
+    "matters": "Echo is the main reason people leave a sermon unable to say what was said.",
+    "careful": "Louder makes echo worse. Aim the speakers at the people, not the walls, and keep the pastor close to the mic."
+   }
+  },
+  {
+   "id": "one-main-speaker-not-working",
+   "name": "One main speaker is not working",
+   "family": "system",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "unmeasured_reason": "One phone in one spot cannot tell left from right. A two-position soundcheck is listed in docs/later.md.",
+   "detect": {
+    "all": [
+     {
+      "flag": "gear.geq"
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 4
+   },
+   "causes": [
+    {
+     "id": "speaker-off",
+     "label": "A main speaker is off, unplugged or has failed"
+    }
+   ],
+   "fixes": {
+    "speaker-off": [
+     {
+      "control": "physical.speaker",
+      "action": "check",
+      "hint": "Walk to each side of the room and listen. Check power and the cable for the side that is quiet."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "main.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "level.spl_a",
+    "expect": "rise",
+    "by": 2,
+    "window_s": 20
+   },
+   "words": {
+    "symptom": "One main speaker may be off",
+    "why": "The sound is coming from only one side, so half the room hears less.",
+    "means": "One side of the room is quieter, or the sound seems to come from one corner.",
+    "matters": "People on the quiet side miss the message and do not know why.",
+    "careful": "Check cables and power before changing the mixer. Do not turn the other side up to compensate."
+   }
+  },
+  {
+   "id": "speakers-out-of-balance",
+   "name": "Speakers are out of balance",
+   "family": "system",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "unmeasured_reason": "One phone in one spot cannot tell left from right. A two-position soundcheck is listed in docs/later.md.",
+   "detect": {
+    "all": [
+     {
+      "flag": "gear.geq"
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "levels-differ",
+     "label": "The two sides are at different levels"
+    }
+   ],
+   "fixes": {
+    "levels-differ": [
+     {
+      "control": "physical.speaker",
+      "action": "check",
+      "hint": "Check that the left and right amplifier levels, or processor outputs, are the same."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "main.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "level.spl_a",
+    "expect": "rise",
+    "by": 1,
+    "window_s": 20
+   },
+   "words": {
+    "symptom": "The two sides sound different",
+    "why": "One speaker is louder than the other, so the sound leans to one side.",
+    "means": "Walking from one side of the room to the other the level changes a lot.",
+    "matters": "People on the quiet side hear less of the message.",
+    "careful": "Set both sides equal at the amplifiers, not at the mixer."
+   }
+  },
+  {
+   "id": "sub-not-working",
+   "name": "The sub is not working",
+   "family": "system",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "metric": "zone.boom.dev_db",
+      "lt": -9
+     },
+     {
+      "instrument": "kit",
+      "present": true
+     },
+     {
+      "moment": [
+       "praise",
+       "worship"
+      ]
+     },
+     {
+      "persists_s": 15
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 3
+   },
+   "causes": [
+    {
+     "id": "sub-off",
+     "label": "The sub is off, muted or unplugged"
+    }
+   ],
+   "fixes": {
+    "sub-off": [
+     {
+      "control": "physical.speaker",
+      "action": "check",
+      "hint": "Check the sub is switched on, plugged in and not muted on its own amplifier."
+     },
+     {
+      "control": "sub.level",
+      "action": "up",
+      "amount_db": 3
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "main.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "zone.boom.dev_db",
+    "expect": "rise",
+    "by": 4,
+    "window_s": 20
+   },
+   "words": {
+    "symptom": "The sub seems to be off",
+    "why": "There is almost no deep bass even though the drums are playing.",
+    "means": "The kick drum is heard but there is nothing underneath it.",
+    "matters": "A silent sub makes praise feel empty. It is usually a switch or a cable.",
+    "careful": "Check it is on before you turn anything up."
+   }
+  }
+ ],
+ "combinations": [
+  {
+   "id": "safety-first",
+   "kind": "no_raise_while",
+   "note": "While a mic is ringing or about to ring, nothing may be turned up. Feedback comes first.",
+   "while_any_active": [
+    "feedback-active",
+    "feedback-building",
+    "monitor-feedback"
+   ]
+  },
+  {
+   "id": "feedback-hides-the-rest",
+   "kind": "suppress",
+   "note": "Ringing is the only thing worth saying while it rings; everything else waits.",
+   "when_active": [
+    "feedback-active"
+   ],
+   "suppress": [
+    "lead-vocal-buried",
+    "keys-covering-vocals",
+    "pastor-speech-unclear",
+    "lowmid-buildup",
+    "boxy-mids",
+    "harsh-upper-mids",
+    "thin-overall",
+    "dull-lacking-air",
+    "too-quiet-for-moment"
+   ]
+  },
+  {
+   "id": "cut-keys-before-boosting-vocal",
+   "kind": "suppress",
+   "note": "When keys are covering the voice, cut the keys. Boosting the vocal into a crowded mix raises the risk of feedback.",
+   "when_active": [
+    "keys-covering-vocals"
+   ],
+   "suppress": [
+    "lead-vocal-buried"
+   ]
+  },
+  {
+   "id": "mud-and-boom-share-a-room-mode",
+   "kind": "merge_cause",
+   "note": "Muddy and boomy from the same room mode is one graphic EQ move, not two.",
+   "problems": [
+    "boomy-room-mode",
+    "lowmid-buildup"
+   ],
+   "cause": "room-mode"
+  },
+  {
+   "id": "too-loud-explains-the-rest",
+   "kind": "suppress",
+   "note": "If the whole room is too loud for the moment, bring that down first; many other complaints follow from it.",
+   "when_active": [
+    "too-loud-for-moment"
+   ],
+   "suppress": [
+    "lead-vocal-too-loud",
+    "drums-dominating",
+    "harsh-upper-mids",
+    "too-bright-hissy"
+   ]
+  },
+  {
+   "id": "distortion-before-tone",
+   "kind": "suppress",
+   "note": "A distorting system cannot be shaped with EQ; fix the level first.",
+   "when_active": [
+    "clipping-distortion",
+    "voice-distorting"
+   ],
+   "suppress": [
+    "lowmid-buildup",
+    "boxy-mids",
+    "harsh-upper-mids",
+    "too-bright-hissy",
+    "dull-lacking-air",
+    "thin-overall",
+    "sibilance"
+   ]
+  },
+  {
+   "id": "sub-not-working-is-not-thin",
+   "kind": "suppress",
+   "note": "If the sub looks dead, say that, not that the sound is thin or the bass is light.",
+   "when_active": [
+    "sub-not-working"
+   ],
+   "suppress": [
+    "sub-too-light",
+    "thin-overall"
+   ]
+  }
+ ]
+}

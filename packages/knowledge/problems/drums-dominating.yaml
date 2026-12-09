@@ -1,0 +1,34 @@
+id: drums-dominating
+name: Drums dominate
+family: balance
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { instrument: kit, present: true }
+    - { metric: lowend.kick_punch_db, gt: 12 }
+    - { flag: level.too_loud_for_moment }
+    - { persists_s: 10 }
+  confidence_min: 0.6
+severity:
+  base: 2
+causes:
+  - id: drums-loud
+    label: The drums are louder than the rest of the band
+fixes:
+  drums-loud:
+    - { control: channel.fader, channel_of: kit, action: down, amount_db: 3 }
+    - { control: physical.room, action: ask, hint: "Ask the drummer to play a little softer. A drum kit is loud without any help from the speakers." }
+avoid:
+  - { control: channel.fader, action: up }
+verify:
+  metric: lowend.kick_punch_db
+  expect: drop
+  by: 3
+  window_s: 15
+words:
+  symptom: "The drums are too loud"
+  why: "The drums are louder than the rest of the band and the room is louder than it should be."
+  means: "The drum kit is the first thing you hear and it drives over the singing."
+  matters: "Drums that are too loud crowd out voices and are hard on the ears near the front."
+  careful: "On a small stage the kit is already loud without the speakers. Ask the drummer too."

@@ -1,0 +1,32 @@
+id: backing-overpowering-lead
+name: Backing vocals overpower the lead
+family: voices
+status: draft-needs-daniel-review
+measurable: false
+unmeasured_reason: "One phone in the seats cannot separate the backing singers from the lead singer."
+detect:
+  all:
+    - { instrument: singing, present: true }
+    - { metric: band.vocal_cover_db, gt: 3 }
+  confidence_min: 0.6
+severity:
+  base: 2
+causes:
+  - id: backing-high
+    label: The backing vocals are turned up too far
+fixes:
+  backing-high:
+    - { control: channel.fader, channel_of: backing, action: down, amount_db: 2 }
+avoid:
+  - { control: channel.fader, action: up }
+verify:
+  metric: band.vocal_cover_db
+  expect: drop
+  by: 2
+  window_s: 15
+words:
+  symptom: "The backing vocals are too loud"
+  why: "The backing singers are louder than the lead, so the song loses its focus."
+  means: "The harmony is stronger than the tune. You hear the backing first."
+  matters: "People follow the lead voice. If it is smaller than the backing, they get lost."
+  careful: "Bring the backing down a touch. They should support, not compete."

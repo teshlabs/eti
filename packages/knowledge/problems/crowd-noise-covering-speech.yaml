@@ -1,0 +1,33 @@
+id: crowd-noise-covering-speech
+name: Crowd noise covers speech
+family: room
+status: draft-needs-daniel-review
+measurable: false
+unmeasured_reason: "Crowd noise is told apart from speech by the recogniser only in broad terms; the level of each is not measured."
+detect:
+  all:
+    - { instrument: speech, present: true }
+    - { moment: [silence-crowd] }
+  confidence_min: 0.6
+severity:
+  base: 1
+causes:
+  - id: noisy-room
+    label: The room is noisy while someone speaks
+fixes:
+  noisy-room:
+    - { control: physical.room, action: ask, hint: "Ask the host to settle the room before the next speaker." }
+    - { control: main.fader, action: up, amount_db: 2 }
+avoid:
+  - { control: main.fader, action: down }
+verify:
+  metric: noise.floor_db
+  expect: drop
+  by: 3
+  window_s: 20
+words:
+  symptom: "The crowd is louder than the speaker"
+  why: "Talking in the room is covering the voice from the stage."
+  means: "People are chatting and the speaker cannot be heard over them."
+  matters: "A speaker who has to shout strains and the message is lost."
+  careful: "Louder helps only for a short time. Asking for quiet works better."
