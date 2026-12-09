@@ -2,6 +2,8 @@
 
 A short running log. Newest first.
 
+- 2026-12-09: Phase 1 code is complete (all twelve tasks merged, PRs 14 to 24). Its field checks are pending and listed in docs/later.md under "Field checks pending": two recorded services with no false alarm, meters within 2 dB after calibration, induced ring on the S21 FE, audio thread budget. Starting Phase 2 (Room) on branch phase-2.
+
 - 2026-12-09: Replay runs the full pipeline and checks no false ring and rings caught. Fixed a missed ring next to a held note. Real-service tuning still open.
 - 2026-12-09: Live screen part 2: tone curve and low end rows. Target curve and thresholds are provisional until checked by ear.
 - 2026-12-09: Live screen part 1: header, confidence, verdict, How loud, Feedback and Ears cards. Loudness words and dose limits not yet checked by ear.
