@@ -2,6 +2,10 @@
 
 A short running log. Newest first.
 
+- 2026-12-09: wrangler.jsonc (name eti, static assets from apps/web/dist, single-page
+  app fallback, empty previews block). Validated with a wrangler dry run. Phase 0
+  build is complete; remaining exit criteria need Daniel: connect the repo in the
+  Cloudflare dashboard after the first PR merges, then open the preview on a phone.
 - 2026-12-09: Web shell in apps/web: Svelte 5 + Vite PWA (manifest, icons, offline
   service worker), design tokens, self-hosted Familjen Grotesk, one screen with Start
   listening that requests mic with all processing off and shows what the browser
