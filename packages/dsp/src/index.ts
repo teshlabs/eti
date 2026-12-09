@@ -37,3 +37,24 @@ export { createSibilanceMeter } from "./sibilance";
 export type { SibilanceMeter, SibilanceReading } from "./sibilance";
 export { createWeightedLevelMeter } from "./weighted-level";
 export type { WeightedLevelMeter, WeightedLevelOptions } from "./weighted-level";
+export { convolveReal, inverseFftInPlace, nextPowerOfTwo } from "./room/convolve";
+export { createSweep, sweepTrain } from "./room/sweep";
+export type { Sweep, SweepSpec } from "./room/sweep";
+export { deconvolveSweep } from "./room/deconvolve";
+export type { DeconvolveOptions, ImpulseResponse } from "./room/deconvolve";
+export { OCTAVE_CENTRES, decayShape, reverberationByOctave, reverberationTime } from "./room/decay";
+export type { DecayResult, DecayShape, OctaveDecay } from "./room/decay";
+export { averageResponse, checkRepeatability, thirdOctaveResponse } from "./room/response";
+export type { Repeatability, ResponseOptions, ThirdOctaveResponse } from "./room/response";
+export { analyseProcessingTest, createProcessingTest } from "./room/processing-test";
+export type { ProcessingTest, ProcessingVerdict } from "./room/processing-test";
+export {
+  SOUNDCHECK_GAP_SECONDS,
+  SOUNDCHECK_PASSES,
+  SOUNDCHECK_SWEEP,
+  findFirstPassStart,
+  measureRoom,
+  slicePasses,
+  soundcheckSweep,
+} from "./room/measure";
+export type { MeasureOptions, RoomMeasurement } from "./room/measure";
