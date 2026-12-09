@@ -11,6 +11,7 @@
     loudnessWord,
     roomLevel,
   } from "./lib/live";
+  import { kickWord, toneView } from "./lib/tone";
 
   let {
     frame,
@@ -41,6 +42,16 @@
   const feedback = $derived(frame ? feedbackView(frame.feedback) : null);
   const note = $derived(frame ? guardNote(frame.guard) : null);
   const confidence = $derived(frame ? confidenceWord(frame.guard.confidence) : null);
+
+  const tone = $derived(frame ? toneView(frame.bands.centres, frame.bands.levelsDb) : null);
+  const boom = $derived(tone?.zones[0] ?? null);
+  const bassWord = $derived(boom === null ? null : boom.status === "high" ? "Too heavy" : boom.status === "low" ? "Too light" : "Good");
+  const kick = $derived(frame ? kickWord(frame.lowEnd.punchDb, frame.lowEnd.kickCount) : null);
+
+  // Chart: 350 by 90, 12 dB either side of the middle, five evenly spaced points.
+  const X = [35, 105, 175, 245, 315];
+  const yFor = (db: number): number => 45 - Math.max(-12, Math.min(12, db)) * 3.5;
+  const curve = (values: number[]): string => values.map((v, i) => `${i === 0 ? "M" : "L"}${X[i]} ${yFor(v).toFixed(1)}`).join(" ");
 
   const verdict = $derived.by(() => {
     if (!frame) return "Starting to listen";
@@ -95,6 +106,39 @@
       </div>
       <span class="small" class:action={feedback?.needsAction}>{feedback?.word ?? "Clear"}</span>
     </div>
+  </section>
+
+  <section class="group">
+    <h2 class="group-title">Low end</h2>
+    <div class="row">
+      <span>Bass weight</span>
+      <span class="status" class:action={boom?.status === "high"}>{bassWord ?? "Waiting for sound"}</span>
+    </div>
+    <div class="row">
+      <span>Kick punch</span>
+      <span class="status">{kick ?? "Waiting for sound"}</span>
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-head">
+      <h2 class="group-title">Tone</h2>
+      <span class="small dim">Line = room, dashes = good</span>
+    </div>
+    {#if tone}
+      <svg width="100%" viewBox="0 0 350 90" role="img" aria-label={tone.summary ?? "Tone of the room is balanced"}>
+        <path d={curve(tone.zones.map((z) => z.targetDb))} fill="none" stroke="#8a8980" stroke-width="1.5" stroke-dasharray="5 5" />
+        <path d={curve(tone.zones.map((z) => z.relativeDb))} fill="none" stroke="#ecebe6" stroke-width="2" />
+      </svg>
+      <div class="zones">
+        {#each tone.zones as zone (zone.name)}
+          <span class:action={zone.name === tone.worst}>{zone.name}</span>
+        {/each}
+      </div>
+      <p class="dim">{tone.summary ?? "The balance is fine."}</p>
+    {:else}
+      <p class="dim">Waiting for sound.</p>
+    {/if}
   </section>
 
   <section class="ears">
@@ -259,6 +303,41 @@
     gap: 4px;
     border-top: 1px solid #2c2c28;
     padding-top: 14px;
+  }
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-top: 1px solid #2c2c28;
+    padding-top: 14px;
+  }
+  .group-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .group-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .status {
+    font-weight: 600;
+  }
+  .zones {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    font-size: 13px;
+    color: var(--dim);
+    text-align: center;
   }
   .word {
     font-size: 18px;

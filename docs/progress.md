@@ -2,6 +2,7 @@
 
 A short running log. Newest first.
 
+- 2026-12-09: Live screen part 2: tone curve and low end rows. Target curve and thresholds are provisional until checked by ear.
 - 2026-12-09: Live screen part 1: header, confidence, verdict, How loud, Feedback and Ears cards. Loudness words and dose limits not yet checked by ear.
 - 2026-12-09: Calibration: per-phone offset from a Decibel X reading, stored in IndexedDB (migration 2). Not yet checked on the S21 FE.
 - 2026-12-09: Phase 1 task 8: analysis pipeline in the engine, run by an AudioWorklet that posts frames ten times a second; speed test in Developer mode. Engine costs about 4% of real time on the build machine; real figure to be read on the S21 FE.
