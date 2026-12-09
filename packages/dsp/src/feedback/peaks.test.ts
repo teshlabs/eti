@@ -63,6 +63,20 @@ describe("findPeaks on harmonic sounds", () => {
     const [top] = findPeaks(spectrumOf(tone(11000, 0.4)), { sampleRate: SR, maxHz: 12000 });
     expect(top?.peakToHarmonicDb).toBe(RATIO_CAP_DB);
   });
+
+  it("sees the fundamental under a note's top partial", () => {
+    // The 6th partial of 330 Hz has nothing above it, but its fundamental is sounding.
+    const x = mix(tone(330, 0.3), tone(660, 0.2), tone(990, 0.15), tone(1320, 0.1), tone(1650, 0.08), tone(1980, 0.05));
+    const top = findPeaks(spectrumOf(x), { sampleRate: SR }).find((p) => Math.abs(p.frequency - 1980) < 3);
+    expect(top?.peakToHarmonicDb).toBeLessThan(20);
+  });
+
+  it("does not count a harmonic that is only room noise", () => {
+    const rng = createRng(9);
+    const x = mix(tone(1000, 0.2), Float32Array.from({ length: N }, () => 0.02 * gaussian(rng)));
+    const top = findPeaks(spectrumOf(x), { sampleRate: SR })[0];
+    expect(top?.peakToHarmonicDb).toBeGreaterThan(40);
+  });
 });
 
 describe("findPeaks on a wide peak", () => {
