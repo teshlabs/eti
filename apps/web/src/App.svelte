@@ -8,11 +8,13 @@
     type LiveCapture,
     type Stage,
   } from "./lib/capture";
-  import { formatLevel, numberRows } from "./lib/format";
+  import { numberRows } from "./lib/format";
   import About from "./About.svelte";
   import { readDeveloperMode, writeDeveloperMode } from "./lib/developer-mode";
   import Recordings from "./Recordings.svelte";
   import Calibrate from "./Calibrate.svelte";
+  import Live from "./Live.svelte";
+  import type { AnalysisFrame } from "@eti/engine";
   import { loadCalibration, type CalibrationRecord } from "./lib/calibration";
   import { openDb } from "./lib/db";
 
@@ -21,7 +23,7 @@
   let screen = $state<Screen>("idle");
   let report = $state<CaptureReport | null>(null);
   let failure = $state("");
-  let levelDb = $state<number | null>(null);
+  let frame = $state.raw<AnalysisFrame | null>(null);
   let numbersOpen = $state(false);
   let view = $state<"main" | "about" | "calibrate">("main");
   let calibration = $state<CalibrationRecord | null>(null);
@@ -39,9 +41,6 @@
   let recordings: ReturnType<typeof Recordings> | undefined = $state();
   let stopFrames: (() => void) | undefined;
 
-  // The bar covers -60 dBFS to 0 dBFS.
-  const levelPercent = $derived(levelDb === null ? 0 : Math.max(0, Math.min(100, ((levelDb + 60) / 60) * 100)));
-
   const numbers = $derived(report ? numberRows(report) : []);
 
   const stageWord: Record<Stage, string> = { off: "Off", on: "On", unknown: "Not reported" };
@@ -56,9 +55,8 @@
       return;
     }
     report = capture.report;
-    stopFrames = capture.onFrame((frame) => {
-      const db = frame.level.zSlowDbfs;
-      levelDb = Number.isFinite(db) ? db : null;
+    stopFrames = capture.onFrame((next) => {
+      frame = next;
     });
     screen = "live";
   }
@@ -76,7 +74,7 @@
     await recordings?.stopRecording();
     capture?.stop();
     capture = null;
-    levelDb = null;
+    frame = null;
     report = null;
     screen = "idle";
   }
@@ -125,15 +123,12 @@
       <p class="notice" role="alert">{failure}</p>
     {/if}
   {:else if report}
-    <section class="card" aria-live="polite">
-      <h2>Microphone is live</h2>
-      <div class="meter" role="img" aria-label={levelDb === null ? "No sound" : `Level ${Math.round(levelDb)} decibels full scale`}>
-        <div class="bar" style:width="{levelPercent}%"></div>
-      </div>
-      <p class="dim small">
-        {formatLevel(levelDb) ?? "No sound yet"}
-      </p>
-    </section>
+    <Live
+      {frame}
+      offsetDb={calibration?.offsetDb ?? null}
+      onStop={stop}
+      onCalibrate={() => (view = "calibrate")}
+    />
 
     <section class="card">
       <h2>Is the phone changing the sound?</h2>
@@ -173,7 +168,6 @@
       </details>
     {/if}
 
-    <button class="secondary" onclick={stop}>Stop listening</button>
   {/if}
 
   {#if developerMode}
@@ -309,16 +303,6 @@
     align-items: center;
     gap: 6px;
     font-weight: 400;
-  }
-  .meter {
-    height: 14px;
-    border-radius: 7px;
-    background: var(--rule);
-    overflow: hidden;
-  }
-  .bar {
-    height: 100%;
-    background: var(--text);
   }
   dl {
     margin: 0;
