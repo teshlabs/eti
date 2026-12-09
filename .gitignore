@@ -4,3 +4,6 @@ dist/
 *.tsbuildinfo
 coverage/
 .DS_Store
+# Audio is never committed: recordings hold the congregation's voices.
+.recordings/
+*.wav
