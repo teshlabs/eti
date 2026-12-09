@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>When something goes wrong</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600&amp;display=swap">
+<style>body{margin:0;background:#0e0e0c}</style>
+</helmet>
+<div style="width:390px;height:1640px;box-sizing:border-box;padding:16px 20px 24px;background:#0e0e0c;color:#ecebe6;font-family:'Familjen Grotesk',Arial,sans-serif;display:flex;flex-direction:column;gap:14px">
+
+  <section style="display:flex;flex-direction:column;gap:6px;padding-top:12px">
+    <h1 style="margin:0;font-size:26px;line-height:30px;font-weight:600">When something goes wrong</h1>
+    <p style="margin:0;font-size:15px;line-height:20px;color:#b4b1a9">Each message replaces the verdict card in Live mode. The rule: when the app is not sure, it says so and waits. It never guesses.</p>
+  </section>
+
+  <sc-for list="{{states}}" as="s" hint-placeholder-count="9">
+    <div style="background:#1a1a17;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px">
+      <span style="font-size:12px;font-weight:600;color:#b4b1a9">{{s.when}}</span>
+      <span style="font-size:17px;line-height:22px;font-weight:600;color:{{s.color}}">{{s.title}}</span>
+      <span style="font-size:15px;line-height:20px;color:#b4b1a9">{{s.body}}</span>
+      <sc-if value="{{s.hasAction}}" hint-placeholder-val="{{false}}">
+        <button type="button" style="align-self:flex-start;min-height:44px;padding:0 16px;margin-top:4px;border-radius:10px;border:0;background:#ecebe6;color:#0e0e0c;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer">{{s.action}}</button>
+      </sc-if>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#ff5a1f","options":["#ff5a1f","#e8b04a","#4aa3e8"]},"$preview":{"width":390,"height":1640}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#ff5a1f';
+    // urgent = the volunteer has to act for the app to keep working.
+    const states = [
+      ['Mic permission off', "Can't hear the room", 'Allow the microphone so the app can listen.', 'Allow microphone', true],
+      ['Phone moved, covered or in a pocket', 'Hold still', 'Readings are paused. Set the phone down facing the stage, or hold it steady.', '', true],
+      ['Room louder than the phone can measure', 'Too loud to measure exactly', 'Levels show as "over 100 dB". Tips about balance are paused until it comes down.', '', true],
+      ['Prayer, silence or only crowd noise', 'Waiting for the music', 'Nothing to judge right now. Tips come back when the band or a mic is in use.', '', false],
+      ['No internet', 'Offline', 'Meters, the feedback watch and the main tips still work. Longer advice comes back when you are online.', '', false],
+      ['Phone call or app closed', 'Paused', 'Listening stops during a call and picks up when you come back. Nothing is lost.', '', false],
+      ['Battery low or phone hot', 'Saving battery', 'The screen is dimmed and listening continues. Plug in if you can.', '', false],
+      ['A big change in the sound', 'Settling', 'Something changed a lot. Tips wait 20 seconds so they do not chase the moment.', '', false],
+      ['A tip did not help', "That didn't help", 'Put channel 7 back where it was. The app will try something else.', 'Done, I put it back', true],
+    ].map(([when, title, body, action, urgent]) => ({
+      when, title, body, action, hasAction: action !== '',
+      color: urgent ? accent : '#ecebe6',
+    }));
+    return { states };
+  }
+}
+</script>
+</body>
+</html>

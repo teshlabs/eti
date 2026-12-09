@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600&amp;display=swap">
+<style>
+body{margin:0;background:#0e0e0c}
+</style>
+</helmet>
+<div style="width:390px;height:1720px;box-sizing:border-box;padding:16px 20px 24px;background:#0e0e0c;color:#ecebe6;font-family:'Familjen Grotesk',Arial,sans-serif;display:flex;flex-direction:column;gap:16px">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;height:40px">
+    <span style="font-weight:600;font-size:17px">Setup</span>
+    <span style="font-size:15px;color:#b4b1a9">Step 1 of 3</span>
+  </div>
+
+  <section style="display:flex;flex-direction:column;gap:6px">
+    <h1 style="margin:0;font-size:26px;line-height:30px;font-weight:600">What do you have?</h1>
+    <p style="margin:0;font-size:15px;line-height:20px;color:#b4b1a9">Count every mic and instrument in your church. The app only listens for what you add here.</p>
+  </section>
+
+  <!-- Running total, so the volunteer can check it against the mixer -->
+  <section style="background:#1a1a17;border-radius:14px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center">
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <span style="font-size:13px;font-weight:600;color:#b4b1a9">Inputs</span>
+      <span style="font-size:24px;font-weight:600">{{totalInputs}}</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:2px;text-align:right">
+      <span style="font-size:13px;font-weight:600;color:#b4b1a9">Speakers</span>
+      <span style="font-size:24px;font-weight:600">{{totalSpeakers}}</span>
+    </div>
+  </section>
+
+  <!-- Groups of inputs, each with a count stepper -->
+  <sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+    <section style="display:flex;flex-direction:column;gap:4px;border-top:1px solid #2c2c28;padding-top:12px">
+      <h2 style="margin:0 0 4px;font-size:18px;font-weight:600">{{g.title}}</h2>
+      <sc-for list="{{g.items}}" as="it" hint-placeholder-count="3">
+        <div style="display:flex;align-items:center;justify-content:space-between;min-height:48px;opacity:{{it.opacity}}">
+          <span style="font-size:16px">{{it.name}}</span>
+          <div style="display:flex;align-items:center;gap:6px">
+            <button type="button" onClick="{{it.dec}}" aria-label="One fewer {{it.name}}" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #4a4a44;background:none;color:#ecebe6;font-size:22px;line-height:1;cursor:pointer;font-family:inherit">−</button>
+            <span style="width:28px;text-align:center;font-size:18px;font-weight:600">{{it.count}}</span>
+            <button type="button" onClick="{{it.inc}}" aria-label="One more {{it.name}}" style="width:44px;height:44px;border-radius:50%;border:0;background:#ecebe6;color:#0e0e0c;font-size:22px;line-height:1;cursor:pointer;font-family:inherit">+</button>
+          </div>
+        </div>
+      </sc-for>
+    </section>
+  </sc-for>
+
+  <button type="button" style="min-height:48px;border-radius:12px;border:1.5px dashed #4a4a44;background:none;color:#ecebe6;font-size:16px;font-family:inherit;cursor:pointer">+ Add something else</button>
+
+  <a href="Mixer.dc.html" style="margin-top:auto;min-height:52px;border-radius:12px;background:{{accent}};color:#0e0e0c;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none">Next: your mixer</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#ff5a1f","options":["#ff5a1f","#e8b04a","#4aa3e8"]},"$preview":{"width":390,"height":1720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // Starting counts: a typical Lagos church band. Every one can be changed.
+    this.state = { counts: {
+      pastor: 1, lead: 1, backing: 4, choir: 0,
+      kit: 1, talking: 1, perc: 0,
+      keys: 1, organ: 0, piano: 0,
+      bass: 1, guitar: 1, violin: 0, horns: 0,
+      tops: 2, subs: 1, monitors: 2,
+    } };
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#ff5a1f';
+    const counts = this.state.counts;
+    const set = (id, n) => this.setState({ counts: { ...counts, [id]: Math.max(0, Math.min(24, n)) } });
+    const defs = [
+      { title: 'Voices', items: [['pastor', 'Pastor mic'], ['lead', 'Lead vocal mic'], ['backing', 'Backing vocal mics'], ['choir', 'Choir mics']] },
+      { title: 'Drums and percussion', items: [['kit', 'Drum kit'], ['talking', 'Talking drum'], ['perc', 'Congas / percussion']] },
+      { title: 'Keys', items: [['keys', 'Keyboard'], ['organ', 'Organ'], ['piano', 'Piano']] },
+      { title: 'Strings and horns', items: [['bass', 'Bass guitar'], ['guitar', 'Guitar'], ['violin', 'Violin'], ['horns', 'Sax / trumpet']] },
+      { title: 'Speakers', items: [['tops', 'Main speakers'], ['subs', 'Subwoofers'], ['monitors', 'Stage monitors']] },
+    ];
+    const speakerIds = ['tops', 'subs', 'monitors'];
+    let totalInputs = 0, totalSpeakers = 0;
+    Object.keys(counts).forEach((k) => {
+      if (speakerIds.includes(k)) totalSpeakers += counts[k]; else totalInputs += counts[k];
+    });
+    // Each item carries its own handlers, so the steppers in the loop stay simple.
+    const groups = defs.map((g) => ({
+      title: g.title,
+      items: g.items.map(([id, name]) => ({
+        name, count: counts[id],
+        opacity: counts[id] > 0 ? 1 : 0.55,
+        inc: () => set(id, counts[id] + 1),
+        dec: () => set(id, counts[id] - 1),
+      })),
+    }));
+    return { accent, groups, totalInputs, totalSpeakers };
+  }
+}
+</script>
+</body>
+</html>

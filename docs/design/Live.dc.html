@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live mode</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600&amp;display=swap">
+<style>body{margin:0;background:#0e0e0c}</style>
+</helmet>
+<div style="width:390px;height:1960px;box-sizing:border-box;padding:16px 20px 24px;background:#0e0e0c;color:#ecebe6;font-family:'Familjen Grotesk',Arial,sans-serif;display:flex;flex-direction:column;gap:16px">
+
+  <!-- Top bar: listening state, elapsed time, and a way out to the report -->
+  <div style="display:flex;align-items:center;justify-content:space-between;height:40px">
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="width:10px;height:10px;border-radius:50%;background:{{accent}}" aria-hidden="true"></span>
+      <span style="font-weight:600;font-size:17px">Listening · 42 min</span>
+    </div>
+    <a href="Report.dc.html" style="min-height:40px;display:flex;align-items:center;padding:0 12px;border-radius:999px;border:1.5px solid #4a4a44;color:#ecebe6;font-size:14px;text-decoration:none">End service</a>
+  </div>
+
+  <!-- Health of the app itself, always visible, so a volunteer knows how far to trust it -->
+  <div style="display:flex;flex-wrap:wrap;gap:6px">
+    <span style="font-size:13px;color:#b4b1a9;border:1px solid #3d3d37;border-radius:999px;padding:4px 10px">Offline: meters and tips still work</span>
+    <span style="font-size:13px;color:#b4b1a9;border:1px solid #3d3d37;border-radius:999px;padding:4px 10px">Confidence: high</span>
+  </div>
+
+  <!-- Service moment: auto-detected, but the volunteer can override. It changes what "good" means -->
+  <section style="display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <h2 style="margin:0;font-size:13px;font-weight:600;color:#b4b1a9">Right now</h2>
+      <span style="font-size:13px;color:#b4b1a9">{{momentNote}}</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
+      <sc-for list="{{moments}}" as="m" hint-placeholder-count="4">
+        <button type="button" onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="min-height:44px;border-radius:10px;border:1.5px solid {{m.border}};background:{{m.bg}};color:{{m.fg}};font-size:14px;font-family:inherit;cursor:pointer;padding:0 4px">{{m.name}}</button>
+      </sc-for>
+    </div>
+  </section>
+
+  <!-- One-line verdict -->
+  <section style="background:#1a1a17;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:4px">
+    <h1 style="margin:0;font-size:24px;line-height:28px;font-weight:600">{{verdict}}</h1>
+    <p style="margin:0;font-size:15px;line-height:20px;color:#b4b1a9">{{verdictNote}}</p>
+  </section>
+
+  <!-- Fix now. One change at a time; after "I did it" the app listens again and says if it helped -->
+  <section style="display:flex;flex-direction:column;gap:10px">
+    <h2 style="margin:0;font-size:13px;font-weight:600;color:#b4b1a9">Fix now, one at a time</h2>
+    <sc-for list="{{fixes}}" as="f" hint-placeholder-count="3">
+      <div style="border:1.5px solid {{f.border}};border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;opacity:{{f.opacity}}">
+        <div style="display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px">
+          <span style="width:24px;height:24px;border-radius:50%;background:{{f.dotBg}};color:{{f.dotFg}};border:1.5px solid #ecebe6;box-sizing:border-box;font-size:13px;font-weight:600;display:grid;place-items:center">{{f.mark}}</span>
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:16px;line-height:21px;font-weight:600">{{f.title}}</span>
+            <span style="font-size:15px;line-height:20px;color:#b4b1a9">{{f.how}}</span>
+          </div>
+        </div>
+        <sc-if value="{{f.showButtons}}" hint-placeholder-val="{{true}}">
+          <div style="display:flex;gap:8px;padding-left:34px">
+            <button type="button" onClick="{{f.done}}" style="min-height:44px;padding:0 16px;border-radius:10px;border:0;background:#ecebe6;color:#0e0e0c;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer">I did it</button>
+            <a href="Learn.dc.html" style="min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid #4a4a44;color:#ecebe6;font-size:15px;display:flex;align-items:center;text-decoration:none">Show me where</a>
+          </div>
+        </sc-if>
+        <sc-if value="{{f.showStatus}}" hint-placeholder-val="{{false}}">
+          <span style="padding-left:34px;font-size:15px;font-weight:600;color:{{f.statusColor}}">{{f.status}}</span>
+        </sc-if>
+      </div>
+    </sc-for>
+  </section>
+
+  <!-- Safety meters -->
+  <section style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+    <div style="background:#1a1a17;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px">
+      <h2 style="margin:0;font-size:13px;font-weight:600;color:#b4b1a9">How loud</h2>
+      <div style="display:flex;align-items:baseline;gap:4px"><span style="font-size:32px;line-height:34px;font-weight:600">86</span><span style="font-size:14px;color:#b4b1a9">dB</span></div>
+      <span style="font-size:14px">Just right for a sermon</span>
+    </div>
+    <div style="background:#1a1a17;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px">
+      <h2 style="margin:0;font-size:13px;font-weight:600;color:#b4b1a9">Feedback</h2>
+      <div style="height:34px;display:flex;align-items:center">
+        <div style="position:relative;width:100%;height:10px;background:#2c2c28;border-radius:5px" aria-hidden="true">
+          <div style="position:absolute;left:0;top:0;bottom:0;width:62%;background:{{accent}};border-radius:5px"></div>
+        </div>
+      </div>
+      <span style="font-size:14px">Watch: pastor mic</span>
+    </div>
+  </section>
+
+  <!-- Meter groups. Only what was added in Setup appears. Each row opens its explanation -->
+  <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+    <section style="display:flex;flex-direction:column;gap:4px;border-top:1px solid #2c2c28;padding-top:14px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+        <h2 style="margin:0;font-size:18px;font-weight:600">{{g.title}}</h2>
+        <span style="font-size:13px;color:#b4b1a9">Tap a row to learn</span>
+      </div>
+      <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+        <a href="Learn.dc.html" style="display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:48px;color:#ecebe6;text-decoration:none">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:16px;line-height:20px">
+            <span>{{r.name}}</span>
+            <span style="font-weight:600;color:{{r.statusColor}}">{{r.status}} ›</span>
+          </div>
+          <div style="position:relative;height:8px;background:#2c2c28;border-radius:4px" aria-hidden="true">
+            <div style="position:absolute;top:-3px;bottom:-3px;left:{{r.zoneLeft}};width:{{r.zoneWidth}};background:#3d3d37;border-radius:3px"></div>
+            <div style="position:absolute;left:0;top:0;bottom:0;width:{{r.level}};background:{{r.barColor}};border-radius:4px"></div>
+          </div>
+        </a>
+      </sc-for>
+    </section>
+  </sc-for>
+
+  <!-- Tone in words a volunteer already uses -->
+  <section style="display:flex;flex-direction:column;gap:10px;border-top:1px solid #2c2c28;padding-top:14px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <h2 style="margin:0;font-size:18px;font-weight:600">Tone</h2>
+      <span style="font-size:13px;color:#b4b1a9">Line = room · dashes = good</span>
+    </div>
+    <svg width="350" height="90" viewBox="0 0 350 90" role="img" aria-label="Tone of the room: heavy in the bass, fine elsewhere">
+      <path d="M0 52 C40 46 80 44 120 44 S200 46 240 50 S310 58 350 64" fill="none" stroke="#6b6a63" stroke-width="1.5" stroke-dasharray="5 5"></path>
+      <path d="M0 30 C25 24 50 26 70 34 S100 38 120 36 S170 46 200 48 S240 46 270 54 S320 62 350 68" fill="none" stroke="#ecebe6" stroke-width="2"></path>
+      <circle cx="40" cy="25" r="5" fill="none" stroke="{{accent}}" stroke-width="2"></circle>
+    </svg>
+    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));font-size:13px;color:#b4b1a9;text-align:center">
+      <span style="color:{{accent}};font-weight:600">Boom</span><span>Warmth</span><span>Body</span><span>Clarity</span><span>Air</span>
+    </div>
+  </section>
+
+  <section style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border-top:1px solid #2c2c28;padding-top:14px">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <h2 style="margin:0;font-size:13px;font-weight:600;color:#b4b1a9">Can people hear the words?</h2>
+      <span style="font-size:18px;font-weight:600">Mostly</span>
+      <span style="font-size:14px;line-height:18px;color:#b4b1a9">Blurry at the back</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <h2 style="margin:0;font-size:13px;font-weight:600;color:#b4b1a9">Ears in the room</h2>
+      <span style="font-size:18px;font-weight:600">Safe</span>
+      <span style="font-size:14px;line-height:18px;color:#b4b1a9">31% of today's limit</span>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#ff5a1f","options":["#ff5a1f","#e8b04a","#4aa3e8"]},"$preview":{"width":390,"height":1960}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // fix states: todo -> checking -> helped. Only the first open fix is active,
+    // so the volunteer never has two changes in flight and the check stays fair.
+    this.state = { moment: 'Sermon', auto: true, fixes: ['todo', 'todo', 'todo'] };
+  }
+  componentWillUnmount() {
+    if (this.timer) clearTimeout(this.timer);
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#ff5a1f';
+    const st = this.state;
+    const moments = ['Worship', 'Sermon', 'Offering', 'Notices'].map((name) => {
+      const on = name === st.moment;
+      return {
+        name, pressed: on ? 'true' : 'false',
+        bg: on ? '#ecebe6' : 'transparent', fg: on ? '#0e0e0c' : '#ecebe6',
+        border: on ? '#ecebe6' : '#3d3d37',
+        pick: () => this.setState({ moment: name, auto: false }),
+      };
+    });
+    const momentNote = st.auto ? 'Picked up automatically' : 'Set by you';
+
+    const defs = [
+      ['Vocals are too quiet', 'Turn channel 2 (lead vocal) up a little.'],
+      ['Sub is too heavy', 'Bring the sub level down slightly.'],
+      ['Pastor mic may ring', 'Lower channel 1 gain a touch.'],
+    ];
+    const firstOpen = st.fixes.indexOf('todo');
+    const fixes = defs.map(([title, how], i) => {
+      const s = st.fixes[i];
+      const active = i === firstOpen;
+      // "I did it" shows a short check, then the result. In the app the result
+      // comes from comparing before and after; here it is simulated.
+      const done = () => {
+        const next = st.fixes.slice(); next[i] = 'checking';
+        this.setState({ fixes: next });
+        this.timer = setTimeout(() => {
+          const after = this.state.fixes.slice(); after[i] = 'helped';
+          this.setState({ fixes: after });
+        }, 1600);
+      };
+      return {
+        title, how, done,
+        mark: s === 'helped' ? '✓' : String(i + 1),
+        dotBg: active ? accent : (s === 'helped' ? '#ecebe6' : 'transparent'),
+        dotFg: '#0e0e0c',
+        border: active ? '#4a4a44' : '#2c2c28',
+        opacity: (s === 'todo' && !active) ? 0.55 : 1,
+        showButtons: s === 'todo' && active,
+        showStatus: s !== 'todo',
+        status: s === 'checking' ? 'Listening to check…' : 'Helped. Nice.',
+        statusColor: s === 'checking' ? '#b4b1a9' : '#ecebe6',
+      };
+    });
+    const left = st.fixes.filter((s) => s !== 'helped').length;
+    const verdict = left === 0 ? 'Sounding good' : 'Mostly good';
+    const verdictNote = left === 0
+      ? 'Nothing to fix. Keep an eye on the meters.'
+      : (firstOpen === -1 ? 'Checking your last change…' : `${left} thing${left === 1 ? '' : 's'} to fix. Start with number ${firstOpen + 1}.`);
+
+    const row = ([name, level, zl, zw, on]) => {
+      let status = 'Good';
+      if (!on) status = 'Not playing';
+      else if (level < zl) status = 'Too quiet';
+      else if (level > zl + zw) status = 'Too loud';
+      const off = status === 'Too quiet' || status === 'Too loud';
+      return {
+        name, status,
+        level: (on ? level : 0) + '%', zoneLeft: zl + '%', zoneWidth: zw + '%',
+        barColor: off ? accent : '#ecebe6', statusColor: off ? accent : '#b4b1a9',
+      };
+    };
+    // Fixing a step moves its meter into the zone, so the screen agrees with itself.
+    const subFixed = st.fixes[1] === 'helped';
+    const vocalFixed = st.fixes[0] === 'helped';
+    const groups = [
+      { title: 'Low end', rows: [
+        ['Subwoofers', subFixed ? 68 : 84, 55, 18, true],
+        ['Kick drum', 62, 55, 18, true],
+        ['Bass guitar', 60, 52, 18, true],
+      ].map(row) },
+      { title: 'Voices', rows: [
+        ['Pastor mic', 70, 62, 16, true],
+        ['Lead vocal', vocalFixed ? 64 : 44, 58, 16, true],
+        ['Backing vocals (4)', 50, 44, 16, true],
+      ].map(row) },
+      { title: 'Band', rows: [
+        ['Keyboard', 54, 46, 16, true],
+        ['Drum kit', 58, 50, 16, true],
+        ['Talking drum', 46, 40, 16, true],
+        ['Guitar', 42, 38, 16, false],
+      ].map(row) },
+    ];
+    return { accent, moments, momentNote, fixes, verdict, verdictNote, groups };
+  }
+}
+</script>
+</body>
+</html>

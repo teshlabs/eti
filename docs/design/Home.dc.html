@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600&amp;display=swap">
+<style>body{margin:0;background:#0e0e0c}</style>
+</helmet>
+<div style="width:390px;height:1020px;box-sizing:border-box;padding:16px 20px 24px;background:#0e0e0c;color:#ecebe6;font-family:'Familjen Grotesk',Arial,sans-serif;display:flex;flex-direction:column;gap:18px">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;height:40px">
+    <span style="font-weight:600;font-size:17px">Tesh Labs</span>
+    <span style="font-size:13px;color:#b4b1a9;border:1px solid #3d3d37;border-radius:999px;padding:4px 10px">Works offline</span>
+  </div>
+
+  <!-- The church the app remembers: room, setup and what worked last time -->
+  <section style="display:flex;flex-direction:column;gap:4px">
+    <span style="font-size:13px;font-weight:600;color:#b4b1a9">Your church</span>
+    <h1 style="margin:0;font-size:28px;line-height:32px;font-weight:600">Main hall</h1>
+    <p style="margin:0;font-size:15px;line-height:20px;color:#b4b1a9">Behringer XR18 · 11 inputs · 2 tops, 1 sub</p>
+  </section>
+
+  <a href="Soundcheck.dc.html" style="min-height:64px;border-radius:14px;background:{{accent}};color:#0e0e0c;display:flex;flex-direction:column;justify-content:center;padding:0 18px;text-decoration:none">
+    <span style="font-size:18px;font-weight:600">Start soundcheck</span>
+    <span style="font-size:13px">About 5 minutes. Best before service.</span>
+  </a>
+  <a href="Main.dc.html" style="min-height:56px;border-radius:14px;border:1.5px solid #4a4a44;color:#ecebe6;display:flex;flex-direction:column;justify-content:center;padding:0 18px;text-decoration:none">
+    <span style="font-size:16px;font-weight:600">Service has started? Listen now</span>
+    <span style="font-size:13px;color:#b4b1a9">Uses last Sunday's room check</span>
+  </a>
+
+  <!-- What it learned last time, so this Sunday starts ahead -->
+  <section style="background:#1a1a17;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <h2 style="margin:0;font-size:16px;font-weight:600">From last Sunday</h2>
+      <a href="Report.dc.html" style="font-size:14px;color:#ecebe6">Full report</a>
+    </div>
+    <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:20px">
+      <li style="display:grid;grid-template-columns:20px minmax(0,1fr)"><span aria-hidden="true">·</span><span>Start the sub a little lower. It ran heavy all service.</span></li>
+      <li style="display:grid;grid-template-columns:20px minmax(0,1fr)"><span aria-hidden="true">·</span><span>Pastor mic rang twice near 2.5 kHz. Keep that band down.</span></li>
+      <li style="display:grid;grid-template-columns:20px minmax(0,1fr)"><span aria-hidden="true">·</span><span>Lead vocal needed a lift in every worship set.</span></li>
+    </ul>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:2px;border-top:1px solid #2c2c28;padding-top:12px">
+    <h2 style="margin:0 0 6px;font-size:16px;font-weight:600">Past services</h2>
+    <sc-for list="{{past}}" as="p" hint-placeholder-count="3">
+      <a href="Report.dc.html" style="display:flex;justify-content:space-between;align-items:center;min-height:48px;color:#ecebe6;text-decoration:none;border-bottom:1px solid #2c2c28">
+        <span style="font-size:15px">{{p.date}}</span>
+        <span style="font-size:14px;color:#b4b1a9">{{p.result}}</span>
+      </a>
+    </sc-for>
+  </section>
+
+  <a href="Setup.dc.html" style="margin-top:auto;min-height:48px;display:flex;align-items:center;justify-content:center;color:#ecebe6;font-size:15px">Change your setup</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#ff5a1f","options":["#ff5a1f","#e8b04a","#4aa3e8"]},"$preview":{"width":390,"height":1020}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      accent: this.props.accent ?? '#ff5a1f',
+      past: [
+        { date: 'Sun 6 Dec', result: '5 fixes · 4 helped' },
+        { date: 'Sun 29 Nov', result: '3 fixes · 3 helped' },
+        { date: 'Sun 22 Nov', result: 'First service' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

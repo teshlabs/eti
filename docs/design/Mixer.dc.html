@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your mixer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600&amp;display=swap">
+<style>body{margin:0;background:#0e0e0c}</style>
+</helmet>
+<div style="width:390px;height:1500px;box-sizing:border-box;padding:16px 20px 24px;background:#0e0e0c;color:#ecebe6;font-family:'Familjen Grotesk',Arial,sans-serif;display:flex;flex-direction:column;gap:18px">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;height:40px">
+    <a href="Setup.dc.html" style="color:#ecebe6;font-size:15px">Back</a>
+    <span style="font-size:15px;color:#b4b1a9">Step 2 of 3</span>
+  </div>
+
+  <section style="display:flex;flex-direction:column;gap:6px">
+    <h1 style="margin:0;font-size:26px;line-height:30px;font-weight:600">Your mixer</h1>
+    <p style="margin:0;font-size:15px;line-height:20px;color:#b4b1a9">So every tip names a knob you actually have. The app never connects to your mixer.</p>
+  </section>
+
+  <!-- Brand: picking one narrows the model list. "Not sure" still works, with general tips -->
+  <section style="display:flex;flex-direction:column;gap:10px">
+    <h2 style="margin:0;font-size:16px;font-weight:600">Brand</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <sc-for list="{{brands}}" as="b" hint-placeholder-count="6">
+        <button type="button" onClick="{{b.pick}}" style="min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid {{b.border}};background:{{b.bg}};color:{{b.fg}};font-size:15px;font-family:inherit;cursor:pointer">{{b.name}}</button>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:8px">
+    <label for="model" style="font-size:16px;font-weight:600">Model</label>
+    <input id="model" value="XR18" style="min-height:48px;border-radius:12px;border:1.5px solid #4a4a44;background:#1a1a17;color:#ecebe6;font-size:16px;padding:0 14px;font-family:inherit">
+    <span style="font-size:14px;color:#b4b1a9">Digital mixer. Tips will use channel numbers and its 4-band EQ.</span>
+  </section>
+
+  <!-- Gear around the mixer that changes the advice -->
+  <section style="display:flex;flex-direction:column;gap:2px;border-top:1px solid #2c2c28;padding-top:12px">
+    <h2 style="margin:0 0 6px;font-size:16px;font-weight:600">Around the mixer</h2>
+    <sc-for list="{{gear}}" as="g" hint-placeholder-count="3">
+      <div style="display:flex;justify-content:space-between;align-items:center;min-height:52px;gap:12px">
+        <span style="font-size:15px;line-height:20px">{{g.label}}</span>
+        <button type="button" onClick="{{g.toggle}}" aria-pressed="{{g.on}}" aria-label="{{g.label}}" style="flex:none;width:52px;height:32px;border-radius:999px;border:0;background:{{g.track}};position:relative;cursor:pointer">
+          <span style="position:absolute;top:4px;left:{{g.knob}};width:24px;height:24px;border-radius:50%;background:#0e0e0c"></span>
+        </button>
+      </div>
+    </sc-for>
+  </section>
+
+  <!-- Channel labels: which input sits on which channel. Pre-filled from step 1 -->
+  <section style="display:flex;flex-direction:column;gap:2px;border-top:1px solid #2c2c28;padding-top:12px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+      <h2 style="margin:0;font-size:16px;font-weight:600">Which channel is which?</h2>
+      <span style="font-size:13px;color:#b4b1a9">Tap to change</span>
+    </div>
+    <sc-for list="{{channels}}" as="c" hint-placeholder-count="11">
+      <div style="display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;min-height:44px;border-bottom:1px solid #2c2c28">
+        <span style="font-size:14px;color:#b4b1a9">Ch {{c.n}}</span>
+        <span style="font-size:15px">{{c.name}}</span>
+        <span style="font-size:18px;color:#b4b1a9" aria-hidden="true">›</span>
+      </div>
+    </sc-for>
+  </section>
+
+  <a href="Soundcheck.dc.html" style="margin-top:auto;min-height:52px;border-radius:12px;background:{{accent}};color:#0e0e0c;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none">Next: soundcheck</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#ff5a1f","options":["#ff5a1f","#e8b04a","#4aa3e8"]},"$preview":{"width":390,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { brand: 'Behringer', gear: { geq: true, subAux: true, comp: false } };
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#ff5a1f';
+    const names = ['Behringer', 'Yamaha', 'Soundcraft', 'Mackie', 'Allen & Heath', 'Not sure'];
+    const brands = names.map((name) => {
+      const on = name === this.state.brand;
+      return {
+        name,
+        bg: on ? '#ecebe6' : 'transparent', fg: on ? '#0e0e0c' : '#ecebe6',
+        border: on ? '#ecebe6' : '#4a4a44',
+        pick: () => this.setState({ brand: name }),
+      };
+    });
+    const gearDefs = [
+      ['geq', 'Graphic EQ on the main speakers'],
+      ['subAux', 'Sub has its own level (aux or amp)'],
+      ['comp', 'Outboard compressor'],
+    ];
+    const gear = gearDefs.map(([id, label]) => {
+      const on = this.state.gear[id];
+      return {
+        label, on: on ? 'true' : 'false',
+        track: on ? accent : '#3d3d37', knob: on ? '24px' : '4px',
+        toggle: () => this.setState({ gear: { ...this.state.gear, [id]: !on } }),
+      };
+    });
+    const channels = ['Pastor mic', 'Lead vocal', 'Backing vocal 1', 'Backing vocal 2', 'Backing vocal 3', 'Backing vocal 4',
+      'Keyboard', 'Talking drum', 'Drum kit', 'Bass guitar', 'Guitar'].map((name, i) => ({ n: i + 1, name }));
+    return { accent, brands, gear, channels };
+  }
+}
+</script>
+</body>
+</html>
