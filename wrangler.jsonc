@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "eti",
+  "compatibility_date": "2026-12-09",
+  // Static assets only for now; the reasoner Worker (workers/brain) is a later phase.
+  "assets": {
+    "directory": "./apps/web/dist",
+    // Unknown paths return index.html so the single-page app can route them.
+    "not_found_handling": "single-page-application"
+  },
+  // Empty on purpose: branch previews use the defaults.
+  "previews": {}
+}
