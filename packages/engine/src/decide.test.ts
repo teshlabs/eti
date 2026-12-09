@@ -299,6 +299,51 @@ describe("while the phone is clipping", () => {
   });
 });
 
+describe("fixes that did not help", () => {
+  /** Two fixes for a heavy sub, both tried and neither moved the reading. Returns the time after the second check. */
+  function bothFail(d: Decider, moment: Situation["moment"] = "sermon"): number {
+    const heavy = (t: number) => sit({ "zone.boom.dev_db": 6 }, {}, { moment });
+    run(d, 0, 12, heavy);
+    d.didIt(12);
+    run(d, 12, 20, heavy);
+    run(d, 32, 15, heavy);
+    d.didIt(47);
+    run(d, 47, 20, heavy);
+    return 67;
+  }
+
+  it("are not offered again straight away, and nothing is left to offer", () => {
+    const d = createDecider();
+    const t = bothFail(d);
+    const state = run(d, t, 120, () => heavySub(6));
+    expect(state.cards.filter((c) => c.state === "todo")).toEqual([]);
+  });
+
+  it("come back after 15 minutes", () => {
+    const d = createDecider();
+    const t = bothFail(d);
+    expect(run(d, t, 600, () => heavySub(6)).cards.filter((c) => c.state === "todo")).toEqual([]);
+    const later = run(d, t + 600, 400, () => heavySub(6));
+    expect(later.cards.find((c) => c.state === "todo")?.advice.fix.control).toBe("sub.level");
+  });
+
+  it("come back when the moment changes", () => {
+    const d = createDecider();
+    const t = bothFail(d);
+    expect(run(d, t, 30, () => heavySub(6)).cards.filter((c) => c.state === "todo")).toEqual([]);
+    const worship = run(d, t + 30, 5, () => sit({ "zone.boom.dev_db": 6 }, {}, { moment: "worship" }));
+    expect(worship.cards.find((c) => c.state === "todo")?.advice.fix.control).toBe("sub.level");
+  });
+
+  it("stay out when the moment is only briefly unknown", () => {
+    const d = createDecider();
+    const t = bothFail(d);
+    run(d, t, 5, () => sit({ "zone.boom.dev_db": 6 }, {}, { moment: null }));
+    const back = run(d, t + 5, 20, () => heavySub(6));
+    expect(back.cards.filter((c) => c.state === "todo")).toEqual([]);
+  });
+});
+
 describe("the log for the report", () => {
   it("records what was advised, done and found", () => {
     const d = createDecider();

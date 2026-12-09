@@ -109,6 +109,12 @@ const BIG_MOVE_DB = 3;
 const HELPED_FRACTION = 0.6;
 /** Fraction of the expected change in the wrong direction that counts as worse. */
 const WORSE_FRACTION = 0.3;
+/**
+ * How long a fix that did not help stays out of the offers. A different moment is a different
+ * problem, so a change of moment clears it sooner; otherwise a failed fix would be blocked for the
+ * rest of the service even once the room, the band or the mixer settings have all moved on.
+ */
+const TRIED_FOR_SECONDS = 15 * 60;
 /** The overall level moving this much while a fix is being checked means the music changed, not the fix. */
 const LEVEL_MOVE_DB = 4;
 /** Seconds of history averaged for a before or after reading. */
@@ -177,7 +183,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
 
   let heldSince = new Map<string, number>();
   // Fixes that did nothing or made it worse, so the next one is tried. Key: problem, cause, fix index.
-  let tried = new Set<string>();
+  let tried = new Map<string, number>();
   let mutedUntil = new Map<string, number>();
   let shownCount = new Map<string, number>();
   let history: Array<{ t: number; metrics: Record<string, number | null | undefined> }> = [];
@@ -194,6 +200,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
   let confidenceNow = 1;
   let currentKey: string | null = null;
   let lastMoment: string | null = null;
+  let knownMoment: string | null = null;
   let clippingOnly = false;
   // When the card now at the front reached it, in engine seconds.
   let frontSince = 0;
@@ -251,6 +258,11 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     const { situation, context, timeSeconds } = input;
     ctxRef = context;
     lastMoment = situation.moment ?? null;
+    // A moment the engine could not name is not a change; only one real moment giving way to another is.
+    if (lastMoment !== null) {
+      if (knownMoment !== null && knownMoment !== lastMoment) tried.clear();
+      knownMoment = lastMoment;
+    }
     now = timeSeconds;
     // Clipping on its own is the one reason that lets some advice through; any other problem with
     // the listening (covered, handled, silent) still stops everything.
@@ -272,7 +284,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       const entry: LogEntry = { timeSeconds, kind: "result", problemId: done.problemId, text: done.advice.instruction, result: done.state as "helped" | "no-change" | "worse" | "unclear", before: done.before, after: done.after };
       log.push(entry);
       // Not tried if it could not be told: the fix may well have worked.
-      if (done.state !== "helped" && done.state !== "unclear") tried.add(`${flight.problem.id}:${flight.causeKey}:${flight.fixIndex}`);
+      if (done.state !== "helped" && done.state !== "unclear") tried.set(`${flight.problem.id}:${flight.causeKey}:${flight.fixIndex}`, timeSeconds);
       recent.unshift(done);
       recentUntil.set(done.problemId, timeSeconds + resultShown);
       flight = null;
@@ -320,7 +332,8 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       let chosen: { fix: Fix; index: number; fixability: number } | null = null;
       for (let i = 0; i < fixes.length && chosen === null; i++) {
         const fix = fixes[i] as Fix;
-        if (tried.has(`${problem.id}:${causeId}:${i}`)) continue;
+        const triedAt = tried.get(`${problem.id}:${causeId}:${i}`);
+        if (triedAt !== undefined && timeSeconds - triedAt < TRIED_FOR_SECONDS) continue;
         if (noRaise && (RAISING_ACTIONS as readonly string[]).includes(fix.action)) continue;
         const check = checkFix(fix, context);
         if (!check.available) continue;
@@ -494,7 +507,8 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     state: () => last,
     reset() {
       heldSince = new Map();
-      tried = new Set();
+      tried = new Map();
+      knownMoment = null;
       mutedUntil = new Map();
       shownCount = new Map();
       history = [];
