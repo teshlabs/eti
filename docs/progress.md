@@ -2,6 +2,7 @@
 
 A short running log. Newest first.
 
+- 2026-12-09: Phase 1 task 8: analysis pipeline in the engine, run by an AudioWorklet that posts frames ten times a second; speed test in Developer mode. Engine costs about 4% of real time on the build machine; real figure to be read on the S21 FE.
 - 2026-12-09: Phase 1 task 4: low-end meter (sub level, sustained bass, kick count and punch) and sibilance-to-voice ratio in packages/dsp. Thresholds set on synthetic signals.
 - 2026-12-09: Phase 1 task 3: Leq meter over 1, 10 and 60 minutes with A, C or no weighting, fixed memory.
 - 2026-12-09: Recordings go to a private R2 bucket (eti-recordings) and are read for replay through a read-only Worker (workers/recordings) and a fetch command in tools/replay. Setup steps in docs/recordings.md. Not deployed yet; needs Daniel to create the bucket, deploy the Worker and set READ_TOKEN.

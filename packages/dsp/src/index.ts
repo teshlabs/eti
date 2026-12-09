@@ -1,7 +1,7 @@
 export const PACKAGE_NAME = "@eti/dsp";
 export * as testing from "./testing";
-export { createFft, hannWindow, isPowerOfTwo } from "./fft";
-export type { Fft } from "./fft";
+export { createFft, createRealFft, hannWindow, isPowerOfTwo } from "./fft";
+export type { Fft, RealFft } from "./fft";
 export { createSpectrumAnalyser } from "./spectrum";
 export type { SpectrumAnalyser } from "./spectrum";
 export { fractionalOctaveBands, bandPowers, minReliableHz, powerToDb } from "./bands";
@@ -35,3 +35,5 @@ export { createLowEndMeter } from "./low-end";
 export type { LowEndMeter, LowEndReading } from "./low-end";
 export { createSibilanceMeter } from "./sibilance";
 export type { SibilanceMeter, SibilanceReading } from "./sibilance";
+export { createWeightedLevelMeter } from "./weighted-level";
+export type { WeightedLevelMeter, WeightedLevelOptions } from "./weighted-level";

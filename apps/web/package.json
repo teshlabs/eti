@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@eti/dsp": "^0.0.0",
     "@eti/engine": "^0.0.0",
     "svelte": "^5.60.2"
   },

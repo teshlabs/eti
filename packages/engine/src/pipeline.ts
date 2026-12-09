@@ -1,0 +1,138 @@
+import {
+  createBandAnalyser,
+  createFeedbackDetector,
+  createLeqMeter,
+  createLoudnessMeter,
+  createLowEndMeter,
+  createSibilanceMeter,
+  createWeightedLevelMeter,
+  type FeedbackReport,
+  type LeqLevels,
+  type LowEndReading,
+  type SibilanceReading,
+} from "@eti/dsp";
+import { createListenGuard, type GuardReport } from "./guard";
+
+/**
+ * The measuring half of the engine: every meter the Live screen reads, fed from one
+ * stream of mono samples. It is the same code in the AudioWorklet, in the replay tool
+ * and in tests, so what is tested is what runs.
+ *
+ * All levels are dB relative to full scale. The app adds the phone's calibration offset
+ * to show dB SPL.
+ */
+
+export interface AnalysisFrame {
+  /** Seconds of audio processed so far. */
+  timeSeconds: number;
+  guard: GuardReport;
+  loudness: { momentaryLufs: number; shortTermLufs: number };
+  /** Slow (1 s) sound level: unweighted, A-weighted and C-weighted. C minus A shows how bass-heavy the room is. */
+  level: { zSlowDbfs: number; aSlowDbfs: number; cSlowDbfs: number };
+  /** A-weighted Leq over 1, 10 and 60 minutes. */
+  leqA: LeqLevels;
+  /** One-third-octave levels. `centres` never changes, so a consumer can keep the first copy. */
+  bands: { centres: number[]; levelsDb: number[] };
+  lowEnd: LowEndReading;
+  sibilance: SibilanceReading;
+  /** The latest verdict, raised to ringing if it rang at any point since the last frame, so a short ring is never missed between two frames. */
+  feedback: FeedbackReport;
+}
+
+export interface AnalysisPipeline {
+  readonly sampleRate: number;
+  /** Feed the next block of mono samples; any length. */
+  push(block: Float32Array): void;
+  /** Snapshot of every meter. Allocates, so call it about ten times a second, not per block. */
+  frame(): AnalysisFrame;
+  reset(): void;
+}
+
+// Analysis windows. 16384 gives about 3 Hz bins, enough for third-octave bands down to
+// about 50 Hz; the feedback detector needs finer detail up high and less below, so it
+// uses 8192 with a 20 ms hop.
+const BAND_FFT = 16384;
+const BAND_HOP_SECONDS = 0.05;
+const FEEDBACK_FFT = 8192;
+const FEEDBACK_HOP_SECONDS = 0.02;
+
+export function createAnalysisPipeline(options: { sampleRate: number }): AnalysisPipeline {
+  const { sampleRate } = options;
+  if (!(sampleRate >= 24000)) throw new RangeError("sampleRate must be at least 24000");
+
+  function build() {
+    return {
+      guard: createListenGuard(sampleRate),
+      loudness: createLoudnessMeter(sampleRate),
+      zSlow: createWeightedLevelMeter({ sampleRate, weighting: "Z", timeConstantSeconds: 1 }),
+      aSlow: createWeightedLevelMeter({ sampleRate, weighting: "A", timeConstantSeconds: 1 }),
+      cSlow: createWeightedLevelMeter({ sampleRate, weighting: "C", timeConstantSeconds: 1 }),
+      leq: createLeqMeter({ sampleRate, weighting: "A" }),
+      bands: createBandAnalyser({
+        sampleRate,
+        fftSize: BAND_FFT,
+        hopSize: Math.round(sampleRate * BAND_HOP_SECONDS),
+        perOctave: 3,
+        minHz: 50,
+        maxHz: Math.min(16000, sampleRate / 2 / 1.13),
+        smoothingSeconds: 1,
+      }),
+      lowEnd: createLowEndMeter(sampleRate),
+      sibilance: createSibilanceMeter(sampleRate),
+      feedback: createFeedbackDetector({
+        sampleRate,
+        fftSize: FEEDBACK_FFT,
+        hopSize: Math.round(sampleRate * FEEDBACK_HOP_SECONDS),
+      }),
+    };
+  }
+
+  let m = build();
+  let samples = 0;
+  let lastGuard: GuardReport = { confidence: 1, issues: [], levelDbfs: Number.NEGATIVE_INFINITY };
+  let lastFeedback: FeedbackReport = { timeSeconds: 0, status: "clear", tones: [] };
+  let ringingSinceFrame: FeedbackReport | null = null;
+
+  return {
+    sampleRate,
+    push(block) {
+      samples += block.length;
+      lastGuard = m.guard.process(block);
+      m.loudness.push(block);
+      m.zSlow.push(block);
+      m.aSlow.push(block);
+      m.cSlow.push(block);
+      m.leq.push(block);
+      m.bands.push(block);
+      m.lowEnd.push(block);
+      m.sibilance.push(block);
+      for (const report of m.feedback.push(block)) {
+        lastFeedback = report;
+        if (report.status === "ringing") ringingSinceFrame = report;
+      }
+    },
+    frame() {
+      // Report the ring even if it has already faded by the time the frame is read.
+      const feedback = ringingSinceFrame ?? lastFeedback;
+      ringingSinceFrame = null;
+      return {
+        timeSeconds: samples / sampleRate,
+        guard: lastGuard,
+        loudness: { momentaryLufs: m.loudness.momentaryLufs(), shortTermLufs: m.loudness.shortTermLufs() },
+        level: { zSlowDbfs: m.zSlow.levelDb(), aSlowDbfs: m.aSlow.levelDb(), cSlowDbfs: m.cSlow.levelDb() },
+        leqA: m.leq.levels(),
+        bands: { centres: m.bands.bands.map((b) => b.centre), levelsDb: Array.from(m.bands.levelsDb) },
+        lowEnd: m.lowEnd.reading(),
+        sibilance: m.sibilance.reading(),
+        feedback,
+      };
+    },
+    reset() {
+      m = build();
+      samples = 0;
+      lastGuard = { confidence: 1, issues: [], levelDbfs: Number.NEGATIVE_INFINITY };
+      lastFeedback = { timeSeconds: 0, status: "clear", tones: [] };
+      ringingSinceFrame = null;
+    },
+  };
+}

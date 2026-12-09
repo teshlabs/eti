@@ -1,3 +1,6 @@
+import type { AnalysisFrame } from "@eti/engine";
+import dspWorkletUrl from "../dsp-worklet.ts?worker&url";
+
 /**
  * Microphone capture for the web shell. Etí needs the raw room sound, so every phone
  * processing stage is requested off. Browsers may ignore the request, which is why the
@@ -76,8 +79,8 @@ export interface LiveCapture {
   /** The audio graph, for anything that taps the same microphone, such as the recorder. */
   context: AudioContext;
   source: MediaStreamAudioSourceNode;
-  /** Latest block of raw samples, for the level readout. */
-  readBlock(into: Float32Array): void;
+  /** Called about ten times a second with a snapshot of every meter. Returns a function that stops the calls. */
+  onFrame(listener: (frame: AnalysisFrame) => void): () => void;
   stop(): void;
 }
 
@@ -90,19 +93,34 @@ export async function startCapture(): Promise<LiveCapture> {
     throw new DOMException("No audio track", "NotFoundError");
   }
   const context = new AudioContext();
-  const analyser = context.createAnalyser();
-  analyser.fftSize = 2048;
   const source = context.createMediaStreamSource(stream);
-  source.connect(analyser);
   // Some browsers start the context suspended until it is resumed from a tap.
   await context.resume();
+  await context.audioWorklet.addModule(dspWorkletUrl);
+  const dsp = new AudioWorkletNode(context, "eti-dsp", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1 });
+  // A node nobody listens to may never be run, so give it a muted way out.
+  const mute = context.createGain();
+  mute.gain.value = 0;
+  source.connect(dsp);
+  dsp.connect(mute).connect(context.destination);
+
+  const listeners = new Set<(frame: AnalysisFrame) => void>();
+  dsp.port.onmessage = (event: MessageEvent<{ type: "frame"; frame: AnalysisFrame }>) => {
+    if (event.data.type !== "frame") return;
+    for (const listener of listeners) listener(event.data.frame);
+  };
 
   return {
     report: describeCapture(track.getSettings(), context.sampleRate),
     context,
     source,
-    readBlock: (into) => analyser.getFloatTimeDomainData(into as Float32Array<ArrayBuffer>),
+    onFrame: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
     stop: () => {
+      listeners.clear();
+      dsp.port.onmessage = null;
       stream.getTracks().forEach((t) => t.stop());
       void context.close();
     },

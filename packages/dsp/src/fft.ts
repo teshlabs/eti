@@ -73,3 +73,62 @@ export function hannWindow(size: number): Float64Array {
   for (let i = 0; i < size; i++) w[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / size);
   return w;
 }
+
+/**
+ * FFT of a real signal using one complex FFT of half the size: even samples go in the
+ * real part, odd samples in the imaginary part, and the two spectra are separated
+ * afterwards. About twice as fast as running the complex transform on real data, which
+ * matters because the feedback detector and the band analyser each run one every
+ * few tens of milliseconds on the audio thread.
+ */
+export interface RealFft {
+  readonly size: number;
+  /**
+   * Transform `input` (length size) and write bins 0 to size/2 into outRe and outIm
+   * (length size/2 + 1). `input` is not changed.
+   */
+  forward(input: Float64Array, outRe: Float64Array, outIm: Float64Array): void;
+}
+
+export function createRealFft(size: number): RealFft {
+  if (!isPowerOfTwo(size) || size < 4) throw new RangeError("Real FFT size must be a power of two, at least 4");
+  const half = size / 2;
+  const fft = createFft(half);
+  const re = new Float64Array(half);
+  const im = new Float64Array(half);
+  const cos = new Float64Array(half + 1);
+  const sin = new Float64Array(half + 1);
+  for (let k = 0; k <= half; k++) {
+    cos[k] = Math.cos((2 * Math.PI * k) / size);
+    sin[k] = Math.sin((2 * Math.PI * k) / size);
+  }
+  return {
+    size,
+    forward(input, outRe, outIm) {
+      if (input.length !== size) throw new RangeError("Input must match the FFT size");
+      for (let n = 0; n < half; n++) {
+        re[n] = input[2 * n] as number;
+        im[n] = input[2 * n + 1] as number;
+      }
+      fft.forward(re, im);
+      for (let k = 0; k <= half; k++) {
+        const a = k % half;
+        const b = (half - k) % half;
+        const zr = re[a] as number;
+        const zi = im[a] as number;
+        const yr = re[b] as number;
+        const yi = -(im[b] as number); // conjugate of Z[half - k]
+        // Even part E = (Z[k] + conj(Z[half-k])) / 2, odd part O = (Z[k] - conj(Z[half-k])) / (2i).
+        const er = (zr + yr) / 2;
+        const ei = (zi + yi) / 2;
+        const or = (zi - yi) / 2;
+        const oi = -(zr - yr) / 2;
+        // X[k] = E + e^{-2 pi i k / N} O
+        const c = cos[k] as number;
+        const s = -(sin[k] as number);
+        outRe[k] = er + (or * c - oi * s);
+        outIm[k] = ei + (or * s + oi * c);
+      }
+    },
+  };
+}

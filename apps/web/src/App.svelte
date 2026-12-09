@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { createPlaceholderEngine } from "@eti/engine";
   import {
     FAILURE_MESSAGES,
     RAW_CONSTRAINTS,
@@ -26,7 +25,7 @@
 
   let capture = $state<LiveCapture | null>(null);
   let recordings: ReturnType<typeof Recordings> | undefined = $state();
-  let timer: ReturnType<typeof setInterval> | undefined;
+  let stopFrames: (() => void) | undefined;
 
   // The bar covers -60 dBFS to 0 dBFS.
   const levelPercent = $derived(levelDb === null ? 0 : Math.max(0, Math.min(100, ((levelDb + 60) / 60) * 100)));
@@ -45,13 +44,10 @@
       return;
     }
     report = capture.report;
-    const engine = createPlaceholderEngine(capture.report.contextSampleRate);
-    const block = new Float32Array(2048);
-    timer = setInterval(() => {
-      capture?.readBlock(block);
-      const db = engine.process(block).rmsDbfs;
+    stopFrames = capture.onFrame((frame) => {
+      const db = frame.level.zSlowDbfs;
       levelDb = Number.isFinite(db) ? db : null;
-    }, 100);
+    });
     screen = "live";
   }
 
@@ -63,7 +59,7 @@
   }
 
   async function stop(): Promise<void> {
-    clearInterval(timer);
+    stopFrames?.();
     // Save the end of any recording before the microphone goes away.
     await recordings?.stopRecording();
     capture?.stop();
