@@ -67,7 +67,7 @@ function octaves(a: number, b: number): number {
  */
 export function pickEqBand(profile: MixerProfile, hz: number): EqChoice {
   let best: EqChoice | null = null;
-  for (const band of profile.eq.bands) {
+  for (const band of profile.channelEq.bands) {
     const f = band.frequency;
     let away: number;
     let exact: boolean;

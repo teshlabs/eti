@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 2,
+  "id": "yamaha-mg-large",
+  "brand": "Yamaha",
+  "model": "MG large",
+  "models": [
+    "MG16",
+    "MG20",
+    "MG20XU",
+    "MG24"
+  ],
+  "family": "Yamaha MG large",
+  "group": "analog",
+  "kind": "analog",
+  "summary": "Larger Yamaha MG with a MID knob that sweeps in pitch.",
+  "verified": false,
+  "channels": {
+    "count": 20
+  },
+  "gain": {
+    "name": "GAIN",
+    "minDb": 6,
+    "maxDb": 50
+  },
+  "lowCut": {
+    "available": true,
+    "type": "switch",
+    "hz": 80
+  },
+  "vocabulary": {
+    "mainOutput": "main faders",
+    "lowCut": "low cut switch",
+    "gain": "GAIN knob",
+    "aux": "AUX knob"
+  },
+  "channelEq": {
+    "bands": [
+      {
+        "id": "low",
+        "name": "LOW",
+        "shape": "shelf-low",
+        "frequency": {
+          "mode": "fixed",
+          "hz": 100
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      },
+      {
+        "id": "mid",
+        "name": "MID",
+        "shape": "bell",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 250,
+          "maxHz": 5000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      },
+      {
+        "id": "high",
+        "name": "HIGH",
+        "shape": "shelf-high",
+        "frequency": {
+          "mode": "fixed",
+          "hz": 10000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      }
+    ]
+  },
+  "fader": {
+    "name": "channel fader",
+    "minDb": -80,
+    "maxDb": 10,
+    "unityDb": 0
+  },
+  "sends": [
+    {
+      "id": "aux1",
+      "name": "Aux 1",
+      "kind": "aux"
+    },
+    {
+      "id": "aux2",
+      "name": "Aux 2",
+      "kind": "aux"
+    },
+    {
+      "id": "fx",
+      "name": "FX",
+      "kind": "fx"
+    }
+  ],
+  "mains": {
+    "name": "main faders"
+  },
+  "knobs": {
+    "style": "clock",
+    "spanDegrees": 270
+  },
+  "mainEq": {
+    "type": "none",
+    "bands": 0,
+    "where": "",
+    "feedbackAssistant": false
+  },
+  "stepLimitDb": 3,
+  "specSource": [
+    "https://usa.yamaha.com/files/download/other_assets/9/1131699/mg10xu_en_om_b0.pdf",
+    "https://usa.yamaha.com/products/proaudio/mixers/mg_series/specs.html"
+  ],
+  "todo": [
+    "Confirm the LOW and HIGH corner frequencies and the number of aux sends for each size."
+  ],
+  "notes": ""
+}

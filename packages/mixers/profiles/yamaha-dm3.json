@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 2,
+  "id": "yamaha-dm3",
+  "brand": "Yamaha",
+  "model": "DM3",
+  "models": [
+    "DM3",
+    "DM3-D"
+  ],
+  "family": "Yamaha DM3",
+  "group": "yamaha",
+  "kind": "digital",
+  "summary": "Compact Yamaha digital mixer with one-knob EQ.",
+  "verified": false,
+  "app": "DM3 StageMix",
+  "channels": {
+    "count": 16
+  },
+  "gain": {
+    "name": "Gain",
+    "minDb": -12,
+    "maxDb": 60
+  },
+  "lowCut": {
+    "available": true,
+    "type": "sweep",
+    "minHz": 20,
+    "maxHz": 400
+  },
+  "vocabulary": {
+    "mainOutput": "Stereo",
+    "lowCut": "Low cut",
+    "gain": "Gain",
+    "aux": "Bus"
+  },
+  "channelEq": {
+    "bands": [
+      {
+        "id": "low",
+        "name": "Low",
+        "shape": "shelf-low",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      },
+      {
+        "id": "lomid",
+        "name": "Low mid",
+        "shape": "bell",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "himid",
+        "name": "High mid",
+        "shape": "bell",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "high",
+        "name": "High",
+        "shape": "shelf-high",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      }
+    ]
+  },
+  "fader": {
+    "name": "channel fader",
+    "minDb": -90,
+    "maxDb": 10,
+    "unityDb": 0
+  },
+  "sends": [
+    {
+      "id": "bus1",
+      "name": "Bus 1",
+      "kind": "bus"
+    },
+    {
+      "id": "bus2",
+      "name": "Bus 2",
+      "kind": "bus"
+    },
+    {
+      "id": "bus3",
+      "name": "Bus 3",
+      "kind": "bus"
+    },
+    {
+      "id": "bus4",
+      "name": "Bus 4",
+      "kind": "bus"
+    },
+    {
+      "id": "bus5",
+      "name": "Bus 5",
+      "kind": "bus"
+    },
+    {
+      "id": "bus6",
+      "name": "Bus 6",
+      "kind": "bus"
+    }
+  ],
+  "mains": {
+    "name": "Stereo"
+  },
+  "knobs": {
+    "style": "digital"
+  },
+  "mainEq": {
+    "type": "geq",
+    "bands": 31,
+    "where": "on the main output",
+    "feedbackAssistant": false
+  },
+  "stepLimitDb": 3,
+  "specSource": [
+    "https://usa.yamaha.com/products/proaudio/mixers/dm3/"
+  ],
+  "todo": [
+    "Confirm the EQ band layout from the DM3 EQ page.",
+    "Confirm whether the DM3 output buses have a graphic EQ."
+  ],
+  "notes": "",
+  "oneKnob": {
+    "eq": {
+      "name": "1-knob EQ",
+      "options": [
+        "Vocal",
+        "Intensity"
+      ]
+    },
+    "comp": {
+      "name": "1-knob COMP"
+    }
+  }
+}

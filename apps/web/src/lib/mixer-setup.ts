@@ -1,5 +1,5 @@
 import { canonicalRole } from "@eti/knowledge";
-import { brands, resolveProfile, type MixerProfile } from "@eti/mixers";
+import { brands, buildOtherProfile, getProfile, resolveProfile, type MixerProfile, type OtherAnswers } from "@eti/mixers";
 import { INPUT_CATEGORIES, SPEAKER_IDS, UNSPLIT_DRUMS, type Connection, type InputItem } from "./inputs";
 import type { InputsRecord } from "./setup";
 
@@ -28,11 +28,16 @@ export interface Gear {
 }
 
 export interface MixerRecord {
+  /** Kept from the profile so a row still reads in a build that has not met the family. */
   brand: string;
   model: string;
-  /** Only used when the brand is "Not sure". */
+  /** Only used to read rows saved before families existed. */
   genericKind: "analog" | "digital";
+  /** The family the volunteer picked. Rows saved before families existed have none and are resolved from brand and model. */
+  familyId?: string;
   profileId: string;
+  /** The four answers of the "Other" flow. When present they define the profile. */
+  other?: OtherAnswers;
   gear: Gear;
   channels: ChannelLabel[];
   updatedAt: number;
@@ -91,7 +96,8 @@ export function defaultMixer(inputs: InputsRecord, now = Date.now()): MixerRecor
   return {
     brand: "Behringer",
     model: "XR18",
-    genericKind: "analog",
+    genericKind: "digital",
+    familyId: "behringer-xr18",
     profileId: "behringer-xr18",
     gear: { geq: false, subAux: (inputs.counts["subwoofers"] ?? 0) > 0, comp: false },
     channels: channelsFromInputs(inputs),
@@ -99,22 +105,52 @@ export function defaultMixer(inputs: InputsRecord, now = Date.now()): MixerRecor
   };
 }
 
-export function profileFor(record: Pick<MixerRecord, "brand" | "model" | "genericKind">): MixerProfile {
-  return resolveProfile(record.brand, record.model, record.genericKind);
+export function profileFor(record: Pick<MixerRecord, "brand" | "model" | "genericKind"> & { familyId?: string; other?: OtherAnswers }): MixerProfile {
+  if (record.other) return buildOtherProfile(record.other);
+  const picked = record.familyId === undefined ? undefined : getProfile(record.familyId);
+  return picked ?? resolveProfile(record.brand, record.model, record.genericKind);
+}
+
+/** The mixer in one line for the Home and Live screens. */
+export function mixerLine(record: Pick<MixerRecord, "brand" | "model" | "other">): string {
+  if (record.other) return "Other mixer";
+  return record.brand === "Not sure" ? "Mixer not named" : `${record.brand} ${record.model}`;
+}
+
+/** Choose a family: the record follows the profile so older readers still see a brand and model. */
+export function withFamily(record: MixerRecord, profile: MixerProfile): MixerRecord {
+  const rest: MixerRecord = { ...record };
+  delete rest.other;
+  return { ...rest, brand: profile.brand, model: profile.model, genericKind: profile.kind, familyId: profile.id, profileId: profile.id };
+}
+
+/** Choose "Other": four answers define the profile, and its id carries them to the Worker. */
+export function withOther(record: MixerRecord, answers: OtherAnswers): MixerRecord {
+  const profile = buildOtherProfile(answers);
+  return { ...record, brand: "Not sure", model: "Other", genericKind: answers.kind, familyId: profile.id, profileId: profile.id, other: answers };
 }
 
 export const MIXER_KEY = "mixer";
-export const BRAND_CHOICES = brands();
+
+function sanitiseOther(value: unknown): OtherAnswers | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const o = value as Partial<OtherAnswers>;
+  if (o.kind !== "analog" && o.kind !== "digital") return undefined;
+  const knobs = o.toneKnobs === 2 || o.toneKnobs === 4 ? o.toneKnobs : 3;
+  return { kind: o.kind, toneKnobs: knobs, midSweeps: o.midSweeps === true, graphicEq: o.graphicEq === true };
+}
 
 export function sanitiseMixer(value: unknown, inputs: InputsRecord): MixerRecord {
   const base = defaultMixer(inputs);
   if (typeof value !== "object" || value === null) return base;
   const v = value as Partial<MixerRecord>;
-  const brand = typeof v.brand === "string" && BRAND_CHOICES.includes(v.brand) ? v.brand : base.brand;
+  const other = sanitiseOther(v.other);
   const merged: MixerRecord = {
-    brand,
+    brand: typeof v.brand === "string" && brands().includes(v.brand) ? v.brand : base.brand,
     model: typeof v.model === "string" ? v.model.slice(0, 40) : base.model,
     genericKind: v.genericKind === "digital" ? "digital" : "analog",
+    ...(typeof v.familyId === "string" && getProfile(v.familyId) ? { familyId: v.familyId } : {}),
+    ...(other ? { other } : {}),
     profileId: "",
     gear: { geq: v.gear?.geq === true, subAux: v.gear?.subAux === true, comp: v.gear?.comp === true },
     channels: Array.isArray(v.channels)
@@ -122,6 +158,13 @@ export function sanitiseMixer(value: unknown, inputs: InputsRecord): MixerRecord
       : base.channels,
     updatedAt: typeof v.updatedAt === "number" ? v.updatedAt : base.updatedAt,
   };
-  merged.profileId = profileFor(merged).id;
+  // Rows saved before families existed carry only a brand and model; settle them onto a family once, here.
+  const profile = profileFor(merged);
+  merged.profileId = profile.id;
+  if (merged.familyId === undefined && !other) {
+    merged.familyId = profile.id;
+    merged.brand = profile.brand;
+    merged.model = typeof v.model === "string" && v.model.trim() !== "" && profile.brand !== "Not sure" ? v.model.slice(0, 40) : profile.model;
+  }
   return merged;
 }

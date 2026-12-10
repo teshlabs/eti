@@ -60,3 +60,9 @@ Decisions only you can make. Each one has the safe default used so far, so nothi
 35. **Couldn't tell.** When the music changes or the overall level moves more than 4 dB while Etí is checking a fix, the card says "Couldn't tell. The music changed while Etí was listening." and the fix may be offered again. Is 4 dB the right line, and is the wording right?
 36. **Loud rooms and clipping.** While the phone is clipping, Etí still gives feedback, too-loud, distortion and ear-safety advice, and holds back balance and tone advice. Is that the right set?
 
+
+## Rework questions
+
+Questions raised while building the rework. Each has the safest default noted; the build did not wait for answers.
+
+- R3-1. Mixer profile figures (EQ corner frequencies, sweep ranges, band counts, low cut corners). The maker manuals could not be read from the build machine, so figures not in the starting facts are a sweep with a todo, and every profile is marked not verified. Default: advice names the knob and a direction, and says what the knob can reach. Needed: Daniel or a volunteer reads each printed spec and fixes the todo lines in packages/mixers/profiles.

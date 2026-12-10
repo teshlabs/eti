@@ -39,12 +39,14 @@ export function validateProfile(value: unknown): ValidationResult {
   if (!isObj(value)) return { ok: false, errors: ["profile must be an object"] };
   const p = value;
 
-  if (p["schemaVersion"] !== 1) errors.push("schemaVersion must be 1");
+  if (p["schemaVersion"] !== 2) errors.push("schemaVersion must be 2");
   if (!isStr(p["id"]) || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p["id"])) errors.push("id must be lowercase words joined by hyphens");
-  for (const key of ["brand", "model", "summary", "notes"] as const) {
+  for (const key of ["brand", "model", "family", "summary", "notes"] as const) {
     if (typeof p[key] !== "string" || (key !== "notes" && (p[key] as string).length === 0)) errors.push(`${key} must be text`);
   }
   if (!Array.isArray(p["models"]) || p["models"].length === 0 || !p["models"].every(isStr)) errors.push("models must be a list of names");
+  if (!["analog", "behringer-midas", "allen-heath", "yamaha", "others"].includes(p["group"] as string)) errors.push("group is not known");
+  if (p["app"] !== undefined && !isStr(p["app"])) errors.push("app must be text");
   if (p["kind"] !== "analog" && p["kind"] !== "digital") errors.push('kind must be "analog" or "digital"');
   if (typeof p["verified"] !== "boolean") errors.push("verified must be true or false");
 
@@ -66,13 +68,23 @@ export function validateProfile(value: unknown): ValidationResult {
     if (lowCut["type"] === "sweep" && (!isNum(lowCut["minHz"]) || !isNum(lowCut["maxHz"]))) errors.push("a sweepable low cut needs minHz and maxHz");
   }
 
-  const eq = p["eq"];
+  const vocab = p["vocabulary"];
+  if (!isObj(vocab) || !["mainOutput", "lowCut", "gain", "aux"].every((k) => isStr(vocab[k]))) errors.push("vocabulary needs mainOutput, lowCut, gain and aux");
+
+  const one = p["oneKnob"];
+  if (one !== undefined) {
+    const eqOk = (e: unknown): boolean => e === undefined || (isObj(e) && isStr(e["name"]) && Array.isArray(e["options"]) && e["options"].every(isStr));
+    const compOk = (c: unknown): boolean => c === undefined || (isObj(c) && isStr(c["name"]));
+    if (!isObj(one) || !eqOk(one["eq"]) || !compOk(one["comp"])) errors.push("oneKnob needs eq {name, options} and/or comp {name}");
+  }
+
+  const eq = p["channelEq"];
   if (!isObj(eq) || !Array.isArray(eq["bands"]) || eq["bands"].length === 0 || eq["bands"].length > 8) {
-    errors.push("eq.bands must list one to eight bands");
+    errors.push("channelEq.bands must list one to eight bands");
   } else {
     const seen = new Set<string>();
     eq["bands"].forEach((b: unknown, i: number) => {
-      const path = `eq.bands[${i}]`;
+      const path = `channelEq.bands[${i}]`;
       if (!isObj(b)) {
         errors.push(`${path} must be an object`);
         return;
@@ -109,8 +121,22 @@ export function validateProfile(value: unknown): ValidationResult {
     if (p["kind"] === "analog" && knobs["style"] === "digital") errors.push("an analog mixer must use clock knobs");
   }
 
-  const geq = p["graphicEq"];
-  if (!isObj(geq) || typeof geq["onMixer"] !== "boolean" || !Number.isInteger(geq["bands"]) || typeof geq["where"] !== "string") errors.push("graphicEq needs onMixer, bands and where");
+  const meq = p["mainEq"];
+  if (
+    !isObj(meq) ||
+    !["none", "geq", "peq", "geq-or-peq"].includes(meq["type"] as string) ||
+    !Number.isInteger(meq["bands"]) ||
+    typeof meq["where"] !== "string" ||
+    typeof meq["feedbackAssistant"] !== "boolean"
+  ) {
+    errors.push("mainEq needs type, bands, where and feedbackAssistant");
+  }
+
+  for (const key of ["specSource", "todo"] as const) {
+    if (!Array.isArray(p[key]) || !(p[key] as unknown[]).every((s) => typeof s === "string" && s.length > 0)) errors.push(`${key} must be a list of text`);
+  }
+  // A profile that guesses nothing but leaves a figure open must say so; one with a todo cannot claim to be checked.
+  if (p["verified"] === true && Array.isArray(p["todo"]) && p["todo"].length > 0) errors.push("a verified profile cannot have open todo items");
 
   if (!isNum(p["stepLimitDb"]) || p["stepLimitDb"] <= 0 || p["stepLimitDb"] > 6) errors.push("stepLimitDb must be above 0 and at most 6");
 

@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 2,
+  "id": "presonus-studiolive",
+  "brand": "PreSonus",
+  "model": "StudioLive",
+  "models": [
+    "StudioLive 16.0.2",
+    "StudioLive 24",
+    "StudioLive 32",
+    "StudioLive III"
+  ],
+  "family": "PreSonus StudioLive",
+  "group": "others",
+  "kind": "digital",
+  "summary": "Digital mixer run from UC Surface or a screen.",
+  "verified": false,
+  "app": "UC Surface",
+  "channels": {
+    "count": 16
+  },
+  "gain": {
+    "name": "Gain",
+    "minDb": -12,
+    "maxDb": 60
+  },
+  "lowCut": {
+    "available": true,
+    "type": "sweep",
+    "minHz": 20,
+    "maxHz": 400
+  },
+  "vocabulary": {
+    "mainOutput": "Main LR",
+    "lowCut": "Low cut",
+    "gain": "Gain",
+    "aux": "Bus"
+  },
+  "channelEq": {
+    "bands": [
+      {
+        "id": "low",
+        "name": "Low",
+        "shape": "shelf-low",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "lomid",
+        "name": "LoMid",
+        "shape": "bell",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "himid",
+        "name": "HiMid",
+        "shape": "bell",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "high",
+        "name": "High",
+        "shape": "shelf-high",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      }
+    ]
+  },
+  "fader": {
+    "name": "channel fader",
+    "minDb": -90,
+    "maxDb": 10,
+    "unityDb": 0
+  },
+  "sends": [
+    {
+      "id": "bus1",
+      "name": "Bus 1",
+      "kind": "bus"
+    },
+    {
+      "id": "bus2",
+      "name": "Bus 2",
+      "kind": "bus"
+    },
+    {
+      "id": "bus3",
+      "name": "Bus 3",
+      "kind": "bus"
+    },
+    {
+      "id": "bus4",
+      "name": "Bus 4",
+      "kind": "bus"
+    },
+    {
+      "id": "bus5",
+      "name": "Bus 5",
+      "kind": "bus"
+    },
+    {
+      "id": "bus6",
+      "name": "Bus 6",
+      "kind": "bus"
+    }
+  ],
+  "mains": {
+    "name": "Main LR"
+  },
+  "knobs": {
+    "style": "digital"
+  },
+  "mainEq": {
+    "type": "geq",
+    "bands": 31,
+    "where": "on the main output",
+    "feedbackAssistant": false
+  },
+  "stepLimitDb": 3,
+  "specSource": [],
+  "todo": [
+    "Confirm the EQ layout and the low cut range.",
+    "Confirm the graphic EQ."
+  ],
+  "notes": ""
+}

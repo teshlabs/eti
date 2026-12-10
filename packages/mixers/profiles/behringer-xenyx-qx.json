@@ -1,14 +1,19 @@
 {
-  "schemaVersion": 1,
-  "id": "soundcraft-efx",
-  "brand": "Soundcraft",
-  "model": "EFX",
+  "schemaVersion": 2,
+  "id": "behringer-xenyx-qx",
+  "brand": "Behringer",
+  "model": "Xenyx QX",
   "models": [
-    "EFX8",
-    "EFX12"
+    "QX1002USB",
+    "QX1204USB",
+    "QX1202USB",
+    "QX1222USB",
+    "QX2222USB"
   ],
+  "family": "Behringer Xenyx QX",
+  "group": "analog",
   "kind": "analog",
-  "summary": "Analog mixer. Tips will use knobs and clock positions. The mid knob can be swept to the pitch we name.",
+  "summary": "Xenyx QX with HIGH, MID and LOW knobs and a fixed mid.",
   "verified": false,
   "channels": {
     "count": 12
@@ -16,18 +21,24 @@
   "gain": {
     "name": "GAIN",
     "minDb": 0,
-    "maxDb": 60
+    "maxDb": 50
   },
   "lowCut": {
     "available": true,
     "type": "switch",
-    "hz": 100
+    "hz": 75
   },
-  "eq": {
+  "vocabulary": {
+    "mainOutput": "main faders",
+    "lowCut": "low cut switch",
+    "gain": "GAIN knob",
+    "aux": "AUX knob"
+  },
+  "channelEq": {
     "bands": [
       {
         "id": "low",
-        "name": "LF",
+        "name": "LOW",
         "shape": "shelf-low",
         "frequency": {
           "mode": "fixed",
@@ -41,12 +52,11 @@
       },
       {
         "id": "mid",
-        "name": "MF",
+        "name": "MID",
         "shape": "bell",
         "frequency": {
-          "mode": "sweep",
-          "minHz": 150,
-          "maxHz": 3500
+          "mode": "fixed",
+          "hz": 2500
         },
         "gainRangeDb": [
           -15,
@@ -56,7 +66,7 @@
       },
       {
         "id": "high",
-        "name": "HF",
+        "name": "HIGH",
         "shape": "shelf-high",
         "frequency": {
           "mode": "fixed",
@@ -95,11 +105,18 @@
     "style": "clock",
     "spanDegrees": 270
   },
-  "graphicEq": {
-    "onMixer": false,
+  "mainEq": {
+    "type": "none",
     "bands": 0,
-    "where": ""
+    "where": "",
+    "feedbackAssistant": false
   },
   "stepLimitDb": 3,
+  "specSource": [
+    "https://www.zzounds.com/item--BEHX1204USB"
+  ],
+  "todo": [
+    "Confirm the EQ frequencies on the printed spec."
+  ],
   "notes": ""
 }

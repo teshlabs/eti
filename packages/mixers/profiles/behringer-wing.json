@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 2,
+  "id": "behringer-wing",
+  "brand": "Behringer",
+  "model": "Wing",
+  "models": [
+    "Wing",
+    "Wing Rack",
+    "Wing Compact"
+  ],
+  "family": "Behringer Wing",
+  "group": "behringer-midas",
+  "kind": "digital",
+  "summary": "Digital mixer with a large screen.",
+  "verified": false,
+  "app": "Wing Edit or Mixing Station",
+  "channels": {
+    "count": 48
+  },
+  "gain": {
+    "name": "Gain",
+    "minDb": -12,
+    "maxDb": 60
+  },
+  "lowCut": {
+    "available": true,
+    "type": "sweep",
+    "minHz": 20,
+    "maxHz": 400
+  },
+  "vocabulary": {
+    "mainOutput": "Main LR",
+    "lowCut": "Low cut",
+    "gain": "Gain",
+    "aux": "Bus"
+  },
+  "channelEq": {
+    "bands": [
+      {
+        "id": "low",
+        "name": "Low",
+        "shape": "shelf-low",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "lomid",
+        "name": "LoMid",
+        "shape": "bell",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "himid",
+        "name": "HiMid",
+        "shape": "bell",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "high",
+        "name": "High",
+        "shape": "shelf-high",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      }
+    ]
+  },
+  "fader": {
+    "name": "channel fader",
+    "minDb": -90,
+    "maxDb": 10,
+    "unityDb": 0
+  },
+  "sends": [
+    {
+      "id": "bus1",
+      "name": "Bus 1",
+      "kind": "bus"
+    },
+    {
+      "id": "bus2",
+      "name": "Bus 2",
+      "kind": "bus"
+    },
+    {
+      "id": "bus3",
+      "name": "Bus 3",
+      "kind": "bus"
+    },
+    {
+      "id": "bus4",
+      "name": "Bus 4",
+      "kind": "bus"
+    },
+    {
+      "id": "bus5",
+      "name": "Bus 5",
+      "kind": "bus"
+    },
+    {
+      "id": "bus6",
+      "name": "Bus 6",
+      "kind": "bus"
+    },
+    {
+      "id": "bus7",
+      "name": "Bus 7",
+      "kind": "bus"
+    },
+    {
+      "id": "bus8",
+      "name": "Bus 8",
+      "kind": "bus"
+    },
+    {
+      "id": "bus9",
+      "name": "Bus 9",
+      "kind": "bus"
+    },
+    {
+      "id": "bus10",
+      "name": "Bus 10",
+      "kind": "bus"
+    },
+    {
+      "id": "bus11",
+      "name": "Bus 11",
+      "kind": "bus"
+    },
+    {
+      "id": "bus12",
+      "name": "Bus 12",
+      "kind": "bus"
+    },
+    {
+      "id": "bus13",
+      "name": "Bus 13",
+      "kind": "bus"
+    },
+    {
+      "id": "bus14",
+      "name": "Bus 14",
+      "kind": "bus"
+    },
+    {
+      "id": "bus15",
+      "name": "Bus 15",
+      "kind": "bus"
+    },
+    {
+      "id": "bus16",
+      "name": "Bus 16",
+      "kind": "bus"
+    }
+  ],
+  "mains": {
+    "name": "Main LR"
+  },
+  "knobs": {
+    "style": "digital"
+  },
+  "mainEq": {
+    "type": "geq-or-peq",
+    "bands": 31,
+    "where": "on the main bus",
+    "feedbackAssistant": false
+  },
+  "stepLimitDb": 3,
+  "specSource": [],
+  "todo": [
+    "Confirm the EQ layout, the band count and the channel count."
+  ],
+  "notes": ""
+}

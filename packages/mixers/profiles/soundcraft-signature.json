@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 2,
+  "id": "soundcraft-signature",
+  "brand": "Soundcraft",
+  "model": "Signature",
+  "models": [
+    "Signature 10",
+    "Signature 12",
+    "Signature 12MTK"
+  ],
+  "family": "Soundcraft Signature small",
+  "group": "analog",
+  "kind": "analog",
+  "summary": "Soundcraft Signature with a swept MID knob.",
+  "verified": false,
+  "channels": {
+    "count": 12
+  },
+  "gain": {
+    "name": "GAIN",
+    "minDb": 0,
+    "maxDb": 60
+  },
+  "lowCut": {
+    "available": true,
+    "type": "switch",
+    "hz": 100
+  },
+  "vocabulary": {
+    "mainOutput": "main faders",
+    "lowCut": "low cut switch",
+    "gain": "GAIN knob",
+    "aux": "AUX knob"
+  },
+  "channelEq": {
+    "bands": [
+      {
+        "id": "low",
+        "name": "LOW",
+        "shape": "shelf-low",
+        "frequency": {
+          "mode": "fixed",
+          "hz": 60
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      },
+      {
+        "id": "mid",
+        "name": "MID",
+        "shape": "bell",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 140,
+          "maxHz": 3000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      },
+      {
+        "id": "high",
+        "name": "HIGH",
+        "shape": "shelf-high",
+        "frequency": {
+          "mode": "fixed",
+          "hz": 12000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      }
+    ]
+  },
+  "fader": {
+    "name": "channel fader",
+    "minDb": -80,
+    "maxDb": 10,
+    "unityDb": 0
+  },
+  "sends": [
+    {
+      "id": "aux1",
+      "name": "Aux 1",
+      "kind": "aux"
+    },
+    {
+      "id": "aux2",
+      "name": "Aux 2 / FX",
+      "kind": "fx"
+    }
+  ],
+  "mains": {
+    "name": "main faders"
+  },
+  "knobs": {
+    "style": "clock",
+    "spanDegrees": 270
+  },
+  "mainEq": {
+    "type": "none",
+    "bands": 0,
+    "where": "",
+    "feedbackAssistant": false
+  },
+  "stepLimitDb": 3,
+  "specSource": [
+    "https://www.soundtech.com/mixers/signature"
+  ],
+  "todo": [
+    "Confirm the low cut corner."
+  ],
+  "notes": ""
+}

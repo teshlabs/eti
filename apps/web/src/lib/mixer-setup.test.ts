@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { channelsFromInputs, defaultMixer, profileFor, reconcileChannels, sanitiseMixer } from "./mixer-setup";
+import { channelsFromInputs, defaultMixer, mixerLine, profileFor, reconcileChannels, sanitiseMixer, withFamily, withOther } from "./mixer-setup";
+import { getProfile } from "@eti/mixers";
 import { defaultInputs, withCount, withTypicalBand } from "./setup";
 
 describe("channel labels from inputs", () => {
@@ -56,5 +57,47 @@ describe("mixer record", () => {
     expect(fixed.gear).toEqual({ geq: false, subAux: false, comp: false });
     expect(fixed.channels).toEqual([{ n: 1, role: "main-voice", name: "x" }]);
     expect(fixed.profileId).toBe("behringer-xr18");
+  });
+});
+
+describe("mixer families", () => {
+  const inputs = defaultInputs();
+
+  it("settles a row saved before families existed onto a family, once", () => {
+    const old = { brand: "Yamaha", model: "MG16XU", genericKind: "analog", profileId: "yamaha-mg", gear: {}, channels: [] };
+    const fixed = sanitiseMixer(old, inputs);
+    expect(fixed.familyId).toBe("yamaha-mg");
+    expect(fixed.profileId).toBe("yamaha-mg");
+    expect(sanitiseMixer(fixed, inputs)).toEqual(fixed);
+  });
+
+  it("a saved family that was merged away falls to the first family of its brand", () => {
+    const fixed = sanitiseMixer({ brand: "Soundcraft", model: "EFX", genericKind: "analog", profileId: "soundcraft-efx" }, inputs);
+    expect(fixed.brand).toBe("Soundcraft");
+    expect(getProfile(fixed.profileId)).toBeDefined();
+  });
+
+  it("picking a family sets brand, model and ids together and drops any Other answers", () => {
+    const other = withOther(defaultMixer(inputs), { kind: "analog", toneKnobs: 4, midSweeps: true, graphicEq: true });
+    const picked = withFamily(other, getProfile("yamaha-tf")!);
+    expect(picked.other).toBeUndefined();
+    expect(picked.profileId).toBe("yamaha-tf");
+    expect(picked.genericKind).toBe("digital");
+    expect(mixerLine(picked)).toBe("Yamaha TF");
+  });
+
+  it("Other survives a save and read, and the profile follows the answers", () => {
+    const answers = { kind: "analog", toneKnobs: 2, midSweeps: false, graphicEq: true } as const;
+    const record = sanitiseMixer(withOther(defaultMixer(inputs), answers), inputs);
+    expect(record.other).toEqual(answers);
+    expect(record.profileId).toBe("other-analog-2-0-1");
+    expect(profileFor(record).channelEq.bands.map((b) => b.id)).toEqual(["low", "high"]);
+    expect(mixerLine(record)).toBe("Other mixer");
+  });
+
+  it("a damaged Other answer set is dropped rather than trusted", () => {
+    const record = sanitiseMixer({ ...defaultMixer(inputs), other: { kind: "robot" } }, inputs);
+    expect(record.other).toBeUndefined();
+    expect(record.profileId).toBe("behringer-xr18");
   });
 });

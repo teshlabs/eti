@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 2,
+  "id": "yamaha-tf",
+  "brand": "Yamaha",
+  "model": "TF",
+  "models": [
+    "TF1",
+    "TF3",
+    "TF5",
+    "TF-Rack"
+  ],
+  "family": "Yamaha TF",
+  "group": "yamaha",
+  "kind": "digital",
+  "summary": "Digital mixer with a touchscreen. Four-band EQ, a high-pass filter and one-knob EQ and compressor.",
+  "verified": false,
+  "app": "TF Editor, StageMix or Mixing Station",
+  "channels": {
+    "count": 16
+  },
+  "gain": {
+    "name": "Gain",
+    "minDb": -12,
+    "maxDb": 60
+  },
+  "lowCut": {
+    "available": true,
+    "type": "sweep",
+    "minHz": 20,
+    "maxHz": 600
+  },
+  "vocabulary": {
+    "mainOutput": "Stereo",
+    "lowCut": "Low cut",
+    "gain": "Gain",
+    "aux": "Bus"
+  },
+  "channelEq": {
+    "bands": [
+      {
+        "id": "low",
+        "name": "Low",
+        "shape": "shelf-low",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      },
+      {
+        "id": "lomid",
+        "name": "Low mid",
+        "shape": "bell",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "himid",
+        "name": "High mid",
+        "shape": "bell",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "high",
+        "name": "High",
+        "shape": "shelf-high",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      }
+    ]
+  },
+  "fader": {
+    "name": "channel fader",
+    "minDb": -90,
+    "maxDb": 10,
+    "unityDb": 0
+  },
+  "sends": [
+    {
+      "id": "bus1",
+      "name": "Bus 1",
+      "kind": "bus"
+    },
+    {
+      "id": "bus2",
+      "name": "Bus 2",
+      "kind": "bus"
+    },
+    {
+      "id": "bus3",
+      "name": "Bus 3",
+      "kind": "bus"
+    },
+    {
+      "id": "bus4",
+      "name": "Bus 4",
+      "kind": "bus"
+    },
+    {
+      "id": "bus5",
+      "name": "Bus 5",
+      "kind": "bus"
+    },
+    {
+      "id": "bus6",
+      "name": "Bus 6",
+      "kind": "bus"
+    },
+    {
+      "id": "bus7",
+      "name": "Bus 7",
+      "kind": "bus"
+    },
+    {
+      "id": "bus8",
+      "name": "Bus 8",
+      "kind": "bus"
+    }
+  ],
+  "mains": {
+    "name": "Stereo"
+  },
+  "knobs": {
+    "style": "digital"
+  },
+  "mainEq": {
+    "type": "geq",
+    "bands": 31,
+    "where": "on the output buses",
+    "feedbackAssistant": false
+  },
+  "stepLimitDb": 3,
+  "specSource": [
+    "https://usa.yamaha.com/products/proaudio/mixers/tf/index.html"
+  ],
+  "todo": [
+    "Confirm the EQ band ranges.",
+    "Confirm the high-pass range."
+  ],
+  "notes": "",
+  "oneKnob": {
+    "eq": {
+      "name": "1-knob EQ",
+      "options": [
+        "Vocal",
+        "Intensity"
+      ]
+    },
+    "comp": {
+      "name": "1-knob COMP"
+    }
+  }
+}

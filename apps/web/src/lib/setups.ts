@@ -1,5 +1,5 @@
 import type { CalibrationRecord } from "./calibration";
-import { defaultMixer, sanitiseMixer, type MixerRecord } from "./mixer-setup";
+import { defaultMixer, mixerLine, sanitiseMixer, type MixerRecord } from "./mixer-setup";
 import type { RoomRecord } from "./room-store";
 import { defaultInputs, inputSummary, sanitiseInputs, type InputsRecord } from "./setup";
 import { isMainWord, isVenue, type MainWord, type VenueType } from "./venue";
@@ -113,7 +113,7 @@ export function sanitiseSetupRow(value: unknown, now = Date.now()): Setup | null
 
 /** The line under the setup's name on Home: "11 inputs · 2 main speakers · Behringer XR18". */
 export function setupLine(setup: Setup): string {
-  const mixer = setup.mixer.brand === "Not sure" ? "Mixer not named" : `${setup.mixer.brand} ${setup.mixer.model}`;
+  const mixer = mixerLine(setup.mixer);
   return `${inputSummary(setup.inputs, setup.mainWord)} · ${mixer}`;
 }
 

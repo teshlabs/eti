@@ -1,19 +1,22 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "yamaha-mg",
   "brand": "Yamaha",
   "model": "MG",
   "models": [
+    "MG06",
+    "MG10",
     "MG10XU",
     "MG12XU",
-    "MG16XU",
-    "MG20XU"
+    "MG16XU"
   ],
+  "family": "Yamaha MG small",
+  "group": "analog",
   "kind": "analog",
-  "summary": "Analog mixer. Tips will use knobs and clock positions on the HIGH, MID and LOW EQ.",
+  "summary": "Analog mixer with HIGH, MID and LOW knobs. Tips will use clock positions.",
   "verified": false,
   "channels": {
-    "count": 16
+    "count": 12
   },
   "gain": {
     "name": "GAIN",
@@ -25,7 +28,13 @@
     "type": "switch",
     "hz": 80
   },
-  "eq": {
+  "vocabulary": {
+    "mainOutput": "main faders",
+    "lowCut": "low cut switch",
+    "gain": "GAIN knob",
+    "aux": "AUX knob"
+  },
+  "channelEq": {
     "bands": [
       {
         "id": "low",
@@ -96,11 +105,19 @@
     "style": "clock",
     "spanDegrees": 270
   },
-  "graphicEq": {
-    "onMixer": false,
+  "mainEq": {
+    "type": "none",
     "bands": 0,
-    "where": ""
+    "where": "",
+    "feedbackAssistant": false
   },
   "stepLimitDb": 3,
+  "specSource": [
+    "https://usa.yamaha.com/files/download/other_assets/9/1131699/mg10xu_en_om_b0.pdf",
+    "https://usa.yamaha.com/products/proaudio/mixers/mg_series/specs.html"
+  ],
+  "todo": [
+    "Confirm the LOW and HIGH corner frequencies on the printed spec."
+  ],
   "notes": ""
 }

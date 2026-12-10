@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 2,
+  "id": "allen-heath-sq",
+  "brand": "Allen & Heath",
+  "model": "SQ",
+  "models": [
+    "SQ-5",
+    "SQ-6",
+    "SQ-7"
+  ],
+  "family": "Allen & Heath SQ",
+  "group": "allen-heath",
+  "kind": "digital",
+  "summary": "Digital mixer with a touchscreen and faders.",
+  "verified": false,
+  "app": "SQ MixPad",
+  "channels": {
+    "count": 48
+  },
+  "gain": {
+    "name": "Gain",
+    "minDb": -12,
+    "maxDb": 60
+  },
+  "lowCut": {
+    "available": true,
+    "type": "sweep",
+    "minHz": 20,
+    "maxHz": 400
+  },
+  "vocabulary": {
+    "mainOutput": "Main LR",
+    "lowCut": "Low cut",
+    "gain": "Gain",
+    "aux": "Bus"
+  },
+  "channelEq": {
+    "bands": [
+      {
+        "id": "low",
+        "name": "Low",
+        "shape": "shelf-low",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "lomid",
+        "name": "LoMid",
+        "shape": "bell",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "himid",
+        "name": "HiMid",
+        "shape": "bell",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "high",
+        "name": "High",
+        "shape": "shelf-high",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      }
+    ]
+  },
+  "fader": {
+    "name": "channel fader",
+    "minDb": -90,
+    "maxDb": 10,
+    "unityDb": 0
+  },
+  "sends": [
+    {
+      "id": "bus1",
+      "name": "Bus 1",
+      "kind": "bus"
+    },
+    {
+      "id": "bus2",
+      "name": "Bus 2",
+      "kind": "bus"
+    },
+    {
+      "id": "bus3",
+      "name": "Bus 3",
+      "kind": "bus"
+    },
+    {
+      "id": "bus4",
+      "name": "Bus 4",
+      "kind": "bus"
+    },
+    {
+      "id": "bus5",
+      "name": "Bus 5",
+      "kind": "bus"
+    },
+    {
+      "id": "bus6",
+      "name": "Bus 6",
+      "kind": "bus"
+    },
+    {
+      "id": "bus7",
+      "name": "Bus 7",
+      "kind": "bus"
+    },
+    {
+      "id": "bus8",
+      "name": "Bus 8",
+      "kind": "bus"
+    },
+    {
+      "id": "bus9",
+      "name": "Bus 9",
+      "kind": "bus"
+    },
+    {
+      "id": "bus10",
+      "name": "Bus 10",
+      "kind": "bus"
+    },
+    {
+      "id": "bus11",
+      "name": "Bus 11",
+      "kind": "bus"
+    },
+    {
+      "id": "bus12",
+      "name": "Bus 12",
+      "kind": "bus"
+    }
+  ],
+  "mains": {
+    "name": "Main LR"
+  },
+  "knobs": {
+    "style": "digital"
+  },
+  "mainEq": {
+    "type": "geq-or-peq",
+    "bands": 28,
+    "where": "on the mixes and on LR",
+    "feedbackAssistant": false
+  },
+  "stepLimitDb": 3,
+  "specSource": [
+    "https://www.allen-heath.com/hardware/sq/"
+  ],
+  "todo": [
+    "Confirm the EQ layout and band counts."
+  ],
+  "notes": ""
+}
