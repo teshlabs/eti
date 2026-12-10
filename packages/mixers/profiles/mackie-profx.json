@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "mackie-profx",
+  "brand": "Mackie",
+  "model": "ProFX",
+  "models": [
+    "ProFX6",
+    "ProFX8",
+    "ProFX10",
+    "ProFX12",
+    "ProFX16",
+    "ProFX22"
+  ],
+  "kind": "analog",
+  "summary": "Analog mixer. Tips will use knobs and clock positions on the HI, MID and LO EQ.",
+  "verified": false,
+  "channels": {
+    "count": 16
+  },
+  "gain": {
+    "name": "GAIN",
+    "minDb": 0,
+    "maxDb": 60
+  },
+  "lowCut": {
+    "available": true,
+    "type": "switch",
+    "hz": 75
+  },
+  "eq": {
+    "bands": [
+      {
+        "id": "low",
+        "name": "LO",
+        "shape": "shelf-low",
+        "frequency": {
+          "mode": "fixed",
+          "hz": 80
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      },
+      {
+        "id": "mid",
+        "name": "MID",
+        "shape": "bell",
+        "frequency": {
+          "mode": "fixed",
+          "hz": 2500
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      },
+      {
+        "id": "high",
+        "name": "HI",
+        "shape": "shelf-high",
+        "frequency": {
+          "mode": "fixed",
+          "hz": 12000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      }
+    ]
+  },
+  "fader": {
+    "name": "channel fader",
+    "minDb": -80,
+    "maxDb": 10,
+    "unityDb": 0
+  },
+  "sends": [
+    {
+      "id": "aux1",
+      "name": "Aux 1",
+      "kind": "aux"
+    },
+    {
+      "id": "aux2",
+      "name": "Aux 2",
+      "kind": "aux"
+    }
+  ],
+  "mains": {
+    "name": "main faders"
+  },
+  "knobs": {
+    "style": "clock",
+    "spanDegrees": 270
+  },
+  "graphicEq": {
+    "onMixer": true,
+    "bands": 7,
+    "where": "on the main mix"
+  },
+  "stepLimitDb": 3,
+  "notes": ""
+}
