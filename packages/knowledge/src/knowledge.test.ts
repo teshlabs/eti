@@ -150,10 +150,20 @@ describe("the sentence builder", () => {
     expect(a.sentence.startsWith("The sound is muddy. ")).toBe(true);
     expect(a.sentence.endsWith("blurs the band.")).toBe(true);
   });
-  it("speaks in clock positions on an analog desk, from 12 o'clock", () => {
+  it("gives a turn from where the knob is now on an analog desk, not a clock position", () => {
     const a = buildAdvice(mud, "keys-lowmid", fix, ctxFor("yamaha-mg", { dominantRole: "keys" }));
+    expect(a.instruction).toMatch(/turning it left about (an hour|\d+ hours)/);
+    expect(a.instruction).not.toMatch(/o'clock|dB/);
+    expect(a.steps.join(" ")).not.toMatch(/12 o'clock/);
+  });
+  it("turns the other way for a boost", () => {
+    const boost = { ...fix, action: "boost" as const };
+    expect(buildAdvice(mud, "keys-lowmid", boost, ctxFor("yamaha-mg", { dominantRole: "keys" })).instruction).toMatch(/turning it right/);
+  });
+  it("gives a clock position only when the knob is known to start at 12 o'clock", () => {
+    const a = buildAdvice(mud, "keys-lowmid", fix, { ...ctxFor("yamaha-mg", { dominantRole: "keys" }), knobsAtCentre: true });
     expect(a.instruction).toMatch(/from 12 o'clock to about \d+ o'clock/);
-    expect(a.instruction).not.toMatch(/dB/);
+    expect(a.steps.join(" ")).toMatch(/12 o'clock/);
   });
   it("says so when a fixed EQ band cannot reach the pitch", () => {
     const a = buildAdvice(mud, "keys-lowmid", fix, ctxFor("behringer-xenyx", { dominantRole: "keys" }));

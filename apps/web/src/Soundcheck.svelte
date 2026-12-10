@@ -40,7 +40,7 @@
   async function ensureCapture(): Promise<LiveCapture | null> {
     if (capture) return capture;
     try {
-      capture = await startCapture();
+      capture = await startCapture({ needsAudioGraph: true });
       return capture;
     } catch (error) {
       problem = FAILURE_MESSAGES[classifyFailure(error)];

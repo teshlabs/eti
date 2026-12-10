@@ -10,6 +10,9 @@
   } from "./lib/capture";
   import { numberRows } from "./lib/format";
   import About from "./About.svelte";
+  import { Capacitor } from "@capacitor/core";
+  import { browserDownload } from "./lib/report-share";
+  import { capturePath, clearUsage, loadUsage, recordUsage, setUsageEnabled, shareUsage, usageEnabled, type CapturePath } from "./lib/usage-log";
   import { readDeveloperMode, writeDeveloperMode } from "./lib/developer-mode";
   import Recordings from "./Recordings.svelte";
   import Labelling from "./Labelling.svelte";
@@ -179,7 +182,7 @@
       environment = next;
       // Coming back to the page: the system may have suspended the audio, so wake it and give the engine a fresh start before judging it.
       if (wasHidden && next.visible && capture) {
-        void capture.context.resume().catch(() => undefined);
+        void capture.context?.resume().catch(() => undefined);
         watchdog.reset(nowSeconds());
       }
     },
@@ -327,6 +330,47 @@
     writeDeveloperMode(localStorage, on);
   }
 
+  /** Which microphone path this run used, for the optional numbers log. A leftover service has no capture, so the platform decides. */
+  function usagePath(): CapturePath {
+    if (capture) return capturePath(capture.kind, capture.report.processingOff);
+    return Capacitor.isNativePlatform() ? "app-unknown" : "browser";
+  }
+
+  let usageOn = $state(false);
+  let usageCount = $state(0);
+  let usageMessage = $state("");
+
+  async function refreshUsage(): Promise<void> {
+    const db = await openDb();
+    usageOn = await usageEnabled(db);
+    usageCount = (await loadUsage(db)).length;
+    db.close();
+  }
+
+  async function toggleUsage(on: boolean): Promise<void> {
+    const db = await openDb();
+    await setUsageEnabled(db, on);
+    db.close();
+    usageMessage = "";
+    await refreshUsage();
+  }
+
+  async function shareUsageNumbers(): Promise<void> {
+    const db = await openDb();
+    const entries = await loadUsage(db);
+    db.close();
+    const result = await shareUsage(entries, { navigator, download: browserDownload });
+    usageMessage = result === "copied" ? "Copied. Paste it where you want to send it." : result === "downloaded" ? "Saved as a file." : "";
+  }
+
+  async function deleteUsage(): Promise<void> {
+    const db = await openDb();
+    await clearUsage(db);
+    db.close();
+    usageMessage = "Deleted.";
+    await refreshUsage();
+  }
+
   async function stop(): Promise<void> {
     loopTimers.forEach(clearInterval);
     loopTimers = [];
@@ -336,6 +380,7 @@
     instrumentState = null;
     // Save the end of any recording before the microphone goes away.
     await recordings?.stopRecording();
+    const path = usagePath();
     capture?.stop();
     capture = null;
     frame = null;
@@ -351,6 +396,7 @@
       try {
         const db = await openDb();
         await saveService(db, snapshot, built);
+        await recordUsage(db, built, path);
         await clearSession(db);
         await refreshMemory(db);
         db.close();
@@ -378,6 +424,7 @@
     try {
       const db = await openDb();
       await saveService(db, snapshot, reportShown);
+      await recordUsage(db, reportShown, usagePath());
       await clearSession(db);
       await refreshMemory(db);
       db.close();
@@ -413,7 +460,7 @@
     <header>
       <span class="brand">Tesh Labs</span>
       {#if view === "main"}
-        <button class="link" onclick={() => (view = "about")}>About</button>
+        <button class="link" onclick={() => { view = "about"; void refreshUsage(); }}>About</button>
       {/if}
     </header>
   {/if}
@@ -451,6 +498,12 @@
       {developerMode}
       onEnableDeveloper={() => void setDeveloperMode(true)}
       onDisableDeveloper={() => void setDeveloperMode(false)}
+      {usageOn}
+      {usageCount}
+      {usageMessage}
+      onUsageToggle={(on) => void toggleUsage(on)}
+      onUsageShare={() => void shareUsageNumbers()}
+      onUsageDelete={() => void deleteUsage()}
       onBack={() => (view = "main")}
     />
   {:else if view === "report" && reportShown}

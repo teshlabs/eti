@@ -18,7 +18,7 @@ export interface ReportFix {
   /** Service seconds when the volunteer made the change. */
   t: number;
   what: string;
-  result: "Helped" | "No change" | "Worse" | "Not checked" | "Put back";
+  result: "Helped" | "No change" | "Worse" | "Not checked" | "Couldn't tell" | "Put back";
 }
 
 export interface ReportSegment {
@@ -89,7 +89,7 @@ function fixesOf(entries: readonly LogEntry[]): ReportFix[] {
     } else if (e.kind === "result") {
       const fix = open.get(e.problemId);
       if (fix) {
-        fix.result = e.result === "helped" ? "Helped" : e.result === "worse" ? "Worse" : "No change";
+        fix.result = e.result === "helped" ? "Helped" : e.result === "worse" ? "Worse" : e.result === "unclear" ? "Couldn't tell" : "No change";
         if (e.result !== "worse") open.delete(e.problemId);
       }
     } else if (e.kind === "undone") {

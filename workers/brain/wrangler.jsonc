@@ -8,6 +8,11 @@
   // The USAGE namespace must exist before the first deploy: `wrangler kv namespace create USAGE`,
   // then put its id below.
   "kv_namespaces": [{ "binding": "USAGE", "id": "REPLACE_WITH_NAMESPACE_ID" }],
+  // Per-address limit on /advise: at most 20 calls a minute from one address. The app calls every few
+  // minutes, so this only ever stops a script. The namespace_id is any number unique in the account.
+  "ratelimits": [{ "name": "IP_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }],
+  // App check: the TURNSTILE_SECRET secret (set like ANTHROPIC_API_KEY) belongs to a Turnstile widget
+  // in the dashboard whose allowed hostnames are the app's address and the Android app's (localhost).
   "vars": {
     // Models are named here so changing one is a config change, not a code change.
     "MODEL_LIVE": "claude-haiku-5-5",

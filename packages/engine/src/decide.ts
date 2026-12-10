@@ -26,7 +26,7 @@ import {
  * move is followed by a cool-down so a second change is not stacked on one still being heard.
  */
 
-export type CardState = "todo" | "checking" | "helped" | "no-change" | "worse" | "undone";
+export type CardState = "todo" | "checking" | "helped" | "no-change" | "worse" | "undone" | "unclear";
 
 export interface Card {
   problemId: string;
@@ -63,7 +63,7 @@ export interface LogEntry {
   kind: "advised" | "done" | "result" | "undone" | "skipped";
   problemId: string;
   text: string;
-  result?: "helped" | "no-change" | "worse";
+  result?: "helped" | "no-change" | "worse" | "unclear";
   before?: number | null;
   after?: number | null;
 }
@@ -76,6 +76,8 @@ export interface DecideInput {
   confidence: number;
   /** False in the first seconds of a moment, while the moment is still only a guess. */
   momentConfirmed: boolean;
+  /** What the listen guard reports, such as "clipping". Lets clipping alone leave loudness and feedback advice on. */
+  guardIssues?: readonly string[];
 }
 
 export interface DeciderOptions {
@@ -107,8 +109,25 @@ const BIG_MOVE_DB = 3;
 const HELPED_FRACTION = 0.6;
 /** Fraction of the expected change in the wrong direction that counts as worse. */
 const WORSE_FRACTION = 0.3;
+/**
+ * How long a fix that did not help stays out of the offers. A different moment is a different
+ * problem, so a change of moment clears it sooner; otherwise a failed fix would be blocked for the
+ * rest of the service even once the room, the band or the mixer settings have all moved on.
+ */
+const TRIED_FOR_SECONDS = 15 * 60;
+/** The overall level moving this much while a fix is being checked means the music changed, not the fix. */
+const LEVEL_MOVE_DB = 4;
 /** Seconds of history averaged for a before or after reading. */
 const READING_SECONDS = 5;
+/** Volunteers change the mixer first and tap afterwards; this much of the lead-up to the tap is not trusted as "before". */
+const TAP_LAG_SECONDS = 10;
+
+/**
+ * Problems that may still be advised while the phone is clipping. Clipping means the room is louder
+ * than the phone can measure, which is itself the likely cause, and it does not make a ring or a
+ * "too loud" reading less true. Balance and tone readings are not trustworthy then and stay off.
+ */
+const ALLOWED_WHILE_CLIPPING: ReadonlySet<string> = new Set(["too-loud-for-moment", "clipping-distortion", "ear-exposure-high"]);
 
 const INVERSE = { cut: "boost", boost: "cut", down: "up", up: "down" } as const;
 
@@ -148,6 +167,11 @@ interface InFlight {
   startedAt: number;
   endsAt: number;
   before: number | null;
+  /** The moment when the volunteer tapped, to notice it changing under the check. */
+  moment: string | null;
+  momentChanged: boolean;
+  /** Overall level before the change, to notice the music getting louder or softer. */
+  levelBefore: number | null;
 }
 
 export function createDecider(options: DeciderOptions = {}): Decider {
@@ -159,7 +183,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
 
   let heldSince = new Map<string, number>();
   // Fixes that did nothing or made it worse, so the next one is tried. Key: problem, cause, fix index.
-  let tried = new Set<string>();
+  let tried = new Map<string, number>();
   let mutedUntil = new Map<string, number>();
   let shownCount = new Map<string, number>();
   let history: Array<{ t: number; metrics: Record<string, number | null | undefined> }> = [];
@@ -175,9 +199,24 @@ export function createDecider(options: DeciderOptions = {}): Decider {
   let now = 0;
   let confidenceNow = 1;
   let currentKey: string | null = null;
+  let lastMoment: string | null = null;
+  let knownMoment: string | null = null;
+  let clippingOnly = false;
+  // When the card now at the front reached it, in engine seconds.
+  let frontSince = 0;
 
-  function reading(metric: string, at: number): number | null {
-    const from = at - READING_SECONDS;
+  /**
+   * The reading from before the volunteer's change. The tap comes after the change, so the
+   * seconds just before it already hold the effect. Use the time the card was up, leaving out
+   * the last stretch before the tap; if it was up only briefly, use the seconds before it appeared.
+   */
+  function beforeReading(metric: string, tapAt: number): number | null {
+    const upFor = tapAt - frontSince;
+    if (upFor >= TAP_LAG_SECONDS) return reading(metric, tapAt - TAP_LAG_SECONDS, frontSince);
+    return reading(metric, frontSince);
+  }
+
+  function reading(metric: string, at: number, from = at - READING_SECONDS): number | null {
     const values: number[] = [];
     for (const h of history) {
       if (h.t < from || h.t > at) continue;
@@ -191,12 +230,18 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     const { verify } = f.problem;
     const after = reading(verify.metric, f.endsAt);
     const before = f.before;
-    let kind: "helped" | "no-change" | "worse" = "no-change";
+    let kind: "helped" | "no-change" | "worse" | "unclear" = "no-change";
     if (before !== null && after !== null) {
       const improvement = verify.expect === "drop" ? before - after : after - before;
       if (improvement >= HELPED_FRACTION * verify.by) kind = "helped";
       else if (improvement <= -WORSE_FRACTION * verify.by) kind = "worse";
     }
+    // A change of moment, or the whole sound moving a long way for reasons the fix's own measure
+    // does not cover, means the check measured the music and not the fix. Say so rather than guess.
+    const levelAfter = reading("level.dbfs", f.endsAt);
+    const ownLevel = verify.metric.startsWith("level.");
+    const levelMoved = !ownLevel && f.levelBefore !== null && levelAfter !== null && Math.abs(levelAfter - f.levelBefore) > LEVEL_MOVE_DB;
+    if (f.momentChanged || levelMoved) kind = "unclear";
     const inverse = kind === "worse" ? inverseFix(f.fix) : null;
     return {
       ...f.card,
@@ -212,20 +257,34 @@ export function createDecider(options: DeciderOptions = {}): Decider {
   function compute(input: DecideInput): void {
     const { situation, context, timeSeconds } = input;
     ctxRef = context;
+    lastMoment = situation.moment ?? null;
+    // A moment the engine could not name is not a change; only one real moment giving way to another is.
+    if (lastMoment !== null) {
+      if (knownMoment !== null && knownMoment !== lastMoment) tried.clear();
+      knownMoment = lastMoment;
+    }
     now = timeSeconds;
-    confidenceNow = input.confidence;
+    // Clipping on its own is the one reason that lets some advice through; any other problem with
+    // the listening (covered, handled, silent) still stops everything.
+    const issues = input.guardIssues ?? [];
+    clippingOnly = issues.includes("clipping") && issues.every((i) => i === "clipping");
+    const confidenceIn = clippingOnly ? 1 : input.confidence;
+    confidenceNow = clippingOnly ? 1 : input.confidence;
     if (timeSeconds - lastSample >= 1) {
       history.push({ t: timeSeconds, metrics: { ...situation.metrics } });
       lastSample = timeSeconds;
       while (history.length > 0 && (history[0] as { t: number }).t < timeSeconds - 90) history.shift();
     }
 
+    if (flight && situation.moment !== flight.moment) flight.momentChanged = true;
+
     // Close a fix whose listening window is over.
     if (flight && timeSeconds >= flight.endsAt) {
       const done = result(flight);
-      const entry: LogEntry = { timeSeconds, kind: "result", problemId: done.problemId, text: done.advice.instruction, result: done.state as "helped" | "no-change" | "worse", before: done.before, after: done.after };
+      const entry: LogEntry = { timeSeconds, kind: "result", problemId: done.problemId, text: done.advice.instruction, result: done.state as "helped" | "no-change" | "worse" | "unclear", before: done.before, after: done.after };
       log.push(entry);
-      if (done.state !== "helped") tried.add(`${flight.problem.id}:${flight.causeKey}:${flight.fixIndex}`);
+      // Not tried if it could not be told: the fix may well have worked.
+      if (done.state !== "helped" && done.state !== "unclear") tried.set(`${flight.problem.id}:${flight.causeKey}:${flight.fixIndex}`, timeSeconds);
       recent.unshift(done);
       recentUntil.set(done.problemId, timeSeconds + resultShown);
       flight = null;
@@ -234,7 +293,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
 
     // Which problems are happening.
     const active: Array<{ problem: Problem; causeId: string }> = [];
-    const trustedEnough = input.confidence >= 0.5;
+    const trustedEnough = confidenceIn >= 0.5;
     for (const problem of measurable) {
       const match = matchProblem(problem, situation);
       if (!match.holds) {
@@ -244,7 +303,8 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       const since = heldSince.get(problem.id) ?? timeSeconds;
       heldSince.set(problem.id, since);
       // A moment still being guessed is less certain; feedback does not depend on the moment.
-      const confidence = input.confidence * (input.momentConfirmed || problem.family === "feedback" ? 1 : 0.85);
+      const confidence = confidenceIn * (input.momentConfirmed || problem.family === "feedback" ? 1 : 0.85);
+      if (clippingOnly && problem.family !== "feedback" && !ALLOWED_WHILE_CLIPPING.has(problem.id)) continue;
       if (!trustedEnough || timeSeconds - since < match.persistsSeconds || confidence < problem.detect.confidence_min) continue;
       if ((mutedUntil.get(problem.id) ?? 0) > timeSeconds) continue;
       active.push({ problem, causeId: pickCause(problem, situation) });
@@ -272,7 +332,8 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       let chosen: { fix: Fix; index: number; fixability: number } | null = null;
       for (let i = 0; i < fixes.length && chosen === null; i++) {
         const fix = fixes[i] as Fix;
-        if (tried.has(`${problem.id}:${causeId}:${i}`)) continue;
+        const triedAt = tried.get(`${problem.id}:${causeId}:${i}`);
+        if (triedAt !== undefined && timeSeconds - triedAt < TRIED_FOR_SECONDS) continue;
         if (noRaise && (RAISING_ACTIONS as readonly string[]).includes(fix.action)) continue;
         const check = checkFix(fix, context);
         if (!check.available) continue;
@@ -286,7 +347,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       }
       if (chosen === null) continue;
       const severity = severityOf(problem, situation);
-      const confidence = input.confidence * (input.momentConfirmed || problem.family === "feedback" ? 1 : 0.85);
+      const confidence = confidenceIn * (input.momentConfirmed || problem.family === "feedback" ? 1 : 0.85);
       // The count goes up the moment a problem reaches the front, so while it stays there the wording
       // must not move to the next variant, or the card would change under the volunteer's thumb.
       const shown = Math.max(0, (shownCount.get(problem.id) ?? 0) - (problem.id === currentKey ? 1 : 0));
@@ -323,8 +384,11 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       }
     }
 
-    const cooling = timeSeconds < coolingUntil && !(candidates[0]?.meta.problem.family === "feedback");
-    const offered = flight || cooling || !trustedEnough ? [] : candidates.slice(0, queueSize);
+    // While a fix is being checked, or in the quiet after a big move, only feedback gets through:
+    // a ring gets worse in seconds, so it cannot wait for a check or a cool-down to run out.
+    const restricted = flight !== null || timeSeconds < coolingUntil;
+    const pool = restricted ? candidates.filter((c) => c.meta.problem.family === "feedback") : candidates;
+    const offered = !trustedEnough ? [] : pool.slice(0, queueSize);
     queue = offered.map((c) => {
       const card: Card = { problemId: c.problemId, title: c.title, advice: c.advice, severity: c.severity, confidence: c.confidence, fixability: c.fixability, score: c.score, state: c.state, before: c.before, after: c.after, undo: c.undo, doneAt: c.doneAt };
       return card;
@@ -334,6 +398,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     if (front && front.problemId !== currentKey) {
       // Logged once each time a problem comes to the front. The next time it comes back it is said with another verb.
       log.push({ timeSeconds, kind: "advised", problemId: front.problemId, text: front.advice.instruction });
+      frontSince = timeSeconds;
       shownCount.set(front.problemId, (shownCount.get(front.problemId) ?? 0) + 1);
     }
     currentKey = front?.problemId ?? null;
@@ -347,7 +412,12 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     let status: DecisionState["status"] = "quiet";
     let headline = "Sounding good";
     let note = "Nothing to fix. Keep an eye on the meters.";
-    if (flight) {
+    if (flight && queue.length > 0) {
+      // Feedback came up while a change was being checked. It comes first.
+      status = "advice";
+      headline = (queue[0] as Card).title;
+      note = "Deal with this first. Etí will check your last change afterwards if it can.";
+    } else if (flight) {
       status = "checking";
       headline = "Checking your change";
       note = "Etí is listening to see if it helped.";
@@ -379,12 +449,22 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     },
     didIt(timeSeconds) {
       const card = queue[0];
-      if (!card || flight) return last;
+      if (!card) return last;
       const meta = queueMeta.get(card.problemId);
       if (!meta) return last;
+      if (flight) {
+        // Only a feedback card is offered during a check. Acting on it ends that check, because two
+        // changes at once cannot be told apart; the earlier fix is left as Couldn't tell, not tried.
+        if (meta.problem.family !== "feedback") return last;
+        const interrupted: Card = { ...flight.card, state: "unclear" };
+        log.push({ timeSeconds, kind: "result", problemId: interrupted.problemId, text: interrupted.advice.instruction, result: "unclear", before: null, after: null });
+        recent.unshift(interrupted);
+        recentUntil.set(interrupted.problemId, timeSeconds + resultShown);
+        flight = null;
+      }
       const { verify } = meta.problem;
       const window = Math.max(8, Math.min(60, verify.window_s));
-      const before = reading(verify.metric, timeSeconds);
+      const before = beforeReading(verify.metric, timeSeconds);
       flight = {
         card: { ...card, state: "checking", doneAt: timeSeconds, before },
         problem: meta.problem,
@@ -394,6 +474,9 @@ export function createDecider(options: DeciderOptions = {}): Decider {
         startedAt: timeSeconds,
         endsAt: timeSeconds + window,
         before,
+        moment: lastMoment,
+        momentChanged: false,
+        levelBefore: beforeReading("level.dbfs", timeSeconds),
       };
       const big = (flight.fix.amount_db ?? 0) >= BIG_MOVE_DB || flight.fix.control === "channel.fader" || flight.fix.control === "main.fader" || flight.fix.control === "sub.level";
       if (big) coolingUntil = Math.max(coolingUntil, timeSeconds + coolDown);
@@ -424,7 +507,8 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     state: () => last,
     reset() {
       heldSince = new Map();
-      tried = new Set();
+      tried = new Map();
+      knownMoment = null;
       mutedUntil = new Map();
       shownCount = new Map();
       history = [];

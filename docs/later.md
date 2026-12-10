@@ -89,6 +89,36 @@ passed until Daniel has done it and written the result next to it.
 - Deleting a past service from Home. The store supports it; there is no button.
 - A report line for each instrument needs per-instrument levels, which one phone cannot measure.
 
+### Phase 6: Android
+None of these has been run on a phone. The APK builds in CI; nothing below has been installed.
+- Install the debug APK from the workflow run on the S21 FE. The app opens, asks for the microphone and for notifications, and Start listening shows the live meters.
+- UNPROCESSED on the S21 FE: Setup test signal reports processing off with the app, and the Live screen does not warn about phone processing. If the phone refuses it, the app falls back to VOICE_RECOGNITION and the screen should say it cannot confirm the sound is raw. Check which one was used (the numbers log records "app-raw", "app-processed" or "app-unknown").
+- The "Etí is listening" notification is shown while listening and is gone after Stop. On Android 13 and later it needs the notifications permission; with it refused, listening must still work.
+- Three hours of listening through app switches and screen lock: open WhatsApp, lock the screen for ten minutes, take a call, come back. The meters must carry on with no gap larger than a few seconds, and the report must cover the whole time. The unknown here is JavaScript in the web view being slowed or paused while the app is behind another one: the audio arrives as events from the service, so if the web view is paused the chunks wait or are lost. If this fails, the engine has to move into the service (Kotlin or native library) and that is a larger piece of work.
+- Battery: under about 8% an hour with the screen off and the display dimmed during a listen. The service holds a partial wake lock so the processor keeps up; if the battery cost is too high, drop it and see whether the meters still hold.
+- The recogniser on the native path: moments and instruments appear as in the browser. The chunks are copied to the recogniser worker; check the numbers agree.
+- Soundcheck and Calibrate in the app use the web view's own microphone (they play a tone and need an audio graph). Check that the web view is allowed the microphone once the app has the permission, and that the tone is heard.
+- Foreground-service start rules on Android 14 and 15: starting from the Start button while the app is on screen works; check it still works after the app was swiped away and reopened.
+- Another app taking the microphone (a call, a recorder): the service stops with a message, the watchdog restarts capture, and the Live screen shows the right state.
+- The numbers-only usage log: turn it on in About, finish a service, share the numbers, check the file holds only numbers.
+- A signed release APK from a tag, installed over the previous release without uninstalling. Needs the four secrets in docs/android-signing.md.
+
+## Later: Android follow-ups
+- Run the engine inside the service instead of in the web view, if the check above shows the web view is throttled in the background.
+- Recordings (the developer recorder) work only with the browser microphone, not the native capture. Add a native recorder if recordings are needed from the app.
+- Soundcheck and Calibrate could use native playback and capture, so one microphone path serves the whole app.
+- Sending the usage numbers somewhere. Today they stay on the phone until shared by hand; a Worker endpoint would need its own privacy review (docs/questions.md item 29).
+- A Play Store listing, an app icon and splash screen of our own, and an in-app update prompt. The icon is still the Capacitor default.
+- An iOS app. Not planned for the pilot.
+
+## Later: after the code review
+- A setting for "my EQ knobs are at the middle" (MixContext.knobsAtCentre exists and is tested, but no screen sets it, so advice always says a turn from where the knob is now).
+- The app does not send an app-check token yet, because it does not call workers/brain. When it does, it must run a Turnstile challenge before each call and send the token in `x-eti-app-check`.
+- Play Integrity for the Android app, if Daniel wants it (docs/questions.md item 32).
+- Field check: run a real fix, tap "I did it" a while after making the change, and see that the before and after in the report are sensible.
+- Field check: a ring that starts while a fix is being checked puts the ring first on the phone.
+- Field check: in a loud room that makes the phone clip, feedback and too-loud tips still appear.
+
 ## Soundcheck ideas not built in Phase 2
 
 - Left and right speaker check, and subwoofer against tops. The sweep plays through everything at once from one phone, so the app cannot say "both main speakers working" yet. Needs a second set of passes with one side muted, guided step by step.

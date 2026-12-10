@@ -143,6 +143,67 @@ describe("before and after", () => {
   });
 });
 
+describe("the before reading", () => {
+  // Volunteers make the change first and tap "I did it" afterwards, so a reading taken at the tap
+  // already contains the change and the fix looks like it did nothing.
+  it("is taken from while the card was up, not from just before the tap", () => {
+    const d = createDecider();
+    // Too heavy at 8 from the start; the volunteer turns the sub down at 25 (still above the line, so the card stays) and taps at 30.
+    run(d, 0, 30, (t) => heavySub(t < 25 ? 8 : 5));
+    expect(d.state().cards[0]?.problemId).toBe("sub-too-heavy");
+    d.didIt(30);
+    const state = run(d, 30, 20, () => heavySub(5));
+    const card = state.cards[0]!;
+    expect(card.before).toBeCloseTo(8, 0);
+    expect(card.state).toBe("helped");
+  });
+
+  it("uses the five seconds before the card reached the front when it was up for under ten seconds", () => {
+    const d = createDecider();
+    // The card reaches the front at 8. The volunteer changes the sub at 12 (still above the line) and taps at 16.
+    run(d, 0, 16, (t) => heavySub(t < 12 ? 8 : 5));
+    expect(d.state().cards[0]?.problemId).toBe("sub-too-heavy");
+    d.didIt(16);
+    expect(d.state().cards[0]?.before).toBeCloseTo(8, 0);
+  });
+});
+
+describe("results the music can fool", () => {
+  const steady = (t: number, level = -20, moment: Situation["moment"] = "sermon") => sit({ "zone.boom.dev_db": t < 12 ? 6 : 2, "level.dbfs": level }, {}, { moment });
+
+  function checked(make: (t: number) => Situation) {
+    const d = createDecider();
+    run(d, 0, 12, (t) => steady(t));
+    d.didIt(12);
+    return { d, state: run(d, 12, 20, make) };
+  }
+
+  it("still says Helped when only the fix's own measure moved", () => {
+    expect(checked((t) => steady(t)).state.cards[0]?.state).toBe("helped");
+  });
+
+  it("says Couldn't tell when the moment changes during the check", () => {
+    const { state } = checked((t) => steady(t, -20, t < 18 ? "sermon" : "worship"));
+    expect(state.cards[0]?.state).toBe("unclear");
+    expect(state.log.at(-1)?.result).toBe("unclear");
+  });
+
+  it("says Couldn't tell when the whole level moves by more than 4 dB", () => {
+    const { state } = checked((t) => steady(t, t < 18 ? -20 : -14));
+    expect(state.cards[0]?.state).toBe("unclear");
+  });
+
+  it("ignores a level move of 4 dB or less", () => {
+    expect(checked((t) => steady(t, t < 18 ? -20 : -17)).state.cards[0]?.state).toBe("helped");
+  });
+
+  it("does not count a Couldn't tell as tried, so the same fix is offered again", () => {
+    const { d } = checked((t) => sit({ "zone.boom.dev_db": 6, "level.dbfs": t < 18 ? -20 : -10 }));
+    const again = run(d, 44, 30, () => sit({ "zone.boom.dev_db": 6, "level.dbfs": -10 }));
+    expect(again.cards.find((c) => c.state === "todo")?.advice.fix.control).toBe("sub.level");
+  });
+});
+
 describe("cool-down", () => {
   it("waits 20 seconds after a big move before giving the next advice", () => {
     const d = createDecider({ resultShownSeconds: 5 });
@@ -156,15 +217,130 @@ describe("cool-down", () => {
     expect(later.cards.some((c) => c.state === "todo")).toBe(true);
   });
 
-  it("still lets feedback through in the cool-down", () => {
+  it("still lets feedback through in the cool-down, and nothing else", () => {
+    const d = createDecider({ resultShownSeconds: 5 });
+    const ring = { "feedback.risk": 1, "feedback.freq_hz": 2500 };
+    const both = (boom: number) => sit({ "zone.boom.dev_db": boom, "zone.body.dev_db": 6, ...ring }, { "feedback.ringing": true });
+    run(d, 0, 12, () => heavySub(6));
+    d.didIt(12);
+    // The check ends at 27 and the cool-down at 32; the ring appears at 30.
+    run(d, 12, 18, () => sit({ "zone.boom.dev_db": 2, "zone.body.dev_db": 6 }));
+    const state = run(d, 30, 2, () => both(2));
+    expect(state.cards.filter((c) => c.state === "todo").map((c) => c.problemId)).toEqual(["feedback-active"]);
+  });
+});
+
+describe("feedback while a fix is being checked", () => {
+  const ring = { "feedback.risk": 1, "feedback.freq_hz": 2500 };
+
+  it("is offered at the front straight away", () => {
     const d = createDecider();
     run(d, 0, 12, () => heavySub(6));
     d.didIt(12);
-    const s = run(d, 12, 3, () => sit({ "zone.boom.dev_db": 2, "feedback.risk": 1, "feedback.freq_hz": 2500 }, { "feedback.ringing": true }));
-    // The sub fix is still being checked, but the ring is flagged in the log and offered once the check ends.
-    const after = run(d, 15, 20, () => sit({ "zone.boom.dev_db": 2, "feedback.risk": 1, "feedback.freq_hz": 2500 }, { "feedback.ringing": true }));
-    expect(s.status).toBe("checking");
-    expect(after.cards.some((c) => c.problemId === "feedback-active" && c.state === "todo")).toBe(true);
+    const state = run(d, 12, 3, () => sit({ "zone.boom.dev_db": 6, ...ring }, { "feedback.ringing": true }));
+    const todo = state.cards.filter((c) => c.state === "todo");
+    expect(todo.map((c) => c.problemId)).toEqual(["feedback-active"]);
+    expect(state.status).toBe("advice");
+    expect(state.headline).toBe(todo[0]?.title);
+  });
+
+  it("does not offer other advice during the check", () => {
+    const d = createDecider();
+    run(d, 0, 12, () => sit({ "zone.boom.dev_db": 6, "zone.body.dev_db": 6 }));
+    d.didIt(12);
+    const state = run(d, 12, 5, () => sit({ "zone.boom.dev_db": 6, "zone.body.dev_db": 6 }));
+    expect(state.cards.filter((c) => c.state === "todo")).toEqual([]);
+  });
+
+  it("can be acted on, which ends the earlier check as Couldn't tell and not tried", () => {
+    const d = createDecider();
+    run(d, 0, 12, () => heavySub(6));
+    d.didIt(12);
+    run(d, 12, 3, () => sit({ "zone.boom.dev_db": 6, ...ring }, { "feedback.ringing": true }));
+    const s = d.didIt(15);
+    expect(s.cards[0]?.problemId).toBe("feedback-active");
+    expect(s.cards[0]?.state).toBe("checking");
+    expect(s.cards.find((c) => c.problemId === "sub-too-heavy")?.state).toBe("unclear");
+    // Not tried: after the ring is dealt with, the same sub fix is offered again.
+    const later = run(d, 15, 60, () => heavySub(6));
+    expect(later.cards.find((c) => c.state === "todo")?.advice.fix.control).toBe("sub.level");
+  });
+});
+
+describe("while the phone is clipping", () => {
+  // The listen guard drops its confidence to 0.3 for clipping, which used to switch all advice off.
+  const clip = { confidence: 0.3, guardIssues: ["clipping"] as const };
+
+  it("still advises a ringing mic", () => {
+    const d = createDecider();
+    const state = run(d, 0, 6, () => sit({ "feedback.risk": 1, "feedback.freq_hz": 2500 }, { "feedback.ringing": true, "level.clipping": true }), clip);
+    expect(state.cards[0]?.problemId).toBe("feedback-active");
+  });
+
+  it("still advises when the room is too loud", () => {
+    const d = createDecider();
+    const state = run(d, 0, 20, () => sit({}, { "level.clipping": true, "level.too_loud_for_moment": true }, { moment: "worship" }), clip);
+    expect(state.cards.map((c) => c.problemId)).toContain("too-loud-for-moment");
+    expect(state.status).toBe("advice");
+  });
+
+  it("keeps balance and tone advice off", () => {
+    const d = createDecider();
+    const state = run(d, 0, 20, () => sit({ "zone.boom.dev_db": 8 }, { "level.clipping": true }), clip);
+    // Only the distortion advice itself comes through; the heavy sub reading is not trusted.
+    expect(state.cards.map((c) => c.problemId)).not.toContain("sub-too-heavy");
+  });
+
+  it("stays off for everything when something else is wrong with the listening too", () => {
+    const d = createDecider();
+    const state = run(d, 0, 20, () => sit({}, { "level.clipping": true, "level.too_loud_for_moment": true }, { moment: "worship" }), { confidence: 0.2, guardIssues: ["clipping", "covered"] });
+    expect(state.cards).toEqual([]);
+    expect(state.status).toBe("unsure");
+  });
+});
+
+describe("fixes that did not help", () => {
+  /** Two fixes for a heavy sub, both tried and neither moved the reading. Returns the time after the second check. */
+  function bothFail(d: Decider, moment: Situation["moment"] = "sermon"): number {
+    const heavy = () => sit({ "zone.boom.dev_db": 6 }, {}, { moment });
+    run(d, 0, 12, heavy);
+    d.didIt(12);
+    run(d, 12, 20, heavy);
+    run(d, 32, 15, heavy);
+    d.didIt(47);
+    run(d, 47, 20, heavy);
+    return 67;
+  }
+
+  it("are not offered again straight away, and nothing is left to offer", () => {
+    const d = createDecider();
+    const t = bothFail(d);
+    const state = run(d, t, 120, () => heavySub(6));
+    expect(state.cards.filter((c) => c.state === "todo")).toEqual([]);
+  });
+
+  it("come back after 15 minutes", () => {
+    const d = createDecider();
+    const t = bothFail(d);
+    expect(run(d, t, 600, () => heavySub(6)).cards.filter((c) => c.state === "todo")).toEqual([]);
+    const later = run(d, t + 600, 400, () => heavySub(6));
+    expect(later.cards.find((c) => c.state === "todo")?.advice.fix.control).toBe("sub.level");
+  });
+
+  it("come back when the moment changes", () => {
+    const d = createDecider();
+    const t = bothFail(d);
+    expect(run(d, t, 30, () => heavySub(6)).cards.filter((c) => c.state === "todo")).toEqual([]);
+    const worship = run(d, t + 30, 5, () => sit({ "zone.boom.dev_db": 6 }, {}, { moment: "worship" }));
+    expect(worship.cards.find((c) => c.state === "todo")?.advice.fix.control).toBe("sub.level");
+  });
+
+  it("stay out when the moment is only briefly unknown", () => {
+    const d = createDecider();
+    const t = bothFail(d);
+    run(d, t, 5, () => sit({ "zone.boom.dev_db": 6 }, {}, { moment: null }));
+    const back = run(d, t + 5, 20, () => heavySub(6));
+    expect(back.cards.filter((c) => c.state === "todo")).toEqual([]);
   });
 });
 

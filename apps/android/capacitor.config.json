@@ -1,0 +1,7 @@
+{
+  "appId": "com.teshlabs.eti",
+  "appName": "Etí",
+  "webDir": "../web/dist",
+  "android": { "allowMixedContent": false },
+  "server": { "androidScheme": "https" }
+}

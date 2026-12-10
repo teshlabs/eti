@@ -32,6 +32,17 @@ export function eqKnobHour(band: EqBand, spanDegrees: number, gainDb: number): n
   return clockHour(angle);
 }
 
+/**
+ * How far to turn an EQ knob from wherever it is now, for a gain change in dB. Needs no
+ * assumption about where the knob starts, so it is the default way to say it.
+ */
+export function eqKnobTurn(band: EqBand, spanDegrees: number, gainDb: number): { direction: "left" | "right"; hours: number } {
+  const [lo, hi] = band.gainRangeDb;
+  const half = spanDegrees / 2;
+  const angle = gainDb >= 0 ? (Math.min(gainDb, hi) / hi) * half : (Math.max(gainDb, lo) / lo) * half;
+  return { direction: gainDb >= 0 ? "right" : "left", hours: Math.max(1, Math.round(angle / 30)) };
+}
+
 /** Degrees of knob travel per dB of gain on a control that spans `rangeDb` over the whole sweep. */
 export function degreesPerDb(spanDegrees: number, rangeDb: number): number {
   return spanDegrees / rangeDb;

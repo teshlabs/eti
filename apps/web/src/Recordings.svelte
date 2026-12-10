@@ -50,7 +50,7 @@
   onDestroy(() => clearInterval(ticker));
 
   async function start(): Promise<void> {
-    if (!capture || !store) return;
+    if (!capture || !capture.context || !capture.source || !store) return;
     message = "";
     try {
       // Ask the browser not to clear a long recording when space runs short.
@@ -59,7 +59,7 @@
       wakeLock = (await navigator.wakeLock?.request("screen").catch(() => null)) ?? null;
       seconds = 0;
       ticker = setInterval(() => {
-        seconds = (active?.samples() ?? 0) / (capture?.context.sampleRate ?? 48000);
+        seconds = (active?.samples() ?? 0) / (capture?.sampleRate ?? 48000);
       }, 500);
     } catch {
       message = "Could not start recording.";
@@ -114,12 +114,12 @@
   const labelText = (value: RecordingLabel): string => LABELS.find((l) => l.value === value)?.text ?? value;
 </script>
 
-{#if capture}
+{#if capture && capture.context}
   <section class="card">
     <h2>Record this session</h2>
     {#if active}
       <p class="status">Recording {labelText(active.session.label).toLowerCase()}</p>
-      <p class="dim small">{formatDuration(seconds)} so far, about {formatSize(seconds * (capture.context.sampleRate))}. Keep this screen open and the phone awake.</p>
+      <p class="dim small">{formatDuration(seconds)} so far, about {formatSize(seconds * capture.sampleRate)}. Keep this screen open and the phone awake.</p>
       <button class="secondary" onclick={stopRecording}>Stop recording</button>
     {:else}
       <label class="field">

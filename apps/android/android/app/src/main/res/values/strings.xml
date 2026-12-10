@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Etí</string>
+    <string name="title_activity_main">Etí</string>
+    <string name="package_name">com.teshlabs.eti</string>
+    <string name="custom_url_scheme">com.teshlabs.eti</string>
+</resources>

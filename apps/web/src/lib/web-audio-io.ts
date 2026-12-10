@@ -10,6 +10,7 @@ function wait(ms: number): Promise<void> {
 
 export function createWebAudioIo(capture: LiveCapture): SoundcheckIo {
   const { context, source } = capture;
+  if (!context || !source) throw new Error("Soundcheck needs the browser microphone, not the native capture");
   return {
     sampleRate: context.sampleRate,
 

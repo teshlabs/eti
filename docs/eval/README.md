@@ -29,6 +29,8 @@ if only the problem matters. The `why` field on a situation says what the draft 
 ```
 npm run eval                                  # the engine on the phone, no network
 npm run eval -w @eti/replay -- --brain-url https://<the brain worker>   # the reasoner
+# The Worker only answers calls with an app-check token. Against a staging Worker whose TURNSTILE_SECRET is
+# Cloudflare's always-passes test secret, any token works; set ETI_APP_CHECK_TOKEN to send one.
 ```
 
 The report lists every disagreement, then the agreement with Daniel (once he has answered),

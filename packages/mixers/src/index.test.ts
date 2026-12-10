@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
-import { PROFILES, brands, clockHour, eqKnobHour, getProfile, parseProfile, pickEqBand, profilesForBrand, resolveProfile, validateProfile } from "./index";
+import { PROFILES, brands, clockHour, eqKnobHour, eqKnobTurn, getProfile, parseProfile, pickEqBand, profilesForBrand, resolveProfile, validateProfile } from "./index";
 
 const schema = JSON.parse(readFileSync(new URL("../profile.schema.json", import.meta.url), "utf8")) as object;
 const ajv = new Ajv2020({ allErrors: true });
@@ -104,6 +104,15 @@ describe("knob positions", () => {
     expect(eqKnobHour(mid, 270, -3)).toBe(11);
     expect(eqKnobHour(mid, 270, -6)).toBe(10);
     expect(eqKnobHour(mid, 270, -100)).toBe(7);
+  });
+
+  it("a turn is relative, left for a cut and right for a boost, at least an hour", () => {
+    const mid = getProfile("yamaha-mg")!.eq.bands[1]!;
+    expect(eqKnobTurn(mid, 270, -3)).toEqual({ direction: "left", hours: 1 });
+    expect(eqKnobTurn(mid, 270, -6)).toEqual({ direction: "left", hours: 2 });
+    expect(eqKnobTurn(mid, 270, 6)).toEqual({ direction: "right", hours: 2 });
+    expect(eqKnobTurn(mid, 270, -100).hours).toBe(5);
+    expect(eqKnobTurn(mid, 270, -0.5).hours).toBe(1);
   });
 
   it("wraps hours onto the clock face", () => {

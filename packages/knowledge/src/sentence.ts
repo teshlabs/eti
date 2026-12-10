@@ -1,4 +1,4 @@
-import { eqKnobHour, pickEqBand, type MixerProfile } from "@eti/mixers";
+import { eqKnobHour, eqKnobTurn, pickEqBand, type MixerProfile } from "@eti/mixers";
 import type { Moment } from "@eti/ml";
 import { dbPhrase, faderFeel, hzPhrase, turnFeel, verb } from "./phrases";
 import type { ChannelRole, Fix, Problem } from "./types";
@@ -24,6 +24,13 @@ export interface Gear {
 }
 
 export interface MixContext {
+  /**
+   * True only when the church has said every EQ knob is at its flat middle position. Unknown
+   * (the default) means advice is given as a turn from wherever the knob is now, because a knob
+   * that has been touched does not start at 12 o'clock and an absolute position would send the
+   * volunteer to the wrong place.
+   */
+  knobsAtCentre?: boolean;
   profile: MixerProfile;
   channels: readonly ChannelInfo[];
   gear: Gear;
@@ -176,8 +183,10 @@ function amountText(fix: Fix, amountDb: number, ctx: MixContext): string {
     const band = pickEqBand(profile, fix.freq_hz as number).band;
     if (profile.knobs.style === "clock") {
       const span = profile.knobs.spanDegrees ?? 270;
-      const hour = eqKnobHour(band, span, dir * amountDb);
-      return `from 12 o'clock to about ${hour} o'clock`;
+      // An absolute clock position is only right when the knob is known to start at 12 o'clock.
+      if (ctx.knobsAtCentre === true) return `from 12 o'clock to about ${eqKnobHour(band, span, dir * amountDb)} o'clock`;
+      const turn = eqKnobTurn(band, span, dir * amountDb);
+      return `by turning it ${turn.direction} about ${turn.hours === 1 ? "an hour" : `${turn.hours} hours`} on the clock face`;
     }
     return `by ${dbPhrase(amountDb)}`;
   }
@@ -219,7 +228,7 @@ function compose(fix: Fix, channel: ChannelInfo | null, amountDb: number | null,
       const what = analog ? `the ${band.name} knob` : `the ${band.name} EQ band`;
       const instruction = `${v} ${what} on ${who}${pitch}, ${amt}.`;
       const steps = analog
-        ? [`Find ${who}.`, `Find its ${band.name} knob. It should sit at 12 o'clock, pointing straight up.`, `${v} that knob ${amt}.`]
+        ? [`Find ${who}.`, ctx.knobsAtCentre === true ? `Find its ${band.name} knob. It should sit at 12 o'clock, pointing straight up.` : `Find its ${band.name} knob and note where it points now.`, `${v} that knob ${amt}.`]
         : [`Open the mixer screen and go to ${who}.`, `Open its EQ and find the ${band.name} band.`, `${v} the ${band.name} band ${amt}${f.mode === "sweep" ? `, near ${hzPhrase(hz)}` : ""}.`];
       return { instruction, steps, notes };
     }
