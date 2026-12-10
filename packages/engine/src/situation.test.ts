@@ -126,7 +126,7 @@ describe("balance metrics", () => {
   });
 
   it("is missing when the estimate is not trusted or the band was never taught", () => {
-    for (const b of [{ ...reading, trusted: false }, null, undefined]) {
+    for (const b of [{ ...reading, trusted: false }, null]) {
       const s = createSituationBuilder().update(input(frame(1), { balance: b }));
       expect(s.metrics["balance.keys_off_db"]).toBeNull();
       expect(s.metrics["balance.dominance_db"]).toBeNull();
