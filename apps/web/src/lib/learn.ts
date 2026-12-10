@@ -15,7 +15,7 @@ export interface LearnTopic {
   means: string;
   matters: string;
   /** Null when no fix applies to this state (for example Good). */
-  where: { heading: string; control: "fader" | "knob" | "eq" | "switch" | "physical"; steps: string[]; highlight: string } | null;
+  where: { heading: string; control: "fader" | "knob" | "eq" | "switch" | "physical"; steps: string[]; highlight: string; direction: "up" | "down" } | null;
   careful: string;
   /** True when the problem is happening right now and the screen can offer to go back to the card. */
   active: boolean;
@@ -56,6 +56,7 @@ export function learnFromCard(card: Card, profile: MixerProfile): LearnTopic {
       control: controlKind(card.advice.fix.control),
       steps: card.advice.steps,
       highlight: card.advice.channel?.name ?? "",
+      direction: card.advice.fix.action === "up" || card.advice.fix.action === "boost" ? "up" : "down",
     },
     careful: words?.careful ?? "Small moves, one at a time.",
     active: true,

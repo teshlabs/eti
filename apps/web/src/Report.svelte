@@ -153,8 +153,9 @@
   }
   h1 {
     margin: 0;
-    font-size: 28px;
-    line-height: 32px;
+    font-size: 34px;
+    letter-spacing: -0.01em;
+    line-height: 38px;
     font-weight: 600;
   }
   h2 {
@@ -188,7 +189,7 @@
   }
   .value {
     font-size: 28px;
-    line-height: 32px;
+    line-height: 38px;
     font-weight: 600;
   }
   .label {

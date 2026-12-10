@@ -1,6 +1,7 @@
 <script lang="ts">
   import { formatDuration } from "@eti/engine";
   import type { ServiceSummary } from "./lib/church-memory";
+  import Mark from "./Mark.svelte";
   import { setupLine as lineOf, uniqueName, type Setup } from "./lib/setups";
 
   let {
@@ -79,60 +80,18 @@
 
 <section class="home">
   <div class="top">
-    <span class="brand">Tesh Labs</span>
-    <span class="chips">
-      <span class="chip">Works offline</span>
-      <button class="about" onclick={onAbout}>About</button>
-    </span>
+    <Mark size={22} />
+    <button class="about" onclick={onAbout}>About</button>
   </div>
 
   <section class="church">
-    <span class="kicker">{setups.length > 1 ? "Your setups" : "Your setup"}</span>
     <h1>{churchName}</h1>
     <p class="dim">{setupSaved ? `${mixerLine} · ${setupLine}` : "Tell Etí what you have and learn the room. It takes about five minutes."}</p>
-    <p class="dim small">{roomLine}</p>
+    <p class="dim small">{roomLine}. Works offline.</p>
   </section>
 
-  {#if setups.length > 1}
-    <section class="setups" aria-label="Your setups">
-      {#each setups as s (s.id)}
-        <button class="setuprow" class:on={s.id === currentId} aria-current={s.id === currentId ? "true" : undefined} onclick={() => onOpenSetup(s.id)} disabled={asking}>
-          <span class="rowname">{s.name}</span>
-          <span class="dim small">{s.id === currentId ? "In use" : lineOf(s)}</span>
-        </button>
-      {/each}
-    </section>
-  {/if}
-
-  {#if mode === "delete" && current}
-    <div class="panel" role="alertdialog" aria-label="Delete {current.name}">
-      <h2>Delete {current.name}?</h2>
-      <p class="dim">Its inputs, mixer, room check and past services will be gone from this phone.</p>
-      <div class="row">
-        <button class="solid" onclick={() => { mode = "none"; onDeleteSetup(current.id); }}>Delete {current.name}</button>
-        <button class="ghost" onclick={() => (mode = "none")}>Keep it</button>
-      </div>
-    </div>
-  {:else if mode === "add" || mode === "rename"}
-    <form class="panel" onsubmit={(e) => { e.preventDefault(); submitName(); }}>
-      <label class="label" for="setup-name-draft">{mode === "add" ? "Name of the new setup" : "New name"}</label>
-      <input id="setup-name-draft" class="field" bind:value={nameDraft} maxlength="40" autocomplete="off" />
-      <div class="row">
-        <button class="solid" type="submit">{mode === "add" ? "Add setup" : "Save name"}</button>
-        <button class="ghost" type="button" onclick={() => (mode = "none")}>Cancel</button>
-      </div>
-    </form>
-  {:else}
-    <div class="manage">
-      <button class="ghost" onclick={() => begin("add")} disabled={asking}>Add a setup</button>
-      <button class="ghost" onclick={() => begin("rename")} disabled={asking}>Rename</button>
-      <button class="ghost" onclick={() => onCopySetup(currentId)} disabled={asking}>Copy this setup</button>
-      <button class="ghost" onclick={() => begin("delete")} disabled={asking}>Delete</button>
-    </div>
-  {/if}
-
   {#if resumable}
-    <section class="panel resume" role="status">
+    <section class="block resume" role="status">
       <h2>Pick up where you left off?</h2>
       <p class="dim">A service was still running when Etí last stopped. Nothing was lost.</p>
       <div class="row">
@@ -142,30 +101,47 @@
     </section>
   {/if}
 
-  <button class="big accent" onclick={setupSaved ? onSoundcheck : onSetup}>
-    <span class="t">{setupSaved ? (hasRoom ? "Do the soundcheck again" : "Start soundcheck") : "Set up your church"}</span>
-    <span class="s">{setupSaved ? "About 5 minutes. Best before service." : "About 5 minutes. Do this once."}</span>
-  </button>
-  <button class="big outline" onclick={onListen} disabled={asking}>
-    <span class="t">{asking ? "Waiting for the microphone" : "Service has started? Listen now"}</span>
-    <span class="s dim">{hasRoom ? "Uses the last room check" : "Etí asks to use the microphone. Sound stays on this phone."}</span>
-  </button>
+  <div class="actions">
+    {#if !setupSaved}
+      <button class="big accent" onclick={onSetup}>
+        <span class="t">Set up your church</span>
+        <span class="s">About 5 minutes. Do this once.</span>
+      </button>
+    {:else if !hasRoom}
+      <!-- Without a room check the next thing to do is the check, so it carries the orange. -->
+      <button class="big accent" onclick={onSoundcheck}>
+        <span class="t">Do the room check</span>
+        <span class="s">About 5 minutes. Best before service.</span>
+      </button>
+      <button class="big outline" onclick={onListen} disabled={asking}>
+        <span class="t">{asking ? "Waiting for the microphone" : "Start listening"}</span>
+        <span class="s dim">Etí asks to use the microphone. Sound stays on this phone.</span>
+      </button>
+    {:else}
+      <button class="big accent" onclick={onListen} disabled={asking}>
+        <span class="t">{asking ? "Waiting for the microphone" : "Start listening"}</span>
+        <span class="s">Uses the last room check. Sound stays on this phone.</span>
+      </button>
+      <button class="textlink" onclick={onSoundcheck}>Do the room check again</button>
+    {/if}
+  </div>
   {#if failure}<p class="notice" role="alert">{failure}</p>{/if}
   {#if batteryLow}<p class="dim small" role="status">The battery is low. Plug in before a long service if you can.</p>{/if}
 
   {#if lastNotes && lastNotes.notes.length > 0}
-    <section class="panel">
-      <h2>{lastLabel}</h2>
+    <section class="block">
+      <h2>Next Sunday</h2>
+      <p class="small dim">{lastLabel}</p>
       <ul>
         {#each lastNotes.notes as note, i (i)}
-          <li><span aria-hidden="true">·</span><span>{note}</span></li>
+          <li>{note}</li>
         {/each}
       </ul>
     </section>
   {/if}
 
   {#if services.length > 0}
-    <section class="past">
+    <section class="block">
       <h2>Past services</h2>
       {#each services as s (s.id)}
         <button class="pastrow" onclick={() => onOpenReport(s.id)}>
@@ -176,14 +152,50 @@
     </section>
   {/if}
 
-  <button class="change" onclick={onSetup}>Change your setup</button>
+  <section class="block" aria-label="Your setups">
+    <h2>{setups.length > 1 ? "Your setups" : "Your setup"}</h2>
+    {#each setups as s (s.id)}
+      <button class="setuprow" class:on={s.id === currentId} aria-current={s.id === currentId ? "true" : undefined} onclick={() => onOpenSetup(s.id)} disabled={asking}>
+        <span class="rowname">{s.name}</span>
+        <span class="dim small">{s.id === currentId ? "In use" : lineOf(s)}</span>
+      </button>
+    {/each}
+
+    {#if mode === "delete" && current}
+      <div class="confirm" role="alertdialog" aria-label="Delete {current.name}">
+        <h3>Delete {current.name}?</h3>
+        <p class="dim">Its inputs, mixer, room check and past services will be gone from this phone.</p>
+        <div class="row">
+          <button class="solid" onclick={() => { mode = "none"; onDeleteSetup(current.id); }}>Delete {current.name}</button>
+          <button class="ghost" onclick={() => (mode = "none")}>Keep it</button>
+        </div>
+      </div>
+    {:else if mode === "add" || mode === "rename"}
+      <form class="confirm" onsubmit={(e) => { e.preventDefault(); submitName(); }}>
+        <label class="label" for="setup-name-draft">{mode === "add" ? "Name of the new setup" : "New name"}</label>
+        <input id="setup-name-draft" class="field" bind:value={nameDraft} maxlength="40" autocomplete="off" />
+        <div class="row">
+          <button class="solid" type="submit">{mode === "add" ? "Add setup" : "Save name"}</button>
+          <button class="ghost" type="button" onclick={() => (mode = "none")}>Cancel</button>
+        </div>
+      </form>
+    {:else}
+      <div class="manage">
+        <button class="textlink" onclick={onSetup}>Change this setup</button>
+        <button class="textlink" onclick={() => begin("add")} disabled={asking}>Add a setup</button>
+        <button class="textlink" onclick={() => begin("rename")} disabled={asking}>Rename</button>
+        <button class="textlink" onclick={() => onCopySetup(currentId)} disabled={asking}>Copy this setup</button>
+        <button class="textlink" onclick={() => begin("delete")} disabled={asking}>Delete</button>
+      </div>
+    {/if}
+  </section>
 </section>
 
 <style>
   .home {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 28px;
   }
   .top {
     display: flex;
@@ -191,141 +203,103 @@
     justify-content: space-between;
     min-height: 44px;
   }
-  .brand {
-    font-weight: 600;
-    font-size: 17px;
-  }
-  .chips {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .chip {
-    font-size: 13px;
-    color: var(--dim);
-    border: 1px solid var(--border-strong);
-    border-radius: 999px;
-    padding: 4px 10px;
-  }
   .about {
     min-height: 44px;
     min-width: 44px;
     background: transparent;
     border: 0;
-    color: var(--text);
+    color: var(--dim);
     font: inherit;
-    font-size: 14px;
-    text-decoration: underline;
+    font-size: 15px;
     cursor: pointer;
-  }
-  .setups {
-    display: flex;
-    flex-direction: column;
-  }
-  .setuprow {
-    min-height: 56px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    text-align: left;
-    background: transparent;
-    border: 0;
-    border-bottom: 1px solid #2c2c28;
-    color: var(--text);
-    font: inherit;
-    padding: 6px 0;
-    cursor: pointer;
-  }
-  .setuprow.on .rowname {
-    font-weight: 600;
-  }
-  .rowname {
-    font-size: 16px;
-  }
-  .manage {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
   }
   .church {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
   }
-  .kicker {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--dim);
-  }
-  h1 {
+  .church h1 {
     margin: 0;
-    font-size: 28px;
-    line-height: 32px;
+    font-size: 34px;
+    line-height: 38px;
     font-weight: 600;
+    letter-spacing: -0.01em;
   }
-  h2 {
+  .church p {
     margin: 0;
-    font-size: 16px;
-    font-weight: 600;
   }
-  p {
-    margin: 0;
-    font-size: 15px;
-    line-height: 20px;
-  }
-  .dim {
-    color: var(--dim);
-  }
-  .small {
-    font-size: 13px;
-    line-height: 18px;
-  }
-  .big {
-    min-height: 64px;
-    border-radius: 14px;
-    padding: 0 18px;
+  .actions {
     display: flex;
     flex-direction: column;
+    gap: 10px;
+  }
+  .big {
+    min-height: 72px;
+    border-radius: 14px;
+    border: 0;
+    padding: 12px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     justify-content: center;
+    gap: 2px;
     text-align: left;
     font: inherit;
     cursor: pointer;
   }
-  .big:disabled {
-    opacity: 0.7;
-    cursor: default;
-  }
-  .accent {
-    border: 0;
-    background: var(--accent);
-    color: #0e0e0c;
-  }
-  .outline {
-    border: 1.5px solid var(--border-strong);
-    background: transparent;
-    color: var(--text);
-  }
-  .t {
-    font-size: 18px;
+  .big .t {
+    font-size: 20px;
+    line-height: 24px;
     font-weight: 600;
   }
-  .accent .s {
-    font-size: 13px;
+  .big .s {
+    font-size: 14px;
+    line-height: 18px;
   }
-  .outline .t {
-    font-size: 16px;
+  .big.accent {
+    background: var(--accent);
+    color: var(--bg);
   }
-  .outline .s {
-    font-size: 13px;
+  .big.outline {
+    background: transparent;
+    color: var(--text);
+    border: 1.5px solid var(--border-strong);
   }
-  .panel {
-    background: var(--panel);
-    border-radius: 14px;
-    padding: 16px;
+  .big:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  .textlink {
+    min-height: 44px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .block {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
+    border-top: 1px solid var(--rule);
+    padding-top: 18px;
+  }
+  .block h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--dim);
+  }
+  .block h3 {
+    margin: 0;
+    font-size: 18px;
+  }
+  .block p {
+    margin: 0;
   }
   ul {
     margin: 0;
@@ -333,72 +307,72 @@
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    font-size: 15px;
-    line-height: 20px;
   }
   li {
-    display: grid;
-    grid-template-columns: 20px minmax(0, 1fr);
+    padding: 12px 0;
+    border-bottom: 1px solid var(--rule);
+    font-size: 16px;
+  }
+  li:last-child {
+    border-bottom: 0;
+  }
+  .pastrow,
+  .setuprow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .setuprow.on .rowname {
+    font-weight: 600;
+  }
+  .manage {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+  }
+  .confirm {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 8px;
   }
   .row {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-  }
-  .solid,
-  .ghost {
-    min-height: 44px;
-    border-radius: 10px;
-    padding: 0 16px;
-    font: inherit;
-    font-size: 15px;
-    cursor: pointer;
+    gap: 10px;
   }
   .solid {
+    min-height: 48px;
+    padding: 0 18px;
+    border-radius: 12px;
     border: 0;
     background: var(--text);
-    color: #0e0e0c;
+    color: var(--bg);
+    font: inherit;
+    font-size: 16px;
     font-weight: 600;
+    cursor: pointer;
   }
   .ghost {
+    min-height: 48px;
+    padding: 0 18px;
+    border-radius: 12px;
     border: 1.5px solid var(--border-strong);
     background: transparent;
     color: var(--text);
-  }
-  .past {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    border-top: 1px solid #2c2c28;
-    padding-top: 12px;
-  }
-  .past h2 {
-    margin-bottom: 6px;
-  }
-  .pastrow {
-    min-height: 48px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: transparent;
-    border: 0;
-    border-bottom: 1px solid #2c2c28;
-    color: var(--text);
     font: inherit;
-    font-size: 15px;
-    padding: 0;
-    cursor: pointer;
-    text-align: left;
-  }
-  .change {
-    margin-top: auto;
-    min-height: 48px;
-    background: transparent;
-    border: 0;
-    color: var(--text);
-    font: inherit;
-    font-size: 15px;
+    font-size: 16px;
     cursor: pointer;
   }
 </style>

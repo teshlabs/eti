@@ -47,6 +47,7 @@
   import Mixer from "./Mixer.svelte";
   import Soundcheck from "./Soundcheck.svelte";
   import { defaultInputs, inputSummary } from "./lib/setup";
+  import { readShowNumbers, writeShowNumbers } from "./lib/show-numbers";
   import { defaultMixer, mixerLine as mixerLineOf, profileFor, reconcileChannels, type MixerRecord } from "./lib/mixer-setup";
   import { roomStatus, type RoomRecord } from "./lib/room-store";
 
@@ -58,6 +59,12 @@
   let failure = $state("");
   let frame = $state.raw<AnalysisFrame | null>(null);
   let numbersOpen = $state(false);
+  // One switch for the whole phone, kept in local storage so an engineer sets it once.
+  let showNumbers = $state(readShowNumbers(localStorage));
+  function setShowNumbers(on: boolean): void {
+    showNumbers = on;
+    writeShowNumbers(localStorage, on);
+  }
   let view = $state<View>("main");
   // Every place Etí listens in is a saved setup; the current one is what Live, Soundcheck and Report use.
   let setups = $state<SavedSetup[]>([]);
@@ -540,12 +547,9 @@
 </script>
 
 <main>
-  {#if view !== "report" && !(view === "main" && screen !== "live")}
+  {#if view !== "report" && view !== "main"}
     <header>
       <span class="brand">Tesh Labs</span>
-      {#if view === "main"}
-        <button class="link" onclick={() => { view = "about"; void refreshUsage(); }}>About</button>
-      {/if}
     </header>
   {/if}
 
@@ -579,6 +583,8 @@
       calibrated={calibration !== null}
       onCalibrate={() => (view = "calibrate")}
       version={__APP_VERSION__}
+      {showNumbers}
+      onShowNumbers={setShowNumbers}
       {developerMode}
       onEnableDeveloper={() => void setDeveloperMode(true)}
       onDisableDeveloper={() => void setDeveloperMode(false)}
@@ -619,7 +625,7 @@
         onFinishLeftover={() => void finishLeftover()}
         onSetup={() => (view = "setup")}
         onOpenReport={(id) => void openPast(id)}
-        onAbout={() => (view = "about")}
+        onAbout={() => { view = "about"; void refreshUsage(); }}
       />
     {/if}
   {:else if report}
@@ -628,6 +634,9 @@
         {frame}
         offsetDb={calibration?.offsetDb ?? null}
         setup={setup ?? defaultInputs()}
+        setupName={current?.name ?? "My church"}
+        {showNumbers}
+        onShowNumbers={setShowNumbers}
         venue={current?.venue ?? "church"}
         mainWord={current?.mainWord ?? "Main"}
         mixer={mixer ?? defaultMixer(setup ?? defaultInputs())}
@@ -657,6 +666,7 @@
     </svelte:boundary>
     {#if notice}<p class="dim small" role="status">{notice}</p>{/if}
 
+    {#if showNumbers || report.processingOff !== true}
     <section class="card">
       <h2>Is the phone changing the sound?</h2>
       <p class:warn={report.processingOff === false}>
@@ -674,8 +684,9 @@
         <dt>Auto gain</dt><dd>{stageWord[report.autoGainControl]}</dd>
       </dl>
     </section>
+    {/if}
 
-    {#if numbers.length > 0}
+    {#if showNumbers && numbers.length > 0}
       <details class="card" bind:open={numbersOpen}>
         <summary>
           <span>Numbers</span>
