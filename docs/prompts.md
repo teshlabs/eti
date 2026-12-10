@@ -188,3 +188,11 @@ Before I merge: list what changed, show the tests that cover it, confirm CI is
 green, confirm nothing from a later phase slipped in, and tell me anything you
 are unsure about.
 ```
+
+## Rework (December 2026)
+
+The full prompt is in `docs/prompt-rework.md`. Paste:
+
+```
+Read docs/prompt-rework.md and build it exactly as it says, as seven stacked PRs, without waiting for answers.
+```
