@@ -1,0 +1,32 @@
+id: talking-drum-too-soft
+name: The talking drum is too soft
+family: balance
+status: draft-needs-daniel-review
+measurable: false
+unmeasured_reason: "Etí cannot pick out a talking drum yet. YAMNet has no class for it and its level in the mix cannot be measured."
+detect:
+  all:
+    - { instrument: talking, present: true }
+    - { metric: balance.dominance_db, lt: -6 }
+  confidence_min: 0.6
+severity:
+  base: 1
+causes:
+  - id: talking-low
+    label: The talking drum is turned down too far
+fixes:
+  talking-low:
+    - { control: channel.fader, channel_of: talking, action: up, amount_db: 2 }
+avoid:
+  - { control: channel.fader, action: down }
+verify:
+  metric: balance.dominance_db
+  expect: rise
+  by: 2
+  window_s: 15
+words:
+  symptom: "The talking drum is lost"
+  why: "The talking drum is so soft it adds nothing to the music."
+  means: "You can see it being played but hardly hear it."
+  matters: "It gives the praise its local feel. If it is missing the music loses part of its character."
+  careful: "Bring it up a little and leave room for the voices."

@@ -1,0 +1,31 @@
+id: instrument-dominating
+name: One instrument dominates
+family: balance
+status: draft-needs-daniel-review
+measurable: false
+unmeasured_reason: "The level of one instrument inside the mix cannot be measured from one phone in the seats."
+detect:
+  all:
+    - { metric: balance.dominance_db, gt: 6 }
+  confidence_min: 0.6
+severity:
+  base: 2
+causes:
+  - id: one-too-loud
+    label: One instrument is much louder than the rest
+fixes:
+  one-too-loud:
+    - { control: channel.fader, channel_of: dominant_instrument, action: down, amount_db: 3 }
+avoid:
+  - { control: channel.fader, action: up }
+verify:
+  metric: balance.dominance_db
+  expect: drop
+  by: 2
+  window_s: 15
+words:
+  symptom: "One instrument is too loud"
+  why: "One instrument stands out above the rest, so the band sounds lopsided."
+  means: "Your ear goes to one instrument all the time and the others get lost behind it."
+  matters: "A balanced band lets the voices lead. A single loud instrument pulls attention from the message."
+  careful: "Take down the loud one a little. Do not turn the others up to match."

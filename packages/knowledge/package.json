@@ -6,6 +6,14 @@
   "main": "src/index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:bank": "tsx scripts/build-bank.ts"
+  },
+  "devDependencies": {
+    "yaml": "^2.9.1"
+  },
+  "dependencies": {
+    "@eti/mixers": "^0.0.0",
+    "@eti/ml": "^0.0.0"
   }
 }

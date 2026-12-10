@@ -1,0 +1,32 @@
+id: nasal-vocal
+name: Nasal vocal
+family: tone
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { instrument: singing, present: true }
+    - { metric: tone.nasal_db, gt: 4 }
+    - { persists_s: 8 }
+  confidence_min: 0.6
+severity:
+  base: 1
+causes:
+  - id: honk-in-voice
+    label: A voice has a honk around 1 kHz
+fixes:
+  honk-in-voice:
+    - { control: channel.eq, channel_of: lead, action: cut, freq_hz: 1000, amount_db: 3 }
+avoid:
+  - { control: channel.eq, action: boost, above_hz: 700 }
+verify:
+  metric: tone.nasal_db
+  expect: drop
+  by: 2
+  window_s: 15
+words:
+  symptom: "A voice sounds nasal"
+  why: "A honk around 1 kHz makes the voice sound pinched."
+  means: "A pinched, nose-like quality in the voice, as if the singer has a cold."
+  matters: "A nasal voice pulls attention to the sound and not to the words."
+  careful: "A small cut is enough. Check the same singer in the quiet parts."

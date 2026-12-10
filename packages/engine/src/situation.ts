@@ -1,0 +1,216 @@
+import type { Instrument, Moment } from "@eti/ml";
+import type { Situation } from "@eti/knowledge";
+import type { AnalysisFrame } from "./pipeline";
+import type { InstrumentState } from "./instrument-tracker";
+import type { RoomSummary } from "./room";
+import { loudnessForMoment, MOMENT_LOUDNESS } from "./targets";
+import { toneView } from "./tone";
+
+/**
+ * Turns everything the engine knows into the plain values the problem bank tests against. Each
+ * metric is a number or null; null means "not measured" and a rule never fires on it. Where a
+ * metric is an approximation rather than a direct reading, the comment says so, so Daniel's
+ * review of the rules knows what they stand on.
+ */
+
+export interface SituationInput {
+  frame: AnalysisFrame;
+  moment: Moment | null;
+  instruments: readonly InstrumentState[] | null;
+  /** From the recogniser's rhythm tracker, 0 to 1, or null when recognition is off. */
+  speechModulation: number | null;
+  /** The phone's calibration offset, or null when it has not been calibrated. */
+  offsetDb: number | null;
+  /** Share of the daily hearing limit used so far. */
+  doseFraction: number;
+  room: RoomSummary | null;
+  mixerKind: "analog" | "digital";
+  gearGeq: boolean;
+}
+
+export interface SituationBuilder {
+  update(input: SituationInput): Situation;
+  reset(): void;
+}
+
+/** Samples of (time, value) kept for a fixed number of seconds. */
+class Window {
+  private times: number[] = [];
+  private values: number[] = [];
+  constructor(private readonly seconds: number) {}
+  push(t: number, v: number): void {
+    this.times.push(t);
+    this.values.push(v);
+    while (this.times.length > 0 && (this.times[0] as number) < t - this.seconds) {
+      this.times.shift();
+      this.values.shift();
+    }
+  }
+  quantile(q: number): number | null {
+    if (this.values.length < 5) return null;
+    const sorted = [...this.values].sort((a, b) => a - b);
+    return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] as number;
+  }
+  first(): number | null {
+    return this.values[0] ?? null;
+  }
+  last(): number | null {
+    return this.values[this.values.length - 1] ?? null;
+  }
+  clear(): void {
+    this.times = [];
+    this.values = [];
+  }
+}
+
+const ROLE_OF: Partial<Record<Instrument, string>> = { keys: "keys", piano: "piano", organ: "organ", kit: "kit", perc: "perc", bass: "bass", guitar: "guitar", violin: "violin", horns: "horns" };
+
+/** The instrument that stands out most in the class scores. Used to say which channel to touch for a band-wide problem. */
+export function dominantRole(instruments: readonly InstrumentState[] | null): string | null {
+  if (!instruments) return null;
+  let best: { role: string; score: number } | null = null;
+  for (const i of instruments) {
+    const role = ROLE_OF[i.id];
+    if (role && i.present === true && (best === null || i.score > best.score)) best = { role, score: i.score };
+  }
+  return best?.role ?? null;
+}
+
+function bandLevel(centres: number[], levels: number[], from: number, to: number): number | null {
+  const picked: number[] = [];
+  centres.forEach((c, i) => {
+    const v = levels[i];
+    if (c >= from && c <= to && v !== undefined && Number.isFinite(v)) picked.push(v);
+  });
+  if (picked.length === 0) return null;
+  return 10 * Math.log10(picked.reduce((s, v) => s + Math.pow(10, v / 10), 0) / picked.length);
+}
+
+export function createSituationBuilder(): SituationBuilder {
+  const level = new Window(20);
+  const kicks = new Window(30);
+  let tailSince: number | null = null;
+
+  return {
+    update(input) {
+      const { frame, moment, offsetDb } = input;
+      const t = frame.timeSeconds;
+      const metrics: Record<string, number | null> = {};
+      const flags: Record<string, boolean> = {};
+
+      // Level
+      const spl = offsetDb !== null && Number.isFinite(frame.level.aSlowDbfs) ? frame.level.aSlowDbfs + offsetDb : null;
+      metrics["level.spl_a"] = spl;
+      let over: number | null = null;
+      let under: number | null = null;
+      if (spl !== null && moment !== null) {
+        const range = MOMENT_LOUDNESS[moment];
+        over = spl - range.high;
+        under = range.low - spl;
+      }
+      metrics["level.over_moment_db"] = over;
+      metrics["level.under_moment_db"] = under;
+      metrics["level.dose_fraction"] = input.doseFraction;
+      flags["level.too_loud_for_moment"] = spl !== null && loudnessForMoment(moment, spl) === "too-loud";
+      flags["level.too_quiet_for_moment"] = spl !== null && moment !== null && loudnessForMoment(moment, spl) === "too-quiet";
+      flags["ears.high"] = input.doseFraction >= 0.5;
+      flags["level.clipping"] = frame.guard.issues.includes("clipping");
+
+      // Swings and peaks over the last 20 seconds of the slow A-weighted level (dBFS, so no calibration is needed).
+      if (Number.isFinite(frame.level.aSlowDbfs) && frame.level.aSlowDbfs > -70) level.push(t, frame.level.aSlowDbfs);
+      const p90 = level.quantile(0.9);
+      const p10 = level.quantile(0.1);
+      const p50 = level.quantile(0.5);
+      const max = level.quantile(0.99);
+      metrics["level.swing_db"] = p90 !== null && p10 !== null ? p90 - p10 : null;
+      metrics["level.peak_jump_db"] = max !== null && p50 !== null ? max - p50 : null;
+      // Telling pumping from the music's own movement needs a trained model. Not measured yet.
+      metrics["level.pumping_db"] = null;
+
+      // Tone zones against target. Positive is too much.
+      const tone = toneView(frame.bands.centres, frame.bands.levelsDb);
+      for (const zone of ["boom", "warmth", "body", "clarity", "air"] as const) {
+        metrics[`zone.${zone}.dev_db`] = tone?.zones.find((z) => z.name.toLowerCase() === zone)?.deviationDb ?? null;
+      }
+      const { centres, levelsDb } = frame.bands;
+      // Approximation: the 1 to 1.25 kHz bands against the bands either side. A honk in a voice stands out from them.
+      const honk = bandLevel(centres, levelsDb, 900, 1300);
+      const around = [bandLevel(centres, levelsDb, 500, 700), bandLevel(centres, levelsDb, 1600, 2200)].filter((v): v is number => v !== null);
+      metrics["tone.nasal_db"] = honk !== null && around.length === 2 ? honk - (around[0]! + around[1]!) / 2 : null;
+
+      // Feedback
+      const top = frame.feedback.tones[0];
+      const ringing = frame.feedback.status === "ringing";
+      metrics["feedback.risk"] = ringing ? 1 : frame.feedback.status === "watching" ? 0.4 : 0;
+      metrics["feedback.freq_hz"] = top ? top.frequency : null;
+      flags["feedback.ringing"] = ringing;
+      flags["feedback.building"] = !ringing && frame.feedback.status === "watching" && (top?.growthDbPerSecond ?? 0) > 1;
+      // Approximation of a tail: how long a tone has been tracked without ever ringing. A held note is filtered out by the tracker itself.
+      if (frame.feedback.status === "watching") tailSince ??= t;
+      else tailSince = null;
+      metrics["feedback.tail_s"] = tailSince === null ? 0 : t - tailSince;
+
+      // Low end
+      metrics["lowend.kick_punch_db"] = frame.lowEnd.coveredSeconds >= 1.5 ? frame.lowEnd.punchDb : null;
+      kicks.push(t, frame.lowEnd.kickCount);
+      const kickNow = kicks.last();
+      const kickThen = kicks.first();
+      const counted = kickNow !== null && kickThen !== null ? kickNow - kickThen : null;
+      metrics["lowend.kick_count"] = counted;
+      metrics["lowend.thump_count"] = counted;
+      // A kick weaker than 6 dB over the steady bass is being buried; this is how far under that line it sits.
+      metrics["lowend.sustained_over_punch_db"] = frame.lowEnd.coveredSeconds >= 1.5 ? 6 - frame.lowEnd.punchDb : null;
+      // Energy under 40 Hz is below the first analysis band (50 Hz). Not measured until a dedicated low band exists.
+      metrics["lowend.rumble_db"] = null;
+
+      // Voice
+      metrics["sibilance.ratio_db"] = frame.sibilance.ratioDb;
+      metrics["speech.modulation"] = input.speechModulation;
+      const clarity = metrics["zone.clarity.dev_db"];
+      const warmth = metrics["zone.warmth.dev_db"];
+      metrics["speech.clarity_gap_db"] = clarity === null || clarity === undefined ? null : -clarity + 0.5 * Math.max(0, warmth ?? 0);
+
+      // Mains hum at 50 Hz (Nigeria's mains) and its second harmonic, against the bands beside them.
+      const hum50 = bandLevel(centres, levelsDb, 48, 53);
+      const next50 = bandLevel(centres, levelsDb, 60, 66);
+      const hum100 = bandLevel(centres, levelsDb, 95, 105);
+      const beside100 = [bandLevel(centres, levelsDb, 78, 82), bandLevel(centres, levelsDb, 120, 130)].filter((v): v is number => v !== null);
+      const h1 = hum50 !== null && next50 !== null ? hum50 - next50 : null;
+      const h2 = hum100 !== null && beside100.length === 2 ? hum100 - (beside100[0]! + beside100[1]!) / 2 : null;
+      metrics["noise.hum_db"] = h1 === null && h2 === null ? null : Math.max(h1 ?? -99, h2 ?? -99);
+      metrics["noise.hiss_db"] = metrics["zone.air.dev_db"] ?? null;
+      // Which open mic adds noise cannot be told from one phone. Not measured.
+      metrics["noise.floor_db"] = null;
+
+      // Room, from the soundcheck
+      metrics["room.rt60_s"] = input.room?.rt60Seconds ?? null;
+      metrics["room.bass_build_up_db"] = input.room?.bassBuildUp?.aboveNeighboursDb ?? null;
+      metrics["room.ring_risk_hz"] = input.room?.ringRisks[0]?.hz ?? null;
+
+      // Balance
+      // The level of one instrument inside the mix is not measured. Not available.
+      metrics["balance.dominance_db"] = null;
+      const present = (id: Instrument): boolean => input.instruments?.find((i) => i.id === id)?.present === true;
+      const keysPlaying = present("keys") || present("piano") || present("organ");
+      const voicePlaying = present("singing") || present("speech");
+      const body = metrics["zone.body.dev_db"];
+      // Approximation: keys and a voice together with the body and low-middle zones running high means keys are filling the voice range.
+      metrics["band.vocal_cover_db"] = keysPlaying && voicePlaying && body !== null && body !== undefined ? Math.max(body, warmth ?? -99) : null;
+
+      metrics["guard.confidence"] = frame.guard.confidence;
+
+      flags["mixer.analog"] = input.mixerKind === "analog";
+      flags["mixer.digital"] = input.mixerKind === "digital";
+      flags["gear.geq"] = input.gearGeq;
+
+      const instruments: Partial<Record<Instrument, boolean | null>> = {};
+      for (const i of input.instruments ?? []) instruments[i.id] = i.present;
+      return { metrics, flags, moment, instruments };
+    },
+    reset() {
+      level.clear();
+      kicks.clear();
+      tailSince = null;
+    },
+  };
+}

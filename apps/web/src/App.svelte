@@ -262,6 +262,8 @@
       {frame}
       offsetDb={calibration?.offsetDb ?? null}
       setup={setup ?? defaultSetup()}
+      mixer={mixer ?? defaultMixer(setup ?? defaultSetup())}
+      {room}
       moment={momentState}
       instruments={instrumentState}
       recognition={recognitionStatus}

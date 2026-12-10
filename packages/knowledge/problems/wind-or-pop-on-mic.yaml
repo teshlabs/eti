@@ -1,0 +1,33 @@
+id: wind-or-pop-on-mic
+name: Wind or pops on a mic
+family: low-end
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { metric: lowend.thump_count, gt: 3 }
+    - { instrument: kit, present: false }
+    - { persists_s: 8 }
+  confidence_min: 0.5
+severity:
+  base: 2
+causes:
+  - id: breath-on-mic
+    label: Breath is hitting the mic
+fixes:
+  breath-on-mic:
+    - { control: channel.lowcut, channel_of: likely_mic, action: turn_on }
+    - { control: physical.mic_technique, action: ask, hint: "Ask the speaker to hold the mic a little to the side of the mouth." }
+avoid:
+  - { control: channel.eq, action: boost, below_hz: 150 }
+verify:
+  metric: lowend.thump_count
+  expect: drop
+  by: 2
+  window_s: 20
+words:
+  symptom: "The mic is popping"
+  why: "Breath or wind is hitting the mic and making low thumps."
+  means: "Short low thumps when someone says P or B, or when wind blows over the mic."
+  matters: "Thumps are distracting and hard on the speakers."
+  careful: "Fix it by how the mic is held first. A low cut helps but cannot cure a mic that is too close."

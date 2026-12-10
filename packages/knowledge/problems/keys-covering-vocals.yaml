@@ -1,0 +1,35 @@
+id: keys-covering-vocals
+name: Keys cover the vocals
+family: balance
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { any: [{ instrument: keys, present: true }, { instrument: piano, present: true }, { instrument: organ, present: true }] }
+    - { any: [{ instrument: singing, present: true }, { instrument: speech, present: true }] }
+    - { metric: band.vocal_cover_db, gt: 3 }
+    - { persists_s: 10 }
+  confidence_min: 0.6
+severity:
+  base: 3
+causes:
+  - id: keys-too-loud
+    label: The keys are too loud in the voice range
+fixes:
+  keys-too-loud:
+    - { control: channel.eq, channel_of: dominant_instrument, action: cut, freq_hz: 800, amount_db: 3 }
+    - { control: channel.fader, channel_of: dominant_instrument, action: down, amount_db: 2 }
+avoid:
+  - { control: channel.fader, action: up }
+  - { control: channel.eq, action: boost, below_hz: 4000 }
+verify:
+  metric: band.vocal_cover_db
+  expect: drop
+  by: 2
+  window_s: 15
+words:
+  symptom: "The keys cover the voice"
+  why: "The keys fill the same range as the voice, so the words are hard to hear."
+  means: "Keyboard, piano or organ sits right on top of the singer or the pastor."
+  matters: "Words are the message. When keys cover them people cannot follow."
+  careful: "Take the keys down before you push the voice up. Boosting the voice raises the chance of feedback."

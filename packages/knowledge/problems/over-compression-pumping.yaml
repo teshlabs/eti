@@ -1,0 +1,31 @@
+id: over-compression-pumping
+name: Compression is pumping
+family: dynamics
+status: draft-needs-daniel-review
+measurable: false
+unmeasured_reason: "Telling pumping from the music's own movement needs a model trained on real recordings."
+detect:
+  all:
+    - { metric: level.pumping_db, gt: 3 }
+  confidence_min: 0.6
+severity:
+  base: 1
+causes:
+  - id: compressor-too-hard
+    label: A compressor is working too hard
+fixes:
+  compressor-too-hard:
+    - { control: channel.compressor, channel_of: dominant_instrument, action: turn_on, hint: "Ease the compressor off: raise the threshold or lower the ratio." }
+avoid:
+  - { control: channel.compressor, action: turn_on }
+verify:
+  metric: level.pumping_db
+  expect: drop
+  by: 2
+  window_s: 20
+words:
+  symptom: "The sound is pumping"
+  why: "A compressor is squashing the sound so it breathes in and out."
+  means: "The background level rises and falls in time with loud hits, like the sound is breathing."
+  matters: "Pumping makes music feel unnatural and tiring."
+  careful: "Ease the compressor off a little at a time until the breathing stops."

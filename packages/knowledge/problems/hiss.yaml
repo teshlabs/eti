@@ -1,0 +1,33 @@
+id: hiss
+name: Hiss
+family: room
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { metric: noise.hiss_db, gt: 6 }
+    - { moment: [silence-crowd, prayer] }
+    - { persists_s: 15 }
+  confidence_min: 0.5
+severity:
+  base: 1
+causes:
+  - id: gain-too-high
+    label: Input gains are turned up too far
+fixes:
+  gain-too-high:
+    - { control: channel.gain, channel_of: likely_mic, action: down, amount_db: 3 }
+    - { control: channel.mute, channel_of: likely_mic, action: mute, hint: "Mute channels nobody is using." }
+avoid:
+  - { control: channel.gain, action: up }
+verify:
+  metric: noise.hiss_db
+  expect: drop
+  by: 3
+  window_s: 20
+words:
+  symptom: "There is a hiss"
+  why: "A steady hiss is coming through the system when nothing is playing."
+  means: "A constant shh in the quiet moments, like a gas leak."
+  matters: "Hiss is most noticeable in prayer and quiet moments, and it tires the ears."
+  careful: "Mute what is not in use before you touch any EQ."

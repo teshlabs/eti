@@ -1,0 +1,40 @@
+id: sub-too-heavy
+name: Subwoofers are too heavy
+family: low-end
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { metric: zone.boom.dev_db, gt: 4 }
+    - { persists_s: 8 }
+  confidence_min: 0.7
+severity:
+  base: 2
+  raise_if:
+    - { moment: [sermon, prayer, announcements] }
+causes:
+  - id: sub-level
+    label: The sub is turned up too far
+    when: { flag: gear.geq }
+  - id: sub-level-plain
+    label: The sub is turned up too far
+fixes:
+  sub-level:
+    - { control: sub.level, action: down, amount_db: 3 }
+    - { control: main.geq, action: cut, freq_hz: 80, amount_db: 3 }
+  sub-level-plain:
+    - { control: sub.level, action: down, amount_db: 3 }
+avoid:
+  - { control: sub.level, action: up }
+  - { control: main.geq, action: boost, below_hz: 160 }
+verify:
+  metric: zone.boom.dev_db
+  expect: drop
+  by: 2
+  window_s: 15
+words:
+  symptom: "The sub is too heavy"
+  why: "Too much deep bass covers the words and tires people's ears."
+  means: "The deep bass from the subs is louder than the rest of the sound. In the seats it feels like a boom under everything."
+  matters: "Too much bass covers the words and tires people's ears. During a sermon, words come first."
+  careful: "Small moves, one at a time. If the music starts to sound thin, bring it back up a little. The app will tell you."

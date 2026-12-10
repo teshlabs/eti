@@ -2,7 +2,7 @@
   "name": "eti",
   "private": true,
   "version": "0.0.0",
-  "description": "Etí, live mix assistant by Tesh Labs",
+  "description": "Et\u00ed, live mix assistant by Tesh Labs",
   "type": "module",
   "workspaces": [
     "packages/*",
@@ -15,7 +15,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run build"
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "eval": "npm run eval -w @eti/replay"
   },
   "engines": {
     "node": ">=22"

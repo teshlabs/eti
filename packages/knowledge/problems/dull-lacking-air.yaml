@@ -1,0 +1,36 @@
+id: dull-lacking-air
+name: Dull, no sparkle
+family: tone
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { metric: zone.air.dev_db, lt: -6 }
+    - { metric: zone.clarity.dev_db, lt: -2 }
+    - { persists_s: 10 }
+  confidence_min: 0.7
+severity:
+  base: 1
+  raise_if:
+    - { moment: [sermon, announcements] }
+causes:
+  - id: highs-missing
+    label: The highs are rolled off
+fixes:
+  highs-missing:
+    - { control: main.geq, action: boost, freq_hz: 4000, amount_db: 2 }
+    - { control: channel.eq, channel_of: likely_mic, action: boost, freq_hz: 5000, amount_db: 2 }
+    - { control: physical.speaker, action: check, hint: "Check that the high horns on the speakers are switched on." }
+avoid:
+  - { control: channel.eq, action: cut, above_hz: 3000 }
+verify:
+  metric: zone.air.dev_db
+  expect: rise
+  by: 2
+  window_s: 15
+words:
+  symptom: "The sound is dull"
+  why: "The highs are missing, so words lose their edge and the music loses sparkle."
+  means: "The sound is dark and muffled. S sounds disappear and cymbals are barely there."
+  matters: "Words are harder to understand when the highs are missing, which hurts most in a sermon."
+  careful: "Boost a little and stay far from the feedback point. If it starts to ring, back off."

@@ -1,0 +1,33 @@
+id: thin-overall
+name: Thin overall
+family: tone
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { metric: zone.boom.dev_db, lt: -4 }
+    - { metric: zone.warmth.dev_db, lt: -3 }
+    - { persists_s: 10 }
+  confidence_min: 0.7
+severity:
+  base: 1
+causes:
+  - id: lows-missing
+    label: Low and low-middle sound is missing
+fixes:
+  lows-missing:
+    - { control: main.geq, action: boost, freq_hz: 200, amount_db: 2 }
+    - { control: sub.level, action: up, amount_db: 2 }
+avoid:
+  - { control: channel.lowcut, action: turn_on }
+verify:
+  metric: zone.warmth.dev_db
+  expect: rise
+  by: 1.5
+  window_s: 15
+words:
+  symptom: "The sound is thin"
+  why: "The low and low-middle sound is weak, so everything sounds small."
+  means: "The sound lacks body. Voices and instruments feel small and far away."
+  matters: "A thin sound makes people feel the music is distant and does not carry warmth."
+  careful: "Bring the low-mids up a little and stop before it turns muddy."

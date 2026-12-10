@@ -1,0 +1,33 @@
+id: sibilance
+name: Sibilance on a voice
+family: voices
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { metric: sibilance.ratio_db, gt: -6 }
+    - { any: [{ instrument: speech, present: true }, { instrument: singing, present: true }] }
+    - { persists_s: 8 }
+  confidence_min: 0.6
+severity:
+  base: 2
+causes:
+  - id: s-sounds-sharp
+    label: S and T sounds are too sharp
+fixes:
+  s-sounds-sharp:
+    - { control: channel.eq, channel_of: likely_mic, action: cut, freq_hz: 7000, amount_db: 3 }
+    - { control: main.geq, action: cut, freq_hz: 6300, amount_db: 2 }
+avoid:
+  - { control: channel.eq, action: boost, above_hz: 5000 }
+verify:
+  metric: sibilance.ratio_db
+  expect: drop
+  by: 2
+  window_s: 15
+words:
+  symptom: "S sounds are too sharp"
+  why: "The S and T sounds are strong against the rest of the voice, so they hiss."
+  means: "S and T sounds whistle or sizzle. The voice sounds spitty."
+  matters: "Sharp S sounds hurt the ears and make a long talk tiring."
+  careful: "Small cut only. Too much loses the clarity of the words."

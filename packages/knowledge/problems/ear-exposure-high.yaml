@@ -1,0 +1,30 @@
+id: ear-exposure-high
+name: Ear exposure is high
+family: level
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { flag: ears.high }
+  confidence_min: 0.7
+severity:
+  base: 3
+causes:
+  - id: long-and-loud
+    label: The room has been loud for a long time
+fixes:
+  long-and-loud:
+    - { control: main.fader, action: down, amount_db: 3 }
+avoid:
+  - { control: main.fader, action: up }
+verify:
+  metric: level.dose_fraction
+  expect: drop
+  by: 0.02
+  window_s: 60
+words:
+  symptom: "People's ears have had a lot"
+  why: "The room has been loud for long enough to use up much of the safe daily limit."
+  means: "Adding up how loud and how long, the room is close to what hearing experts say is safe in a day."
+  matters: "Hearing damage builds up slowly and cannot be undone. Volunteers who mix every week are at most risk."
+  careful: "A few decibels down makes a big difference over time. Quiet the quiet parts too."

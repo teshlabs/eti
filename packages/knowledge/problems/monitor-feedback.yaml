@@ -1,0 +1,40 @@
+id: monitor-feedback
+name: Stage monitor is feeding back
+family: feedback
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { any: [{ flag: feedback.ringing }, { flag: feedback.building }] }
+    - { metric: feedback.freq_hz, lt: 1600 }
+    - { moment: [praise, worship, choir, solo-keys] }
+  confidence_min: 0.6
+severity:
+  base: 3
+causes:
+  - id: monitor-send-high
+    label: The monitor is too loud for the mic that feeds it
+    when: { metric: feedback.freq_hz, gt: 300 }
+  - id: low-howl
+    label: A low howl from a monitor or the stage
+fixes:
+  monitor-send-high:
+    - { control: channel.monitor_send, channel_of: likely_mic, action: down, amount_db: 4 }
+    - { control: physical.mic_position, action: move_away, hint: "Turn the monitor wedge so it points at the back of the mic." }
+  low-howl:
+    - { control: channel.monitor_send, channel_of: likely_mic, action: down, amount_db: 4 }
+    - { control: channel.lowcut, channel_of: likely_mic, action: turn_on }
+avoid:
+  - { control: channel.monitor_send, action: up }
+  - { control: channel.fader, action: up }
+verify:
+  metric: feedback.risk
+  expect: drop
+  by: 0.3
+  window_s: 10
+words:
+  symptom: "A stage monitor may be feeding back"
+  why: "The monitor sends a mic's own sound back into it, which builds into a ring."
+  means: "A ring or howl that comes from the stage speakers, usually when the singer stands near them."
+  matters: "Feedback on stage spreads to the whole room and singers stop trusting what they hear."
+  careful: "Turn the monitor down a little at a time. Singers need to hear themselves, so do not cut it out."

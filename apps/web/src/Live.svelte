@@ -17,11 +17,20 @@
     roomLevel,
   } from "./lib/live";
   import { toneView } from "./lib/tone";
+  import Learn from "./Learn.svelte";
+  import { createAdvisor } from "./lib/advisor";
+  import { fixHeadline, fixViews } from "./lib/fixes";
+  import { learnFromCard, learnFromRow, type LearnTopic } from "./lib/learn";
+  import { profileFor, type MixerRecord } from "./lib/mixer-setup";
+  import type { RoomRecord } from "./lib/room-store";
+  import type { DecisionState } from "@eti/engine";
 
   let {
     frame,
     offsetDb,
     setup,
+    mixer,
+    room,
     moment,
     instruments,
     recognition,
@@ -33,6 +42,8 @@
     frame: AnalysisFrame | null;
     offsetDb: number | null;
     setup: SetupRecord;
+    mixer: MixerRecord;
+    room: RoomRecord | null;
     moment: MomentState | null;
     instruments: InstrumentState[] | null;
     recognition: RecognitionStatus | "off";
@@ -48,6 +59,11 @@
   let lastTime = 0;
   let shownDose = $state(0);
 
+  // The advice runs on the phone from the same frames as the meters, so it works with no network.
+  const advisor = createAdvisor();
+  let decision = $state.raw<DecisionState>(advisor.state());
+  let learning = $state.raw<LearnTopic | null>(null);
+
   $effect(() => {
     if (!frame) return;
     const dt = frame.timeSeconds - lastTime;
@@ -57,7 +73,15 @@
       dose += doseFraction(spl, dt);
       shownDose = dose;
     }
+    decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer });
   });
+
+  const fixes = $derived(fixViews(decision));
+  const fixNote = $derived(fixHeadline(decision));
+  const profile = $derived(profileFor(mixer));
+  const now = (): number => frame?.timeSeconds ?? 0;
+  const didIt = (): void => void (decision = advisor.didIt(now()));
+  const undone = (): void => void (decision = advisor.undone(now()));
 
   const level = $derived(frame ? roomLevel(frame, offsetDb).splA : null);
   // Until recognition has a moment, the plain hearing-safety words apply; after that the words are about the moment.
@@ -102,6 +126,9 @@
   });
 </script>
 
+{#if learning}
+  <Learn topic={learning} onBack={() => (learning = null)} />
+{:else}
 <section class="stack">
   <div class="bar">
     <div class="state">
@@ -140,6 +167,40 @@
     {#if verdictNote}<p class="dim">{verdictNote}</p>{/if}
   </section>
 
+  <section class="fixes" aria-live="polite">
+    <h2>Fix now, one at a time</h2>
+    {#if fixes.length === 0}
+      <p class="dim">{fixNote}</p>
+    {:else if fixNote}
+      <p class="dim">{fixNote}</p>
+    {/if}
+    {#each fixes as f (f.id)}
+      <div class="fix" class:active={f.kind === "active"} class:waiting={f.kind === "waiting"}>
+        <div class="fix-body">
+          <span class="mark" aria-hidden="true">{f.mark}</span>
+          <div class="fix-text">
+            <span class="fix-title">{f.title}</span>
+            <span class="fix-how dim">{f.how}</span>
+          </div>
+        </div>
+        {#if f.kind === "active"}
+          <div class="fix-actions">
+            <button type="button" class="done" onclick={didIt}>I did it</button>
+            <button type="button" class="where" onclick={() => (learning = learnFromCard(f.card, profile))}>Show me where</button>
+          </div>
+        {/if}
+        {#if f.status}
+          <span class="fix-status" class:good={f.tone === "good"} class:bad={f.tone === "bad"}>{f.status}</span>
+        {/if}
+        {#if f.canUndo}
+          <div class="fix-actions">
+            <button type="button" class="done" onclick={undone}>I put it back</button>
+          </div>
+        {/if}
+      </div>
+    {/each}
+  </section>
+
   <section class="grid">
     <div class="tile">
       <h2>How loud</h2>
@@ -164,10 +225,10 @@
     <section class="group">
       <h2 class="group-title">{group.title}</h2>
       {#each group.rows as row (row.id)}
-        <div class="meter-row">
+        <button type="button" class="meter-row" onclick={() => (learning = learnFromRow(row, profile, decision.cards))}>
           <div class="row">
             <span>{row.name}</span>
-            <span class="status" class:action={row.state === "Too quiet" || row.state === "Too loud"}>{row.state}</span>
+            <span class="status" class:action={row.state === "Too quiet" || row.state === "Too loud"}>{row.state} ›</span>
           </div>
           {#if row.bar}
             <div class="bar-track" aria-hidden="true">
@@ -177,7 +238,7 @@
           {:else if row.note}
             <span class="small dim">{row.note}</span>
           {/if}
-        </div>
+        </button>
       {/each}
     </section>
   {/each}
@@ -213,6 +274,7 @@
     {/if}
   </section>
 </section>
+{/if}
 
 <style>
   .stack {
@@ -424,7 +486,100 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding-bottom: 6px;
+    padding: 0 0 6px;
+    width: 100%;
+    background: transparent;
+    border: 0;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .fixes {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .fix {
+    border: 1.5px solid #3d3d37;
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .fix.active {
+    border-color: #ff5a1f;
+  }
+  .fix.waiting {
+    opacity: 0.55;
+  }
+  .fix-body {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 4px;
+  }
+  .mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid var(--text);
+    box-sizing: border-box;
+    font-size: 13px;
+    font-weight: 600;
+    display: grid;
+    place-items: center;
+  }
+  .fix-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .fix-title {
+    font-size: 16px;
+    line-height: 21px;
+    font-weight: 600;
+  }
+  .fix-how {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .fix-actions {
+    display: flex;
+    gap: 8px;
+    padding-left: 34px;
+  }
+  .done,
+  .where {
+    min-height: 44px;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .done {
+    padding: 0 16px;
+    border: 0;
+    background: var(--text);
+    color: #0e0e0c;
+    font-weight: 600;
+  }
+  .where {
+    padding: 0 14px;
+    border: 1.5px solid #4a4a44;
+    background: transparent;
+    color: var(--text);
+  }
+  .fix-status {
+    padding-left: 34px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .fix-status.good {
+    color: #6fd08c;
+  }
+  .fix-status.bad {
+    color: #ff5a1f;
   }
   .bar-track {
     position: relative;

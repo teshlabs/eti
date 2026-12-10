@@ -1,0 +1,32 @@
+id: guitar-or-violin-lost
+name: Guitar or violin is lost
+family: balance
+status: draft-needs-daniel-review
+measurable: false
+unmeasured_reason: "The level of one instrument inside the mix cannot be measured from one phone in the seats."
+detect:
+  all:
+    - { any: [{ instrument: guitar, present: true }, { instrument: violin, present: true }] }
+    - { metric: balance.dominance_db, lt: -6 }
+  confidence_min: 0.6
+severity:
+  base: 1
+causes:
+  - id: lead-instrument-low
+    label: A solo or lead instrument is turned down too far
+fixes:
+  lead-instrument-low:
+    - { control: channel.fader, channel_of: guitar, action: up, amount_db: 2 }
+avoid:
+  - { control: channel.fader, action: down }
+verify:
+  metric: balance.dominance_db
+  expect: rise
+  by: 2
+  window_s: 15
+words:
+  symptom: "The guitar or violin is lost"
+  why: "The instrument is much quieter than the band, so its part cannot be heard."
+  means: "You can see someone playing but cannot hear the part they are playing."
+  matters: "Players notice when they cannot be heard, and the music loses its colour."
+  careful: "A small lift. If it still hides, check the player's input level too."

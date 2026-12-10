@@ -12,10 +12,14 @@
     "test": "vitest run",
     "replay": "tsx src/cli.ts",
     "make-test-wav": "tsx src/make-test-wav.ts",
-    "fetch": "tsx src/fetch-cli.ts"
+    "fetch": "tsx src/fetch-cli.ts",
+    "eval": "tsx src/eval-cli.ts ../../docs/eval/situations.json"
   },
   "dependencies": {
-    "@eti/engine": "*"
+    "@eti/engine": "*",
+    "@eti/knowledge": "*",
+    "@eti/mixers": "*",
+    "@eti/ml": "*"
   },
   "devDependencies": {
     "@eti/dsp": "*"

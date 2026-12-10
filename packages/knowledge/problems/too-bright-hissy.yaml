@@ -1,0 +1,32 @@
+id: too-bright-hissy
+name: Too bright or hissy
+family: tone
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { metric: zone.air.dev_db, gt: 5 }
+    - { persists_s: 8 }
+  confidence_min: 0.7
+severity:
+  base: 1
+causes:
+  - id: high-boost
+    label: The highs are turned up too far
+fixes:
+  high-boost:
+    - { control: channel.eq, channel_of: dominant_instrument, action: cut, freq_hz: 8000, amount_db: 3 }
+    - { control: main.geq, action: cut, freq_hz: 8000, amount_db: 3 }
+avoid:
+  - { control: channel.eq, action: boost, above_hz: 5000 }
+verify:
+  metric: zone.air.dev_db
+  expect: drop
+  by: 2
+  window_s: 15
+words:
+  symptom: "The sound is too bright"
+  why: "There is too much treble, so cymbals and hiss stand out."
+  means: "The top end is louder than it should be. You hear hiss, sizzle and sharp cymbals."
+  matters: "Too much treble tires the ears and makes the room feel cold."
+  careful: "Take a little off the top only. A dull sound is worse than a slightly bright one."

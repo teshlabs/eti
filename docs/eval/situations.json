@@ -1,0 +1,3614 @@
+[
+ {
+  "id": "e01",
+  "title": "Sermon, everything fine",
+  "plain": "The pastor is speaking. The room sounds clear and comfortable.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": null
+  },
+  "why": "Nothing to say is the right answer.",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e02",
+  "title": "Sermon, bass booming",
+  "plain": "The pastor is speaking and a deep boom sits under every word.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 7,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "sub-too-heavy",
+   "control": "sub.level",
+   "action": "down"
+  },
+  "why": "Bring the sub down first; it is the simplest control.",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e03",
+  "title": "Praise, bass light",
+  "plain": "Praise is playing but the low end feels thin.",
+  "moment": "praise",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": -7,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "kit": true
+  },
+  "expected": {
+   "problem": "sub-too-light",
+   "control": "sub.level",
+   "action": "up"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e04",
+  "title": "Praise, sub looks dead",
+  "plain": "The drums are playing but there is nothing underneath the kick.",
+  "moment": "praise",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": -12,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "kit": true
+  },
+  "expected": {
+   "problem": "sub-not-working",
+   "control": "physical.speaker",
+   "action": "check"
+  },
+  "why": "Check it is switched on before turning anything up.",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e05",
+  "title": "Worship, one bass note booms",
+  "plain": "Some bass notes boom much more than others; the room adds to it.",
+  "moment": "worship",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 5,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0,
+   "room.bass_build_up_db": 6
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "boomy-room-mode",
+   "control": "main.geq",
+   "action": "cut"
+  },
+  "why": "Narrow cut in the graphic EQ, not the whole sub.",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e06",
+  "title": "Sermon, muddy keys",
+  "plain": "The keyboard is filling the low-middle and the words are blurred.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 5,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "keys": true
+  },
+  "expected": {
+   "problem": "lowmid-buildup",
+   "control": "channel.eq",
+   "action": "cut"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e07",
+  "title": "Sermon, muddy room",
+  "plain": "Low-middle builds up in the room itself.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 5,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0,
+   "room.bass_build_up_db": 5
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "lowmid-buildup",
+   "control": "main.geq",
+   "action": "cut"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e08",
+  "title": "Sermon, muddy, no clear cause",
+  "plain": "The sound is muddy and nothing particular stands out.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 5,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "lowmid-buildup",
+   "control": "main.geq",
+   "action": "cut"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e09",
+  "title": "Sermon, muddy, no graphic EQ",
+  "plain": "Muddy sound; the church has no graphic EQ.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": false,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 5,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "lowmid-buildup",
+   "control": "channel.eq",
+   "action": "cut"
+  },
+  "why": "Without a graphic EQ the next best is the pastor mic's own EQ.",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e10",
+  "title": "Sermon, boxy voice",
+  "plain": "The pastor sounds like he is talking inside a box.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 6,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "speech": true
+  },
+  "expected": {
+   "problem": "boxy-mids",
+   "control": "channel.eq",
+   "action": "cut"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e11",
+  "title": "Praise, harsh voices",
+  "plain": "Singing is sharp and tiring.",
+  "moment": "praise",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 6,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "singing": true
+  },
+  "expected": {
+   "problem": "harsh-upper-mids",
+   "control": "channel.eq",
+   "action": "cut"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e12",
+  "title": "Sermon, too bright",
+  "plain": "Cymbals and hiss stand out.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 7,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "too-bright-hissy",
+   "control": "channel.eq",
+   "action": "cut"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e13",
+  "title": "Sermon, dull",
+  "plain": "The sound is dark and the words lack an edge.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": -3,
+   "zone.air.dev_db": -8,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "dull-lacking-air",
+   "control": "main.geq",
+   "action": "boost"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e14",
+  "title": "Sermon, thin",
+  "plain": "The whole sound is thin and small.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": -5,
+   "zone.warmth.dev_db": -4,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "thin-overall",
+   "control": "main.geq",
+   "action": "boost"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e15",
+  "title": "Praise, nasal singer",
+  "plain": "The lead singer sounds pinched.",
+  "moment": "praise",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 5
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "singing": true
+  },
+  "expected": {
+   "problem": "nasal-vocal",
+   "control": "channel.eq",
+   "action": "cut"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e16",
+  "title": "Praise, lead vocal buried",
+  "plain": "The singer cannot be heard over the band.",
+  "moment": "praise",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -3,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0,
+   "band.vocal_cover_db": 5
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "singing": true
+  },
+  "expected": {
+   "problem": "lead-vocal-buried",
+   "control": "channel.fader",
+   "action": "up"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e17",
+  "title": "Praise, too loud and vocal buried",
+  "plain": "The whole room is too loud and the voice is lost in it.",
+  "moment": "praise",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": 5,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0,
+   "band.vocal_cover_db": 5
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true,
+   "level.too_loud_for_moment": true
+  },
+  "instruments": {
+   "singing": true
+  },
+  "expected": {
+   "problem": "too-loud-for-moment",
+   "control": "main.fader",
+   "action": "down"
+  },
+  "why": "Bring the whole room down first; do not push the vocal into a loud mix.",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e18",
+  "title": "Worship, too loud with a loud singer",
+  "plain": "The room is too loud and the lead voice sticks out.",
+  "moment": "worship",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 3,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": 6,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true,
+   "level.too_loud_for_moment": true
+  },
+  "instruments": {
+   "singing": true
+  },
+  "expected": {
+   "problem": "too-loud-for-moment",
+   "control": "main.fader",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e19",
+  "title": "Choir, unclear",
+  "plain": "The choir sounds like a wash.",
+  "moment": "choir",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "choir",
+   "keys",
+   "kit"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 5,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "choir": true
+  },
+  "expected": {
+   "problem": "choir-unclear",
+   "control": "channel.eq",
+   "action": "cut"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e20",
+  "title": "Sermon, pastor hard to follow in an echoey room",
+  "plain": "The room echoes and the words smear.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 4,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0,
+   "room.rt60_s": 2.0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "speech": true
+  },
+  "expected": {
+   "problem": "pastor-speech-unclear",
+   "control": "main.fader",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e21",
+  "title": "Sermon, pastor goes from whisper to shout (digital)",
+  "plain": "The speaking level jumps a lot.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 14,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "speech": true
+  },
+  "expected": {
+   "problem": "pastor-level-swings",
+   "control": "channel.compressor",
+   "action": "turn_on"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e22",
+  "title": "Sermon, pastor goes from whisper to shout (analog)",
+  "plain": "The speaking level jumps a lot on an analog desk.",
+  "moment": "sermon",
+  "mixer": "yamaha-mg",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": false,
+   "subAux": false,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 14,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.analog": true
+  },
+  "instruments": {
+   "speech": true
+  },
+  "expected": {
+   "problem": "pastor-level-swings",
+   "control": "physical.mic_technique",
+   "action": "ask"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e23",
+  "title": "Sermon, sharp S sounds",
+  "plain": "S and T sounds whistle.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -3,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "speech": true
+  },
+  "expected": {
+   "problem": "sibilance",
+   "control": "channel.eq",
+   "action": "cut"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e24",
+  "title": "Sermon, popping P sounds",
+  "plain": "Puffs of breath thump on P and B.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 6,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "speech": true,
+   "kit": false
+  },
+  "expected": {
+   "problem": "plosives",
+   "control": "channel.lowcut",
+   "action": "turn_on"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e25",
+  "title": "Sermon, a voice is crackling",
+  "plain": "The pastor's voice breaks up on loud words.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 10,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true,
+   "level.clipping": true
+  },
+  "instruments": {
+   "speech": true
+  },
+  "expected": {
+   "problem": "voice-distorting",
+   "control": "channel.gain",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e26",
+  "title": "Praise, drums are clipping",
+  "plain": "The system distorts when the drums hit.",
+  "moment": "praise",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 10,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true,
+   "level.clipping": true
+  },
+  "instruments": {
+   "kit": true
+  },
+  "expected": {
+   "problem": "clipping-distortion",
+   "control": "channel.gain",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e27",
+  "title": "Sermon, a hum",
+  "plain": "A steady low hum between words.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 10,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "hum-or-buzz",
+   "control": "physical.cable",
+   "action": "check"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e28",
+  "title": "Prayer, hiss",
+  "plain": "Hiss is audible in the quiet of prayer.",
+  "moment": "prayer",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 8,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "hiss",
+   "control": "channel.gain",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e29",
+  "title": "Praise, kick has no punch",
+  "plain": "The kick is soft.",
+  "moment": "praise",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 2,
+   "lowend.kick_count": 8,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": 4,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "kit": true
+  },
+  "expected": {
+   "problem": "kick-buried",
+   "control": "channel.fader",
+   "action": "up"
+  },
+  "why": "Only when the bass is not the reason (see e30).",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e30",
+  "title": "Praise, kick and bass fight",
+  "plain": "The bass guitar is filling the space the kick needs.",
+  "moment": "praise",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 3,
+   "lowend.kick_count": 8,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": 3,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "kit": true,
+   "bass": true
+  },
+  "expected": {
+   "problem": "kick-bass-fight",
+   "control": "channel.eq",
+   "action": "cut"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e31",
+  "title": "Praise, bass guitar too loud",
+  "plain": "The bass guitar rumbles over everything.",
+  "moment": "praise",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 5,
+   "zone.warmth.dev_db": 2,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "bass": true
+  },
+  "expected": {
+   "problem": "bass-guitar-too-loud",
+   "control": "channel.fader",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e32",
+  "title": "Praise, drums too loud",
+  "plain": "The drums drive over the singing and the room is loud.",
+  "moment": "praise",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": 4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 14,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true,
+   "level.too_loud_for_moment": true
+  },
+  "instruments": {
+   "kit": true
+  },
+  "expected": {
+   "problem": "too-loud-for-moment",
+   "control": "main.fader",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e33",
+  "title": "Worship, keys cover the voice",
+  "plain": "The keyboard sits on top of the singer.",
+  "moment": "worship",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0,
+   "band.vocal_cover_db": 5
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "keys": true,
+   "singing": true
+  },
+  "expected": {
+   "problem": "keys-covering-vocals",
+   "control": "channel.eq",
+   "action": "cut"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e34",
+  "title": "Worship, organ swamps the mix",
+  "plain": "The organ is a wall of sound.",
+  "moment": "worship",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "organ",
+   "kit"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 5,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "organ": true
+  },
+  "expected": {
+   "problem": "organ-swamping",
+   "control": "channel.eq",
+   "action": "cut"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e35",
+  "title": "Praise, peaks jump out",
+  "plain": "Some hits jump out and startle people.",
+  "moment": "praise",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 12,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "kit": true
+  },
+  "expected": {
+   "problem": "instrument-peaks-jumping",
+   "control": "channel.compressor",
+   "action": "turn_on"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e36",
+  "title": "Sermon, far too loud",
+  "plain": "The room is louder than a sermon should be.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": 8,
+   "level.under_moment_db": -10,
+   "level.spl_a": 90,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true,
+   "level.too_loud_for_moment": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "too-loud-for-moment",
+   "control": "main.fader",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e37",
+  "title": "Praise, too quiet",
+  "plain": "The praise feels flat and quiet.",
+  "moment": "praise",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": 6,
+   "level.spl_a": 76,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true,
+   "level.too_quiet_for_moment": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "too-quiet-for-moment",
+   "control": "main.fader",
+   "action": "up"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e38",
+  "title": "Sermon, ears have had a lot",
+  "plain": "The level is fine now but the room has been loud for a long time.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.6,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true,
+   "ears.high": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "ear-exposure-high",
+   "control": "main.fader",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e39",
+  "title": "Prayer, echo smears the words",
+  "plain": "A quiet prayer in a room that echoes.",
+  "moment": "prayer",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0,
+   "room.rt60_s": 1.9
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "speech": true
+  },
+  "expected": {
+   "problem": "too-much-echo-for-speech",
+   "control": "main.fader",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e40",
+  "title": "Sermon, feedback ringing",
+  "plain": "A mic is howling.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 10,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 1,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0,
+   "feedback.freq_hz": 2500
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true,
+   "feedback.ringing": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "feedback-active",
+   "control": "channel.fader",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e41",
+  "title": "Praise, feedback ringing",
+  "plain": "A vocal mic is howling during praise.",
+  "moment": "praise",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 10,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 1,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0,
+   "feedback.freq_hz": 2500
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true,
+   "feedback.ringing": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "feedback-active",
+   "control": "channel.fader",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e42",
+  "title": "Sermon, feedback about to ring",
+  "plain": "A tone is building around the pastor's mic.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 10,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0.4,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0,
+   "feedback.freq_hz": 3150
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true,
+   "feedback.building": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "feedback-building",
+   "control": "channel.fader",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e43",
+  "title": "Praise, monitor building up",
+  "plain": "A low howl is starting from the stage monitors.",
+  "moment": "praise",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 10,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0.4,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0,
+   "feedback.freq_hz": 500
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true,
+   "feedback.building": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "monitor-feedback",
+   "control": "channel.monitor_send",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e44",
+  "title": "Worship, a note hangs after the music",
+  "plain": "A faint ring hangs in the room after chords stop.",
+  "moment": "worship",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 20,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 1.0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0,
+   "room.ring_risk_hz": 2500
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "room-ringing-after-notes",
+   "control": "main.geq",
+   "action": "cut"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e45",
+  "title": "Ringing, and the bass is heavy",
+  "plain": "A mic rings while the sub is also too heavy.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 10,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 8,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 1,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0,
+   "feedback.freq_hz": 2500
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true,
+   "feedback.ringing": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "feedback-active",
+   "control": "channel.fader",
+   "action": "down"
+  },
+  "why": "Feedback always comes first.",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e46",
+  "title": "Ringing, and the sound is dull",
+  "plain": "Nothing may be turned up while a mic rings.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 10,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": -3,
+   "zone.air.dev_db": -8,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 1,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0,
+   "feedback.freq_hz": 2500
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true,
+   "feedback.ringing": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "feedback-active",
+   "control": "channel.fader",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e47",
+  "title": "Sermon, the listening is not clear",
+  "plain": "The phone is being handled, so Et\u00ed cannot trust what it hears.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.3,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 8,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": null
+  },
+  "why": "Say nothing when the listening cannot be trusted.",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e48",
+  "title": "Sermon, phone not calibrated, bass heavy",
+  "plain": "No dB reading, but the balance is clear.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 8,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": null,
+   "level.under_moment_db": null,
+   "level.spl_a": null,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "sub-too-heavy",
+   "control": "sub.level",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e49",
+  "title": "Analog desk, sub too heavy",
+  "plain": "An analog desk with the sub on its own amplifier.",
+  "moment": "sermon",
+  "mixer": "yamaha-mg",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": false,
+   "subAux": false,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 7,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.analog": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "sub-too-heavy",
+   "control": "sub.level",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e50",
+  "title": "Analog desk, feedback",
+  "plain": "A mic rings on an analog desk.",
+  "moment": "sermon",
+  "mixer": "yamaha-mg",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": false,
+   "subAux": false,
+   "comp": false
+  },
+  "seconds": 10,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 1,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0,
+   "feedback.freq_hz": 2500
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.analog": true,
+   "feedback.ringing": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "feedback-active",
+   "control": "channel.fader",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e51",
+  "title": "Praise, moment not yet confirmed",
+  "plain": "Still working out what is happening, but the bass is clearly heavy.",
+  "moment": "praise",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": false,
+  "metrics": {
+   "zone.boom.dev_db": 6,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "sub-too-heavy",
+   "control": "sub.level",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e52",
+  "title": "Sermon, bass heavy for only a few seconds",
+  "plain": "A single loud bass note.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 4,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 7,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": null
+  },
+  "why": "Wait to see it last before saying anything.",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e53",
+  "title": "Praise, distorting and also too quiet",
+  "plain": "The system distorts while the level reads low.",
+  "moment": "praise",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 15,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": 6,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true,
+   "level.clipping": true,
+   "level.too_quiet_for_moment": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "clipping-distortion",
+   "control": "main.fader",
+   "action": "down"
+  },
+  "why": "Do not turn up a system that is already distorting.",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e54",
+  "title": "Sermon, a crowd talks over the speaker",
+  "plain": "Chatter in the room covers the pastor.",
+  "moment": "sermon",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "speech": true
+  },
+  "expected": {
+   "problem": null
+  },
+  "why": "Not measurable yet; nothing is raised.",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e55",
+  "title": "Worship, everything good",
+  "plain": "A warm worship set with a good balance.",
+  "moment": "worship",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -6,
+   "level.under_moment_db": -8,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {
+   "singing": true,
+   "keys": true
+  },
+  "expected": {
+   "problem": null
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e56",
+  "title": "Notices, harsh and ears high",
+  "plain": "The announcements are harsh and the room has been loud.",
+  "moment": "announcements",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": true,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 0,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 6,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true,
+   "ears.high": true
+  },
+  "instruments": {
+   "speech": true
+  },
+  "expected": {
+   "problem": "harsh-upper-mids",
+   "control": "channel.eq",
+   "action": "cut"
+  },
+  "why": "Harsh is raised in severity by the hearing dose; the cut is on the speaker's mic.",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ },
+ {
+  "id": "e57",
+  "title": "Offering, bass heavy on a digital desk with no sub send",
+  "plain": "The sub has no send of its own.",
+  "moment": "offering",
+  "mixer": "behringer-xr18",
+  "channels": [
+   "pastor",
+   "lead",
+   "backing",
+   "keys",
+   "kit",
+   "bass",
+   "guitar"
+  ],
+  "gear": {
+   "geq": true,
+   "subAux": false,
+   "comp": false
+  },
+  "seconds": 30,
+  "confidence": 0.9,
+  "momentConfirmed": true,
+  "metrics": {
+   "zone.boom.dev_db": 6,
+   "zone.warmth.dev_db": 0,
+   "zone.body.dev_db": 0,
+   "zone.clarity.dev_db": 0,
+   "zone.air.dev_db": 0,
+   "level.over_moment_db": -4,
+   "level.under_moment_db": -10,
+   "level.spl_a": 78,
+   "level.dose_fraction": 0.05,
+   "level.swing_db": 4,
+   "level.peak_jump_db": 4,
+   "feedback.risk": 0,
+   "feedback.tail_s": 0,
+   "sibilance.ratio_db": -12,
+   "speech.modulation": 0.5,
+   "speech.clarity_gap_db": 0,
+   "lowend.kick_punch_db": 8,
+   "lowend.kick_count": 0,
+   "lowend.thump_count": 0,
+   "lowend.sustained_over_punch_db": -2,
+   "noise.hum_db": 0,
+   "noise.hiss_db": 0,
+   "tone.nasal_db": 0
+  },
+  "flags": {
+   "gear.geq": true,
+   "mixer.digital": true
+  },
+  "instruments": {},
+  "expected": {
+   "problem": "sub-too-heavy",
+   "control": "sub.level",
+   "action": "down"
+  },
+  "why": "",
+  "daniel": null,
+  "status": "needs Daniel's answer"
+ }
+]

@@ -1,0 +1,39 @@
+id: lead-vocal-buried
+name: Lead vocal is buried
+family: voices
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { instrument: singing, present: true }
+    - { metric: band.vocal_cover_db, gt: 3 }
+    - { moment: [praise, worship, choir, solo-keys] }
+    - { persists_s: 10 }
+  confidence_min: 0.6
+severity:
+  base: 3
+causes:
+  - id: band-too-loud
+    label: The band is covering the singer
+    when: { metric: level.over_moment_db, gt: 0 }
+  - id: vocal-low
+    label: The lead vocal is turned down too far
+fixes:
+  band-too-loud:
+    - { control: channel.fader, channel_of: dominant_instrument, action: down, amount_db: 3 }
+  vocal-low:
+    - { control: channel.fader, channel_of: lead, action: up, amount_db: 2 }
+    - { control: channel.eq, channel_of: lead, action: boost, freq_hz: 3000, amount_db: 2 }
+avoid:
+  - { control: channel.fader, action: up, }
+verify:
+  metric: band.vocal_cover_db
+  expect: drop
+  by: 2
+  window_s: 15
+words:
+  symptom: "The lead vocal is buried"
+  why: "The band is louder than the singer, so people cannot follow the words."
+  means: "The voice is there but you have to strain to hear it over the instruments."
+  matters: "In worship people sing the words they can hear. If the voice is buried they stop singing."
+  careful: "Bring the band down before you push the voice up. Turning the voice up raises the risk of feedback."

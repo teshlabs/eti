@@ -1,0 +1,441 @@
+import {
+  COMBINATIONS,
+  PROBLEMS,
+  RAISING_ACTIONS,
+  buildAdvice,
+  checkFix,
+  matchProblem,
+  pickCause,
+  severityOf,
+  type Advice,
+  type Avoid,
+  type Fix,
+  type MixContext,
+  type Problem,
+  type Situation,
+} from "@eti/knowledge";
+
+/**
+ * Layer 5, decide. From the problems the bank says are happening, pick the one thing to tell the
+ * volunteer next, say it with their mixer's words, then listen again and report whether it helped.
+ *
+ *   score = severity x confidence x fixability, with feedback always first.
+ *
+ * One fix at a time: the rest wait in the queue. After "I did it" the layer holds still while the
+ * room is measured again, then says Helped, No change or Worse. Worse offers the move back. A big
+ * move is followed by a cool-down so a second change is not stacked on one still being heard.
+ */
+
+export type CardState = "todo" | "checking" | "helped" | "no-change" | "worse" | "undone";
+
+export interface Card {
+  problemId: string;
+  /** The problem in one line, "The sound is muddy". */
+  title: string;
+  advice: Advice;
+  severity: number;
+  confidence: number;
+  fixability: number;
+  score: number;
+  state: CardState;
+  /** Only after a result: what was measured before and after, in the problem's own metric. */
+  before: number | null;
+  after: number | null;
+  /** Shown after Worse: the same move in reverse. */
+  undo: Advice | null;
+  /** When the volunteer tapped "I did it", in engine seconds. */
+  doneAt: number | null;
+}
+
+export interface DecisionState {
+  /** What the screen should say overall. */
+  status: "quiet" | "unsure" | "advice" | "checking" | "cooling";
+  headline: string;
+  note: string;
+  /** The first card is the one to act on now. Results of recent fixes stay at the top for a while. */
+  cards: Card[];
+  /** Everything that happened, oldest first, for the after-service report. */
+  log: LogEntry[];
+}
+
+export interface LogEntry {
+  timeSeconds: number;
+  kind: "advised" | "done" | "result" | "undone" | "skipped";
+  problemId: string;
+  text: string;
+  result?: "helped" | "no-change" | "worse";
+  before?: number | null;
+  after?: number | null;
+}
+
+export interface DecideInput {
+  timeSeconds: number;
+  situation: Situation;
+  context: MixContext;
+  /** 0 to 1, from the listen guard. Below 0.5 nothing is advised. */
+  confidence: number;
+  /** False in the first seconds of a moment, while the moment is still only a guess. */
+  momentConfirmed: boolean;
+}
+
+export interface DeciderOptions {
+  /** Seconds of quiet after a big move. Default 20. */
+  coolDownSeconds?: number;
+  /** Seconds a result card stays at the top. Default 30. */
+  resultShownSeconds?: number;
+  /** Cards offered at once. Default 3. */
+  queueSize?: number;
+  /** Seconds a skipped or exhausted problem stays quiet. Default 300. */
+  mutedSeconds?: number;
+}
+
+export interface Decider {
+  update(input: DecideInput): DecisionState;
+  /** The volunteer made the change. */
+  didIt(timeSeconds: number): DecisionState;
+  /** The volunteer put it back after Worse. */
+  undone(timeSeconds: number): DecisionState;
+  /** The volunteer will not do this one. */
+  skip(problemId: string, timeSeconds: number): DecisionState;
+  state(): DecisionState;
+  reset(): void;
+}
+
+/** A move at least this big, or any change of a fader, counts as big for the cool-down. */
+const BIG_MOVE_DB = 3;
+/** Fraction of the expected change that counts as helped. */
+const HELPED_FRACTION = 0.6;
+/** Fraction of the expected change in the wrong direction that counts as worse. */
+const WORSE_FRACTION = 0.3;
+/** Seconds of history averaged for a before or after reading. */
+const READING_SECONDS = 5;
+
+const INVERSE = { cut: "boost", boost: "cut", down: "up", up: "down" } as const;
+
+function matchesAvoid(fix: Fix, avoid: Avoid): boolean {
+  if (!(fix.control === avoid.control || fix.control.startsWith(`${avoid.control}.`))) return false;
+  if (fix.action !== avoid.action) return false;
+  if (avoid.below_hz !== undefined && !(fix.freq_hz !== undefined && fix.freq_hz < avoid.below_hz)) return false;
+  if (avoid.above_hz !== undefined && !(fix.freq_hz !== undefined && fix.freq_hz > avoid.above_hz)) return false;
+  return true;
+}
+
+/** Feedback outranks everything, then severity; a tie goes to the earlier id so the answer never flips between runs. */
+function outranks(a: Problem, b: Problem, s: Situation): boolean {
+  const rank = (p: Problem): number => (p.family === "feedback" ? 10 : 0) + severityOf(p, s);
+  const ra = rank(a);
+  const rb = rank(b);
+  return ra > rb || (ra === rb && a.id < b.id);
+}
+
+export function inverseFix(fix: Fix): Fix | null {
+  const inverse = (INVERSE as Record<string, "cut" | "boost" | "down" | "up">)[fix.action];
+  return inverse === undefined ? null : { ...fix, action: inverse };
+}
+
+function median(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const s = [...values].sort((a, b) => a - b);
+  return s[Math.floor(s.length / 2)] as number;
+}
+
+interface InFlight {
+  card: Card;
+  problem: Problem;
+  fix: Fix;
+  causeKey: string;
+  fixIndex: number;
+  startedAt: number;
+  endsAt: number;
+  before: number | null;
+}
+
+export function createDecider(options: DeciderOptions = {}): Decider {
+  const coolDown = options.coolDownSeconds ?? 20;
+  const resultShown = options.resultShownSeconds ?? 30;
+  const queueSize = options.queueSize ?? 3;
+  const mutedFor = options.mutedSeconds ?? 300;
+  const measurable = PROBLEMS.filter((p) => p.measurable);
+
+  let heldSince = new Map<string, number>();
+  // Fixes that did nothing or made it worse, so the next one is tried. Key: problem, cause, fix index.
+  let tried = new Set<string>();
+  let mutedUntil = new Map<string, number>();
+  let shownCount = new Map<string, number>();
+  let history: Array<{ t: number; metrics: Record<string, number | null | undefined> }> = [];
+  let lastSample = -Infinity;
+  let queue: Card[] = [];
+  let queueMeta = new Map<string, { problem: Problem; fix: Fix; causeKey: string; fixIndex: number }>();
+  let flight: InFlight | null = null;
+  let recent: Card[] = [];
+  let recentUntil = new Map<string, number>();
+  let coolingUntil = 0;
+  let log: LogEntry[] = [];
+  let last: DecisionState = { status: "quiet", headline: "Listening", note: "Nothing to fix.", cards: [], log: [] };
+  let now = 0;
+  let confidenceNow = 1;
+  let currentKey: string | null = null;
+
+  function reading(metric: string, at: number): number | null {
+    const from = at - READING_SECONDS;
+    const values: number[] = [];
+    for (const h of history) {
+      if (h.t < from || h.t > at) continue;
+      const v = h.metrics[metric];
+      if (typeof v === "number" && Number.isFinite(v)) values.push(v);
+    }
+    return median(values);
+  }
+
+  function result(f: InFlight): Card {
+    const { verify } = f.problem;
+    const after = reading(verify.metric, f.endsAt);
+    const before = f.before;
+    let kind: "helped" | "no-change" | "worse" = "no-change";
+    if (before !== null && after !== null) {
+      const improvement = verify.expect === "drop" ? before - after : after - before;
+      if (improvement >= HELPED_FRACTION * verify.by) kind = "helped";
+      else if (improvement <= -WORSE_FRACTION * verify.by) kind = "worse";
+    }
+    const inverse = kind === "worse" ? inverseFix(f.fix) : null;
+    return {
+      ...f.card,
+      state: kind as CardState,
+      before,
+      after,
+      undo: inverse ? buildAdvice(f.problem, f.card.advice.causeId, inverse, ctxRef!, 0) : null,
+    };
+  }
+
+  let ctxRef: MixContext | null = null;
+
+  function compute(input: DecideInput): void {
+    const { situation, context, timeSeconds } = input;
+    ctxRef = context;
+    now = timeSeconds;
+    confidenceNow = input.confidence;
+    if (timeSeconds - lastSample >= 1) {
+      history.push({ t: timeSeconds, metrics: { ...situation.metrics } });
+      lastSample = timeSeconds;
+      while (history.length > 0 && (history[0] as { t: number }).t < timeSeconds - 90) history.shift();
+    }
+
+    // Close a fix whose listening window is over.
+    if (flight && timeSeconds >= flight.endsAt) {
+      const done = result(flight);
+      const entry: LogEntry = { timeSeconds, kind: "result", problemId: done.problemId, text: done.advice.instruction, result: done.state as "helped" | "no-change" | "worse", before: done.before, after: done.after };
+      log.push(entry);
+      if (done.state !== "helped") tried.add(`${flight.problem.id}:${flight.causeKey}:${flight.fixIndex}`);
+      recent.unshift(done);
+      recentUntil.set(done.problemId, timeSeconds + resultShown);
+      flight = null;
+    }
+    recent = recent.filter((c) => (recentUntil.get(c.problemId) ?? 0) > timeSeconds);
+
+    // Which problems are happening.
+    const active: Array<{ problem: Problem; causeId: string }> = [];
+    const trustedEnough = input.confidence >= 0.5;
+    for (const problem of measurable) {
+      const match = matchProblem(problem, situation);
+      if (!match.holds) {
+        heldSince.delete(problem.id);
+        continue;
+      }
+      const since = heldSince.get(problem.id) ?? timeSeconds;
+      heldSince.set(problem.id, since);
+      // A moment still being guessed is less certain; feedback does not depend on the moment.
+      const confidence = input.confidence * (input.momentConfirmed || problem.family === "feedback" ? 1 : 0.85);
+      if (!trustedEnough || timeSeconds - since < match.persistsSeconds || confidence < problem.detect.confidence_min) continue;
+      if ((mutedUntil.get(problem.id) ?? 0) > timeSeconds) continue;
+      active.push({ problem, causeId: pickCause(problem, situation) });
+    }
+    const activeIds = new Set(active.map((a) => a.problem.id));
+
+    // Combination rules.
+    const dropped = new Set<string>();
+    let noRaise = false;
+    for (const rule of COMBINATIONS) {
+      if (rule.kind === "suppress" && (rule.when_active ?? []).every((id) => activeIds.has(id))) for (const id of rule.suppress ?? []) dropped.add(id);
+      if (rule.kind === "no_raise_while" && (rule.while_any_active ?? []).some((id) => activeIds.has(id))) noRaise = true;
+      if (rule.kind === "merge_cause") {
+        const both = (rule.problems ?? []).filter((id) => active.find((a) => a.problem.id === id)?.causeId === rule.cause);
+        for (const id of both.slice(1)) dropped.add(id);
+      }
+    }
+
+    // Choose a fix for each remaining problem and score it.
+    const candidates: Array<Card & { meta: { problem: Problem; fix: Fix; causeKey: string; fixIndex: number } }> = [];
+    for (const { problem, causeId } of active) {
+      if (dropped.has(problem.id)) continue;
+      if (flight && flight.problem.id === problem.id) continue;
+      const fixes = problem.fixes[causeId] ?? [];
+      let chosen: { fix: Fix; index: number; fixability: number } | null = null;
+      for (let i = 0; i < fixes.length && chosen === null; i++) {
+        const fix = fixes[i] as Fix;
+        if (tried.has(`${problem.id}:${causeId}:${i}`)) continue;
+        if (noRaise && (RAISING_ACTIONS as readonly string[]).includes(fix.action)) continue;
+        const check = checkFix(fix, context);
+        if (!check.available) continue;
+        // A fix that a more important active problem says not to do is dropped; the next best is used.
+        // Only the more important one is heard, so two problems that forbid each other's fix cannot silence both.
+        const forbidden = active.some(
+          (other) => other.problem.id !== problem.id && outranks(other.problem, problem, situation) && (other.problem.avoid ?? []).some((a) => matchesAvoid(fix, a)),
+        );
+        if (forbidden) continue;
+        chosen = { fix, index: i, fixability: check.fixability };
+      }
+      if (chosen === null) continue;
+      const severity = severityOf(problem, situation);
+      const confidence = input.confidence * (input.momentConfirmed || problem.family === "feedback" ? 1 : 0.85);
+      const shown = shownCount.get(problem.id) ?? 0;
+      const advice = buildAdvice(problem, causeId, chosen.fix, context, shown);
+      candidates.push({
+        problemId: problem.id,
+        title: problem.words.symptom,
+        advice,
+        severity,
+        confidence,
+        fixability: chosen.fixability,
+        score: severity * confidence * chosen.fixability,
+        state: "todo",
+        before: null,
+        after: null,
+        undo: null,
+        doneAt: null,
+        meta: { problem, fix: chosen.fix, causeKey: causeId, fixIndex: chosen.index },
+      });
+    }
+
+    candidates.sort((a, b) => {
+      const fa = a.meta.problem.family === "feedback" ? 1 : 0;
+      const fb = b.meta.problem.family === "feedback" ? 1 : 0;
+      return fb - fa || b.score - a.score || a.problemId.localeCompare(b.problemId);
+    });
+    // Do not swap the card in front of the volunteer unless something clearly more important arrives.
+    if (currentKey !== null) {
+      const at = candidates.findIndex((c) => c.problemId === currentKey);
+      const top = candidates[0];
+      if (at > 0 && top && top.meta.problem.family !== "feedback" && top.score < (candidates[at] as Card).score * 1.5) {
+        const [keep] = candidates.splice(at, 1);
+        candidates.unshift(keep as (typeof candidates)[number]);
+      }
+    }
+
+    const cooling = timeSeconds < coolingUntil && !(candidates[0]?.meta.problem.family === "feedback");
+    const offered = flight || cooling || !trustedEnough ? [] : candidates.slice(0, queueSize);
+    queue = offered.map((c) => {
+      const card: Card = { problemId: c.problemId, title: c.title, advice: c.advice, severity: c.severity, confidence: c.confidence, fixability: c.fixability, score: c.score, state: c.state, before: c.before, after: c.after, undo: c.undo, doneAt: c.doneAt };
+      return card;
+    });
+    queueMeta = new Map(offered.map((c) => [c.problemId, c.meta]));
+    const front = queue[0];
+    if (front && front.problemId !== currentKey) {
+      // Logged once each time a problem comes to the front. The next time it comes back it is said with another verb.
+      log.push({ timeSeconds, kind: "advised", problemId: front.problemId, text: front.advice.instruction });
+      shownCount.set(front.problemId, (shownCount.get(front.problemId) ?? 0) + 1);
+    }
+    currentKey = front?.problemId ?? null;
+  }
+
+  function snapshot(): DecisionState {
+    const cards: Card[] = [];
+    if (flight) cards.push({ ...flight.card, state: "checking" });
+    cards.push(...recent);
+    cards.push(...queue);
+    let status: DecisionState["status"] = "quiet";
+    let headline = "Sounding good";
+    let note = "Nothing to fix. Keep an eye on the meters.";
+    if (flight) {
+      status = "checking";
+      headline = "Checking your change";
+      note = "Etí is listening to see if it helped.";
+    } else if (confidenceNow < 0.5) {
+      status = "unsure";
+      headline = "Etí is not sure right now";
+      note = "The listening is not clear enough to give advice. Check the phone is steady and uncovered.";
+    } else if (queue.length > 0) {
+      status = "advice";
+      const n = queue.length;
+      headline = (queue[0] as Card).title;
+      note = n === 1 ? "One thing to fix." : `${n} things to fix. Start with the first.`;
+    } else if (now < coolingUntil) {
+      status = "cooling";
+      headline = "Give it a moment";
+      note = "Let the room settle after that change before the next one.";
+    } else if (recent.some((c) => c.state === "worse")) {
+      headline = "That made it worse";
+      note = "Put it back, then Etí will suggest something else.";
+    }
+    return { status, headline, note, cards, log: [...log] };
+  }
+
+  return {
+    update(input) {
+      compute(input);
+      last = snapshot();
+      return last;
+    },
+    didIt(timeSeconds) {
+      const card = queue[0];
+      if (!card || flight) return last;
+      const meta = queueMeta.get(card.problemId);
+      if (!meta) return last;
+      const { verify } = meta.problem;
+      const window = Math.max(8, Math.min(60, verify.window_s));
+      const before = reading(verify.metric, timeSeconds);
+      flight = {
+        card: { ...card, state: "checking", doneAt: timeSeconds, before },
+        problem: meta.problem,
+        fix: meta.fix,
+        causeKey: meta.causeKey,
+        fixIndex: meta.fixIndex,
+        startedAt: timeSeconds,
+        endsAt: timeSeconds + window,
+        before,
+      };
+      const big = (flight.fix.amount_db ?? 0) >= BIG_MOVE_DB || flight.fix.control === "channel.fader" || flight.fix.control === "main.fader" || flight.fix.control === "sub.level";
+      if (big) coolingUntil = Math.max(coolingUntil, timeSeconds + coolDown);
+      log.push({ timeSeconds, kind: "done", problemId: card.problemId, text: card.advice.instruction });
+      queue = [];
+      queueMeta = new Map();
+      currentKey = null;
+      last = snapshot();
+      return last;
+    },
+    undone(timeSeconds) {
+      const worse = recent.find((c) => c.state === "worse");
+      if (!worse) return last;
+      recent = recent.map((c) => (c === worse ? { ...c, state: "undone" as const } : c));
+      log.push({ timeSeconds, kind: "undone", problemId: worse.problemId, text: worse.undo?.instruction ?? "Put it back" });
+      coolingUntil = Math.max(coolingUntil, timeSeconds + coolDown);
+      last = snapshot();
+      return last;
+    },
+    skip(problemId, timeSeconds) {
+      mutedUntil.set(problemId, timeSeconds + mutedFor);
+      log.push({ timeSeconds, kind: "skipped", problemId, text: "Skipped" });
+      queue = queue.filter((c) => c.problemId !== problemId);
+      if (currentKey === problemId) currentKey = null;
+      last = snapshot();
+      return last;
+    },
+    state: () => last,
+    reset() {
+      heldSince = new Map();
+      tried = new Set();
+      mutedUntil = new Map();
+      shownCount = new Map();
+      history = [];
+      lastSample = -Infinity;
+      queue = [];
+      queueMeta = new Map();
+      flight = null;
+      recent = [];
+      recentUntil = new Map();
+      coolingUntil = 0;
+      log = [];
+      currentKey = null;
+      last = { status: "quiet", headline: "Listening", note: "Nothing to fix.", cards: [], log: [] };
+    },
+  };
+}

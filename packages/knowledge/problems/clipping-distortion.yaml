@@ -1,0 +1,37 @@
+id: clipping-distortion
+name: The system is distorting
+family: level
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { flag: level.clipping }
+    - { persists_s: 2 }
+  confidence_min: 0.6
+severity:
+  base: 3
+causes:
+  - id: input-hot
+    label: An input is too hot
+    when: { instrument: kit, present: true }
+  - id: main-hot
+    label: The main level is too high
+fixes:
+  main-hot:
+    - { control: main.fader, action: down, amount_db: 3 }
+  input-hot:
+    - { control: channel.gain, channel_of: dominant_instrument, action: down, amount_db: 3 }
+avoid:
+  - { control: main.fader, action: up }
+  - { control: channel.gain, action: up }
+verify:
+  metric: level.spl_a
+  expect: drop
+  by: 1
+  window_s: 10
+words:
+  symptom: "The sound is distorting"
+  why: "Something is too hot, so the sound is crackling and breaking up."
+  means: "A rough, crackling edge on loud parts. It could be the mixer, an amplifier or the phone's mic."
+  matters: "Distortion is ugly and can damage speakers. It cannot be removed later."
+  careful: "If the phone's microphone is overloading, move the phone further from the loud source before changing anything on the mixer."

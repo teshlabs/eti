@@ -1,0 +1,32 @@
+id: open-mics-adding-noise
+name: Open mics add noise
+family: room
+status: draft-needs-daniel-review
+measurable: false
+unmeasured_reason: "One phone cannot tell which channel is open and adding noise. It needs the mixer's own meters."
+detect:
+  all:
+    - { metric: noise.floor_db, gt: 6 }
+  confidence_min: 0.6
+severity:
+  base: 2
+causes:
+  - id: unused-mics-open
+    label: Mics that nobody is using are turned up
+fixes:
+  unused-mics-open:
+    - { control: channel.mute, channel_of: backing, action: mute, hint: "Mute every mic nobody is using." }
+    - { control: channel.gate, channel_of: backing, action: turn_on }
+avoid:
+  - { control: channel.fader, action: up }
+verify:
+  metric: noise.floor_db
+  expect: drop
+  by: 3
+  window_s: 20
+words:
+  symptom: "Open mics add noise"
+  why: "Every open mic adds a little room noise and the total grows."
+  means: "The background sound gets bigger the more mics are open."
+  matters: "Noise lowers clarity and also raises the chance of feedback."
+  careful: "Mute mics when they are not in use, and un-mute them before the person speaks."

@@ -1,0 +1,39 @@
+id: boomy-room-mode
+name: One bass note booms in the room
+family: low-end
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { metric: zone.boom.dev_db, gt: 3 }
+    - { metric: room.bass_build_up_db, gt: 4 }
+    - { persists_s: 8 }
+  confidence_min: 0.6
+severity:
+  base: 2
+causes:
+  - id: room-mode
+    label: The room boosts one bass pitch
+    when: { flag: gear.geq }
+  - id: room-mode-no-geq
+    label: The room boosts one bass pitch
+fixes:
+  room-mode:
+    - { control: main.geq, action: cut, freq_hz: 100, amount_db: 3 }
+    - { control: sub.level, action: down, amount_db: 2 }
+  room-mode-no-geq:
+    - { control: sub.level, action: down, amount_db: 3 }
+    - { control: physical.room, action: ask, hint: "If you can, move the sub away from a corner or a wall." }
+avoid:
+  - { control: main.geq, action: boost, below_hz: 250 }
+verify:
+  metric: zone.boom.dev_db
+  expect: drop
+  by: 2
+  window_s: 15
+words:
+  symptom: "One bass note booms"
+  why: "The room itself strengthens one low pitch, so some notes boom louder than others."
+  means: "Some bass notes are much louder than the ones next to them, and the boom changes depending on where you sit."
+  matters: "It makes the bass muddy and covers the words. Turning everything down loses the weight you want."
+  careful: "Cut a narrow band, not the whole bass. Walk the room to check it sounds even."

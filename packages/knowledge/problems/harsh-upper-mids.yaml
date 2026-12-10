@@ -1,0 +1,40 @@
+id: harsh-upper-mids
+name: Harsh upper-mids
+family: tone
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { metric: zone.clarity.dev_db, gt: 4 }
+    - { persists_s: 8 }
+  confidence_min: 0.7
+severity:
+  base: 2
+  raise_if:
+    - { flag: ears.high }
+causes:
+  - id: vocal-harsh
+    label: A voice or a bright instrument is piercing
+    when: { any: [{ instrument: singing, present: true }, { instrument: speech, present: true }] }
+  - id: system-harsh
+    label: The speakers are bright in the upper-mids
+fixes:
+  vocal-harsh:
+    - { control: channel.eq, channel_of: likely_mic, action: cut, freq_hz: 3000, amount_db: 3 }
+    - { control: main.geq, action: cut, freq_hz: 3150, amount_db: 2 }
+  system-harsh:
+    - { control: main.geq, action: cut, freq_hz: 3150, amount_db: 3 }
+    - { control: main.fader, action: down, amount_db: 2 }
+avoid:
+  - { control: channel.eq, action: boost, above_hz: 1500 }
+verify:
+  metric: zone.clarity.dev_db
+  expect: drop
+  by: 1.5
+  window_s: 15
+words:
+  symptom: "The sound is harsh"
+  why: "Too much around 3 kHz makes voices and cymbals sharp and tiring."
+  means: "A sharp, piercing edge on voices, cymbals and keys, strongest when it gets loud."
+  matters: "Harsh sound makes people wince and pull back. It is the first thing that tires ears."
+  careful: "Cut slowly. Too much cut and the words become hard to understand."
