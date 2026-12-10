@@ -33,7 +33,7 @@ verify:
   window_s: 15
 words:
   symptom: "One bass note booms"
-  why: "The room itself strengthens one low pitch, so some notes boom louder than others."
+  why: "The room boosts one low note, so it booms."
   means: "Some bass notes are much louder than the ones next to them, and the boom changes depending on where you sit."
   matters: "It makes the bass muddy and covers the words. Turning everything down loses the weight you want."
   careful: "Cut a narrow band, not the whole bass. Walk the room to check it sounds even."

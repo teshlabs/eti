@@ -25,7 +25,7 @@ verify:
   window_s: 20
 words:
   symptom: "The two sides sound different"
-  why: "One speaker is louder than the other, so the sound leans to one side."
+  why: "One speaker is louder than the other."
   means: "Walking from one side of the room to the other the level changes a lot."
   matters: "People on the quiet side hear less of the message."
   careful: "Set both sides equal at the amplifiers, not at the mixer."

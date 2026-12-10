@@ -36,7 +36,7 @@ verify:
   window_s: 10
 words:
   symptom: "A mic is close to ringing"
-  why: "A tone is growing in the room. Act now and it never rings."
+  why: "A tone is growing. Act now and it never rings."
   means: "Not ringing yet, but a note is building up each moment, the way it does just before feedback starts."
   matters: "Catching it now means nobody hears it. Once it rings it is loud and sudden."
   careful: "A small cut is enough. Do not pull the mic down so far that the pastor can no longer be heard."

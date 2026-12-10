@@ -37,7 +37,7 @@ describe("deciding what to say", () => {
     const state = run(d, 6, 6, () => heavySub());
     expect(state.status).toBe("advice");
     expect(state.cards[0]?.problemId).toBe("sub-too-heavy");
-    expect(state.cards[0]?.advice.instruction).toMatch(/sub level/);
+    expect(state.cards[0]?.advice.instruction).toBe("Reduce the sub a little.");
   });
 
   it("gives no advice while the listening cannot be trusted", () => {

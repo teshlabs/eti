@@ -29,7 +29,7 @@ verify:
   window_s: 15
 words:
   symptom: "The keys cover the voice"
-  why: "The keys fill the same range as the voice, so the words are hard to hear."
+  why: "The keys fill the same range as the voice."
   means: "Keyboard, piano or organ sits right on top of the singer or the pastor."
   matters: "Words are the message. When keys cover them people cannot follow."
   careful: "Take the keys down before you push the voice up. Boosting the voice raises the chance of feedback."

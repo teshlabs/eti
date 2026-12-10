@@ -99,6 +99,8 @@ describe("learn screen content", () => {
     expect(topic.where?.heading).toContain(profile.model);
     expect(topic.where?.steps.length).toBeGreaterThan(1);
     expect(topic.where?.control).toBe("fader");
+    // The XR18 is run from an app, so the screen says which one to open.
+    expect(topic.where?.heading).toContain(profile.app ?? "no app");
   });
 
   it("explains a Too loud sub row from the bank even before a card exists", () => {

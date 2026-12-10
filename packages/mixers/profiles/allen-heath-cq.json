@@ -53,7 +53,7 @@
       },
       {
         "id": "lomid",
-        "name": "LoMid",
+        "name": "Low mid",
         "shape": "bell",
         "frequency": {
           "mode": "sweep",
@@ -68,7 +68,7 @@
       },
       {
         "id": "himid",
-        "name": "HiMid",
+        "name": "High mid",
         "shape": "bell",
         "frequency": {
           "mode": "sweep",

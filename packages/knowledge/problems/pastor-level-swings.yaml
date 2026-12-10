@@ -34,7 +34,7 @@ verify:
   window_s: 30
 words:
   symptom: "The pastor goes from quiet to loud"
-  why: "The speaking level jumps a lot, so some words are lost and some are too loud."
+  why: "The speaking level jumps, so some words are lost."
   means: "The voice goes from a whisper to a shout. Some words are hard to hear and others are too much."
   matters: "A swinging level makes people lean in and then jump back, and they miss words."
   careful: "On a digital mixer a compressor evens it out. On an analog one, a steady mic distance helps most."

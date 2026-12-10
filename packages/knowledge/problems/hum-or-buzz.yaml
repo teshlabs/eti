@@ -26,7 +26,7 @@ verify:
   window_s: 20
 words:
   symptom: "There is a hum"
-  why: "A steady low tone at the mains frequency is coming through the system."
+  why: "A steady low tone from the mains is coming through."
   means: "A constant low drone or buzz that is there between songs and under the speaking."
   matters: "Hum is heard most in the quiet moments like prayer. It also uses speaker power."
   careful: "Look for the cause first. EQ cannot remove hum without making the sound thin."

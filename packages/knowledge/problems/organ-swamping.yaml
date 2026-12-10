@@ -27,7 +27,7 @@ verify:
   window_s: 15
 words:
   symptom: "The organ is too big"
-  why: "The organ fills the low and middle of the sound and covers the rest of the band."
+  why: "The organ is covering the rest of the band."
   means: "The organ is a wall of sound that sits on top of the voices and other instruments."
   matters: "An organ is full by nature. Too much of it hides the words of the song."
   careful: "Cut the low-middle first, then trim the fader only if needed."

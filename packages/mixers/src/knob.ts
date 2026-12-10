@@ -60,6 +60,9 @@ function octaves(a: number, b: number): number {
   return Math.abs(Math.log2(a / b));
 }
 
+/** Where each band usually sits on a desk, used only to break a tie between bands that sweep the same range. */
+const NOMINAL_HZ: Record<string, number> = { low: 100, lomid: 400, mid: 1000, himid: 2500, high: 8000 };
+
 /**
  * The band that best reaches a wanted pitch. A sweepable band that covers it wins; otherwise
  * the closest fixed band does, flagged as not exact so the sentence can say what it will
@@ -76,9 +79,14 @@ export function pickEqBand(profile: MixerProfile, hz: number): EqChoice {
       away = exact ? 0 : octaves(hz, hz < f.minHz ? f.minHz : f.maxHz);
       // Prefer a bell over a shelf for a pitch in the middle: a shelf moves everything above or below it.
       if (band.shape !== "bell") away += 0.25;
+      // Several bands can sweep the same range; the one whose usual place is nearest the pitch is the one a
+      // person would reach for, so the low mid band takes 300 Hz and the high mid band takes 3 kHz.
+      away += 0.01 * octaves(hz, NOMINAL_HZ[band.id] ?? hz);
     } else {
       exact = false;
       away = octaves(hz, f.hz);
+      // A shelf moves everything beyond its corner, so a bell wins when the two are equally far off.
+      if (band.shape !== "bell") away += 0.1;
       if (band.shape === "shelf-low" && hz < f.hz) away = 0;
       if (band.shape === "shelf-high" && hz > f.hz) away = 0;
     }

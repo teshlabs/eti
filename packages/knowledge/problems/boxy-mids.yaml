@@ -31,7 +31,7 @@ verify:
   window_s: 15
 words:
   symptom: "The sound is boxy"
-  why: "Too much around 500 Hz makes the sound hollow, like talking in a cupboard."
+  why: "Too much around 500 Hz makes the sound hollow."
   means: "A honky, boxed-in sound, as if people are talking inside a box."
   matters: "A boxy sound is tiring and makes voices sound far away."
   careful: "A small cut is enough. A big cut here makes the voice thin."

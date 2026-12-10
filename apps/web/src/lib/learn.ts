@@ -37,6 +37,12 @@ function controlKind(control: string): NonNullable<LearnTopic["where"]>["control
   return "switch";
 }
 
+/** The Learn screen names the board, and the app for a desk run from a phone, so the volunteer knows which screen to open. */
+function whereHeading(profile: MixerProfile): string {
+  const board = profile.id.startsWith("generic") || profile.id.startsWith("other") ? "On your mixer" : `On your ${profile.brand} ${profile.model}`;
+  return profile.app ? `${board}, in ${profile.app}` : board;
+}
+
 export function learnFromCard(card: Card, profile: MixerProfile): LearnTopic {
   const problem = getProblem(card.problemId);
   const words = problem?.words;
@@ -46,7 +52,7 @@ export function learnFromCard(card: Card, profile: MixerProfile): LearnTopic {
     means: words?.means ?? card.advice.reason,
     matters: words?.matters ?? card.advice.reason,
     where: {
-      heading: profile.id.startsWith("generic") || profile.id.startsWith("other") ? "On your mixer" : `On your ${profile.brand} ${profile.model}`,
+      heading: whereHeading(profile),
       control: controlKind(card.advice.fix.control),
       steps: card.advice.steps,
       highlight: card.advice.channel?.name ?? "",

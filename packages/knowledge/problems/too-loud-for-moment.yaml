@@ -29,7 +29,7 @@ verify:
   window_s: 15
 words:
   symptom: "The room is too loud"
-  why: "The level is above what is comfortable for this part of the service."
+  why: "The level is above what suits this part of the service."
   means: "The sound is louder than this part of the service needs, going by the range for the moment."
   matters: "Loud sound tires ears, hides words and can harm hearing over a long service."
   careful: "Bring the main level down a little. If voices vanish, bring the band down instead."
