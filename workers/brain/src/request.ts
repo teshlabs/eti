@@ -1,4 +1,4 @@
-import { CHANNEL_ROLES, FLAGS, METRICS, PROBLEMS } from "@eti/knowledge";
+import { ALL_INPUT_ROLES, FLAGS, METRICS, PROBLEMS } from "@eti/knowledge";
 import { getProfile } from "@eti/mixers";
 import { INSTRUMENTS, MOMENTS, type Instrument, type Moment } from "@eti/ml";
 
@@ -30,7 +30,7 @@ export interface BrainRequest {
 }
 
 export const MAX_BODY_BYTES = 16 * 1024;
-const ROLES: readonly string[] = [...CHANNEL_ROLES.filter((r) => r !== "likely_mic" && r !== "dominant_instrument"), "other"];
+const ROLES: readonly string[] = ALL_INPUT_ROLES;
 const PROBLEM_IDS = new Set(PROBLEMS.map((p) => p.id));
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };

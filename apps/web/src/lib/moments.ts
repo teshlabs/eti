@@ -1,19 +1,18 @@
 import { MOMENTS, type Moment } from "@eti/ml";
 import type { MomentLoudness } from "@eti/engine";
+import { momentButtonLabel, momentWord, type VenueType } from "./venue";
 
-/** Short names for the buttons, in the order a service usually runs. */
-export const MOMENT_BUTTONS: ReadonlyArray<{ id: Moment; label: string }> = [
-  { id: "worship", label: "Worship" },
-  { id: "praise", label: "Praise" },
-  { id: "choir", label: "Choir" },
-  { id: "solo-keys", label: "Keys solo" },
-  { id: "prayer", label: "Prayer" },
-  { id: "speaking", label: "Speaking" },
-  { id: "offering", label: "Offering" },
-  { id: "silence-crowd", label: "Quiet" },
-];
+/** The buttons, in the order a service usually runs. Their words follow the kind of place. */
+const BUTTON_ORDER: readonly Moment[] = ["worship", "praise", "choir", "solo-keys", "prayer", "speaking", "offering", "silence-crowd"];
 
-export const MOMENT_SENTENCE: Record<Moment, string> = {
+export function momentButtons(venue: VenueType = "church"): ReadonlyArray<{ id: Moment; label: string }> {
+  return BUTTON_ORDER.map((id) => ({ id, label: momentButtonLabel(id, venue) }));
+}
+
+/** Kept for places that only need the ids and the church words. */
+export const MOMENT_BUTTONS = momentButtons("church");
+
+const SENTENCE: Record<Moment, string> = {
   speaking: "speaking",
   prayer: "prayer",
   praise: "praise",
@@ -24,12 +23,17 @@ export const MOMENT_SENTENCE: Record<Moment, string> = {
   "silence-crowd": "a quiet moment",
 };
 
-export function momentLabel(moment: Moment): string {
-  return MOMENT_BUTTONS.find((b) => b.id === moment)?.label ?? moment;
+export function momentSentence(moment: Moment, venue: VenueType = "church"): string {
+  if (venue !== "church" && (moment === "worship" || moment === "praise")) return momentWord(moment, venue).toLowerCase();
+  return SENTENCE[moment];
 }
 
-export function loudnessSentence(verdict: MomentLoudness, moment: Moment | null): string {
-  const for_ = moment === null ? "" : ` for ${MOMENT_SENTENCE[moment]}`;
+export function momentLabel(moment: Moment, venue: VenueType = "church"): string {
+  return momentButtonLabel(moment, venue);
+}
+
+export function loudnessSentence(verdict: MomentLoudness, moment: Moment | null, venue: VenueType = "church"): string {
+  const for_ = moment === null ? "" : ` for ${momentSentence(moment, venue)}`;
   if (verdict === "too-loud") return `Too loud${for_}`;
   if (verdict === "too-quiet") return `Too quiet${for_}`;
   return moment === null ? "Comfortable" : `Just right${for_}`;

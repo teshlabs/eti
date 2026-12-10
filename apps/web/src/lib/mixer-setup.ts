@@ -1,17 +1,21 @@
+import { canonicalRole } from "@eti/knowledge";
 import { brands, resolveProfile, type MixerProfile } from "@eti/mixers";
-import type { SetupRecord } from "./setup";
+import { INPUT_CATEGORIES, SPEAKER_IDS, UNSPLIT_DRUMS, type Connection, type InputItem } from "./inputs";
+import type { InputsRecord } from "./setup";
 
 /**
  * Step 2 of setup: the mixer, the gear around it, and which input sits on which channel.
- * The channel list starts from the counts in step 1 so the volunteer only corrects it.
+ * The channel list starts from the inputs in step 1 so the volunteer only corrects it.
  */
 
 export interface ChannelLabel {
   n: number;
-  /** What kind of input this is (pastor, lead, backing, keys...), so the engine can find "the keyboard channel". */
+  /** What kind of input this is (main-voice, backing, keys, snare...), so the engine can find "the keyboard channel". */
   role: string;
   /** What the volunteer sees and may rename. */
   name: string;
+  /** Plugged in or miked, for the inputs where it changes the advice. Unknown until the volunteer says. */
+  connection?: Connection;
 }
 
 export interface Gear {
@@ -34,34 +38,24 @@ export interface MixerRecord {
   updatedAt: number;
 }
 
-// The order matches the approved design: voices first, then the band from keys to guitar.
-const ORDER: Array<{ id: string; role: string; singular: string }> = [
-  { id: "pastor", role: "pastor", singular: "Pastor mic" },
-  { id: "lead", role: "lead", singular: "Lead vocal" },
-  { id: "backing", role: "backing", singular: "Backing vocal" },
-  { id: "choir", role: "choir", singular: "Choir mic" },
-  { id: "keys", role: "keys", singular: "Keyboard" },
-  { id: "organ", role: "organ", singular: "Organ" },
-  { id: "piano", role: "piano", singular: "Piano" },
-  { id: "talking", role: "talking", singular: "Talking drum" },
-  { id: "kit", role: "kit", singular: "Drum kit" },
-  { id: "perc", role: "perc", singular: "Percussion" },
-  { id: "bass", role: "bass", singular: "Bass guitar" },
-  { id: "guitar", role: "guitar", singular: "Guitar" },
-  { id: "violin", role: "violin", singular: "Violin" },
-  { id: "horns", role: "horns", singular: "Sax / trumpet" },
-];
+// The order follows the catalogue: voices first, then drums, keys, strings and the rest.
+const ORDER: readonly InputItem[] = [...INPUT_CATEGORIES.filter((c) => !c.speakers).flatMap((c) => c.items), UNSPLIT_DRUMS];
 
-export function channelsFromSetup(setup: SetupRecord): ChannelLabel[] {
+function channelName(item: InputItem, count: number, position: number): string {
+  return count > 1 ? `${item.singular} ${position + 1}` : item.singular;
+}
+
+export function channelsFromInputs(inputs: InputsRecord): ChannelLabel[] {
   const out: ChannelLabel[] = [];
   for (const item of ORDER) {
-    const count = setup.counts[item.id] ?? 0;
+    if (SPEAKER_IDS.has(item.id)) continue;
+    const count = inputs.counts[item.id] ?? 0;
+    const connection = inputs.connections[item.id];
     for (let i = 0; i < count; i++) {
-      const numbered = count > 1 ? `${item.singular} ${i + 1}` : item.singular;
-      out.push({ n: out.length + 1, role: item.role, name: numbered });
+      out.push({ n: out.length + 1, role: item.role, name: channelName(item, count, i), ...(connection ? { connection } : {}) });
     }
   }
-  for (const extra of setup.extras) {
+  for (const extra of inputs.extras) {
     for (let i = 0; i < extra.count; i++) out.push({ n: out.length + 1, role: "other", name: extra.count > 1 ? `${extra.name} ${i + 1}` : extra.name });
   }
   return out;
@@ -69,8 +63,7 @@ export function channelsFromSetup(setup: SetupRecord): ChannelLabel[] {
 
 function defaultName(role: string, count: number, position: number): string | null {
   const item = ORDER.find((o) => o.role === role);
-  if (!item) return null;
-  return count > 1 ? `${item.singular} ${position + 1}` : item.singular;
+  return item ? channelName(item, count, position) : null;
 }
 
 /**
@@ -78,10 +71,10 @@ function defaultName(role: string, count: number, position: number): string | nu
  * keeps a name the volunteer typed if the same role is still there at the same place among
  * its kind; a name that was only the automatic one follows the new counts.
  */
-export function reconcileChannels(existing: ChannelLabel[], setup: SetupRecord): ChannelLabel[] {
-  const wanted = channelsFromSetup(setup);
+export function reconcileChannels(existing: ChannelLabel[], inputs: InputsRecord): ChannelLabel[] {
+  const wanted = channelsFromInputs(inputs);
   const oldByRole = new Map<string, ChannelLabel[]>();
-  for (const e of existing) oldByRole.set(e.role, [...(oldByRole.get(e.role) ?? []), e]);
+  for (const e of existing) oldByRole.set(canonicalRole(e.role), [...(oldByRole.get(canonicalRole(e.role)) ?? []), e]);
   const seen = new Map<string, number>();
   return wanted.map((w, i) => {
     const position = seen.get(w.role) ?? 0;
@@ -90,18 +83,18 @@ export function reconcileChannels(existing: ChannelLabel[], setup: SetupRecord):
     const old = olds[position];
     const automatic = old === undefined ? null : defaultName(w.role, olds.length, position);
     const renamed = old !== undefined && automatic !== null && old.name !== automatic;
-    return { n: i + 1, role: w.role, name: renamed && old ? old.name : w.name };
+    return { n: i + 1, role: w.role, name: renamed && old ? old.name : w.name, ...(w.connection ? { connection: w.connection } : {}) };
   });
 }
 
-export function defaultMixer(setup: SetupRecord, now = Date.now()): MixerRecord {
+export function defaultMixer(inputs: InputsRecord, now = Date.now()): MixerRecord {
   return {
     brand: "Behringer",
     model: "XR18",
     genericKind: "analog",
     profileId: "behringer-xr18",
-    gear: { geq: false, subAux: (setup.counts["subs"] ?? 0) > 0, comp: false },
-    channels: channelsFromSetup(setup),
+    gear: { geq: false, subAux: (inputs.counts["subwoofers"] ?? 0) > 0, comp: false },
+    channels: channelsFromInputs(inputs),
     updatedAt: now,
   };
 }
@@ -113,8 +106,8 @@ export function profileFor(record: Pick<MixerRecord, "brand" | "model" | "generi
 export const MIXER_KEY = "mixer";
 export const BRAND_CHOICES = brands();
 
-export function sanitiseMixer(value: unknown, setup: SetupRecord): MixerRecord {
-  const base = defaultMixer(setup);
+export function sanitiseMixer(value: unknown, inputs: InputsRecord): MixerRecord {
+  const base = defaultMixer(inputs);
   if (typeof value !== "object" || value === null) return base;
   const v = value as Partial<MixerRecord>;
   const brand = typeof v.brand === "string" && BRAND_CHOICES.includes(v.brand) ? v.brand : base.brand;
@@ -125,7 +118,7 @@ export function sanitiseMixer(value: unknown, setup: SetupRecord): MixerRecord {
     profileId: "",
     gear: { geq: v.gear?.geq === true, subAux: v.gear?.subAux === true, comp: v.gear?.comp === true },
     channels: Array.isArray(v.channels)
-      ? v.channels.filter((c) => c && typeof c.name === "string" && typeof c.role === "string").map((c, i) => ({ n: i + 1, role: c.role, name: c.name.slice(0, 30) }))
+      ? v.channels.filter((c) => c && typeof c.name === "string" && typeof c.role === "string").map((c, i) => ({ n: i + 1, role: canonicalRole(c.role), name: c.name.slice(0, 30), ...(c.connection === "di" || c.connection === "miked" ? { connection: c.connection } : {}) }))
       : base.channels,
     updatedAt: typeof v.updatedAt === "number" ? v.updatedAt : base.updatedAt,
   };

@@ -1457,7 +1457,7 @@
     "honk-in-voice": [
      {
       "control": "channel.eq",
-      "channel_of": "lead",
+      "channel_of": "main-voice",
       "action": "cut",
       "freq_hz": 1000,
       "amount_db": 3
@@ -1831,13 +1831,13 @@
     "vocal-low": [
      {
       "control": "channel.fader",
-      "channel_of": "lead",
+      "channel_of": "main-voice",
       "action": "up",
       "amount_db": 2
      },
      {
       "control": "channel.eq",
-      "channel_of": "lead",
+      "channel_of": "main-voice",
       "action": "boost",
       "freq_hz": 3000,
       "amount_db": 2
@@ -1902,7 +1902,7 @@
     "vocal-high": [
      {
       "control": "channel.fader",
-      "channel_of": "lead",
+      "channel_of": "main-voice",
       "action": "down",
       "amount_db": 2
      }
@@ -1976,7 +1976,7 @@
     "wide-range": [
      {
       "control": "channel.compressor",
-      "channel_of": "pastor",
+      "channel_of": "main-voice",
       "action": "turn_on"
      },
      {
@@ -1993,7 +1993,7 @@
      },
      {
       "control": "channel.fader",
-      "channel_of": "pastor",
+      "channel_of": "main-voice",
       "action": "down",
       "amount_db": 2
      }
@@ -2096,7 +2096,7 @@
      },
      {
       "control": "channel.eq",
-      "channel_of": "pastor",
+      "channel_of": "main-voice",
       "action": "boost",
       "freq_hz": 3000,
       "amount_db": 2
@@ -2105,21 +2105,21 @@
     "mud-covers": [
      {
       "control": "channel.eq",
-      "channel_of": "pastor",
+      "channel_of": "main-voice",
       "action": "cut",
       "freq_hz": 300,
       "amount_db": 3
      },
      {
       "control": "channel.lowcut",
-      "channel_of": "pastor",
+      "channel_of": "main-voice",
       "action": "turn_on"
      }
     ],
     "lacks-clarity": [
      {
       "control": "channel.eq",
-      "channel_of": "pastor",
+      "channel_of": "main-voice",
       "action": "boost",
       "freq_hz": 3000,
       "amount_db": 2
@@ -2186,7 +2186,7 @@
     "p-sounds-thump": [
      {
       "control": "channel.lowcut",
-      "channel_of": "pastor",
+      "channel_of": "main-voice",
       "action": "turn_on"
      },
      {
@@ -3032,7 +3032,7 @@
     "needs-compression": [
      {
       "control": "channel.compressor",
-      "channel_of": "pastor",
+      "channel_of": "main-voice",
       "action": "turn_on"
      }
     ],
@@ -3631,7 +3631,7 @@
      },
      {
       "control": "channel.eq",
-      "channel_of": "pastor",
+      "channel_of": "main-voice",
       "action": "cut",
       "freq_hz": 300,
       "amount_db": 3

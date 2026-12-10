@@ -12,6 +12,8 @@ import { deleteSetting, loadSetting, saveSetting } from "./settings";
 export interface StoredService {
   id: number;
   startedAt: number;
+  /** The setup this service was heard in. Services saved before setups existed are given the migrated setup. */
+  setupId?: string;
   report: ServiceReport;
   /** The numbers the report came from, kept so a better report can be built later. */
   snapshot: ServiceSnapshot;
@@ -28,18 +30,19 @@ export interface ServiceSummary {
 /** About a year of Sundays. Older ones are dropped so the phone is never filled by history. */
 export const KEEP_SERVICES = 60;
 
-export async function saveService(db: IDBDatabase, snapshot: ServiceSnapshot, report: ServiceReport): Promise<void> {
+export async function saveService(db: IDBDatabase, snapshot: ServiceSnapshot, report: ServiceReport, setupId?: string): Promise<void> {
   const tx = db.transaction("services", "readwrite");
   const store = tx.objectStore("services");
-  store.put({ id: snapshot.startedAt, startedAt: snapshot.startedAt, report, snapshot } satisfies StoredService);
-  const keys = (await done(store.getAllKeys())) as number[];
-  const extra = [...keys].sort((a, b) => b - a).slice(KEEP_SERVICES);
-  for (const key of extra) store.delete(key);
+  store.put({ id: snapshot.startedAt, startedAt: snapshot.startedAt, ...(setupId ? { setupId } : {}), report, snapshot } satisfies StoredService);
+  // The limit is per setup, so a busy branch does not push another setup's history out.
+  const all = (await done(store.getAll())) as StoredService[];
+  const mine = all.filter((s) => s.setupId === setupId).sort((a, b) => b.startedAt - a.startedAt);
+  for (const old of mine.slice(KEEP_SERVICES)) store.delete(old.id);
   await committed(tx);
 }
 
-export async function listServices(db: IDBDatabase): Promise<ServiceSummary[]> {
-  const all = (await done(db.transaction("services").objectStore("services").getAll())) as StoredService[];
+export async function listServices(db: IDBDatabase, setupId?: string): Promise<ServiceSummary[]> {
+  const all = ((await done(db.transaction("services").objectStore("services").getAll())) as StoredService[]).filter((s) => setupId === undefined || s.setupId === setupId);
   return all
     .sort((a, b) => b.startedAt - a.startedAt)
     .map((s) => ({ id: s.id, startedAt: s.startedAt, durationSeconds: s.report.durationSeconds, headline: s.report.headline, inRangeShare: s.report.inRangeShare }));
@@ -57,8 +60,8 @@ export async function deleteService(db: IDBDatabase, id: number): Promise<void> 
 }
 
 /** Last Sunday's list, for Home. Empty before the first service. */
-export async function lastSunday(db: IDBDatabase): Promise<{ startedAt: number; notes: string[] } | null> {
-  const list = await listServices(db);
+export async function lastSunday(db: IDBDatabase, setupId?: string): Promise<{ startedAt: number; notes: string[] } | null> {
+  const list = await listServices(db, setupId);
   const newest = list[0];
   if (!newest) return null;
   const stored = await loadService(db, newest.id);
@@ -71,10 +74,12 @@ export interface SavedSession {
   snapshot: ServiceSnapshot;
   /** Wall-clock time of the save, in milliseconds. */
   savedAt: number;
+  /** The setup the service was running in. Absent in sessions saved before setups. */
+  setupId?: string;
 }
 
-export async function saveSession(db: IDBDatabase, snapshot: ServiceSnapshot, now = Date.now()): Promise<void> {
-  await saveSetting<SavedSession>(db, SESSION_KEY, { snapshot, savedAt: now });
+export async function saveSession(db: IDBDatabase, snapshot: ServiceSnapshot, now = Date.now(), setupId?: string): Promise<void> {
+  await saveSetting<SavedSession>(db, SESSION_KEY, { snapshot, savedAt: now, ...(setupId ? { setupId } : {}) });
 }
 
 export async function clearSession(db: IDBDatabase): Promise<void> {

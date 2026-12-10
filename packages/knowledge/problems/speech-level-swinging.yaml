@@ -20,7 +20,7 @@ causes:
     label: The level needs riding by hand
 fixes:
   needs-compression:
-    - { control: channel.compressor, channel_of: pastor, action: turn_on }
+    - { control: channel.compressor, channel_of: main-voice, action: turn_on }
   needs-riding:
     - { control: physical.mic_technique, action: ask, hint: "Ask the speaker to keep the mic at the same distance from the mouth." }
 avoid:

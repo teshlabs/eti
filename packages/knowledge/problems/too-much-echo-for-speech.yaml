@@ -18,7 +18,7 @@ causes:
 fixes:
   loud-in-echoey-room:
     - { control: main.fader, action: down, amount_db: 2 }
-    - { control: channel.eq, channel_of: pastor, action: cut, freq_hz: 300, amount_db: 3 }
+    - { control: channel.eq, channel_of: main-voice, action: cut, freq_hz: 300, amount_db: 3 }
     - { control: physical.room, action: ask, hint: "Curtains, carpet and closing windows or doors all reduce echo." }
 avoid:
   - { control: main.fader, action: up }

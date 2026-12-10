@@ -20,11 +20,11 @@ causes:
     label: The speaker goes from very quiet to shouting
 fixes:
   wide-range:
-    - { control: channel.compressor, channel_of: pastor, action: turn_on }
+    - { control: channel.compressor, channel_of: main-voice, action: turn_on }
     - { control: physical.mic_technique, action: ask, hint: "Ask the pastor to keep the mic at the same distance." }
   wide-range-analog:
     - { control: physical.mic_technique, action: ask, hint: "Ask the pastor to keep the mic at the same distance, and ride the fader by ear." }
-    - { control: channel.fader, channel_of: pastor, action: down, amount_db: 2 }
+    - { control: channel.fader, channel_of: main-voice, action: down, amount_db: 2 }
 avoid:
   - { control: channel.gain, action: up }
 verify:

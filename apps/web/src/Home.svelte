@@ -1,9 +1,11 @@
 <script lang="ts">
   import { formatDuration } from "@eti/engine";
   import type { ServiceSummary } from "./lib/church-memory";
+  import { setupLine as lineOf, uniqueName, type Setup } from "./lib/setups";
 
   let {
-    churchName,
+    setups,
+    currentId,
     mixerLine,
     setupLine,
     setupSaved,
@@ -22,8 +24,14 @@
     onSetup,
     onOpenReport,
     onAbout,
+    onOpenSetup,
+    onAddSetup,
+    onRenameSetup,
+    onCopySetup,
+    onDeleteSetup,
   }: {
-    churchName: string;
+    setups: Setup[];
+    currentId: string;
     mixerLine: string;
     setupLine: string;
     setupSaved: boolean;
@@ -42,7 +50,27 @@
     onSetup: () => void;
     onOpenReport: (id: number) => void;
     onAbout: () => void;
+    onOpenSetup: (id: string) => void;
+    onAddSetup: (name: string) => void;
+    onRenameSetup: (id: string, name: string) => void;
+    onCopySetup: (id: string) => void;
+    onDeleteSetup: (id: string) => void;
   } = $props();
+
+  const current = $derived(setups.find((s) => s.id === currentId) ?? setups[0]);
+  const churchName = $derived(current?.name ?? "My church");
+  let mode = $state<"none" | "add" | "rename" | "delete">("none");
+  let nameDraft = $state("");
+
+  function begin(next: "add" | "rename" | "delete"): void {
+    mode = next;
+    nameDraft = next === "rename" ? (current?.name ?? "") : next === "add" ? uniqueName("New setup", setups) : "";
+  }
+  function submitName(): void {
+    if (mode === "add") onAddSetup(nameDraft);
+    else if (mode === "rename" && current) onRenameSetup(current.id, nameDraft);
+    mode = "none";
+  }
 
   const day = (ms: number): string => new Date(ms).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   const resultWord = (s: ServiceSummary): string => (s.inRangeShare === null ? "No levels" : `${Math.round(s.inRangeShare * 100)}% good`);
@@ -59,11 +87,49 @@
   </div>
 
   <section class="church">
-    <span class="kicker">Your church</span>
+    <span class="kicker">{setups.length > 1 ? "Your setups" : "Your setup"}</span>
     <h1>{churchName}</h1>
     <p class="dim">{setupSaved ? `${mixerLine} · ${setupLine}` : "Tell Etí what you have and learn the room. It takes about five minutes."}</p>
     <p class="dim small">{roomLine}</p>
   </section>
+
+  {#if setups.length > 1}
+    <section class="setups" aria-label="Your setups">
+      {#each setups as s (s.id)}
+        <button class="setuprow" class:on={s.id === currentId} aria-current={s.id === currentId ? "true" : undefined} onclick={() => onOpenSetup(s.id)} disabled={asking}>
+          <span class="rowname">{s.name}</span>
+          <span class="dim small">{s.id === currentId ? "In use" : lineOf(s)}</span>
+        </button>
+      {/each}
+    </section>
+  {/if}
+
+  {#if mode === "delete" && current}
+    <div class="panel" role="alertdialog" aria-label="Delete {current.name}">
+      <h2>Delete {current.name}?</h2>
+      <p class="dim">Its inputs, mixer, room check and past services will be gone from this phone.</p>
+      <div class="row">
+        <button class="solid" onclick={() => { mode = "none"; onDeleteSetup(current.id); }}>Delete {current.name}</button>
+        <button class="ghost" onclick={() => (mode = "none")}>Keep it</button>
+      </div>
+    </div>
+  {:else if mode === "add" || mode === "rename"}
+    <form class="panel" onsubmit={(e) => { e.preventDefault(); submitName(); }}>
+      <label class="label" for="setup-name-draft">{mode === "add" ? "Name of the new setup" : "New name"}</label>
+      <input id="setup-name-draft" class="field" bind:value={nameDraft} maxlength="40" autocomplete="off" />
+      <div class="row">
+        <button class="solid" type="submit">{mode === "add" ? "Add setup" : "Save name"}</button>
+        <button class="ghost" type="button" onclick={() => (mode = "none")}>Cancel</button>
+      </div>
+    </form>
+  {:else}
+    <div class="manage">
+      <button class="ghost" onclick={() => begin("add")} disabled={asking}>Add a setup</button>
+      <button class="ghost" onclick={() => begin("rename")} disabled={asking}>Rename</button>
+      <button class="ghost" onclick={() => onCopySetup(currentId)} disabled={asking}>Copy this setup</button>
+      <button class="ghost" onclick={() => begin("delete")} disabled={asking}>Delete</button>
+    </div>
+  {/if}
 
   {#if resumable}
     <section class="panel resume" role="status">
@@ -151,6 +217,36 @@
     font-size: 14px;
     text-decoration: underline;
     cursor: pointer;
+  }
+  .setups {
+    display: flex;
+    flex-direction: column;
+  }
+  .setuprow {
+    min-height: 56px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid #2c2c28;
+    color: var(--text);
+    font: inherit;
+    padding: 6px 0;
+    cursor: pointer;
+  }
+  .setuprow.on .rowname {
+    font-weight: 600;
+  }
+  .rowname {
+    font-size: 16px;
+  }
+  .manage {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
   .church {
     display: flex;

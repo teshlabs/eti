@@ -66,9 +66,13 @@ export type ActionId = (typeof ACTIONS)[number];
 /** Raises something. The engine refuses these while feedback is ringing or building. */
 export const RAISING_ACTIONS: readonly ActionId[] = ["boost", "up"];
 
+/**
+ * The names a problem uses for "the channel of". Each stands for a group of real inputs from the
+ * setup catalogue (see ROLE_GROUPS in roles.ts): "kit" is any drum input, "guitar" any guitar.
+ */
 export const CHANNEL_ROLES = [
-  "pastor",
-  "lead",
+  /** The one main voice: the pastor and the lead singer both use it. */
+  "main-voice",
   "backing",
   "choir",
   "kit",
@@ -76,12 +80,11 @@ export const CHANNEL_ROLES = [
   "perc",
   "keys",
   "organ",
-  "piano",
   "bass",
   "guitar",
   "violin",
   "horns",
-  /** The mic most likely to ring for the present moment: the pastor's in a sermon, the lead's in praise. */
+  /** The mic most likely to ring for the present moment: the main voice, or the choir in a choir moment. */
   "likely_mic",
   /** The input that is most prominent in the band right now. */
   "dominant_instrument",

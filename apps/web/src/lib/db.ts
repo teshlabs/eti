@@ -3,9 +3,14 @@
  * stores in its own numbered step, so an upgrade never loses what an earlier version saved.
  */
 
+import { hasLegacyRows, legacyToSetup } from "./legacy-setup";
+
 export const DB_NAME = "eti";
 
-const MIGRATIONS: Array<(db: IDBDatabase) => void> = [
+/** A numbered step. It gets the upgrade transaction too, so it can read what earlier versions saved. */
+type Migration = (db: IDBDatabase, tx: IDBTransaction) => void;
+
+const MIGRATIONS: Migration[] = [
   // 1: session recordings
   (db) => {
     db.createObjectStore("sessions", { keyPath: "id" });
@@ -23,6 +28,29 @@ const MIGRATIONS: Array<(db: IDBDatabase) => void> = [
   (db) => {
     db.createObjectStore("services", { keyPath: "id" });
   },
+  // 5: saved setups. The one setup, mixer, room and calibration that earlier versions kept as
+  // separate settings become a single setup named after the old church name, and every saved
+  // service is filed under it. The old rows stay where they are, so nothing a church saved is lost.
+  (db, tx) => {
+    db.createObjectStore("setups", { keyPath: "id" });
+    const settings = tx.objectStore("settings");
+    const all = settings.getAll();
+    all.onsuccess = () => {
+      const rows = new Map<string, unknown>((all.result as Array<{ key: string; value: unknown }>).map((r) => [r.key, r.value]));
+      const legacy = { setup: rows.get("setup"), mixer: rows.get("mixer"), room: rows.get("room"), calibration: rows.get("calibration") };
+      if (!hasLegacyRows(legacy)) return;
+      const setup = legacyToSetup(legacy, Date.now());
+      tx.objectStore("setups").put(setup);
+      settings.put({ key: "current-setup", value: setup.id });
+      const cursor = tx.objectStore("services").openCursor();
+      cursor.onsuccess = () => {
+        const c = cursor.result;
+        if (!c) return;
+        c.update({ ...(c.value as object), setupId: setup.id });
+        c.continue();
+      };
+    };
+  },
 ];
 
 export function openDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
@@ -30,7 +58,8 @@ export function openDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
     const request = factory.open(DB_NAME, MIGRATIONS.length);
     request.onupgradeneeded = (event) => {
       const db = request.result;
-      for (let v = event.oldVersion; v < MIGRATIONS.length; v++) (MIGRATIONS[v] as (db: IDBDatabase) => void)(db);
+      const tx = request.transaction as IDBTransaction;
+      for (let v = event.oldVersion; v < MIGRATIONS.length; v++) (MIGRATIONS[v] as Migration)(db, tx);
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);

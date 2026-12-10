@@ -35,19 +35,20 @@
   import { onDestroy } from "svelte";
   import { readEnvironment, watchEnvironment, type EnvironmentState } from "./lib/environment";
   import { clearSession, lastSunday, listServices, loadService, loadSession, loadStaleSession, saveService, saveSession, type ServiceSummary } from "./lib/church-memory";
+  import { deleteSetupRow, loadSetups, saveSetupRow, setCurrentSetupId } from "./lib/setup-store";
+  import { duplicateSetup, newSetup, renameSetup, type Setup as SavedSetup } from "./lib/setups";
   import Home from "./Home.svelte";
   import Report from "./Report.svelte";
   import type { Moment } from "@eti/ml";
   import { startRecognition, type Recognition, type RecognitionStatus } from "./lib/recognition";
-  import { loadCalibration, type CalibrationRecord } from "./lib/calibration";
+  import type { CalibrationRecord } from "./lib/calibration";
   import { openDb } from "./lib/db";
   import Setup from "./Setup.svelte";
   import Mixer from "./Mixer.svelte";
   import Soundcheck from "./Soundcheck.svelte";
-  import { loadSetting, saveSetting } from "./lib/settings";
-  import { SETUP_KEY, defaultSetup, sanitiseSetup, setupSummary, type SetupRecord } from "./lib/setup";
-  import { MIXER_KEY, defaultMixer, profileFor, reconcileChannels, sanitiseMixer, type MixerRecord } from "./lib/mixer-setup";
-  import { ROOM_KEY, roomStatus, type RoomRecord } from "./lib/room-store";
+  import { defaultInputs, inputSummary } from "./lib/setup";
+  import { defaultMixer, profileFor, reconcileChannels, type MixerRecord } from "./lib/mixer-setup";
+  import { roomStatus, type RoomRecord } from "./lib/room-store";
 
   type Screen = "idle" | "asking" | "live" | "failed";
   type View = "main" | "about" | "calibrate" | "setup" | "mixer" | "soundcheck" | "label" | "report";
@@ -58,29 +59,28 @@
   let frame = $state.raw<AnalysisFrame | null>(null);
   let numbersOpen = $state(false);
   let view = $state<View>("main");
-  let calibration = $state<CalibrationRecord | null>(null);
-  let setup = $state<SetupRecord | null>(null);
-  let mixer = $state<MixerRecord | null>(null);
-  let room = $state<RoomRecord | null>(null);
-  let setupSaved = $state(false);
+  // Every place Etí listens in is a saved setup; the current one is what Live, Soundcheck and Report use.
+  let setups = $state<SavedSetup[]>([]);
+  let current = $state<SavedSetup | null>(null);
+  const setup = $derived(current?.inputs ?? null);
+  const mixer = $derived<MixerRecord | null>(current?.mixer ?? null);
+  const room = $derived<RoomRecord | null>(current?.room ?? null);
+  const calibration = $derived<CalibrationRecord | null>(current?.calibration ?? null);
+  const setupSaved = $derived(current?.configured ?? false);
 
-  // The saved offset turns dBFS into dB SPL on the Live screen; the setup, mixer and room
-  // come back from the last visit. All are loaded once at start.
+  // The saved setups come back from the last visit; the offset in the current one turns dBFS into
+  // dB SPL on the Live screen.
   void openDb()
     .then(async (db) => {
-      calibration = await loadCalibration(db);
-      const savedSetup = await loadSetting<unknown>(db, SETUP_KEY);
-      setupSaved = savedSetup !== null;
-      setup = savedSetup === null ? defaultSetup() : sanitiseSetup(savedSetup);
-      const savedMixer = await loadSetting<unknown>(db, MIXER_KEY);
-      mixer = savedMixer === null ? defaultMixer(setup) : sanitiseMixer(savedMixer, setup);
-      room = await loadSetting<RoomRecord>(db, ROOM_KEY);
+      const loaded = await loadSetups(db);
+      setups = loaded.setups;
+      current = loaded.current;
       await refreshMemory(db);
       db.close();
     })
     .catch(() => {
-      setup = defaultSetup();
-      mixer = defaultMixer(setup);
+      current = newSetup();
+      setups = [current];
     });
 
   // Church memory: past services, last Sunday's list, and a service that was running when the app last stopped.
@@ -90,52 +90,133 @@
   let reportShown = $state<ServiceReport | null>(null);
 
   async function refreshMemory(db: IDBDatabase): Promise<void> {
-    services = await listServices(db);
-    lastNotes = await lastSunday(db);
+    const id = current?.id;
+    services = await listServices(db, id);
+    lastNotes = await lastSunday(db, id);
     const saved = await loadSession(db);
-    resumable = saved?.snapshot ?? null;
+    // A running service belongs to the setup it was started in; another setup does not offer to pick it up.
+    resumable = saved && (saved.setupId === undefined || saved.setupId === id) ? saved.snapshot : null;
     // A service left running days ago was never ended. Finish it into a report so it is not lost.
     const stale = await loadStaleSession(db);
     if (stale && stale.snapshot.durationSeconds >= MIN_REPORT_SECONDS) {
-      await saveService(db, stale.snapshot, buildReport(stale.snapshot));
-      services = await listServices(db);
-      lastNotes = await lastSunday(db);
+      await saveService(db, stale.snapshot, buildReport(stale.snapshot), stale.setupId ?? id);
+      services = await listServices(db, id);
+      lastNotes = await lastSunday(db, id);
     }
     if (stale) await clearSession(db);
   }
 
-  async function persist(key: string, value: unknown): Promise<void> {
-    try {
-      const db = await openDb();
-      await saveSetting(db, key, value);
-      db.close();
-    } catch {
-      // Not being able to save must not stop the volunteer from working; the next change tries again.
-    }
+  /** Keep the current setup in the list and save it. A failure to save must not stop the volunteer from working; the next change tries again. */
+  function commit(next: SavedSetup): void {
+    const stamped = { ...next, updatedAt: Date.now() };
+    current = stamped;
+    setups = setups.map((s) => (s.id === stamped.id ? stamped : s));
+    void (async () => {
+      try {
+        const db = await openDb();
+        await saveSetupRow(db, stamped);
+        db.close();
+      } catch {
+        // Tried again on the next change.
+      }
+    })();
   }
 
-  function changeSetup(next: SetupRecord): void {
-    setup = { ...next, updatedAt: Date.now() };
-    setupSaved = true;
-    void persist(SETUP_KEY, setup);
+  function changeSetup(next: SavedSetup): void {
+    commit({ ...next, configured: true, inputs: { ...next.inputs, updatedAt: Date.now() } });
   }
 
   function changeMixer(next: MixerRecord): void {
+    if (!current) return;
     const merged = { ...next, updatedAt: Date.now() };
     merged.profileId = profileFor(merged).id;
-    mixer = merged;
-    void persist(MIXER_KEY, merged);
+    commit({ ...current, configured: true, mixer: merged });
   }
 
-  // Going from step 1 to step 2 brings the channel list in line with the counts, keeping renames.
+  // Going from step 1 to step 2 brings the channel list in line with the inputs, keeping renames.
   function toMixer(): void {
-    if (setup && mixer) changeMixer({ ...mixer, channels: reconcileChannels(mixer.channels, setup) });
+    if (current) changeMixer({ ...current.mixer, channels: reconcileChannels(current.mixer.channels, current.inputs) });
     view = "mixer";
   }
 
   function changeRoom(next: RoomRecord): void {
-    room = next;
-    void persist(ROOM_KEY, next);
+    if (current) commit({ ...current, room: next });
+  }
+
+  function changeCalibration(record: CalibrationRecord): void {
+    if (current) commit({ ...current, calibration: record });
+  }
+
+  async function switchTo(id: string): Promise<void> {
+    const target = setups.find((s) => s.id === id);
+    if (!target) return;
+    current = target;
+    try {
+      const db = await openDb();
+      await setCurrentSetupId(db, id);
+      await refreshMemory(db);
+      db.close();
+    } catch {
+      // The setup is open on screen; its choice is remembered the next time it saves.
+    }
+  }
+
+  function addSetup(name: string): void {
+    // A new place starts with this phone's last offset, so levels read sensibly before it is calibrated again there.
+    const fresh = newSetup(name, Date.now(), { venue: current?.venue ?? "church", mainWord: current?.mainWord ?? "Main", calibration: current?.calibration ?? null });
+    setups = [...setups, fresh];
+    void (async () => {
+      try {
+        const db = await openDb();
+        await saveSetupRow(db, fresh);
+        db.close();
+      } catch {
+        // Saved on its next change.
+      }
+    })();
+    void switchTo(fresh.id).then(() => (view = "setup"));
+  }
+
+  function renameCurrent(id: string, name: string): void {
+    const target = setups.find((s) => s.id === id);
+    if (target) commit(renameSetup(target, name));
+  }
+
+  function copySetup(id: string): void {
+    const source = setups.find((s) => s.id === id);
+    if (!source) return;
+    const copy = duplicateSetup(source, setups);
+    setups = [...setups, copy];
+    void (async () => {
+      try {
+        const db = await openDb();
+        await saveSetupRow(db, copy);
+        db.close();
+      } catch {
+        // Saved on its next change.
+      }
+    })();
+    void switchTo(copy.id);
+  }
+
+  async function removeSetup(id: string): Promise<void> {
+    try {
+      const db = await openDb();
+      await deleteSetupRow(db, id);
+      db.close();
+    } catch {
+      return;
+    }
+    const left = setups.filter((s) => s.id !== id);
+    if (left.length === 0) {
+      const fresh = newSetup();
+      setups = [fresh];
+      commit(fresh);
+      await switchTo(fresh.id);
+      return;
+    }
+    setups = left;
+    if (current?.id === id) await switchTo((left[0] as SavedSetup).id);
   }
   let developerMode = $state(readDeveloperMode(localStorage));
 
@@ -245,7 +326,7 @@
     if (!serviceLog) return;
     try {
       const db = await openDb();
-      await saveSession(db, serviceLog.snapshot());
+      await saveSession(db, serviceLog.snapshot(), Date.now(), current?.id);
       db.close();
     } catch {
       // Not being able to save must not stop the listening; the next save tries again.
@@ -398,7 +479,7 @@
       reportShown = built;
       try {
         const db = await openDb();
-        await saveService(db, snapshot, built);
+        await saveService(db, snapshot, built, current?.id);
         await recordUsage(db, built, path);
         await clearSession(db);
         await refreshMemory(db);
@@ -426,7 +507,7 @@
     reportShown = buildReport(snapshot);
     try {
       const db = await openDb();
-      await saveService(db, snapshot, reportShown);
+      await saveService(db, snapshot, reportShown, current?.id);
       await recordUsage(db, reportShown, usagePath());
       await clearSession(db);
       await refreshMemory(db);
@@ -468,8 +549,8 @@
     </header>
   {/if}
 
-  {#if view === "setup" && setup}
-    <Setup value={setup} onChange={changeSetup} onNext={toMixer} onBack={() => (view = "main")} />
+  {#if view === "setup" && current}
+    <Setup value={current as SavedSetup} onChange={changeSetup} onNext={toMixer} onBack={() => (view = "main")} />
   {:else if view === "mixer" && mixer}
     <Mixer value={mixer} onChange={changeMixer} onNext={() => (view = "soundcheck")} onBack={() => (view = "setup")} />
   {:else if view === "soundcheck"}
@@ -488,7 +569,7 @@
     <Calibrate
       current={calibration}
       onSaved={(record) => {
-        calibration = record;
+        changeCalibration(record);
         view = "about";
       }}
       onBack={() => (view = "about")}
@@ -510,13 +591,19 @@
       onBack={() => (view = "main")}
     />
   {:else if view === "report" && reportShown}
-    <Report report={reportShown} churchName={setup?.churchName ?? "My church"} onDone={() => (view = "main")} />
+    <Report report={reportShown} churchName={current?.name ?? "My church"} venue={current?.venue ?? "church"} onDone={() => (view = "main")} />
   {:else if screen === "idle" || screen === "failed" || screen === "asking"}
     {#if setup && mixer}
       <Home
-        churchName={setup.churchName}
+        {setups}
+        currentId={current?.id ?? ""}
+        onOpenSetup={(id) => void switchTo(id)}
+        onAddSetup={addSetup}
+        onRenameSetup={renameCurrent}
+        onCopySetup={copySetup}
+        onDeleteSetup={(id) => void removeSetup(id)}
         mixerLine={mixer.brand === "Not sure" ? "Mixer not named" : `${mixer.brand} ${mixer.model}`}
-        setupLine={setupSummary(setup)}
+        setupLine={current ? inputSummary(current.inputs, current.mainWord) : ""}
         {setupSaved}
         roomLine={roomStatus(room)}
         hasRoom={room !== null}
@@ -540,8 +627,10 @@
       <Live
         {frame}
         offsetDb={calibration?.offsetDb ?? null}
-        setup={setup ?? defaultSetup()}
-        mixer={mixer ?? defaultMixer(setup ?? defaultSetup())}
+        setup={setup ?? defaultInputs()}
+        venue={current?.venue ?? "church"}
+        mainWord={current?.mainWord ?? "Main"}
+        mixer={mixer ?? defaultMixer(setup ?? defaultInputs())}
         {room}
         moment={momentState}
         instruments={instrumentState}

@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { momentWord, type VenueType } from "./lib/venue";
   import { formatClock, formatDuration, type ServiceReport } from "@eti/engine";
   import { browserDownload, savePdf, shareReport } from "./lib/report-share";
 
-  let { report, churchName, onDone }: { report: ServiceReport; churchName: string; onDone: () => void } = $props();
+  let { report, churchName, venue = "church", onDone }: { report: ServiceReport; churchName: string; venue?: VenueType; onDone: () => void } = $props();
+  const segLabel = (s: ServiceReport["segments"][number]): string => (s.moment ? momentWord(s.moment, venue) : s.label);
 
   let sendNote = $state("");
 
@@ -21,7 +23,7 @@
     const path = report.series.map(([t, db], i) => `${i === 0 ? "M" : "L"}${x(t).toFixed(1)} ${y(db).toFixed(1)}`).join(" ");
     const bands = report.segments.flatMap((s) => (s.range ? [{ x: x(s.from), w: Math.max(0.5, x(s.to) - x(s.from)), y: y(s.range.high), h: y(s.range.low) - y(s.range.high) }] : []));
     const loudest = report.loudest ? { x: x(report.loudest.t), y: y(report.loudest.db) } : null;
-    const strip = report.segments.map((s, i) => ({ x: x(s.from), w: Math.max(0.5, x(s.to) - x(s.from)), label: s.label, dark: i % 2 === 0 }));
+    const strip = report.segments.map((s, i) => ({ x: x(s.from), w: Math.max(0.5, x(s.to) - x(s.from)), label: segLabel(s), dark: i % 2 === 0 }));
     return { path, bands, loudest, strip, lo, hi };
   });
 
@@ -72,7 +74,7 @@
         {#each chart.strip as s, i (i)}<rect x={s.x} y="100" width={s.w} height="8" fill={s.dark ? "#4a4a44" : "#2c2c28"} />{/each}
       </svg>
       <div class="legend">
-        {#each report.segments as s, i (i)}<span style:flex={Math.max(1, Math.round(s.to - s.from))}>{s.label}</span>{/each}
+        {#each report.segments as s, i (i)}<span style:flex={Math.max(1, Math.round(s.to - s.from))}>{segLabel(s)}</span>{/each}
       </div>
     {/if}
     <p>{report.loudestSentence}</p>

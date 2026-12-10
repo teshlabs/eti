@@ -5,16 +5,15 @@ import { readBankSource, serialiseBank } from "../scripts/bank-source";
 import { COMBINATIONS, FAMILIES, FLAGS, METRICS, PROBLEMS, RAISING_ACTIONS, buildAdvice, checkFix, evaluate, getProblem, matchProblem, pickCause, severityOf, validateProblem, type ChannelInfo, type MixContext, type Problem, type Situation } from "./index";
 
 const CHANNELS: ChannelInfo[] = [
-  { n: 1, role: "pastor", name: "Pastor mic" },
-  { n: 2, role: "lead", name: "Lead vocal" },
-  { n: 3, role: "backing", name: "Backing vocal 1" },
-  { n: 4, role: "keys", name: "Keyboard" },
-  { n: 5, role: "kit", name: "Drum kit" },
-  { n: 6, role: "bass", name: "Bass guitar" },
-  { n: 7, role: "guitar", name: "Guitar" },
-  { n: 8, role: "talking", name: "Talking drum" },
-  { n: 9, role: "organ", name: "Organ" },
-  { n: 10, role: "choir", name: "Choir mic 1" },
+  { n: 1, role: "main-voice", name: "Main voice" },
+  { n: 2, role: "backing", name: "Backing voice 1" },
+  { n: 3, role: "keys", name: "Keyboard" },
+  { n: 4, role: "snare", name: "Snare" },
+  { n: 5, role: "bass", name: "Bass guitar" },
+  { n: 6, role: "electric-guitar", name: "Electric guitar" },
+  { n: 7, role: "talking", name: "Talking drum" },
+  { n: 8, role: "organ", name: "Organ" },
+  { n: 9, role: "choir", name: "Choir 1" },
 ];
 
 function ctxFor(profileId: string, over: Partial<MixContext> = {}): MixContext {
@@ -87,12 +86,12 @@ describe("the validator", () => {
     (b.causes[b.causes.length - 1] as { when?: unknown }).when = { flag: "gear.geq" };
     expect(validateProblem(b).join("\n")).toMatch(/fallback/);
     const c = structuredClone(getProblem("feedback-active") as Problem);
-    (c.fixes["open-mic-near-speaker"] as unknown[]).push({ control: "channel.fader", channel_of: "pastor", action: "up", amount_db: 2 });
+    (c.fixes["open-mic-near-speaker"] as unknown[]).push({ control: "channel.fader", channel_of: "main-voice", action: "up", amount_db: 2 });
     expect(validateProblem(c).join("\n")).toMatch(/must not raise/);
   });
   it("catches a control that cannot do the action, a missing amount and an oversize amount", () => {
     const a = good();
-    (a.fixes["sub-level"] as unknown[])[0] = { control: "channel.mute", channel_of: "pastor", action: "down" };
+    (a.fixes["sub-level"] as unknown[])[0] = { control: "channel.mute", channel_of: "main-voice", action: "down" };
     expect(validateProblem(a).join("\n")).toMatch(/cannot "down"/);
     const b = good();
     (b.fixes["sub-level"] as unknown[])[0] = { control: "sub.level", action: "down" };
@@ -145,7 +144,7 @@ describe("the sentence builder", () => {
 
   it("speaks in dB on a digital desk and names the channel, band and pitch", () => {
     const a = buildAdvice(mud, "keys-lowmid", fix, ctxFor("behringer-xr18", { dominantRole: "keys" }));
-    expect(a.instruction).toMatch(/Channel 4 \(Keyboard\)/);
+    expect(a.instruction).toMatch(/Channel 3 \(Keyboard\)/);
     expect(a.instruction).toMatch(/about 3 dB/);
     expect(a.sentence.startsWith("The sound is muddy. ")).toBe(true);
     expect(a.sentence.endsWith("blurs the band.")).toBe(true);
@@ -170,7 +169,7 @@ describe("the sentence builder", () => {
     expect(a.notes.join(" ")).toMatch(/will not land exactly/);
   });
   it("clamps the amount to the mixer's step limit and says it did", () => {
-    const strong = { control: "channel.fader" as const, channel_of: "lead" as const, action: "down" as const, amount_db: 10 };
+    const strong = { control: "channel.fader" as const, channel_of: "main-voice" as const, action: "down" as const, amount_db: 10 };
     const profile = getProfile("behringer-xr18")!;
     const a = buildAdvice(mud, "keys-lowmid", strong, ctxFor("behringer-xr18"));
     expect(a.amountDb).toBe(Math.min(10, profile.stepLimitDb));
@@ -186,13 +185,14 @@ describe("the sentence builder", () => {
     expect(checkFix({ control: "channel.fader", channel_of: "organ", action: "down", amount_db: 2 }, noOrgan).available).toBe(false);
     const noGeq = ctxFor("behringer-xr18", { gear: { geq: false, subAux: true, comp: false } });
     expect(checkFix({ control: "main.geq", action: "cut", freq_hz: 250, amount_db: 2 }, noGeq).available).toBe(false);
-    expect(checkFix({ control: "channel.compressor", channel_of: "pastor", action: "turn_on" }, ctxFor("yamaha-mg", { gear: { geq: false, subAux: false, comp: false } })).available).toBe(false);
+    expect(checkFix({ control: "channel.compressor", channel_of: "main-voice", action: "turn_on" }, ctxFor("yamaha-mg", { gear: { geq: false, subAux: false, comp: false } })).available).toBe(false);
   });
-  it("points the likely mic at the pastor in a sermon and the lead in praise", () => {
+  it("points the likely mic at the main voice, and at the choir in a choir moment", () => {
     const ringing = getProblem("feedback-active") as Problem;
     const f = (ringing.fixes["open-mic-near-speaker"] as NonNullable<Problem["fixes"][string]>)[0]!;
-    expect(buildAdvice(ringing, "open-mic-near-speaker", f, ctxFor("behringer-xr18", { moment: "speaking" })).channel?.role).toBe("pastor");
-    expect(buildAdvice(ringing, "open-mic-near-speaker", f, ctxFor("behringer-xr18", { moment: "praise" })).channel?.role).toBe("lead");
+    expect(buildAdvice(ringing, "open-mic-near-speaker", f, ctxFor("behringer-xr18", { moment: "speaking" })).channel?.role).toBe("main-voice");
+    expect(buildAdvice(ringing, "open-mic-near-speaker", f, ctxFor("behringer-xr18", { moment: "praise" })).channel?.role).toBe("main-voice");
+    expect(buildAdvice(ringing, "open-mic-near-speaker", f, ctxFor("behringer-xr18", { moment: "choir" })).channel?.role).toBe("choir");
   });
 
   it("builds one short line, with a reason and numbered steps, for every fix of every problem on every mixer profile", () => {

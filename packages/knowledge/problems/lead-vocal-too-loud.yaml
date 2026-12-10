@@ -17,7 +17,7 @@ causes:
     label: The lead vocal is turned up too far
 fixes:
   vocal-high:
-    - { control: channel.fader, channel_of: lead, action: down, amount_db: 2 }
+    - { control: channel.fader, channel_of: main-voice, action: down, amount_db: 2 }
 avoid:
   - { control: channel.fader, action: up }
 verify:

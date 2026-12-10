@@ -9,3 +9,4 @@ export { VERBS, pick } from "./phrases";
 export { MAX_AMOUNT_DB, validateCombination, validateCondition, validateProblem } from "./validate";
 export { concernOf, priorityTier, relevance } from "./relevance";
 export type { Concern } from "./relevance";
+export { ALL_INPUT_ROLES, BAND_GROUPS, ROLE_GROUPS, canonicalRole, roleMatches } from "./roles";
