@@ -1,0 +1,117 @@
+import { MEL_BANDS, PATCH_FRAMES, PATCH_HOP_FRAMES, createMelFrontend } from "./frontend";
+import { createResampler } from "./resample";
+import { readInstruments, scoreMoments, type InstrumentReading, type MomentScores } from "./interim";
+import { createRhythmTracker, type RhythmFeatures } from "./rhythm";
+
+/**
+ * Layer 3, recognise. Takes the phone's samples at whatever rate it records, brings them to
+ * 16 kHz, makes log-mel frames and, twice a second, one patch for YAMNet. The model itself is
+ * behind `infer`, so the same code runs in the browser worker, in Node tests and in replay.
+ */
+
+export const CLASS_COUNT = 521;
+export const EMBEDDING_SIZE = 1024;
+
+export type Infer = (patches: Float32Array, count: number) => Promise<{ scores: Float32Array; embeddings: Float32Array }>;
+
+export interface RecogFrame {
+  /** Seconds of audio heard so far, at the end of this patch. */
+  timeSeconds: number;
+  /** One probability per YAMNet class. */
+  scores: Float32Array;
+  /** The 1024-number summary the trained heads will use. */
+  embedding: Float32Array;
+  features: RhythmFeatures;
+  instruments: InstrumentReading[];
+  moment: MomentScores;
+  /** Milliseconds the model took for this patch. */
+  inferMs: number;
+}
+
+export interface Recogniser {
+  /** Feed samples at the input rate, any length. Results arrive through onFrame. */
+  push(block: Float32Array): void;
+  /** Wait until the patch being worked on, if any, is done. For tests and for the end of a replay. */
+  settle(): Promise<void>;
+  /** How many patches were skipped because the model was still busy with the one before. */
+  dropped(): number;
+  reset(): void;
+}
+
+export interface RecogniserOptions {
+  inputRate: number;
+  infer: Infer;
+  onFrame: (frame: RecogFrame) => void;
+  /** Called if the model throws; recognition carries on with the next patch. */
+  onError?: (error: unknown) => void;
+  /** Clock for timing, milliseconds. Defaults to Date.now. */
+  now?: () => number;
+}
+
+export function createRecogniser(options: RecogniserOptions): Recogniser {
+  const { infer, onFrame } = options;
+  const now = options.now ?? Date.now;
+  const resampler = createResampler(options.inputRate);
+  const frontend = createMelFrontend();
+  const rhythm = createRhythmTracker();
+
+  // The last PATCH_FRAMES frames, as a ring.
+  const ring: Float32Array[] = Array.from({ length: PATCH_FRAMES }, () => new Float32Array(MEL_BANDS));
+  let frames = 0;
+  let busy: Promise<void> | null = null;
+  let droppedCount = 0;
+
+  function patch(): Float32Array {
+    const out = new Float32Array(PATCH_FRAMES * MEL_BANDS);
+    for (let i = 0; i < PATCH_FRAMES; i++) out.set(ring[(frames - PATCH_FRAMES + i) % PATCH_FRAMES] as Float32Array, i * MEL_BANDS);
+    return out;
+  }
+
+  function run(input: Float32Array, timeSeconds: number, features: RhythmFeatures): Promise<void> {
+    const started = now();
+    return infer(input, 1)
+      .then(({ scores, embeddings }) => {
+        const s = scores.slice(0, CLASS_COUNT);
+        onFrame({
+          timeSeconds,
+          scores: s,
+          embedding: embeddings.slice(0, EMBEDDING_SIZE),
+          features,
+          instruments: readInstruments(s),
+          moment: scoreMoments(s, features),
+          inferMs: now() - started,
+        });
+      })
+      .catch((error: unknown) => options.onError?.(error))
+      .finally(() => {
+        busy = null;
+      });
+  }
+
+  return {
+    push(block) {
+      const samples = resampler.push(block);
+      frontend.push(samples, (frame) => {
+        ring[frames % PATCH_FRAMES]!.set(frame);
+        rhythm.push(frame);
+        frames++;
+        if (frames >= PATCH_FRAMES && (frames - PATCH_FRAMES) % PATCH_HOP_FRAMES === 0) {
+          // Real time comes first: if the model is behind, this patch is skipped, not queued.
+          if (busy) droppedCount++;
+          else busy = run(patch(), (frames + 1.5) / 100, rhythm.features());
+        }
+      });
+    },
+    async settle() {
+      while (busy) await busy;
+    },
+    dropped: () => droppedCount,
+    reset() {
+      resampler.reset();
+      frontend.reset();
+      rhythm.reset();
+      frames = 0;
+      droppedCount = 0;
+    },
+  };
+}

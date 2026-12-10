@@ -2,6 +2,8 @@
 
 A short running log. Newest first.
 
+- 2026-12-09: Phase 3 (Recognise) code complete on branch phase-3. YAMNet as a hand-built ONNX file (checked against Google's TensorFlow model to 1e-6) running in a worker through ONNX Runtime Web; 16 kHz resampling, log-mel front end, rhythm features; interim moment and instrument rules (packages/ml/src/interim.ts); moment tracker with first guess, confirmation and hysteresis; instrument tracker; moment-aware loudness ranges; Live screen with the Right now switch and instrument rows; training pipeline with Kaggle notebooks; labelling page in Developer mode. Field checks pending (docs/later.md). Open questions in docs/questions.md. Next: Phase 4 (Advise) on branch phase-4.
+
 - 2026-12-09: Phase 2 (Room) code complete on branch phase-2. packages/mixers (schema, 8 profiles, knob positions, EQ band picking); packages/dsp room measurement (Farina sweep, deconvolution, Schroeder RT60, third-octave response, repeatability within 1 dB, processing test); packages/engine room findings and phone check; web Setup, Mixer and Soundcheck screens with IndexedDB storage and a worker for the analysis. Synthetic rooms measured within 10%. Field checks pending (docs/later.md). Open questions in docs/questions.md. Next: Phase 3 (Recognise) on branch phase-3.
 
 - 2026-12-09: Phase 1 code is complete (all twelve tasks merged, PRs 14 to 24). Its field checks are pending and listed in docs/later.md under "Field checks pending": two recorded services with no false alarm, meters within 2 dB after calibration, induced ring on the S21 FE, audio thread budget. Starting Phase 2 (Room) on branch phase-2.

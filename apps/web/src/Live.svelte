@@ -1,5 +1,10 @@
 <script lang="ts">
-  import type { AnalysisFrame } from "@eti/engine";
+  import { loudnessForMoment, type AnalysisFrame, type InstrumentState, type MomentState } from "@eti/engine";
+  import type { Moment } from "@eti/ml";
+  import type { RecognitionStatus } from "./lib/recognition";
+  import { MOMENT_BUTTONS, loudnessSentence, momentLabel } from "./lib/moments";
+  import { liveRows } from "./lib/rows";
+  import type { SetupRecord } from "./lib/setup";
   import {
     confidenceWord,
     doseFraction,
@@ -11,14 +16,31 @@
     loudnessWord,
     roomLevel,
   } from "./lib/live";
-  import { kickWord, toneView } from "./lib/tone";
+  import { toneView } from "./lib/tone";
 
   let {
     frame,
     offsetDb,
+    setup,
+    moment,
+    instruments,
+    recognition,
+    onPickMoment,
+    onAutoMoment,
     onStop,
     onCalibrate,
-  }: { frame: AnalysisFrame | null; offsetDb: number | null; onStop: () => void; onCalibrate: () => void } = $props();
+  }: {
+    frame: AnalysisFrame | null;
+    offsetDb: number | null;
+    setup: SetupRecord;
+    moment: MomentState | null;
+    instruments: InstrumentState[] | null;
+    recognition: RecognitionStatus | "off";
+    onPickMoment: (m: Moment) => void;
+    onAutoMoment: () => void;
+    onStop: () => void;
+    onCalibrate: () => void;
+  } = $props();
 
   // Hearing dose builds up over the whole service, longer than the engine's one-hour
   // window, so it is summed here frame by frame.
@@ -38,15 +60,24 @@
   });
 
   const level = $derived(frame ? roomLevel(frame, offsetDb).splA : null);
-  const word = $derived(level === null ? null : loudnessWord(level));
+  // Until recognition has a moment, the plain hearing-safety words apply; after that the words are about the moment.
+  const word = $derived.by(() => {
+    if (level === null) return null;
+    if (moment?.moment) return loudnessSentence(loudnessForMoment(moment.moment, level), moment.moment);
+    return loudnessWord(level);
+  });
+  const levelVerdict = $derived(level === null ? null : loudnessForMoment(moment?.moment ?? null, level));
   const feedback = $derived(frame ? feedbackView(frame.feedback) : null);
   const note = $derived(frame ? guardNote(frame.guard) : null);
   const confidence = $derived(frame ? confidenceWord(frame.guard.confidence) : null);
 
   const tone = $derived(frame ? toneView(frame.bands.centres, frame.bands.levelsDb) : null);
-  const boom = $derived(tone?.zones[0] ?? null);
-  const bassWord = $derived(boom === null ? null : boom.status === "high" ? "Too heavy" : boom.status === "low" ? "Too light" : "Good");
-  const kick = $derived(frame ? kickWord(frame.lowEnd.punchDb, frame.lowEnd.kickCount) : null);
+  const groups = $derived(liveRows({ setup, instruments, frame }));
+  const momentNote = $derived(
+    moment === null || moment.moment === null
+      ? recognition === "failed" ? "Not available right now" : "Listening for it"
+      : moment.status === "manual" ? "Set by you" : moment.status === "guess" ? "Picked up automatically, checking" : "Picked up automatically",
+  );
 
   // Chart: 350 by 90, 12 dB either side of the middle, five evenly spaced points.
   const X = [35, 105, 175, 245, 315];
@@ -58,7 +89,9 @@
     if (feedback?.needsAction) return "Feedback is ringing";
     if (note) return "Etí is not sure right now";
     if (word === null) return offsetDb === null ? "Listening to the room" : "Waiting for sound";
-    return word === "Too loud" ? "The room is too loud" : word === "Loud" ? "The room is loud" : "The room sounds fine";
+    if (levelVerdict === "too-loud") return "The room is too loud";
+    if (levelVerdict === "too-quiet") return "The room is too quiet";
+    return word === "Loud" ? "The room is loud" : "The room sounds fine";
   });
   const verdictNote = $derived.by(() => {
     if (!frame) return "";
@@ -81,7 +114,26 @@
   <div class="chips">
     <span class="chip">Offline: meters still work</span>
     {#if confidence}<span class="chip">Confidence: {confidence}</span>{/if}
+    {#if recognition === "loading"}<span class="chip">Learning what is playing…</span>
+    {:else if recognition === "failed"}<span class="chip">Moment detection is off</span>{/if}
   </div>
+
+  <section class="moments">
+    <div class="group-head">
+      <h2>Right now</h2>
+      <span class="small dim">{momentNote}</span>
+    </div>
+    <div class="moment-grid">
+      {#each MOMENT_BUTTONS as b (b.id)}
+        <button type="button" class="moment" aria-pressed={moment?.moment === b.id} onclick={() => onPickMoment(b.id)}>{b.label}</button>
+      {/each}
+    </div>
+    {#if moment?.status === "manual"}
+      <button type="button" class="textbtn" onclick={onAutoMoment}>
+        Go back to automatic{moment.automatic ? ` (Etí hears ${momentLabel(moment.automatic).toLowerCase()})` : ""}
+      </button>
+    {/if}
+  </section>
 
   <section class="verdict" aria-live="polite">
     <h1>{verdict}</h1>
@@ -108,17 +160,27 @@
     </div>
   </section>
 
-  <section class="group">
-    <h2 class="group-title">Low end</h2>
-    <div class="row">
-      <span>Bass weight</span>
-      <span class="status" class:action={boom?.status === "high"}>{bassWord ?? "Waiting for sound"}</span>
-    </div>
-    <div class="row">
-      <span>Kick punch</span>
-      <span class="status">{kick ?? "Waiting for sound"}</span>
-    </div>
-  </section>
+  {#each groups as group (group.title)}
+    <section class="group">
+      <h2 class="group-title">{group.title}</h2>
+      {#each group.rows as row (row.id)}
+        <div class="meter-row">
+          <div class="row">
+            <span>{row.name}</span>
+            <span class="status" class:action={row.state === "Too quiet" || row.state === "Too loud"}>{row.state}</span>
+          </div>
+          {#if row.bar}
+            <div class="bar-track" aria-hidden="true">
+              <div class="bar-zone" style:left="{row.bar.zoneLeft}%" style:width="{row.bar.zoneWidth}%"></div>
+              <div class="bar-level" class:off={row.state === "Too quiet" || row.state === "Too loud"} style:width="{row.bar.level}%"></div>
+            </div>
+          {:else if row.note}
+            <span class="small dim">{row.note}</span>
+          {/if}
+        </div>
+      {/each}
+    </section>
+  {/each}
 
   <section class="group">
     <div class="group-head">
@@ -331,6 +393,62 @@
   }
   .status {
     font-weight: 600;
+  }
+  .moments {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .moment-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .moment {
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1.5px solid #3d3d37;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    padding: 0 4px;
+    cursor: pointer;
+  }
+  .moment[aria-pressed="true"] {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg, #0e0e0c);
+  }
+  .meter-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: 6px;
+  }
+  .bar-track {
+    position: relative;
+    height: 8px;
+    background: #2c2c28;
+    border-radius: 4px;
+  }
+  .bar-zone {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    background: #3d3d37;
+    border-radius: 3px;
+  }
+  .bar-level {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: var(--text);
+    border-radius: 4px;
+  }
+  .bar-level.off {
+    background: #ff5a1f;
   }
   .zones {
     display: grid;
