@@ -2,11 +2,10 @@ id: instrument-dominating
 name: One instrument dominates
 family: balance
 status: draft-needs-daniel-review
-measurable: false
-unmeasured_reason: "The level of one instrument inside the mix cannot be measured from one phone in the seats."
+measurable: true
 detect:
   all:
-    - { metric: balance.dominance_db, gt: 6 }
+    - { metric: balance.dominance_db, gt: 2 }
   confidence_min: 0.6
 severity:
   base: 2

@@ -73,6 +73,7 @@ Grouped by family. Each line becomes one entry. Daniel reviews every entry; his 
 - Low end: sub too heavy; sub too light; boomy room mode; kick and bass fighting; kick buried; bass guitar too loud; low-end rumble from stage or handling; wind or pop on vocal mics.
 - Tone: muddy low-mids; boxy mids; harsh upper-mids; too bright or hissy; dull or lacking air; thin overall; nasal vocal.
 - Voices: lead vocal buried; lead vocal too loud; backing vocals overpowering lead; choir unclear; pastor speech unclear; pastor too loud between quiet and shouting; sibilance on a voice; plosives; voice distorting at the source.
+- Since the rework the balance problems that need a level for one input (instrument dominating, guitar or violin lost, backing overpowering lead, talking drum too loud or too soft) are measurable, but only once the band has been taught in the line check; before that their metrics are missing and they stay quiet.
 - Balance: one instrument dominating; keys covering vocals; drums dominating; talking drum too loud or too soft; guitar or violin lost; organ swamping.
 - Dynamics: speech level swinging (needs compression); instrument peaks jumping out; over-compression pumping.
 - Level and safety: overall too loud for the moment; too quiet for the moment; ear exposure high; clipping or distortion in the system.

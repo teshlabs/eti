@@ -113,3 +113,23 @@ describe("situation builder", () => {
     ).toBe("kit");
   });
 });
+
+describe("balance metrics", () => {
+  const reading = { reference: "main-voice" as const, relativeDb: {}, offDb: { keys: 5, guitar: -4 }, dominant: { group: "keys" as const, overDb: 5 }, confidence: 0.9, trusted: true };
+
+  it("passes the distance outside the range for each part when the estimate is trusted", () => {
+    const s = createSituationBuilder().update(input(frame(1), { balance: reading }));
+    expect(s.metrics["balance.keys_off_db"]).toBe(5);
+    expect(s.metrics["balance.guitar_off_db"]).toBe(-4);
+    expect(s.metrics["balance.dominance_db"]).toBe(5);
+    expect(s.metrics["balance.confidence"]).toBe(0.9);
+  });
+
+  it("is missing when the estimate is not trusted or the band was never taught", () => {
+    for (const b of [{ ...reading, trusted: false }, null, undefined]) {
+      const s = createSituationBuilder().update(input(frame(1), { balance: b }));
+      expect(s.metrics["balance.keys_off_db"]).toBeNull();
+      expect(s.metrics["balance.dominance_db"]).toBeNull();
+    }
+  });
+});

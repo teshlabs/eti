@@ -21,6 +21,7 @@
   import { answerFor, feedbackWatchWord, numberLines, rtaView, tilesFor, type Tile } from "./lib/answer";
   import Mark from "./Mark.svelte";
   import Learn from "./Learn.svelte";
+  import type { BalanceTemplates } from "@eti/engine";
   import { createAdvisor } from "./lib/advisor";
   import { fixHeadline, fixViews } from "./lib/fixes";
   import { learnFromCard, learnFromRow, type LearnTopic } from "./lib/learn";
@@ -34,6 +35,8 @@
     offsetDb,
     setup,
     setupName,
+    balance = null,
+    onBalanceLearned,
     showNumbers,
     onShowNumbers,
     venue,
@@ -60,6 +63,9 @@
     setup: InputsRecord;
     /** The name of the setup that is listening, shown in the slim bar. */
     setupName: string;
+    /** What the band sounds like in this room, from the line check. Null: the band tile says Not sure. */
+    balance?: BalanceTemplates | null;
+    onBalanceLearned?: (templates: BalanceTemplates) => void;
     /** One switch for the whole phone; numbers stay behind it. */
     showNumbers: boolean;
     onShowNumbers: (on: boolean) => void;
@@ -96,7 +102,7 @@
   let shownDose = $state(startDose);
 
   // The advice runs on the phone from the same frames as the meters, so it works with no network.
-  const advisor = createAdvisor();
+  const advisor = createAdvisor(undefined, { onBalanceLearned: (templates) => onBalanceLearned?.(templates) });
   let decision = $state.raw<DecisionState>(advisor.state());
   let learning = $state.raw<LearnTopic | null>(null);
 
@@ -115,7 +121,7 @@
       dose += doseFraction(spl, dt);
       shownDose = dose;
     }
-    decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer, mainWord });
+    decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer, mainWord, balance });
     log?.push({
       t: frame.timeSeconds,
       splA: spl,
@@ -180,7 +186,7 @@
   );
 
   const answer = $derived(answerFor({ frame, decision, level, moment: moment?.moment ?? null }));
-  const tiles = $derived(tilesFor({ frame, decision, level, moment: moment?.moment ?? null, boom: tone?.zones[0] ?? null, toleranceDb: TOLERANCE_DB }));
+  const tiles = $derived(tilesFor({ frame, decision, level, moment: moment?.moment ?? null, boom: tone?.zones[0] ?? null, toleranceDb: TOLERANCE_DB, balance: { taught: balance !== null, reading: advisor.balanceReading() } }));
   const front = $derived(fixes.find((f) => f.kind === "active") ?? fixes[0] ?? null);
   const waitingCount = $derived(fixes.filter((f) => f.kind === "waiting").length);
   const watch = $derived(feedbackWatchWord(frame?.feedback ?? null));

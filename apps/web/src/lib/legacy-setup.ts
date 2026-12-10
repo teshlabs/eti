@@ -87,6 +87,7 @@ export function legacyToSetup(rows: LegacyRows, now: number): Setup {
     mixer,
     room: rows.room && typeof rows.room === "object" ? (rows.room as RoomRecord) : null,
     calibration,
+    balance: null,
   };
 }
 

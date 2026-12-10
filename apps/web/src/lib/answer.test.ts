@@ -1,3 +1,4 @@
+import type { BalanceReading } from "@eti/engine";
 import { describe, expect, it } from "vitest";
 import type { AnalysisFrame, Card, DecisionState } from "@eti/engine";
 import { answerFor, feedbackWatchWord, numberLines, tilesFor } from "./answer";
@@ -88,7 +89,21 @@ describe("the four tiles", () => {
   it("names the four in order and says right for a good room", () => {
     const t = tiles();
     expect(t.map((x) => x.name)).toEqual(["How loud", "The voice", "The band", "The low end"]);
-    expect(t.map((x) => x.word)).toEqual(["Right", "Clear", "Balanced", "Right"]);
+    // The band has not been taught, so Etí does not claim to know the balance.
+    expect(t.map((x) => x.word)).toEqual(["Right", "Clear", "Not sure", "Right"]);
+  });
+
+  const reading = (over: Partial<BalanceReading>): BalanceReading => ({ reference: "main-voice", relativeDb: {}, offDb: {}, dominant: null, confidence: 0.9, trusted: true, ...over });
+
+  it("says Balanced only for a taught band with a trusted reading and nothing off", () => {
+    expect(tiles({ balance: { taught: true, reading: reading({}) } })[2]!.word).toBe("Balanced");
+    expect(tiles({ balance: { taught: true, reading: reading({ trusted: false }) } })[2]!.word).toBe("Not sure");
+    expect(tiles({ balance: { taught: true, reading: null } })[2]!.word).toBe("Not sure");
+  });
+
+  it("names the part that is too loud or too quiet", () => {
+    expect(tiles({ balance: { taught: true, reading: reading({ dominant: { group: "keys", overDb: 5 }, offDb: { keys: 5 } }) } })[2]!.word).toBe("The keys are too loud");
+    expect(tiles({ balance: { taught: true, reading: reading({ offDb: { guitar: -6 } }) } })[2]!.word).toBe("The guitar is too quiet");
   });
 
   it("says too loud and too quiet for the moment, with a bar whose zone holds the right level", () => {

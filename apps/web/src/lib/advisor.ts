@@ -1,5 +1,5 @@
-import { createDecider, createSituationBuilder, dominantRole, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider } from "@eti/engine";
-import type { MixContext } from "@eti/knowledge";
+import { BALANCE_GROUPS, createBalanceTracker, createDecider, createSituationBuilder, dominantRole, type BalanceGroup, type BalanceReading, type BalanceTemplates, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider } from "@eti/engine";
+import { canonicalRole, ROLE_GROUPS, type MixContext } from "@eti/knowledge";
 import { profileFor, type MixerRecord } from "./mixer-setup";
 import type { RoomRecord } from "./room-store";
 
@@ -19,6 +19,25 @@ export interface AdvisorInput {
   mixer: MixerRecord;
   /** What this church calls the main speakers. */
   mainWord?: string;
+  /** What the band sounds like in this room, taught in the line check. Null or missing: balance says Not sure. */
+  balance?: BalanceTemplates | null;
+}
+
+export interface AdvisorOptions {
+  /** Called when a volunteer move taught Etí a little more about an input, with the templates to save. */
+  onBalanceLearned?: (templates: BalanceTemplates) => void;
+}
+
+/** Seconds after "I did it" to wait for the move to settle before the after-spectrum is read. */
+const SETTLE_SECONDS = 10;
+
+/** The balance group a channel role belongs to, or null for a role balance does not track. */
+export function balanceGroupOf(role: string): BalanceGroup | null {
+  const canon = canonicalRole(role);
+  for (const [group, roles] of Object.entries(ROLE_GROUPS)) {
+    if (roles.includes(canon) && (BALANCE_GROUPS as readonly string[]).includes(group)) return group as BalanceGroup;
+  }
+  return null;
 }
 
 export interface Advisor {
@@ -28,35 +47,64 @@ export interface Advisor {
   undone(timeSeconds: number): DecisionState;
   skip(problemId: string, timeSeconds: number): DecisionState;
   state(): DecisionState;
+  /** The latest balance reading, or null when the band has not been taught or the estimate is not ready. */
+  balanceReading(): BalanceReading | null;
   reset(): void;
 }
 
-export function mixContext(mixer: MixerRecord, moment: MomentState | null, instruments: readonly InstrumentState[] | null, mainWord?: string): MixContext {
+export function mixContext(mixer: MixerRecord, moment: MomentState | null, instruments: readonly InstrumentState[] | null, mainWord?: string, loudest?: string | null): MixContext {
   return {
     profile: profileFor(mixer),
     channels: mixer.channels,
     gear: mixer.gear,
     moment: moment?.moment ?? null,
-    dominantRole: dominantRole(instruments),
+    // The taught balance names the loud input exactly; the recogniser's class scores are the fallback.
+    dominantRole: loudest ?? dominantRole(instruments),
     ...(mainWord ? { mainWord } : {}),
   };
 }
 
-export function createAdvisor(decider: Decider = createDecider()): Advisor {
+export function createAdvisor(decider: Decider = createDecider(), options: AdvisorOptions = {}): Advisor {
   const builder = createSituationBuilder();
+  const tracker = createBalanceTracker();
   let lastTime = -Infinity;
+  let givenTemplates: BalanceTemplates | null = null;
+  let reading: ReturnType<typeof tracker.update> = null;
+  /** A fader move the volunteer says they made, waiting for the room to settle before it teaches a template. */
+  let pending: { group: BalanceGroup; gainDb: number; before: number[]; due: number } | null = null;
+
+  function learnPending(t: number): void {
+    if (pending === null || t < pending.due) return;
+    const after = tracker.recentPower();
+    const move = pending;
+    pending = null;
+    if (after !== null && tracker.learnFromMove(move.group, move.gainDb, move.before, after)) options.onBalanceLearned?.(tracker.templates());
+  }
 
   return {
     update(input) {
       const t = input.frame.timeSeconds;
+      // The balance estimate wants every frame, not the one-a-second the decision layer takes.
+      const templates = input.balance ?? null;
+      if (templates !== givenTemplates) {
+        givenTemplates = templates;
+        tracker.setTemplates(templates ?? { version: 1, noisePower: [], inputs: [] });
+      }
+      if (templates !== null) {
+        reading = tracker.update(t, input.frame.bands.levelsDb, input.moment?.moment ?? null, input.instruments) ?? reading;
+        learnPending(t);
+      } else {
+        reading = null;
+      }
       // The decision layer counts in seconds; a faster feed would only make every wait shorter than it says.
       if (t - lastTime < 1) return decider.state();
       lastTime = t;
-      const context = mixContext(input.mixer, input.moment, input.instruments, input.mainWord);
+      const context = mixContext(input.mixer, input.moment, input.instruments, input.mainWord, reading?.trusted && reading.dominant ? reading.dominant.group : null);
       const situation = builder.update({
         frame: input.frame,
         moment: input.moment?.moment ?? null,
         instruments: input.instruments,
+        balance: reading,
         // The recogniser's speech rhythm is not passed on yet, so the speech-clarity rule that needs it stays quiet.
         speechModulation: null,
         offsetDb: input.offsetDb,
@@ -75,13 +123,27 @@ export function createAdvisor(decider: Decider = createDecider()): Advisor {
         momentConfirmed: input.moment?.status === "confirmed" || input.moment?.status === "manual",
       });
     },
-    didIt: (t) => decider.didIt(t),
+    didIt(t) {
+      // Only a fader move says how much one input changed, so only it can teach a template.
+      const card = decider.state().cards[0];
+      const fix = card?.advice.fix;
+      const before = tracker.recentPower();
+      if (card && fix && fix.control === "channel.fader" && card.advice.channel && card.advice.amountDb !== null && before !== null) {
+        const group = balanceGroupOf(card.advice.channel.role);
+        if (group !== null) pending = { group, gainDb: fix.action === "down" ? -card.advice.amountDb : card.advice.amountDb, before, due: t + SETTLE_SECONDS };
+      }
+      return decider.didIt(t);
+    },
     undone: (t) => decider.undone(t),
     skip: (id, t) => decider.skip(id, t),
     state: () => decider.state(),
+    balanceReading: () => reading,
     reset() {
       builder.reset();
       decider.reset();
+      tracker.reset();
+      reading = null;
+      pending = null;
       lastTime = -Infinity;
     },
   };

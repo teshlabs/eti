@@ -1,4 +1,4 @@
-import type { AnalysisFrame, Card, DecisionState } from "@eti/engine";
+import type { AnalysisFrame, BalanceGroup, BalanceReading, Card, DecisionState } from "@eti/engine";
 import { MOMENT_LOUDNESS, loudnessForMoment } from "@eti/engine";
 import { spoken } from "@eti/knowledge";
 import type { Moment } from "@eti/ml";
@@ -116,10 +116,41 @@ export interface TilesInput {
   boom: { deviationDb: number; status: "high" | "low" | "good" } | null;
   /** Width of the good zone in dB either side of the target. */
   toleranceDb: number;
+  /** Whether the band has been taught in the line check, and the latest balance reading. Missing means not taught. */
+  balance?: { taught: boolean; reading: BalanceReading | null };
+}
+
+const GROUP_WORD: Record<BalanceGroup, string> = {
+  "main-voice": "The main voice",
+  backing: "The backing voices",
+  choir: "The choir",
+  keys: "The keys",
+  organ: "The organ",
+  kit: "The drums",
+  bass: "The bass",
+  guitar: "The guitar",
+  violin: "The violin",
+  horns: "The horns",
+  perc: "The percussion",
+  talking: "The talking drum",
+};
+
+const isPlural = (g: BalanceGroup): boolean => g === "backing" || g === "keys" || g === "kit" || g === "horns";
+
+/** The band tile's word from the taught balance: honest about not knowing until the band has been taught and the estimate is steady. */
+export function balanceWord(balance: TilesInput["balance"]): { word: string; state: TileState } {
+  if (!balance || !balance.taught || !balance.reading || !balance.reading.trusted) return { word: "Not sure", state: "waiting" };
+  const { reading } = balance;
+  if (reading.dominant) return { word: `${GROUP_WORD[reading.dominant.group]} ${isPlural(reading.dominant.group) ? "are" : "is"} too loud`, state: "off" };
+  let lost: { group: BalanceGroup; off: number } | null = null;
+  for (const [group, off] of Object.entries(reading.offDb) as Array<[BalanceGroup, number | null]>) {
+    if (off !== null && off < -3 && (lost === null || off < lost.off)) lost = { group, off };
+  }
+  return lost ? { word: `${GROUP_WORD[lost.group]} ${isPlural(lost.group) ? "are" : "is"} too quiet`, state: "off" } : { word: "Balanced", state: "right" };
 }
 
 export function tilesFor(input: TilesInput): Tile[] {
-  const { frame, decision, level, moment, boom, toleranceDb } = input;
+  const { frame, decision, level, moment, boom, toleranceDb, balance } = input;
   const open = decision.cards.filter((c) => c.state === "todo" || c.state === "checking");
 
   let loud: Tile;
@@ -152,7 +183,7 @@ export function tilesFor(input: TilesInput): Tile[] {
     ? { id: "band", name: "The band", word: "Waiting", state: "waiting", bar: null }
     : bandCard
       ? { id: "band", name: "The band", word: bandCard.advice.channel ? `${spoken(bandCard.advice.channel.name)} is off` : "Something is off", state: "off", bar: null }
-      : { id: "band", name: "The band", word: "Balanced", state: "right", bar: null };
+      : { id: "band", name: "The band", ...balanceWord(balance), bar: null };
 
   const low: Tile = boom === null
     ? { id: "low", name: "The low end", word: "Waiting", state: "waiting", bar: null }
