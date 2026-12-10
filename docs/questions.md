@@ -30,3 +30,14 @@ Decisions only you can make. Each one has the safe default used so far, so nothi
 14. **Fader and knob words.** On analog desks Etí says "about a finger-width" for a fader and "about 2 o'clock" for a knob, from the profile's knob span. These are my words; tell me the ones your volunteers would actually use.
 15. **Twenty-second pause.** After a big move (3 dB or more, or any fader) Etí waits 20 seconds before the next suggestion, and says "Give it a moment". Too long for a live service, or about right?
 16. **The reasoner.** The Worker needs a Claude API key that you create and set as a Cloudflare secret (`ANTHROPIC_API_KEY`), a KV namespace for its spending counters, and the address the app is served from. Caps default to 120 calls a device a day, 2000 a device a month, 50000 in all per month. What monthly spend are you comfortable with? Until it is deployed the app gives the same advice from its own rules.
+
+## Phase 5: Remember
+
+17. **Next Sunday's list.** It is made by rules from the numbers: a ring that came back (with its pitch), a problem held for a minute or more or for 15% of the service, a moment that ran loud for two minutes, and a fix that did not help. At most five lines, and "Nothing to change" when the service was good. Is this the list you would write? What is missing?
+18. **What counts as a good service.** The headline says "A good service" when the sound was in the right range at least 75% of the time and a mic rang no more than twice; "A loud service" when more than a quarter of the time was too loud; "A quiet service" for too quiet; otherwise "A mixed service". Are those the right cut-offs?
+19. **Short services.** A listen under one minute gets no report and is not kept, so a mistaken tap does not fill the list. Is one minute right?
+20. **Left running.** If the app is closed mid-service Etí offers to carry on for 6 hours; after that it finishes the service into a report by itself. Is 6 hours right?
+21. **Prayer.** "Waiting for the music" shows for silence or crowd noise only, not for prayer: prayer has its own loudness range and hiss advice, so Etí keeps working through it. The approved design lists prayer under that state. Should it?
+22. **A microphone that gives no sound.** I added one state that is not in the approved set: "Can't hear anything", when the mic gives silence for ten seconds. It is not the same as a quiet room. Is the wording right?
+23. **Church name.** Setup now asks for "Name of this place" (default "My church"), because Home and the report show it. Do you want one name per church or one per hall?
+24. **Share.** "Send to head of media" opens the phone's share sheet with the PDF and a text summary. There is no address book in the app, so you pick the person there. Is that enough?

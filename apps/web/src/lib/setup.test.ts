@@ -121,3 +121,13 @@ describe("saved in IndexedDB", () => {
     again.close();
   });
 });
+
+describe("church name", () => {
+  it("starts with a plain default and keeps a typed name", async () => {
+    const { sanitiseSetup, defaultSetup, DEFAULT_CHURCH_NAME } = await import("./setup");
+    expect(defaultSetup().churchName).toBe(DEFAULT_CHURCH_NAME);
+    expect(sanitiseSetup({ ...defaultSetup(), churchName: "  Main   hall " }).churchName).toBe("Main hall");
+    expect(sanitiseSetup({ ...defaultSetup(), churchName: "   " }).churchName).toBe(DEFAULT_CHURCH_NAME);
+    expect(sanitiseSetup({ counts: {} }).churchName).toBe(DEFAULT_CHURCH_NAME);
+  });
+});

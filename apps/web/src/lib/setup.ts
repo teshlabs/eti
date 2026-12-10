@@ -25,7 +25,11 @@ export const SETUP_GROUPS: readonly SetupGroup[] = [
 
 export const MAX_COUNT = 24;
 
+export const DEFAULT_CHURCH_NAME = "My church";
+
 export interface SetupRecord {
+  /** What the Home screen calls the place: "Main hall", "Lagos branch". */
+  churchName: string;
   counts: Record<string, number>;
   /** Things the volunteer added that are not in the list. They count as inputs. */
   extras: Array<{ id: string; name: string; count: number }>;
@@ -41,7 +45,7 @@ export const DEFAULT_COUNTS: Readonly<Record<string, number>> = {
 };
 
 export function defaultSetup(now = Date.now()): SetupRecord {
-  return { counts: { ...DEFAULT_COUNTS }, extras: [], updatedAt: now };
+  return { churchName: DEFAULT_CHURCH_NAME, counts: { ...DEFAULT_COUNTS }, extras: [], updatedAt: now };
 }
 
 function clamp(n: number): number {
@@ -106,7 +110,8 @@ export function sanitiseSetup(value: unknown): SetupRecord {
   const extras = Array.isArray(v.extras)
     ? v.extras.filter((e) => e && typeof e.id === "string" && typeof e.name === "string" && typeof e.count === "number").map((e) => ({ id: e.id, name: e.name.slice(0, 30), count: clamp(e.count) }))
     : [];
-  return { counts, extras, updatedAt: typeof v.updatedAt === "number" ? v.updatedAt : Date.now() };
+  const name = typeof v.churchName === "string" ? v.churchName.trim().replace(/\s+/g, " ").slice(0, 40) : "";
+  return { churchName: name === "" ? DEFAULT_CHURCH_NAME : name, counts, extras, updatedAt: typeof v.updatedAt === "number" ? v.updatedAt : Date.now() };
 }
 
 export const SETUP_KEY = "setup";

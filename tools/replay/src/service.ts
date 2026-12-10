@@ -1,0 +1,207 @@
+import { testing } from "@eti/dsp";
+import {
+  buildReport,
+  createAnalysisPipeline,
+  createDecider,
+  createServiceLog,
+  createSituationBuilder,
+  type DecisionState,
+  type ServiceReport,
+  type ServiceSnapshot,
+} from "@eti/engine";
+import { getProfile } from "@eti/mixers";
+import type { Moment } from "@eti/ml";
+
+/**
+ * Replays a whole service, scene by scene, through the same chain the phone runs: the analysis
+ * pipeline, the situation builder, the decision layer, the service log and the report. The audio is
+ * synthetic with levels known in advance, so the report can be checked against what was put in.
+ *
+ * Moments are scripted here because the recogniser runs in a browser worker. A scripted volunteer
+ * taps "I did it" a few seconds after the first piece of advice appears, and the next scene says
+ * what the room did in answer, so Helped, No change and Worse can each be played out.
+ */
+
+export interface Scene {
+  /** Seconds this scene lasts. */
+  seconds: number;
+  moment: Moment;
+  /** Level of the noise bed, dB(A) as the phone would read it. */
+  db: number;
+  /** An 80 Hz hum on top, in dB above the bed, to make the room boomy. */
+  boomDb?: number;
+  /** A tone that grows until it rings, starting this many seconds into the scene. */
+  ringAt?: number;
+  ringHz?: number;
+}
+
+export interface ServiceScript {
+  scenes: Scene[];
+  /** After the first piece of advice shows, how many seconds the volunteer takes to do it. */
+  volunteerDelaySeconds: number;
+  /** Replaces the boom of every later scene once the volunteer has made a change (the room's answer). */
+  boomAfterFix?: number | null;
+  /** Seconds of audio at which the engine is restarted, as after a crash: new meters, new advice, the same service log. */
+  restartAt?: number;
+}
+
+export interface ServiceRun {
+  snapshot: ServiceSnapshot;
+  report: ServiceReport;
+  /** Every card the decision layer showed, in order, with when. */
+  advice: Array<{ t: number; problemId: string; instruction: string }>;
+  finalDecision: DecisionState;
+  audioSeconds: number;
+  elapsedSeconds: number;
+}
+
+const SAMPLE_RATE = 24000;
+const FRAME_SECONDS = 0.1;
+const NOISE_RMS_AT_REFERENCE = 0.05;
+
+function doseFraction(splA: number, seconds: number): number {
+  // 85 dB(A) for 8 hours is the whole limit and every 3 dB louder halves the time, as in the app.
+  return seconds / (8 * 3600 * Math.pow(2, -(splA - 85) / 3));
+}
+
+/**
+ * Pink noise with the top rolled off, so the room is balanced against Etí's target curve and a
+ * problem only shows when a scene puts one there. Plain pink noise reads as far too bright.
+ */
+function balancedBed(seconds: number, rms: number, seed: number): Float32Array {
+  const bed = testing.pinkNoise({ sampleRate: SAMPLE_RATE, durationSeconds: seconds, rms: 1, seed });
+  const a = 1 - Math.exp((-2 * Math.PI * 3000) / SAMPLE_RATE);
+  let y = 0;
+  let energy = 0;
+  for (let i = 0; i < bed.length; i++) {
+    y += a * ((bed[i] ?? 0) - y);
+    bed[i] = y;
+    energy += y * y;
+  }
+  const scale = rms / Math.sqrt(energy / Math.max(1, bed.length));
+  for (let i = 0; i < bed.length; i++) bed[i] = (bed[i] ?? 0) * scale;
+  return bed;
+}
+
+/** The phone's calibration: the offset that makes a reference noise read as `knownDb`, found the way the app does it. */
+export function calibrate(knownDb = 80): number {
+  const pipeline = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
+  const noise = balancedBed(5, NOISE_RMS_AT_REFERENCE, 1);
+  pipeline.push(noise);
+  return knownDb - pipeline.frame().level.aSlowDbfs;
+}
+
+export function runService(script: ServiceScript, offsetDb = calibrate()): ServiceRun {
+  const started = performance.now();
+  let pipeline = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
+  let builder = createSituationBuilder();
+  let decider = createDecider();
+  let restarted = false;
+  let audioT = 0;
+  const log = createServiceLog(Date.UTC(2026, 11, 6, 9, 0));
+  const profile = getProfile("behringer-xr18");
+  if (!profile) throw new Error("profile missing");
+  const channels = ["pastor", "lead", "backing", "keys", "kit", "bass", "guitar"].map((role, i) => ({ n: i + 1, role, name: role }));
+
+  // The level of the reference noise reads 80 dB, so a scene at X dB is the reference scaled by (X - 80) dB.
+  const referenceDb = 80;
+  const gainFor = (db: number): number => Math.pow(10, (db - referenceDb) / 20);
+
+  let decision: DecisionState = decider.state();
+  let fixed = false;
+  let firstAdviceAt: number | null = null;
+  let didItAt: number | null = null;
+  const advice: ServiceRun["advice"] = [];
+  const shownKeys = new Set<string>();
+  let dose = 0;
+  let t = 0;
+  const frameSamples = Math.round(SAMPLE_RATE * FRAME_SECONDS);
+
+  for (const scene of script.scenes) {
+    const bed = balancedBed(scene.seconds, NOISE_RMS_AT_REFERENCE * gainFor(scene.db), Math.round(t) + 1);
+    // The hum is mixed in frame by frame, so the room can answer the volunteer's change the moment it is made.
+    const humPeak = scene.boomDb === undefined ? 0 : NOISE_RMS_AT_REFERENCE * gainFor(scene.db) * Math.pow(10, scene.boomDb / 20) * Math.SQRT2;
+    const hum = testing.sine({ sampleRate: SAMPLE_RATE, durationSeconds: scene.seconds, frequency: 80, amplitude: 1 });
+    if (scene.ringAt !== undefined) {
+      const ring = testing.feedbackTone({ sampleRate: SAMPLE_RATE, durationSeconds: 4, frequency: scene.ringHz ?? 2500, growthDbPerSecond: 20, startAmplitude: 0.004, ceilingAmplitude: 0.4 });
+      const at = Math.round(scene.ringAt * SAMPLE_RATE);
+      for (let i = 0; i < ring.length && at + i < bed.length; i++) bed[at + i] = (bed[at + i] ?? 0) + (ring[i] ?? 0);
+    }
+
+    for (let start = 0; start + frameSamples <= bed.length; start += frameSamples) {
+      if (script.restartAt !== undefined && !restarted && audioT >= script.restartAt) {
+        // The engine dies and comes back: its meters, trackers and advice start from nothing, but the service log carries on.
+        restarted = true;
+        pipeline = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
+        builder = createSituationBuilder();
+        decider = createDecider();
+        decision = decider.state();
+        log.restarted();
+      }
+      audioT += FRAME_SECONDS;
+      const block = bed.slice(start, start + frameSamples);
+      const humNow = fixed && script.boomAfterFix !== undefined ? (script.boomAfterFix === null ? 0 : humPeak * Math.pow(10, script.boomAfterFix / 20)) : humPeak;
+      if (humNow > 0) for (let i = 0; i < block.length; i++) block[i] = (block[i] ?? 0) + humNow * (hum[start + i] ?? 0);
+      pipeline.push(block);
+      const frame = pipeline.frame();
+      const now = frame.timeSeconds;
+      const spl = frame.level.aSlowDbfs + offsetDb;
+      if (Number.isFinite(spl) && spl > 0) dose += doseFraction(spl, FRAME_SECONDS);
+
+      // One reading a second, as the app takes them.
+      if (Math.floor(now) !== Math.floor(now - FRAME_SECONDS)) {
+        const situation = builder.update({
+          frame,
+          moment: scene.moment,
+          instruments: null,
+          speechModulation: null,
+          offsetDb,
+          doseFraction: dose,
+          room: null,
+          mixerKind: profile.kind,
+          gearGeq: true,
+        });
+        decision = decider.update({ timeSeconds: now, situation, context: { profile, channels, gear: { geq: true, subAux: true, comp: false }, moment: scene.moment }, confidence: frame.guard.confidence, momentConfirmed: true });
+        const front = decision.cards.find((c) => c.state === "todo");
+        if (front && !shownKeys.has(`${front.problemId}|${front.advice.instruction}`)) {
+          shownKeys.add(`${front.problemId}|${front.advice.instruction}`);
+          advice.push({ t: now, problemId: front.problemId, instruction: front.advice.instruction });
+        }
+        if (front && firstAdviceAt === null) firstAdviceAt = now;
+        if (firstAdviceAt !== null && didItAt === null && front && now >= firstAdviceAt + script.volunteerDelaySeconds) {
+          decision = decider.didIt(now);
+          didItAt = now;
+          fixed = true;
+        }
+        log.push({
+          t: now,
+          splA: Number.isFinite(spl) ? spl : null,
+          moment: scene.moment,
+          ringing: frame.feedback.status === "ringing",
+          ringHz: frame.feedback.tones[0]?.frequency ?? null,
+          dose,
+          activeProblems: decision.cards.filter((c) => c.state === "todo").map((c) => c.problemId),
+        });
+        log.syncFixes(decision.log);
+      }
+      t = now;
+    }
+  }
+
+  const snapshot = log.snapshot();
+  return { snapshot, report: buildReport(snapshot), advice, finalDecision: decision, audioSeconds: audioT, elapsedSeconds: (performance.now() - started) / 1000 };
+}
+
+/** A typical Sunday, shortened: worship with a boomy sub and a loud stretch, a sermon with two rings, notices. */
+export const SUNDAY: ServiceScript = {
+  volunteerDelaySeconds: 5,
+  boomAfterFix: -40,
+  scenes: [
+    { seconds: 180, moment: "worship", db: 84, boomDb: 14 },
+    { seconds: 60, moment: "worship", db: 97 },
+    { seconds: 60, moment: "worship", db: 84 },
+    { seconds: 200, moment: "sermon", db: 76, ringAt: 100, ringHz: 2500 },
+    { seconds: 100, moment: "sermon", db: 76, ringAt: 40, ringHz: 2540 },
+    { seconds: 60, moment: "announcements", db: 74 },
+  ],
+};

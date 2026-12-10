@@ -25,6 +25,11 @@
     <p class="lede">Count every mic and instrument in your church. The app only listens for what you add here.</p>
   </div>
 
+  <div class="namefield">
+    <label class="label" for="church-name">Name of this place</label>
+    <input id="church-name" class="field" value={value.churchName} maxlength="40" autocomplete="off" oninput={(e) => onChange({ ...value, churchName: e.currentTarget.value })} />
+  </div>
+
   <div class="panel totals" aria-live="polite">
     <div>
       <span class="label">Inputs</span>
@@ -82,6 +87,11 @@
 </section>
 
 <style>
+  .namefield {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
   .totals {
     flex-direction: row;
     justify-content: space-between;

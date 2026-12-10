@@ -72,6 +72,23 @@ passed until Daniel has done it and written the result next to it.
 - Learn screen pictures are generic (faders, a knob). A picture of the exact screen of each mixer app would help but needs screenshots of each one.
 - A "Not now" button on a card would let a volunteer skip a fix. The decision layer supports it (it quiets that problem for five minutes); the approved Live design has no button for it, so it is not on the screen.
 
+### Phase 5: Remember
+- A full real service (about two hours) on the S21 FE with no crash, then the report read against what Daniel remembers: the loudest point, the moments, the fixes, the rings.
+- The report against a recorded real service run through replay, not only the synthetic one in tools/replay/src/service.ts.
+- Engine restart under 2 seconds on the phone: from the last frame to listening again, measured with the watchdog's own outage figure. The logic is tested with a fake clock; reopening the microphone is the unknown part.
+- Kill the app mid-service (swipe it away), reopen it: Home offers "Pick up where you left off?", and Carry on keeps the minutes already counted.
+- Each state from docs/design/States.dc.html shown for real on the phone: revoke the microphone, cover it, hold it in the hand, play very loud music near it, let a call come in, go into airplane mode, drain or heat the phone. The pure rules and the browser watchers are tested; what each Android build reports (battery, processor pressure, permission change) is not.
+- Battery and heat: the "Saving battery" state only dims the screen. Check it dims enough to matter, and that the listening still runs.
+- Share on the S21 FE: the share sheet opens with the PDF attached and the text; Save as PDF gives a file that opens and reads well on the phone.
+- The wording of the next-Sunday list (docs/questions.md item 17) against what a head of media would want.
+
+## Later: Remember follow-ups
+- Lowering the recogniser's rate when the battery is low or the phone is hot. Only the screen is dimmed so far.
+- The report does not yet include the reasoner's notes; the app does not call workers/brain yet.
+- Comparing this Sunday with the last (the level in the same moment, the same rings). The services are all kept, so it is a reading job, not a storage one.
+- Deleting a past service from Home. The store supports it; there is no button.
+- A report line for each instrument needs per-instrument levels, which one phone cannot measure.
+
 ## Soundcheck ideas not built in Phase 2
 
 - Left and right speaker check, and subwoofer against tops. The sweep plays through everything at once from one phone, so the app cannot say "both main speakers working" yet. Needs a second set of passes with one side muted, guided step by step.

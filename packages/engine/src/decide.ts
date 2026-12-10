@@ -287,7 +287,9 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       if (chosen === null) continue;
       const severity = severityOf(problem, situation);
       const confidence = input.confidence * (input.momentConfirmed || problem.family === "feedback" ? 1 : 0.85);
-      const shown = shownCount.get(problem.id) ?? 0;
+      // The count goes up the moment a problem reaches the front, so while it stays there the wording
+      // must not move to the next variant, or the card would change under the volunteer's thumb.
+      const shown = Math.max(0, (shownCount.get(problem.id) ?? 0) - (problem.id === currentKey ? 1 : 0));
       const advice = buildAdvice(problem, causeId, chosen.fix, context, shown);
       candidates.push({
         problemId: problem.id,
