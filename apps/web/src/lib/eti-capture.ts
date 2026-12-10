@@ -21,14 +21,21 @@ export interface NativeAudioChunk {
   pcm: string;
 }
 
+export type NativePermissionState = "granted" | "denied" | "prompt" | "prompt-with-rationale";
+export interface NativePermissions {
+  microphone: NativePermissionState;
+  /** Only for the "Etí is listening" notice. Refusing it never stops listening. */
+  notifications?: NativePermissionState;
+}
+
 export interface NativeStopped {
   /** Why the service ended without being asked to, in words for the log. */
   reason: string;
 }
 
 export interface EtiCapturePlugin {
-  checkPermissions(): Promise<{ microphone: "granted" | "denied" | "prompt" | "prompt-with-rationale" }>;
-  requestPermissions(): Promise<{ microphone: "granted" | "denied" | "prompt" | "prompt-with-rationale" }>;
+  checkPermissions(): Promise<NativePermissions>;
+  requestPermissions(options?: { permissions?: Array<"microphone" | "notifications"> }): Promise<NativePermissions>;
   start(): Promise<NativeStartResult>;
   stop(): Promise<void>;
   addListener(event: "audio", listener: (chunk: NativeAudioChunk) => void): Promise<PluginListenerHandle>;

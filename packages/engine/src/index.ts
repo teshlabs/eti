@@ -28,3 +28,4 @@ export { createWatchdog } from "./watchdog";
 export type { Watchdog, WatchdogOptions, WatchdogState } from "./watchdog";
 export { advicePaused, liveNotices, splitNotices, LOW_BATTERY } from "./states";
 export type { Notice, StateId, StateInput } from "./states";
+export { upgradeMoment, upgradeSnapshot, upgradeReport } from "./legacy-moments";

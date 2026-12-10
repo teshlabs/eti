@@ -8,7 +8,7 @@ detect:
     - { instrument: kit, present: true }
     - { metric: lowend.kick_punch_db, gt: 12 }
     - { flag: level.too_loud_for_moment }
-    - { persists_s: 10 }
+    - { persists_s: 8 }
   confidence_min: 0.6
 severity:
   base: 2

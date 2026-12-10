@@ -4,7 +4,7 @@ import { pdfName, reportText, savePdf, shareReport, type ShareTargets } from "./
 
 function report() {
   const log = createServiceLog(Date.UTC(2026, 11, 6, 9, 0));
-  for (let t = 0; t < 300; t++) log.push({ t, splA: 76, moment: "sermon", ringing: t === 100, ringHz: 2500, dose: 0.1, activeProblems: [] });
+  for (let t = 0; t < 300; t++) log.push({ t, splA: 76, moment: "speaking", ringing: t === 100, ringHz: 2500, dose: 0.1, activeProblems: [] });
   log.syncFixes([{ timeSeconds: 20, kind: "done", problemId: "x", text: "Turn the sub down." }, { timeSeconds: 40, kind: "result", problemId: "x", text: "x", result: "helped" }]);
   return buildReport(log.snapshot());
 }

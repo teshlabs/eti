@@ -7,7 +7,7 @@ detect:
   all:
     - { instrument: singing, present: true }
     - { metric: tone.nasal_db, gt: 4 }
-    - { persists_s: 8 }
+    - { persists_s: 6 }
   confidence_min: 0.6
 severity:
   base: 1

@@ -11,7 +11,7 @@ detect:
 severity:
   base: 2
   raise_if:
-    - { moment: [sermon, prayer, announcements] }
+    - { moment: [speaking, prayer] }
 causes:
   - id: sub-level
     label: The sub is turned up too far

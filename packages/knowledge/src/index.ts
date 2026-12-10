@@ -7,3 +7,5 @@ export { buildAdvice, checkFix, resolveChannel } from "./sentence";
 export type { Advice, ChannelInfo, FixCheck, Gear, MixContext } from "./sentence";
 export { VERBS, pick } from "./phrases";
 export { MAX_AMOUNT_DB, validateCombination, validateCondition, validateProblem } from "./validate";
+export { concernOf, priorityTier, relevance } from "./relevance";
+export type { Concern } from "./relevance";

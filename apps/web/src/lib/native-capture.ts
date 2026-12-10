@@ -3,7 +3,7 @@ import NativeDspWorker from "../native-dsp-worker.ts?worker";
 import type { NativeDspOut } from "../native-dsp-worker";
 import type { LiveCapture } from "./capture";
 import { EtiCapture } from "./eti-capture";
-import { decodePcm16, describeNative } from "./native-pcm";
+import { decodePcm16, describeNative, stoppedFromNotification } from "./native-pcm";
 
 /**
  * Capture for the Android app. It matches the browser capture so the rest of the app does
@@ -11,8 +11,13 @@ import { decodePcm16, describeNative } from "./native-pcm";
  * errors so the existing failure messages apply.
  */
 export async function startNativeCapture(): Promise<LiveCapture> {
-  let permission = (await EtiCapture.checkPermissions()).microphone;
-  if (permission !== "granted") permission = (await EtiCapture.requestPermissions()).microphone;
+  const before = await EtiCapture.checkPermissions();
+  let permission = before.microphone;
+  if (permission !== "granted") permission = (await EtiCapture.requestPermissions({ permissions: ["microphone"] })).microphone;
+  // The notification is a courtesy so the volunteer can see and stop listening. Ask once, and carry on whatever the answer.
+  if (before.notifications === "prompt" || before.notifications === "prompt-with-rationale") {
+    await EtiCapture.requestPermissions({ permissions: ["notifications"] }).catch(() => undefined);
+  }
   if (permission !== "granted") throw new DOMException("Microphone permission refused", "NotAllowedError");
 
   const started = await EtiCapture.start().catch((error: unknown) => {
@@ -38,6 +43,11 @@ export async function startNativeCapture(): Promise<LiveCapture> {
     worker.postMessage({ type: "pcm", samples }, [samples.buffer]);
   });
 
+  const userStopListeners = new Set<() => void>();
+  const stoppedEvent = await EtiCapture.addListener("stopped", (info) => {
+    if (stoppedFromNotification(info.reason)) for (const listener of userStopListeners) listener();
+  });
+
   let stopped = false;
   return {
     kind: "native",
@@ -51,6 +61,10 @@ export async function startNativeCapture(): Promise<LiveCapture> {
         taps.delete(port);
       };
     },
+    onUserStop(listener) {
+      userStopListeners.add(listener);
+      return () => userStopListeners.delete(listener);
+    },
     onFrame(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -61,6 +75,8 @@ export async function startNativeCapture(): Promise<LiveCapture> {
       listeners.clear();
       taps.clear();
       void audio.remove();
+      void stoppedEvent.remove();
+      userStopListeners.clear();
       worker.terminate();
       void EtiCapture.stop();
     },

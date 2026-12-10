@@ -263,6 +263,8 @@
       return;
     }
     report = capture.report;
+    // Stop on the Android notice ends the service the same way the Stop button does, so the report is made.
+    capture.onUserStop?.(() => void stop());
     serviceLog = createServiceLog(Date.now());
     startDose = 0;
     if (resume) {
@@ -295,6 +297,7 @@
     try {
       const next = await startCapture();
       capture = next;
+      next.onUserStop?.(() => void stop());
       report = next.report;
       serviceLog?.restarted();
       restartCount += 1;

@@ -8,7 +8,7 @@ detect:
     - { metric: zone.boom.dev_db, lt: -9 }
     - { instrument: kit, present: true }
     - { moment: [praise, worship] }
-    - { persists_s: 15 }
+    - { persists_s: 8 }
   confidence_min: 0.6
 severity:
   base: 3

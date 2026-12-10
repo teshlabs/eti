@@ -22,7 +22,7 @@ detect:
 severity:
   base: 2            # 1 minor, 2 noticeable, 3 hurts the service, 4 urgent
   raise_if:
-    - moment: [sermon, prayer]     # mud covers words
+    - moment: [speaking, prayer]     # mud covers words
     - speech_clarity_below: 0.5
 # Likely causes, ranked. Each points at something the engine can check.
 causes:
@@ -104,7 +104,7 @@ Real services have several problems at once. Combination rules live in `packages
 - **Safety first:** any feedback entry suppresses all boost instructions until it clears.
 - **Shared cause:** "muddy" plus "boomy" with the same room-mode cause becomes one graphic EQ instruction, not two.
 - **Conflict guard:** a fix that would worsen another active problem is dropped, and the next-best fix is used.
-- **Moment change:** when the moment changes (worship to sermon), open problems are re-scored against the new targets.
+- **Moment change:** when the moment changes (worship to speaking), open problems are re-scored against the new targets.
 
 ## 1.5 Where the AI fits now
 

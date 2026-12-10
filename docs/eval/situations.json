@@ -3,7 +3,7 @@
   "id": "e01",
   "title": "Sermon, everything fine",
   "plain": "The pastor is speaking. The room sounds clear and comfortable.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -63,7 +63,7 @@
   "id": "e02",
   "title": "Sermon, bass booming",
   "plain": "The pastor is speaking and a deep boom sits under every word.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -316,7 +316,7 @@
   "id": "e06",
   "title": "Sermon, muddy keys",
   "plain": "The keyboard is filling the low-middle and the words are blurred.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -380,7 +380,7 @@
   "id": "e07",
   "title": "Sermon, muddy room",
   "plain": "Low-middle builds up in the room itself.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -443,7 +443,7 @@
   "id": "e08",
   "title": "Sermon, muddy, no clear cause",
   "plain": "The sound is muddy and nothing particular stands out.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -505,7 +505,7 @@
   "id": "e09",
   "title": "Sermon, muddy, no graphic EQ",
   "plain": "Muddy sound; the church has no graphic EQ.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -567,7 +567,7 @@
   "id": "e10",
   "title": "Sermon, boxy voice",
   "plain": "The pastor sounds like he is talking inside a box.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -695,7 +695,7 @@
   "id": "e12",
   "title": "Sermon, too bright",
   "plain": "Cymbals and hiss stand out.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -757,7 +757,7 @@
   "id": "e13",
   "title": "Sermon, dull",
   "plain": "The sound is dark and the words lack an edge.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -819,7 +819,7 @@
   "id": "e14",
   "title": "Sermon, thin",
   "plain": "The whole sound is thin and small.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -1203,7 +1203,7 @@
   "id": "e20",
   "title": "Sermon, pastor hard to follow in an echoey room",
   "plain": "The room echoes and the words smear.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -1268,7 +1268,7 @@
   "id": "e21",
   "title": "Sermon, pastor goes from whisper to shout (digital)",
   "plain": "The speaking level jumps a lot.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -1332,7 +1332,7 @@
   "id": "e22",
   "title": "Sermon, pastor goes from whisper to shout (analog)",
   "plain": "The speaking level jumps a lot on an analog desk.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "yamaha-mg",
   "channels": [
    "pastor",
@@ -1396,7 +1396,7 @@
   "id": "e23",
   "title": "Sermon, sharp S sounds",
   "plain": "S and T sounds whistle.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -1460,7 +1460,7 @@
   "id": "e24",
   "title": "Sermon, popping P sounds",
   "plain": "Puffs of breath thump on P and B.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -1525,7 +1525,7 @@
   "id": "e25",
   "title": "Sermon, a voice is crackling",
   "plain": "The pastor's voice breaks up on loud words.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -1655,7 +1655,7 @@
   "id": "e27",
   "title": "Sermon, a hum",
   "plain": "A steady low hum between words.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -2228,7 +2228,7 @@
   "id": "e36",
   "title": "Sermon, far too loud",
   "plain": "The room is louder than a sermon should be.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -2354,7 +2354,7 @@
   "id": "e38",
   "title": "Sermon, ears have had a lot",
   "plain": "The level is fine now but the room has been loud for a long time.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -2482,7 +2482,7 @@
   "id": "e40",
   "title": "Sermon, feedback ringing",
   "plain": "A mic is howling.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -2610,7 +2610,7 @@
   "id": "e42",
   "title": "Sermon, feedback about to ring",
   "plain": "A tone is building around the pastor's mic.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -2801,7 +2801,7 @@
   "id": "e45",
   "title": "Ringing, and the bass is heavy",
   "plain": "A mic rings while the sub is also too heavy.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -2865,7 +2865,7 @@
   "id": "e46",
   "title": "Ringing, and the sound is dull",
   "plain": "Nothing may be turned up while a mic rings.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -2929,7 +2929,7 @@
   "id": "e47",
   "title": "Sermon, the listening is not clear",
   "plain": "The phone is being handled, so Et\u00ed cannot trust what it hears.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -2989,7 +2989,7 @@
   "id": "e48",
   "title": "Sermon, phone not calibrated, bass heavy",
   "plain": "No dB reading, but the balance is clear.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -3051,7 +3051,7 @@
   "id": "e49",
   "title": "Analog desk, sub too heavy",
   "plain": "An analog desk with the sub on its own amplifier.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "yamaha-mg",
   "channels": [
    "pastor",
@@ -3113,7 +3113,7 @@
   "id": "e50",
   "title": "Analog desk, feedback",
   "plain": "A mic rings on an analog desk.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "yamaha-mg",
   "channels": [
    "pastor",
@@ -3239,7 +3239,7 @@
   "id": "e52",
   "title": "Sermon, bass heavy for only a few seconds",
   "plain": "A single loud bass note.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -3363,7 +3363,7 @@
   "id": "e54",
   "title": "Sermon, a crowd talks over the speaker",
   "plain": "Chatter in the room covers the pastor.",
-  "moment": "sermon",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",
@@ -3488,7 +3488,7 @@
   "id": "e56",
   "title": "Notices, harsh and ears high",
   "plain": "The announcements are harsh and the room has been loud.",
-  "moment": "announcements",
+  "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
    "pastor",

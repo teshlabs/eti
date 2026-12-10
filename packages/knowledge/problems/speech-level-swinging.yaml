@@ -8,7 +8,7 @@ detect:
     - { instrument: speech, present: true }
     - { metric: level.swing_db, gt: 10 }
     - { not: { instrument: singing, present: true } }
-    - { persists_s: 15 }
+    - { persists_s: 8 }
   confidence_min: 0.6
 severity:
   base: 2

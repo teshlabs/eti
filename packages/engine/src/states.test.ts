@@ -8,7 +8,7 @@ const fine: StateInput = {
   online: true,
   guardIssues: [],
   guardConfidence: 1,
-  moment: "sermon",
+  moment: "speaking",
   momentConfirmed: true,
   coolingDown: false,
   worseUndo: null,

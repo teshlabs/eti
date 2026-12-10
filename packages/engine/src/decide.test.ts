@@ -9,10 +9,10 @@ const CHANNELS: ChannelInfo[] = [
   { n: 3, role: "keys", name: "Keyboard" },
   { n: 4, role: "kit", name: "Drum kit" },
 ];
-const context = (id = "behringer-xr18"): MixContext => ({ profile: getProfile(id)!, channels: CHANNELS, gear: { geq: true, subAux: true, comp: false }, moment: "sermon" });
+const context = (id = "behringer-xr18"): MixContext => ({ profile: getProfile(id)!, channels: CHANNELS, gear: { geq: true, subAux: true, comp: false }, moment: "speaking" });
 
 function sit(metrics: Record<string, number | null> = {}, flags: Record<string, boolean> = {}, over: Partial<Situation> = {}): Situation {
-  return { metrics, flags: { "mixer.digital": true, "gear.geq": true, ...flags }, moment: "sermon", instruments: {}, ...over };
+  return { metrics, flags: { "mixer.digital": true, "gear.geq": true, ...flags }, moment: "speaking", instruments: {}, ...over };
 }
 
 /** Run a situation for some seconds, one reading a second, and return the last state. */
@@ -169,7 +169,7 @@ describe("the before reading", () => {
 });
 
 describe("results the music can fool", () => {
-  const steady = (t: number, level = -20, moment: Situation["moment"] = "sermon") => sit({ "zone.boom.dev_db": t < 12 ? 6 : 2, "level.dbfs": level }, {}, { moment });
+  const steady = (t: number, level = -20, moment: Situation["moment"] = "speaking") => sit({ "zone.boom.dev_db": t < 12 ? 6 : 2, "level.dbfs": level }, {}, { moment });
 
   function checked(make: (t: number) => Situation) {
     const d = createDecider();
@@ -183,7 +183,7 @@ describe("results the music can fool", () => {
   });
 
   it("says Couldn't tell when the moment changes during the check", () => {
-    const { state } = checked((t) => steady(t, -20, t < 18 ? "sermon" : "worship"));
+    const { state } = checked((t) => steady(t, -20, t < 18 ? "speaking" : "worship"));
     expect(state.cards[0]?.state).toBe("unclear");
     expect(state.log.at(-1)?.result).toBe("unclear");
   });
@@ -205,12 +205,12 @@ describe("results the music can fool", () => {
 });
 
 describe("cool-down", () => {
-  it("waits 20 seconds after a big move before giving the next advice", () => {
+  it("waits out the settle after a big move before giving the next advice", () => {
     const d = createDecider({ resultShownSeconds: 5 });
     const both = (boom: number) => sit({ "zone.boom.dev_db": boom, "zone.body.dev_db": 6 });
     run(d, 0, 12, () => both(6));
     d.didIt(12);
-    // Helped after the 15 second window; the body problem is still there but the cool-down has not run out.
+    // The check and the settle are 8 seconds for this move; the body problem is still there but has to wait.
     const during = run(d, 12, 8, () => both(2));
     expect(during.cards.every((c) => c.state === "checking" || c.state === "helped")).toBe(true);
     const later = run(d, 20, 30, () => both(2));
@@ -223,7 +223,7 @@ describe("cool-down", () => {
     const both = (boom: number) => sit({ "zone.boom.dev_db": boom, "zone.body.dev_db": 6, ...ring }, { "feedback.ringing": true });
     run(d, 0, 12, () => heavySub(6));
     d.didIt(12);
-    // The check ends at 27 and the cool-down at 32; the ring appears at 30.
+    // The check ends at 20; the ring appears at 30, after which only feedback is offered if another change were pending.
     run(d, 12, 18, () => sit({ "zone.boom.dev_db": 2, "zone.body.dev_db": 6 }));
     const state = run(d, 30, 2, () => both(2));
     expect(state.cards.filter((c) => c.state === "todo").map((c) => c.problemId)).toEqual(["feedback-active"]);
@@ -301,7 +301,7 @@ describe("while the phone is clipping", () => {
 
 describe("fixes that did not help", () => {
   /** Two fixes for a heavy sub, both tried and neither moved the reading. Returns the time after the second check. */
-  function bothFail(d: Decider, moment: Situation["moment"] = "sermon"): number {
+  function bothFail(d: Decider, moment: Situation["moment"] = "speaking"): number {
     const heavy = () => sit({ "zone.boom.dev_db": 6 }, {}, { moment });
     run(d, 0, 12, heavy);
     d.didIt(12);
@@ -363,5 +363,98 @@ describe("the log for the report", () => {
       if (front) seen.add(front.advice.instruction);
     }
     expect(seen.size).toBe(1);
+  });
+});
+
+describe("what comes first", () => {
+  const harsh = { "zone.clarity.dev_db": 6 };
+  const sub = { "zone.boom.dev_db": 6 };
+
+  it("puts ear safety above a tone or low-end score", () => {
+    const d = createDecider();
+    const state = run(d, 0, 12, () => sit({ ...harsh, ...sub }, { "ears.high": true }, { moment: "speaking" }));
+    expect(state.cards[0]?.problemId).toBe("ear-exposure-high");
+  });
+
+  it("puts the system distorting above ear safety, and feedback above both", () => {
+    const d = createDecider();
+    const both = run(d, 0, 12, () => sit({}, { "level.clipping": true, "ears.high": true }));
+    expect(both.cards[0]?.problemId).toBe("clipping-distortion");
+    const d2 = createDecider();
+    const ring = run(d2, 0, 12, () => sit({ "feedback.risk": 1, "feedback.freq_hz": 2500 }, { "feedback.ringing": true, "level.clipping": true, "ears.high": true }));
+    expect(ring.cards[0]?.problemId).toBe("feedback-active");
+  });
+
+  it("ranks by what matters in the moment: a harsh voice outranks a heavy sub while speaking", () => {
+    const state = run(createDecider(), 0, 12, () => sit({ ...harsh, ...sub }, { }, { moment: "speaking", instruments: { speech: true } }));
+    const todo = state.cards.filter((c) => c.state === "todo").map((c) => c.problemId);
+    expect(todo.indexOf("harsh-upper-mids")).toBeLessThan(todo.indexOf("sub-too-heavy"));
+  });
+
+  it("scores the same problem differently in different moments", () => {
+    const at = (moment: Situation["moment"]) => run(createDecider(), 0, 12, () => sit(harsh, {}, { moment, instruments: { speech: true } })).cards[0]!.score;
+    expect(at("speaking")).toBeGreaterThan(at("worship"));
+  });
+
+  it("keeps the card on screen until another scores 25% higher", () => {
+    const d = createDecider();
+    // The sub is alone first and takes the front.
+    const first = run(d, 0, 12, () => sit(sub, {}, { moment: "speaking" }));
+    expect(first.cards[0]?.problemId).toBe("sub-too-heavy");
+    const subScore = first.cards[0]!.score;
+    // A harsh voice arrives. It may outscore the sub, but only by less than 25%, so the sub stays.
+    const next = run(d, 12, 12, () => sit({ ...sub, ...harsh }, {}, { moment: "speaking", instruments: { speech: true } }));
+    const harshCard = next.cards.find((c) => c.problemId === "harsh-upper-mids")!;
+    const ratio = harshCard.score / subScore;
+    if (ratio < 1.25) expect(next.cards[0]?.problemId).toBe("sub-too-heavy");
+    else expect(next.cards[0]?.problemId).toBe("harsh-upper-mids");
+    expect(ratio).toBeGreaterThan(0);
+  });
+
+  it("lets a higher tier take the front at once, whatever the score", () => {
+    const d = createDecider();
+    run(d, 0, 12, () => sit(sub, {}, { moment: "speaking" }));
+    const next = run(d, 12, 12, () => sit(sub, { "ears.high": true }, { moment: "speaking" }));
+    expect(next.cards[0]?.problemId).toBe("ear-exposure-high");
+  });
+});
+
+describe("speed after a change", () => {
+  it("checks a fader or a move of 3 dB or more in 8 seconds", () => {
+    const d = createDecider();
+    run(d, 0, 12, () => heavySub(6));
+    d.didIt(12);
+    expect(run(d, 12, 7, () => heavySub(2)).cards[0]?.state).toBe("checking");
+    expect(run(d, 19, 2, () => heavySub(2)).cards[0]?.state).toBe("helped");
+  });
+
+  it("checks a small move in 6 seconds", () => {
+    const d = createDecider();
+    const unclear = (gap: number) => sit({ "speech.clarity_gap_db": gap }, {}, { moment: "speaking", instruments: { speech: true } });
+    run(d, 0, 14, () => unclear(6));
+    const card = d.state().cards[0]!;
+    expect(card.problemId).toBe("pastor-speech-unclear");
+    expect(card.advice.fix.amount_db ?? 0).toBeLessThan(3);
+    d.didIt(14);
+    expect(run(d, 14, 5, () => unclear(2)).cards[0]?.state).toBe("checking");
+    expect(run(d, 19, 2, () => unclear(2)).cards[0]?.state).toBe("helped");
+  });
+
+  it("offers the next fix 8 seconds after a big move, not 20", () => {
+    const d = createDecider({ resultShownSeconds: 2 });
+    const both = (boom: number) => sit({ "zone.boom.dev_db": boom, "zone.body.dev_db": 6 });
+    run(d, 0, 12, () => both(6));
+    d.didIt(12);
+    const later = run(d, 12, 12, () => both(2));
+    expect(later.cards.some((c) => c.state === "todo")).toBe(true);
+  });
+
+  it("never holds feedback back for a check or a settle, in the first second after I did it", () => {
+    const d = createDecider();
+    run(d, 0, 12, () => heavySub(6));
+    d.didIt(12);
+    const ring = { "feedback.risk": 1, "feedback.freq_hz": 2500 };
+    const state = run(d, 12, 1, () => sit({ "zone.boom.dev_db": 6, ...ring }, { "feedback.ringing": true }));
+    expect(state.cards.find((c) => c.state === "todo")?.problemId).toBe("feedback-active");
   });
 });

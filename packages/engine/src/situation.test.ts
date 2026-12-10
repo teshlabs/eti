@@ -26,7 +26,7 @@ function frame(t: number, over: Partial<AnalysisFrame> = {}, bandOver?: (fc: num
 }
 const input = (f: AnalysisFrame, over: Partial<SituationInput> = {}): SituationInput => ({
   frame: f,
-  moment: "sermon",
+  moment: "speaking",
   instruments: null,
   speechModulation: null,
   offsetDb: 100,

@@ -94,6 +94,8 @@ export interface LiveCapture {
    */
   tap(port: MessagePort): Promise<() => void>;
   stop(): void;
+  /** Android only: the volunteer pressed Stop on the "Etí is listening" notification. */
+  onUserStop?(listener: () => void): () => void;
 }
 
 export interface CaptureOptions {

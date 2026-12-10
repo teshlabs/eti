@@ -77,3 +77,11 @@ describe("describeNative", () => {
     expect(describeNative("unprocessed", 44100).contextSampleRate).toBe(44100);
   });
 });
+
+import { stoppedFromNotification } from "./native-pcm";
+describe("stop from the notification", () => {
+  it("is told apart from a microphone failure", () => {
+    expect(stoppedFromNotification("stop-action")).toBe(true);
+    expect(stoppedFromNotification("The microphone stopped delivering sound.")).toBe(false);
+  });
+});

@@ -24,7 +24,7 @@ function frame(t: number, boomExtra = 0, confidence = 0.9): AnalysisFrame {
   } as AnalysisFrame;
 }
 
-const sermon: MomentState = { moment: "sermon", status: "confirmed", shares: {} as MomentState["shares"], heldSeconds: 30, automatic: null };
+const sermon: MomentState = { moment: "speaking", status: "confirmed", shares: {} as MomentState["shares"], heldSeconds: 30, automatic: null };
 
 function mixerWithSubs(): MixerRecord {
   const setup = { ...defaultSetup(), counts: { ...defaultSetup().counts, subs: 2, pastor: 1 } };

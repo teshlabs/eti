@@ -6,7 +6,7 @@ import { openDb } from "./db";
 
 function service(startedAt: number, db = 76, ringHz: number | null = null) {
   const log = createServiceLog(startedAt);
-  for (let t = 0; t < 120; t++) log.push({ t, splA: db, moment: "sermon", ringing: ringHz !== null && t === 60, ringHz, dose: 0.1, activeProblems: [] });
+  for (let t = 0; t < 120; t++) log.push({ t, splA: db, moment: "speaking", ringing: ringHz !== null && t === 60, ringHz, dose: 0.1, activeProblems: [] });
   const snapshot = log.snapshot();
   return { snapshot, report: buildReport(snapshot) };
 }

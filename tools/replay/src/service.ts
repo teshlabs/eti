@@ -33,6 +33,8 @@ export interface Scene {
   /** A tone that grows until it rings, starting this many seconds into the scene. */
   ringAt?: number;
   ringHz?: number;
+  /** A short loud burst of low sound, like a drum fill or one big note: seconds in, how long, and how far above the bed. */
+  burst?: { at: number; seconds: number; boomDb: number };
 }
 
 export interface ServiceScript {
@@ -140,6 +142,10 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
       }
       audioT += FRAME_SECONDS;
       const block = bed.slice(start, start + frameSamples);
+      const sceneT = start / SAMPLE_RATE;
+      const inBurst = scene.burst !== undefined && sceneT >= scene.burst.at && sceneT < scene.burst.at + scene.burst.seconds;
+      const burstPeak = inBurst ? NOISE_RMS_AT_REFERENCE * gainFor(scene.db) * Math.pow(10, (scene.burst?.boomDb ?? 0) / 20) * Math.SQRT2 : 0;
+      if (burstPeak > 0) for (let i = 0; i < block.length; i++) block[i] = (block[i] ?? 0) + burstPeak * (hum[start + i] ?? 0);
       const humNow = fixed && script.boomAfterFix !== undefined ? (script.boomAfterFix === null ? 0 : humPeak * Math.pow(10, script.boomAfterFix / 20)) : humPeak;
       if (humNow > 0) for (let i = 0; i < block.length; i++) block[i] = (block[i] ?? 0) + humNow * (hum[start + i] ?? 0);
       pipeline.push(block);
@@ -200,8 +206,8 @@ export const SUNDAY: ServiceScript = {
     { seconds: 180, moment: "worship", db: 84, boomDb: 14 },
     { seconds: 60, moment: "worship", db: 97 },
     { seconds: 60, moment: "worship", db: 84 },
-    { seconds: 200, moment: "sermon", db: 76, ringAt: 100, ringHz: 2500 },
-    { seconds: 100, moment: "sermon", db: 76, ringAt: 40, ringHz: 2540 },
-    { seconds: 60, moment: "announcements", db: 74 },
+    { seconds: 200, moment: "speaking", db: 76, ringAt: 100, ringHz: 2500 },
+    { seconds: 100, moment: "speaking", db: 76, ringAt: 40, ringHz: 2540 },
+    { seconds: 60, moment: "speaking", db: 74 },
   ],
 };

@@ -6,9 +6,9 @@ measurable: true
 detect:
   all:
     - { instrument: speech, present: true }
-    - { moment: [sermon, announcements, prayer] }
+    - { moment: [speaking, prayer] }
     - { metric: level.swing_db, gt: 12 }
-    - { persists_s: 15 }
+    - { persists_s: 8 }
   confidence_min: 0.6
 severity:
   base: 2

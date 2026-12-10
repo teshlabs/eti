@@ -47,7 +47,7 @@ export function resolveChannel(role: ChannelRole, ctx: MixContext): ChannelInfo 
   if (role === "likely_mic") {
     const m = ctx.moment;
     const order =
-      m === "sermon" || m === "prayer" || m === "announcements"
+      m === "speaking" || m === "prayer"
         ? ["pastor", "lead", "choir", "backing"]
         : m === "choir"
           ? ["choir", "lead", "pastor", "backing"]

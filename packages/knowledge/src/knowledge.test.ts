@@ -20,7 +20,7 @@ const CHANNELS: ChannelInfo[] = [
 function ctxFor(profileId: string, over: Partial<MixContext> = {}): MixContext {
   const profile = getProfile(profileId);
   if (!profile) throw new Error(profileId);
-  return { profile, channels: CHANNELS, gear: { geq: true, subAux: true, comp: true }, moment: "sermon", ...over };
+  return { profile, channels: CHANNELS, gear: { geq: true, subAux: true, comp: true }, moment: "speaking", ...over };
 }
 
 const empty: Situation = { metrics: {}, flags: {}, moment: null, instruments: {} };
@@ -129,7 +129,7 @@ describe("evaluating what was measured", () => {
   });
   it("raises severity by the moment", () => {
     expect(severityOf(sub, s({}, { moment: "praise" }))).toBe(2);
-    expect(severityOf(sub, s({}, { moment: "sermon" }))).toBe(3);
+    expect(severityOf(sub, s({}, { moment: "speaking" }))).toBe(3);
   });
   it("picks the first cause that fits and falls back to the last", () => {
     const mud = getProblem("lowmid-buildup") as Problem;
@@ -191,7 +191,7 @@ describe("the sentence builder", () => {
   it("points the likely mic at the pastor in a sermon and the lead in praise", () => {
     const ringing = getProblem("feedback-active") as Problem;
     const f = (ringing.fixes["open-mic-near-speaker"] as NonNullable<Problem["fixes"][string]>)[0]!;
-    expect(buildAdvice(ringing, "open-mic-near-speaker", f, ctxFor("behringer-xr18", { moment: "sermon" })).channel?.role).toBe("pastor");
+    expect(buildAdvice(ringing, "open-mic-near-speaker", f, ctxFor("behringer-xr18", { moment: "speaking" })).channel?.role).toBe("pastor");
     expect(buildAdvice(ringing, "open-mic-near-speaker", f, ctxFor("behringer-xr18", { moment: "praise" })).channel?.role).toBe("lead");
   });
 

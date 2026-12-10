@@ -55,9 +55,9 @@ describe("label store", () => {
   });
   it("saves, reads back, lists by recording and clears", async () => {
     await store.put(label());
-    await store.put(label({ segment: 1, moment: "sermon" }));
+    await store.put(label({ segment: 1, moment: "speaking" }));
     await store.put(label({ sessionId: "other" }));
-    expect((await store.get("s1", 1))?.moment).toBe("sermon");
+    expect((await store.get("s1", 1))?.moment).toBe("speaking");
     expect((await store.forSession("s1")).map((l) => l.segment)).toEqual([0, 1]);
     await store.clear("s1", 0);
     expect(await store.get("s1", 0)).toBeNull();

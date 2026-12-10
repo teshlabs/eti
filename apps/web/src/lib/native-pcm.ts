@@ -77,3 +77,7 @@ export function describeNative(source: NativeSource, sampleRate: number): Captur
     channelCount: 1,
   };
 }
+
+/** The reason the Android service gives when the volunteer pressed Stop on the notification. */
+export const STOP_ACTION_REASON = "stop-action";
+export const stoppedFromNotification = (reason: string): boolean => reason === STOP_ACTION_REASON;

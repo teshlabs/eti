@@ -103,8 +103,8 @@ peak-to-harmonic and peak-to-neighbour power ratios, persistence and exponential
 estimation from note endings, full RT60 from the soundcheck sweep.
 
 **Layer 3, recognise (twice a second).** YAMNet embeddings on 0.96 s frames feed two
-heads. Moment: sermon, prayer, praise, worship, choir ministration, solo with keys,
-offering, announcements, silence or crowd. Instruments: presence and relative level
+heads. Moment: speaking, prayer, praise, worship, choir ministration, solo with keys,
+offering, silence or crowd. Instruments: presence and relative level
 for vocals, choir, pastor speech, keys, organ, drum kit, talking drum, percussion,
 bass guitar, guitar, violin, horns. Trained on clean audio convolved with room and
 speaker responses, fine-tuned on consented Nigerian church recordings.

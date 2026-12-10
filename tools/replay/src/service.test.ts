@@ -17,11 +17,10 @@ describe("a full synthetic service", () => {
     const r = plain.report;
     expect(r.durationSeconds).toBeGreaterThan(655);
     expect(r.durationSeconds).toBeLessThan(661);
-    expect(r.segments.map((s) => s.label)).toEqual(["Worship", "Sermon", "Notices"]);
-    const [worship, sermon, notices] = r.segments;
+    expect(r.segments.map((s) => s.label)).toEqual(["Worship", "Speaking"]);
+    const [worship, speaking] = r.segments;
     expect(worship?.to).toBeCloseTo(300, -1);
-    expect(sermon?.to).toBeCloseTo(600, -1);
-    expect(notices?.to).toBeCloseTo(660, -1);
+    expect(speaking?.to).toBeCloseTo(660, -1);
   });
 
   it("reads the levels the script put in", () => {
@@ -93,5 +92,17 @@ describe("a full synthetic service", () => {
     expect(b.rings).toHaveLength(a.rings.length);
     expect(b.fixes.map((f) => f.result)).toEqual(a.fixes.map((f) => f.result));
     expect(b.nextSunday[0]).toBe(a.nextSunday[0]);
+  }, 120_000);
+});
+
+describe("one loud moment is not a problem", () => {
+  it("does not start a fix for a drum fill or one loud note, but does for the same low sound that stays", () => {
+    // The same 80 Hz push, 18 dB over the bed: for 2 seconds it is a fill, for 20 it is a boomy room.
+    const fill = runService({ volunteerDelaySeconds: 5, scenes: [{ seconds: 60, moment: "worship", db: 84, burst: { at: 20, seconds: 2, boomDb: 18 } }] }, offset);
+    expect(fill.advice).toEqual([]);
+    const note = runService({ volunteerDelaySeconds: 5, scenes: [{ seconds: 60, moment: "worship", db: 84, burst: { at: 20, seconds: 3, boomDb: 18 } }] }, offset);
+    expect(note.advice).toEqual([]);
+    const stays = runService({ volunteerDelaySeconds: 5, scenes: [{ seconds: 60, moment: "worship", db: 84, burst: { at: 20, seconds: 20, boomDb: 18 } }] }, offset);
+    expect(stays.advice[0]?.problemId).toBe("sub-too-heavy");
   }, 120_000);
 });

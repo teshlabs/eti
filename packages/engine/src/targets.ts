@@ -15,9 +15,8 @@ export interface LoudnessRange {
 }
 
 export const MOMENT_LOUDNESS: Readonly<Record<Moment, LoudnessRange>> = {
-  sermon: { low: 70, high: 82 },
+  speaking: { low: 70, high: 82 },
   prayer: { low: 60, high: 78 },
-  announcements: { low: 70, high: 82 },
   worship: { low: 78, high: 90 },
   praise: { low: 82, high: 94 },
   choir: { low: 74, high: 88 },

@@ -6,7 +6,7 @@ measurable: true
 detect:
   all:
     - { metric: zone.air.dev_db, gt: 5 }
-    - { persists_s: 8 }
+    - { persists_s: 6 }
   confidence_min: 0.7
 severity:
   base: 1

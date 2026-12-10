@@ -23,9 +23,8 @@
      "label": "A mic is picking up its own speaker",
      "when": {
       "moment": [
-       "sermon",
-       "prayer",
-       "announcements"
+       "speaking",
+       "prayer"
       ]
      }
     },
@@ -152,7 +151,7 @@
     "raise_if": [
      {
       "moment": [
-       "sermon",
+       "speaking",
        "prayer"
       ]
      }
@@ -164,9 +163,8 @@
      "label": "A mic is close to ringing",
      "when": {
       "moment": [
-       "sermon",
+       "speaking",
        "prayer",
-       "announcements",
        "praise",
        "worship",
        "choir",
@@ -454,7 +452,7 @@
       "gt": 1
      },
      {
-      "persists_s": 10
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.6
@@ -612,7 +610,7 @@
       "gt": 2
      },
      {
-      "persists_s": 10
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.6
@@ -692,7 +690,7 @@
       ]
      },
      {
-      "persists_s": 10
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.6
@@ -757,7 +755,7 @@
       "gt": 6
      },
      {
-      "persists_s": 10
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.6
@@ -829,9 +827,8 @@
     "raise_if": [
      {
       "moment": [
-       "sermon",
-       "prayer",
-       "announcements"
+       "speaking",
+       "prayer"
       ]
      }
     ]
@@ -918,7 +915,7 @@
       ]
      },
      {
-      "persists_s": 10
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.7
@@ -1052,7 +1049,7 @@
       "gt": 4
      },
      {
-      "persists_s": 8
+      "persists_s": 6
      }
     ],
     "confidence_min": 0.7
@@ -1138,7 +1135,7 @@
       "lt": -2
      },
      {
-      "persists_s": 10
+      "persists_s": 6
      }
     ],
     "confidence_min": 0.7
@@ -1148,8 +1145,7 @@
     "raise_if": [
      {
       "moment": [
-       "sermon",
-       "announcements"
+       "speaking"
       ]
      }
     ]
@@ -1216,7 +1212,7 @@
       "gt": 4
      },
      {
-      "persists_s": 8
+      "persists_s": 6
      }
     ],
     "confidence_min": 0.7
@@ -1315,7 +1311,7 @@
       "gt": 4
      },
      {
-      "persists_s": 8
+      "persists_s": 6
      }
     ],
     "confidence_min": 0.7
@@ -1325,9 +1321,8 @@
     "raise_if": [
      {
       "moment": [
-       "sermon",
-       "prayer",
-       "announcements"
+       "speaking",
+       "prayer"
       ]
      }
     ]
@@ -1444,7 +1439,7 @@
       "gt": 4
      },
      {
-      "persists_s": 8
+      "persists_s": 6
      }
     ],
     "confidence_min": 0.6
@@ -1507,7 +1502,7 @@
       "lt": -3
      },
      {
-      "persists_s": 10
+      "persists_s": 6
      }
     ],
     "confidence_min": 0.7
@@ -1569,7 +1564,7 @@
       "gt": 5
      },
      {
-      "persists_s": 8
+      "persists_s": 6
      }
     ],
     "confidence_min": 0.7
@@ -1710,7 +1705,7 @@
       ]
      },
      {
-      "persists_s": 10
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.6
@@ -1802,7 +1797,7 @@
       ]
      },
      {
-      "persists_s": 10
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.6
@@ -1889,7 +1884,7 @@
       "gt": 2
      },
      {
-      "persists_s": 10
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.6
@@ -1947,8 +1942,7 @@
      },
      {
       "moment": [
-       "sermon",
-       "announcements",
+       "speaking",
        "prayer"
       ]
      },
@@ -1957,7 +1951,7 @@
       "gt": 12
      },
      {
-      "persists_s": 15
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.6
@@ -2039,9 +2033,8 @@
      },
      {
       "moment": [
-       "sermon",
-       "prayer",
-       "announcements"
+       "speaking",
+       "prayer"
       ]
      },
      {
@@ -2067,7 +2060,7 @@
     "raise_if": [
      {
       "moment": [
-       "sermon"
+       "speaking"
       ]
      }
     ]
@@ -2325,7 +2318,7 @@
       ]
      },
      {
-      "persists_s": 3
+      "persists_s": 2
      }
     ],
     "confidence_min": 0.6
@@ -2394,7 +2387,7 @@
       "flag": "level.too_loud_for_moment"
      },
      {
-      "persists_s": 10
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.6
@@ -2606,7 +2599,7 @@
       "gt": 3
      },
      {
-      "persists_s": 10
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.6
@@ -2679,7 +2672,7 @@
       "gt": 4
      },
      {
-      "persists_s": 10
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.6
@@ -2867,7 +2860,7 @@
       }
      },
      {
-      "persists_s": 10
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.6
@@ -3014,7 +3007,7 @@
       }
      },
      {
-      "persists_s": 15
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.6
@@ -3210,7 +3203,7 @@
       "flag": "level.too_loud_for_moment"
      },
      {
-      "persists_s": 10
+      "persists_s": 5
      }
     ],
     "confidence_min": 0.7
@@ -3220,9 +3213,8 @@
     "raise_if": [
      {
       "moment": [
-       "sermon",
-       "prayer",
-       "announcements"
+       "speaking",
+       "prayer"
       ]
      },
      {
@@ -3288,7 +3280,7 @@
       }
      },
      {
-      "persists_s": 10
+      "persists_s": 5
      }
     ],
     "confidence_min": 0.7
@@ -3421,7 +3413,7 @@
       ]
      },
      {
-      "persists_s": 15
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.5
@@ -3484,7 +3476,7 @@
       "gt": 8
      },
      {
-      "persists_s": 15
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.5
@@ -3611,13 +3603,12 @@
      },
      {
       "moment": [
-       "sermon",
-       "prayer",
-       "announcements"
+       "speaking",
+       "prayer"
       ]
      },
      {
-      "persists_s": 10
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.6
@@ -3801,7 +3792,7 @@
       ]
      },
      {
-      "persists_s": 15
+      "persists_s": 8
      }
     ],
     "confidence_min": 0.6

@@ -36,8 +36,6 @@ export interface MomentTrackerOptions {
   quietHoldSeconds?: number;
   /** The challenger must beat the current moment by this factor. Default 1.3. */
   switchMargin?: number;
-  /** Speech that has run less than this long since the last music is the notices, not the sermon. Default 240. */
-  announcementsMaxSeconds?: number;
 }
 
 export interface MomentTracker {
@@ -49,9 +47,6 @@ export interface MomentTracker {
   state(): MomentState;
   reset(): void;
 }
-
-const SPEECH_FAMILY: readonly Moment[] = ["sermon", "announcements"];
-const isSpeech = (m: Moment | null): boolean => m !== null && SPEECH_FAMILY.includes(m);
 
 function emptyShares(): MomentScores {
   const out = {} as MomentScores;
@@ -65,7 +60,6 @@ export function createMomentTracker(options: MomentTrackerOptions = {}): MomentT
   const switchHold = options.switchHoldSeconds ?? 8;
   const quietHold = options.quietHoldSeconds ?? 4;
   const margin = options.switchMargin ?? 1.3;
-  const noticesMax = options.announcementsMaxSeconds ?? 240;
 
   let smooth = emptyShares();
   let lastTime: number | null = null;
@@ -74,36 +68,20 @@ export function createMomentTracker(options: MomentTrackerOptions = {}): MomentT
   let heldSince = 0;
   let challenger: Moment | null = null;
   let challengerSince = 0;
-  // When the present run of speech began, or null when the room is not on speech.
-  let speechSince: number | null = null;
   let manual: Moment | null = null;
   let manualSince = 0;
   let now = 0;
 
-  /** Sermon and notices sound the same; the only difference is how long the speaking has gone on. */
-  function resolveSpeech(): Moment {
-    const run = speechSince === null ? 0 : now - speechSince;
-    return run < noticesMax ? "announcements" : "sermon";
-  }
-
   function leader(): { moment: Moment; share: number } {
-    // Fold the two speech labels into one share so the split between them cannot hide a speech-led room.
-    const speech = smooth.sermon + smooth.announcements;
     let best: Moment = "silence-crowd";
     let share = -1;
     for (const m of MOMENTS) {
-      if (m === "announcements") continue;
-      const v = m === "sermon" ? speech : smooth[m];
-      if (v > share) {
-        share = v;
+      if (smooth[m] > share) {
+        share = smooth[m];
         best = m;
       }
     }
-    return { moment: best === "sermon" ? resolveSpeech() : best, share };
-  }
-
-  function shareOf(m: Moment): number {
-    return isSpeech(m) ? smooth.sermon + smooth.announcements : smooth[m];
+    return { moment: best, share };
   }
 
   function snapshot(): MomentState {
@@ -133,10 +111,6 @@ export function createMomentTracker(options: MomentTrackerOptions = {}): MomentT
       now = timeSeconds;
 
       const { moment: top, share: topShare } = leader();
-      const topIsSpeech = isSpeech(top);
-      if (topIsSpeech) {
-        if (speechSince === null) speechSince = timeSeconds;
-      } else if (current !== null && !isSpeech(current)) speechSince = null;
 
       if (current === null) {
         // The first guess goes out on the first result; it is not a promise yet.
@@ -144,15 +118,13 @@ export function createMomentTracker(options: MomentTrackerOptions = {}): MomentT
         return snapshot();
       }
 
-      if (top === current || (isSpeech(top) && isSpeech(current))) {
-        // Same family: the label follows the length of the run, with no dwell needed.
-        current = top;
+      if (top === current) {
         challenger = null;
         if (!confirmed && timeSeconds - heldSince >= confirmHold) confirmed = true;
       } else if (!confirmed) {
         // Still in the first seconds: change the guess freely until it has held long enough.
         take(top, timeSeconds, false);
-      } else if (topShare >= shareOf(current) * margin) {
+      } else if (topShare >= smooth[current] * margin) {
         if (challenger !== top) {
           challenger = top;
           challengerSince = timeSeconds;
@@ -160,7 +132,6 @@ export function createMomentTracker(options: MomentTrackerOptions = {}): MomentT
           const need = top === "silence-crowd" ? quietHold : switchHold;
           if (timeSeconds - challengerSince >= need) {
             take(top, challengerSince, true);
-            if (isSpeech(top)) speechSince = challengerSince;
           }
         }
       } else {
@@ -189,7 +160,6 @@ export function createMomentTracker(options: MomentTrackerOptions = {}): MomentT
       heldSince = 0;
       challenger = null;
       challengerSince = 0;
-      speechSince = null;
       manual = null;
       manualSince = 0;
       now = 0;

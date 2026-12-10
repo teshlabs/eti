@@ -4,7 +4,7 @@ import { reportToPdf } from "./report-pdf";
 
 function sampleReport(fixCount = 2, seconds = 1800) {
   const log = createServiceLog(Date.UTC(2026, 11, 6, 9, 0));
-  for (let t = 0; t < seconds; t++) log.push({ t, splA: t > 600 && t < 700 ? 97 : 80, moment: t < 900 ? "worship" : "sermon", ringing: t === 500, ringHz: 2500, dose: 0.2, activeProblems: t < 400 ? ["sub-too-heavy"] : [] });
+  for (let t = 0; t < seconds; t++) log.push({ t, splA: t > 600 && t < 700 ? 97 : 80, moment: t < 900 ? "worship" : "speaking", ringing: t === 500, ringHz: 2500, dose: 0.2, activeProblems: t < 400 ? ["sub-too-heavy"] : [] });
   const fixes: LogEntry[] = [];
   for (let i = 0; i < fixCount; i++) {
     fixes.push({ timeSeconds: 30 + i * 100, kind: "done", problemId: "sub-too-heavy", text: `Turn the sub down (${i}) with a (bracket) and a back\\slash.` });
