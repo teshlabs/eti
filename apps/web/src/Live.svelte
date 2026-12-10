@@ -21,7 +21,7 @@
   import { answerFor, feedbackWatchWord, numberLines, rtaView, tilesFor, type Tile } from "./lib/answer";
   import Mark from "./Mark.svelte";
   import Learn from "./Learn.svelte";
-  import type { BalanceTemplates } from "@eti/engine";
+  import { clarityAdvice, createClarityTracker, type BalanceTemplates, type ClarityReading } from "@eti/engine";
   import { createAdvisor } from "./lib/advisor";
   import { fixHeadline, fixViews } from "./lib/fixes";
   import { learnFromCard, learnFromRow, type LearnTopic } from "./lib/learn";
@@ -105,6 +105,8 @@
   const advisor = createAdvisor(undefined, { onBalanceLearned: (templates) => onBalanceLearned?.(templates) });
   let decision = $state.raw<DecisionState>(advisor.state());
   let learning = $state.raw<LearnTopic | null>(null);
+  const clarityTracker = createClarityTracker();
+  let clarity = $state.raw<ClarityReading | null>(null);
 
   $effect(() => {
     if (!frame) return;
@@ -121,6 +123,8 @@
       dose += doseFraction(spl, dt);
       shownDose = dose;
     }
+    // The words tile reads the speech level and the pauses between phrases while someone is speaking.
+    clarity = clarityTracker.update(frame.timeSeconds, frame.level.aSlowDbfs, moment?.moment === "speaking" && !frame.guard.issues.includes("silent"), room?.summary ?? null, (instruments ?? []).some((i) => i.present === true && i.id !== "speech" && i.id !== "singing"));
     decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer, mainWord, balance });
     log?.push({
       t: frame.timeSeconds,
@@ -186,7 +190,7 @@
   );
 
   const answer = $derived(answerFor({ frame, decision, level, moment: moment?.moment ?? null }));
-  const tiles = $derived(tilesFor({ frame, decision, level, moment: moment?.moment ?? null, boom: tone?.zones[0] ?? null, toleranceDb: TOLERANCE_DB, balance: { taught: balance !== null, reading: advisor.balanceReading() } }));
+  const tiles = $derived(tilesFor({ frame, decision, level, moment: moment?.moment ?? null, boom: tone?.zones[0] ?? null, toleranceDb: TOLERANCE_DB, balance: { taught: balance !== null, reading: advisor.balanceReading() }, clarity: { hasRoom: room?.summary != null, reading: clarity } }));
   const front = $derived(fixes.find((f) => f.kind === "active") ?? fixes[0] ?? null);
   const waitingCount = $derived(fixes.filter((f) => f.kind === "waiting").length);
   const watch = $derived(feedbackWatchWord(frame?.feedback ?? null));
@@ -291,6 +295,9 @@
       {#if openTile === "loud"}
         <p>{word ?? "Waiting for sound."}</p>
         {#if level !== null}<p class="engineer">{Math.round(level)} dB(A) now</p>{:else}<button class="textbtn" onclick={onCalibrate}>{offsetDb === null ? "Calibrate to see dB" : "Waiting for sound"}</button>{/if}
+      {:else if openTile === "words"}
+        {#if clarity && clarity.word !== "Clear"}<p>{clarityAdvice(clarity.cause, mainWord)}</p>{:else if clarity}<p>People in the seats should follow the words.</p>{:else}<p class="dim">Etí listens for a few phrases first.</p>{/if}
+        {#if showNumbers && tiles.find((x) => x.id === "words")?.engineer}<p class="engineer">{tiles.find((x) => x.id === "words")?.engineer}</p>{/if}
       {:else}
         {#each tileRows(openTile) as r (r)}<p>{r}</p>{:else}<p class="dim">Nothing counted for this in Setup.</p>{/each}
         {#if openTile === "low" && tone}<p class="engineer">Low zone {tone.zones[0]!.deviationDb >= 0 ? "+" : ""}{tone.zones[0]!.deviationDb.toFixed(1)} dB from the target</p>{/if}
@@ -503,6 +510,9 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     border-top: 1px solid var(--rule);
+  }
+  .tile:nth-child(5) {
+    grid-column: 1 / -1;
   }
   .tile {
     display: flex;

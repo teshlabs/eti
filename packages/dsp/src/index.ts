@@ -60,3 +60,6 @@ export {
 export type { MeasureOptions, RoomMeasurement } from "./room/measure";
 export { bandPower, estimateBalance, learnTemplate, normalise, powerToLevelDb, refineTemplate, solveWeights } from "./balance/nmf";
 export type { BalanceEstimate, SolveOptions, SolveResult, TemplateOptions } from "./balance/nmf";
+
+export { MODULATION_HZ, STI_BANDS, modulationDepth, sti } from "./clarity/sti";
+export type { StiInput } from "./clarity/sti";

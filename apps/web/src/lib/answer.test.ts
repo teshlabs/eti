@@ -157,3 +157,24 @@ describe("feedback watch and the numbers", () => {
     expect(numberLines(frame(), null)[0]!.value).toBe("needs calibration");
   });
 });
+
+describe("the words tile", () => {
+  const base = { frame: frame(), decision: decision([]), level: 82, moment: "speaking" as const, boom: { deviationDb: 0, status: "good" as const }, toleranceDb: 3 };
+  const reading = { sti: 0.52, word: "Mostly clear" as const, snrDb: 14.2, cause: "echo" as const };
+
+  it("is only there while someone is speaking", () => {
+    expect(tilesFor({ ...base, moment: "worship", clarity: { hasRoom: true, reading } })).toHaveLength(4);
+    expect(tilesFor({ ...base, clarity: { hasRoom: true, reading } })).toHaveLength(5);
+  });
+
+  it("asks for the room check when there is none", () => {
+    expect(tilesFor({ ...base, clarity: { hasRoom: false, reading: null } })[4]!.word).toBe("Do the room check to see this.");
+  });
+
+  it("gives the word, and the number for Show numbers", () => {
+    const tile = tilesFor({ ...base, clarity: { hasRoom: true, reading } })[4]!;
+    expect(tile.word).toBe("Mostly clear");
+    expect(tile.state).toBe("off");
+    expect(tile.engineer).toContain("STI 0.52");
+  });
+});

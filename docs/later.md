@@ -10,7 +10,6 @@ says so.
 - Studio mode: near-field monitors, no audience position, and wording for a room with no audience.
 - Optional low-cost external measurement mic.
 - Per-instrument level on the Live screen (Too quiet or Too loud for keys, guitar and so on). Phase 3 only says whether an instrument is playing, because the level of one instrument inside a mix cannot be measured from one phone in the seats. Needs either a trained level head or the optional mixer connection.
-- The "Can people hear the words?" tile.
 - Replace the interim moment and instrument rules (packages/ml/src/interim.ts) with trained heads once consented church recordings exist (training/ has the pipeline).
 - Talking drum detection: YAMNet has no class for it, so it needs a trained head. The app says "not yet detectable" until then.
 - Tone target curve and zone tolerance are provisional defaults; tune them against recorded services with Daniel.
@@ -37,6 +36,12 @@ phone and a church PA, so redesign it around that:
 - Teaching on the Home screen as a one-tap "Teach again" for when the band changes.
 - Field check: teach a real band, then raise one fader by 6 dB; the estimate for that part should move by about 6 dB within 2 dB.
 - Field check: the balance estimate with a full congregation singing.
+
+## Clarity: after PR 7
+
+- Field check: in a real hall, compare the words tile with how a listener at the back follows a talker. The index is the simplified method (no auditory masking, no level-dependent terms), so treat it as good to about 0.05 against the full one in ordinary rooms and unverified in the field.
+- Band-by-band speech-to-noise ratio. The tile uses one ratio for every octave because the phone's level meter is broadband; the octave levels exist in the spectrum and could replace it.
+- Measure the 8 kHz octave decay in the sweep (it now repeats 4 kHz).
 
 ## Field checks pending
 
