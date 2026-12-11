@@ -202,6 +202,10 @@ export function buildAdvice(problem: Problem, causeId: string, fix: Fix, ctx: Mi
   const amountDb = requested === null ? null : Math.min(requested, profile.stepLimitDb);
   const limited = requested !== null && amountDb !== null && amountDb < requested;
   const built = compose(fix, channel, amountDb, ctx);
+  // A desk with its own feedback finder says so wherever a ring is the problem, so the volunteer knows the tool is there.
+  if (profile.mainEq.feedbackAssistant && (problem.id === "monitor-feedback" || problem.id === "feedback-active")) {
+    built.notes.push("Your mixer has a Feedback Assistant on the mixes. Turn it on and it will find the ringing pitch for you.");
+  }
   const instruction = fit(built.instruction);
   const reason = problem.words.why;
   return {
@@ -310,14 +314,27 @@ function compose(fix: Fix, channel: ChannelInfo | null, amountDb: number | null,
         notes,
       };
     }
-    case "channel.gain":
+    case "channel.gain": {
+      const assist = profile.gainAssist;
+      if (assist?.mode === "auto") {
+        // The desk sets the gain itself, so the first move is to run that, not to turn a knob by hand.
+        return {
+          instruction: `Run ${assist.name} on ${thing}.`,
+          where: `${place}: ${assist.name}.`,
+          numbers: null,
+          steps: [`Find ${place}.`, `Run ${assist.name}. Ask the speaker to talk or sing at their usual level while it listens.`],
+          notes,
+        };
+      }
+      const until = assist?.mode === "meter" ? `, until ${assist.name} is ${assist.target ?? "green"}` : "";
       return {
         instruction: withAmt(down ? `Reduce the gain on ${thing}` : `Increase the gain on ${thing}`),
-        where: `${place}: the ${profile.gain.name} knob${analog ? " at the top of the strip" : ""}.`,
+        where: `${place}: the ${profile.gain.name} knob${analog ? " at the top of the strip" : ""}${until}.`,
         numbers: amountDb === null ? null : `${signed(down ? -amountDb : amountDb)} on the ${profile.gain.name.toLowerCase()}`,
-        steps: [`Find ${place}.`, `Find its ${profile.gain.name} knob at the top of the strip.`, `${down ? "Turn it down" : "Turn it up"}: ${amt}. Watch the red light go out.`],
+        steps: [`Find ${place}.`, `Find its ${profile.gain.name} knob at the top of the strip.`, `${down ? "Turn it down" : "Turn it up"}: ${amt}. ${assist?.mode === "meter" ? `Watch ${assist.name} until it is ${assist.target ?? "green"}.` : "Watch the red light go out."}`],
         notes,
       };
+    }
     case "channel.lowcut": {
       const hz = fix.freq_hz ?? profile.lowCut.hz;
       const sweep = profile.lowCut.type === "sweep";

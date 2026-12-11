@@ -213,6 +213,35 @@ describe("the sentence builder", () => {
     });
   });
 
+  describe("help the desk gives", () => {
+    const distorting = getProblem("voice-distorting") as Problem;
+    const gain = (distorting.fixes["gain-too-hot"] as NonNullable<Problem["fixes"][string]>)[0]!;
+    it("on the FLOW 8 the first move for a distorting voice is to run EZ-Gain, not to turn the knob", () => {
+      const a = buildAdvice(distorting, "gain-too-hot", gain, ctxFor("behringer-flow8"));
+      expect(a.instruction).toBe("Run EZ-Gain on the main voice.");
+      expect(a.where).toBe("Channel 1, Main voice: EZ-Gain.");
+      expect(a.numbers).toBeNull();
+    });
+    it("on the TF the gain line says to turn until GainFinder is green", () => {
+      const a = buildAdvice(distorting, "gain-too-hot", gain, ctxFor("yamaha-tf"));
+      expect(a.where).toBe("Channel 1, Main voice: the Gain knob, until GainFinder is green.");
+      expect(a.steps.join(" ")).toMatch(/GainFinder until it is green/);
+    });
+    it("a desk with no gain help keeps the plain gain line", () => {
+      expect(buildAdvice(distorting, "gain-too-hot", gain, ctxFor("behringer-xr18")).where).toBe("Channel 1, Main voice: the Gain knob.");
+    });
+    it("the Qu 5, 6 and 7 name their Feedback Assistant on a ring, and other desks do not", () => {
+      const ring = getProblem("monitor-feedback") as Problem;
+      const send = (ring.fixes["monitor-send-high"] as NonNullable<Problem["fixes"][string]>)[0]!;
+      const qu = buildAdvice(ring, "monitor-send-high", send, { ...ctxFor("allen-heath-qu-567"), stageMonitors: 1 });
+      expect(qu.notes.join(" ")).toMatch(/Feedback Assistant/);
+      const feedback = getProblem("feedback-active") as Problem;
+      const fix = Object.values(feedback.fixes).flat()[0]!;
+      expect(buildAdvice(feedback, Object.keys(feedback.fixes)[0]!, fix, ctxFor("allen-heath-qu-567")).notes.join(" ")).toMatch(/Feedback Assistant/);
+      expect(buildAdvice(ring, "monitor-send-high", send, { ...ctxFor("allen-heath-qu"), stageMonitors: 1 }).notes.join(" ")).not.toMatch(/Feedback Assistant/);
+    });
+  });
+
   describe("monitor sends and the sub", () => {
     const send = { control: "channel.monitor_send" as const, channel_of: "main-voice" as const, action: "down" as const, amount_db: 3 };
     const monitorProblem = getProblem("monitor-feedback") as Problem;
