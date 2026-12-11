@@ -10,7 +10,7 @@ import { TOLERANCE_DB, kickWord, toneView } from "./tone";
  * whether it is playing at all, and otherwise "Not sure". That is the honest answer.
  */
 
-export type RowState = "Good" | "Too quiet" | "Too loud" | "Not playing" | "Not sure";
+export type RowState = "Good" | "Too quiet" | "Too loud" | "Not playing" | "Not sure" | "Nothing playing";
 
 export interface MeterRow {
   id: string;
@@ -63,8 +63,11 @@ function presence(def: RowDef, instruments: readonly InstrumentState[] | null): 
   return { ...base, state: "Not playing", note: null };
 }
 
-export function liveRows(input: { setup: InputsRecord; instruments: readonly InstrumentState[] | null; frame: AnalysisFrame | null }): RowGroup[] {
+export function liveRows(input: { setup: InputsRecord; instruments: readonly InstrumentState[] | null; frame: AnalysisFrame | null; programPresent?: boolean }): RowGroup[] {
   const { setup, instruments, frame } = input;
+  const idle = input.programPresent === false;
+  // With nothing playing a row can only say so: not "Not playing" for one input, as if the rest were, and no level.
+  const quiet = (rows: MeterRow[]): MeterRow[] => (idle ? rows.map((r) => ({ ...r, state: "Nothing playing" as const, bar: null, note: null })) : rows);
   const has = (id: string): boolean => countOf(setup, id) > 0;
   const named = (def: RowDef): MeterRow => {
     const row = presence(def, instruments);
@@ -106,12 +109,12 @@ export function liveRows(input: { setup: InputsRecord; instruments: readonly Ins
     else low.push({ id: "kick", name: "Kick drum", state: "Not sure", bar: null, note: "No kick hits heard yet." });
   }
   if (has("bass-guitar")) low.push(presence({ id: "bass", name: "Bass guitar", items: ["bass-guitar"], hears: ["bass"] }, instruments));
-  if (low.length > 0) rows.push({ title: "Low end", rows: low });
+  if (low.length > 0) rows.push({ title: "Low end", rows: quiet(low) });
 
   const voices = VOICES.filter((d) => hasAny(setup, d.items)).map(named);
-  if (voices.length > 0) rows.push({ title: "Voices", rows: voices });
+  if (voices.length > 0) rows.push({ title: "Voices", rows: quiet(voices) });
 
   const band = BAND.filter((d) => hasAny(setup, d.items)).map(named);
-  if (band.length > 0) rows.push({ title: "Band", rows: band });
+  if (band.length > 0) rows.push({ title: "Band", rows: quiet(band) });
   return rows;
 }

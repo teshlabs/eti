@@ -53,12 +53,31 @@ export interface MixContext {
   mainWord?: string;
   /** Role of the most prominent instrument right now, if the engine knows. */
   dominantRole?: string | null;
+  /**
+   * The role groups (main-voice, keys, kit and so on) the recogniser hears now or whose balance
+   * estimate is trusted. A named instrument's channel resolves only if its group is here: advice
+   * must not tell anyone to touch a channel that is not playing. Left out (tests and the evaluation
+   * set), nothing is held back.
+   */
+  heard?: readonly string[];
+  /** True while speech or singing is heard. The likely mic resolves only then. Left out, it is not held back. */
+  voiceHeard?: boolean;
+}
+
+/** The same context with nothing held back, for a ring: it is dangerous with nobody on the mic, and the open mic is the likely cause. */
+export function ungated(ctx: MixContext): MixContext {
+  const copy: MixContext = { ...ctx };
+  delete copy.heard;
+  delete copy.voiceHeard;
+  return copy;
 }
 
 /** The channel a role stands for, or null when this church has none. */
 export function resolveChannel(role: ChannelRole, ctx: MixContext): ChannelInfo | null {
   const first = (r: string): ChannelInfo | null => ctx.channels.find((c) => roleMatches(c.role, r)) ?? null;
+  const isHeard = (group: string): boolean => ctx.heard === undefined || ctx.heard.includes(group);
   if (role === "likely_mic") {
+    if (ctx.voiceHeard === false) return null;
     // The main voice leads except in a choir moment, where the choir is the voice to watch.
     const order = ctx.moment === "choir" ? ["choir", "main-voice", "backing"] : ["main-voice", "choir", "backing"];
     for (const r of order) {
@@ -68,17 +87,19 @@ export function resolveChannel(role: ChannelRole, ctx: MixContext): ChannelInfo 
     return null;
   }
   if (role === "dominant_instrument") {
-    if (ctx.dominantRole) {
+    if (ctx.dominantRole && isHeard(ctx.dominantRole)) {
       const c = first(ctx.dominantRole);
       if (c) return c;
     }
+    // With no loudest instrument named, the first one that is playing and that this church has; never one that is silent.
     for (const r of BAND_GROUPS) {
+      if (!isHeard(r)) continue;
       const c = first(r);
       if (c) return c;
     }
     return null;
   }
-  return first(role);
+  return isHeard(role) ? first(role) : null;
 }
 
 export interface FixCheck {
@@ -94,7 +115,7 @@ const isVoiceRole = (role: string): boolean => roleMatches(role, "main-voice") |
  * The 1 to 4 kHz range carries the consonants that make words understood. A band acts there when
  * it is a sweep set into that range, a fixed bell inside it, a high shelf whose corner is below
  * 4 kHz, or a low shelf whose corner is above 1 kHz. A cut meant for a pitch below 1 kHz must never
- * land there on a voice, whatever the profile data says: it would take the words out of the sermon.
+ * land there on a voice, whatever the profile data says: it would take the words out of a talk.
  */
 export function actsOnVoiceClarity(band: EqBand, hz: number): boolean {
   if (hz >= 1000) return false;
@@ -112,7 +133,9 @@ export function actsOnVoiceClarity(band: EqBand, hz: number): boolean {
 export function checkFix(fix: Fix, ctx: MixContext): FixCheck {
   const { profile } = ctx;
   if (fix.control.startsWith("channel.") && fix.channel_of !== undefined && resolveChannel(fix.channel_of, ctx) === null) {
-    return { available: false, fixability: 0, reason: "No channel for this in your setup" };
+    // Said differently when the church has the channel but it is silent, so Learn does not tell them to add an input they already have.
+    const exists = resolveChannel(fix.channel_of, ungated(ctx)) !== null;
+    return { available: false, fixability: 0, reason: exists ? "Etí does not hear that input playing right now" : "No channel for this in your setup" };
   }
   switch (fix.control) {
     case "channel.eq": {

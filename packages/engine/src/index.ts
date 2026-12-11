@@ -33,3 +33,8 @@ export type { Notice, StateId, StateInput } from "./states";
 export { upgradeMoment, upgradeSnapshot, upgradeReport } from "./legacy-moments";
 export { clarityAdvice, clarityWord, createClarityTracker, octaveEchoes } from "./clarity";
 export type { ClarityCause, ClarityReading, ClarityTracker, ClarityWord } from "./clarity";
+export { createAmbientFloor, FLOOR_PERCENTILE, FLOOR_SECONDS, MIN_FLOOR_FRAMES } from "./ambient-floor";
+export type { AmbientFloor } from "./ambient-floor";
+export { CLOSE_AFTER_SECONDS, OPEN_AFTER_SECONDS, OVER_FLOOR_DB, createProgramGate, somethingHeard } from "./program-gate";
+export type { GateReason, ProgramGate, ProgramGateInput, ProgramGateState } from "./program-gate";
+export { heardGroups, voiceHeard } from "./heard";

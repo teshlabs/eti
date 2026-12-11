@@ -3,6 +3,7 @@ import {
   buildReport,
   createAnalysisPipeline,
   createDecider,
+  createProgramGate,
   createServiceLog,
   createSituationBuilder,
   type DecisionState,
@@ -42,6 +43,13 @@ export interface Scene {
 }
 
 export interface ServiceScript {
+  /**
+   * Seconds of the empty room the phone listened to before the service began, at `roomDb`. The program gate
+   * judges music against how quiet this room gets, so it needs to have heard the room first, as it does on a
+   * real Sunday while the volunteer sets up. Not part of the service log. Default 30.
+   */
+  roomSeconds?: number;
+  roomDb?: number;
   scenes: Scene[];
   /** After the first piece of advice shows, how many seconds the volunteer takes to do it. */
   volunteerDelaySeconds: number;
@@ -111,6 +119,20 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
   let pipeline = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
   let builder = createSituationBuilder();
   let decider = createDecider();
+  let gate = createProgramGate();
+  const prime = (): void => {
+    const seconds = script.roomSeconds ?? 30;
+    if (seconds <= 0) return;
+    // The empty room, measured by the same pipeline, goes into the gate's floor and nowhere else.
+    const quiet = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
+    const room = balancedBed(seconds, NOISE_RMS_AT_REFERENCE * Math.pow(10, ((script.roomDb ?? 45) - 80) / 20), 99);
+    const step = Math.round(SAMPLE_RATE * FRAME_SECONDS);
+    for (let at = 0; at + step <= room.length; at += step) {
+      quiet.push(room.subarray(at, at + step));
+      gate.floor.push(quiet.frame().leqFramesDbfs, false);
+    }
+  };
+  prime();
   let restarted = false;
   let audioT = 0;
   const log = createServiceLog(Date.UTC(2026, 11, 6, 9, 0));
@@ -150,6 +172,8 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
         pipeline = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
         builder = createSituationBuilder();
         decider = createDecider();
+        // A restart forgets the floor too; it is found again from what the room does next.
+        gate = createProgramGate();
         decision = decider.state();
         log.restarted();
       }
@@ -173,12 +197,16 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
       const spl = frame.level.aSlowDbfs + offsetDb;
       if (Number.isFinite(spl) && spl > 0) dose += doseFraction(spl, FRAME_SECONDS);
 
+      const instruments = scene.speech ? [{ id: "speech" as const, score: 1, present: true }] : null;
+      const gateState = gate.update({ timeSeconds: now, leqFramesDbfs: frame.leqFramesDbfs, excluded: frame.guard.issues.includes("clipping") || frame.guard.issues.includes("handling"), moment: scene.moment, momentConfirmed: true, instruments });
+
       // One reading a second, as the app takes them.
       if (Math.floor(now) !== Math.floor(now - FRAME_SECONDS)) {
         const situation = builder.update({
           frame,
           moment: scene.moment,
-          instruments: scene.speech ? [{ id: "speech", score: 1, present: true }] : null,
+          instruments,
+          programPresent: gateState.programPresent,
           speechModulation: null,
           offsetDb,
           doseFraction: dose,

@@ -36,6 +36,7 @@ const input = (f: AnalysisFrame, over: Partial<SituationInput> = {}): SituationI
   room: null,
   mixerKind: "digital",
   gearGeq: true,
+  programPresent: true,
   ...over,
 });
 
@@ -133,5 +134,67 @@ describe("balance metrics", () => {
       expect(s.metrics["balance.keys_off_db"]).toBeNull();
       expect(s.metrics["balance.dominance_db"]).toBeNull();
     }
+  });
+});
+
+describe("while nothing is playing", () => {
+  const closed = (f: AnalysisFrame, over: Partial<SituationInput> = {}): SituationInput => input(f, { programPresent: false, ...over });
+
+  it("gives no verdict on level, tone, low end, balance or clarity, and keeps the raw levels", () => {
+    const loud = frame(1, { level: { zSlowDbfs: -20, aSlowDbfs: -20, cSlowDbfs: -18 } }, (fc) => (fc < 160 ? 14 : 0));
+    const open = createSituationBuilder().update(input(loud));
+    expect(open.metrics["zone.boom.dev_db"]).not.toBeNull();
+    const s = createSituationBuilder().update(closed(loud));
+    for (const key of ["zone.boom.dev_db", "zone.body.dev_db", "zone.clarity.dev_db", "tone.nasal_db", "level.over_moment_db", "level.under_moment_db", "level.swing_db", "lowend.kick_count", "lowend.thump_count", "lowend.kick_punch_db", "sibilance.ratio_db", "balance.dominance_db", "noise.hum_db", "speech.clarity_gap_db"]) {
+      expect(s.metrics[key], key).toBeNull();
+    }
+    expect(s.flags["level.too_loud_for_moment"]).toBe(false);
+    expect(s.programPresent).toBe(false);
+    // What the mic hears is still there.
+    expect(s.metrics["level.dbfs"]).toBe(-20);
+    expect(s.metrics["level.spl_a"]).toBe(80);
+  });
+
+  it("keeps everything about feedback", () => {
+    const ring = frame(1, { feedback: { timeSeconds: 1, status: "ringing", tones: [{ frequency: 2500, growthDbPerSecond: 12 }] as unknown as AnalysisFrame["feedback"]["tones"] } });
+    const s = createSituationBuilder().update(closed(ring));
+    expect(s.flags["feedback.ringing"]).toBe(true);
+    expect(s.metrics["feedback.risk"]).toBe(1);
+    expect(s.metrics["feedback.freq_hz"]).toBe(2500);
+  });
+});
+
+describe("low thumps", () => {
+  const speech = [{ id: "speech" as const, score: 0.8, present: true }];
+  const nobody = [{ id: "speech" as const, score: 0, present: false }, { id: "kit" as const, score: 0, present: false }];
+  const kicks = (t: number, n: number): AnalysisFrame => frame(t, { lowEnd: { subDb: -40, sustainedDb: -45, peakDb: -35, punchDb: 8, kickCount: n, coveredSeconds: 3 } });
+
+  it("count only while a voice is heard", () => {
+    const withVoice = createSituationBuilder();
+    let s = withVoice.update(input(kicks(1, 0), { instruments: speech }));
+    for (let i = 1; i <= 5; i++) s = withVoice.update(input(kicks(1 + i, i), { instruments: speech }));
+    expect(s.metrics["lowend.thump_count"]).toBe(5);
+    const withoutVoice = createSituationBuilder();
+    s = withoutVoice.update(input(kicks(1, 0), { instruments: nobody }));
+    for (let i = 1; i <= 5; i++) s = withoutVoice.update(input(kicks(1 + i, i), { instruments: nobody }));
+    expect(s.metrics["lowend.thump_count"]).toBe(0);
+  });
+
+  it("with no voice and no kit are the phone being handled, for a few seconds after the last one", () => {
+    const b = createSituationBuilder();
+    b.update(input(kicks(1, 0), { instruments: nobody }));
+    expect(b.update(input(kicks(2, 1), { instruments: nobody })).flags["guard.handling_thumps"]).toBe(true);
+    expect(b.update(input(kicks(4, 1), { instruments: nobody })).flags["guard.handling_thumps"]).toBe(true);
+    expect(b.update(input(kicks(6, 1), { instruments: nobody })).flags["guard.handling_thumps"]).toBe(false);
+  });
+
+  it("are not handling when a kit is heard, or when no recogniser is running to say", () => {
+    const kit = [{ id: "kit" as const, score: 0.9, present: true }];
+    const b = createSituationBuilder();
+    b.update(input(kicks(1, 0), { instruments: kit }));
+    expect(b.update(input(kicks(2, 3), { instruments: kit })).flags["guard.handling_thumps"]).toBe(false);
+    const c = createSituationBuilder();
+    c.update(input(kicks(1, 0), { instruments: null }));
+    expect(c.update(input(kicks(2, 3), { instruments: null })).flags["guard.handling_thumps"]).toBe(false);
   });
 });

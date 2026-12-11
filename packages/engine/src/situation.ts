@@ -29,6 +29,12 @@ export interface SituationInput {
   room: RoomSummary | null;
   mixerKind: "analog" | "digital";
   gearGeq: boolean;
+  /**
+   * From the program gate. While false, nothing is playing: level, tone, low-end, balance and
+   * clarity verdicts are null so a quiet room's mic hiss and handling are never judged as music.
+   * The raw levels, the dose and everything about feedback stay.
+   */
+  programPresent: boolean;
 }
 
 export interface SituationBuilder {
@@ -66,6 +72,12 @@ class Window {
   }
 }
 
+/** Seconds a thump heard with no voice and no kit keeps the "hold the phone still" call up. Provisional. */
+const HANDLING_THUMP_HOLD_SECONDS = 3;
+/** Readings that stay while nothing is playing: they are measurements, not verdicts on the music. */
+const RAW_WHEN_CLOSED: ReadonlySet<string> = new Set(["level.spl_a", "level.dbfs", "level.dose_fraction", "guard.confidence"]);
+const RAW_FLAGS_WHEN_CLOSED: ReadonlySet<string> = new Set(["ears.high", "level.clipping", "feedback.ringing", "feedback.building", "guard.handling_thumps", "mixer.analog", "mixer.digital", "gear.geq"]);
+
 const ROLE_OF: Partial<Record<Instrument, string>> = { keys: "keys", piano: "piano", organ: "organ", kit: "kit", perc: "perc", bass: "bass", guitar: "guitar", violin: "violin", horns: "horns" };
 
 /** The instrument that stands out most in the class scores. Used to say which channel to touch for a band-wide problem. */
@@ -92,7 +104,12 @@ function bandLevel(centres: number[], levels: number[], from: number, to: number
 export function createSituationBuilder(): SituationBuilder {
   const level = new Window(20);
   const kicks = new Window(30);
+  const thumps = new Window(30);
   let tailSince: number | null = null;
+  // Thumps are counted only while a voice is heard: a pop or a breath on a mic. Without a voice they are the phone being handled.
+  let lastKickCount: number | null = null;
+  let thumpTotal = 0;
+  let handlingThumpAt: number | null = null;
 
   return {
     update(input) {
@@ -100,6 +117,21 @@ export function createSituationBuilder(): SituationBuilder {
       const t = frame.timeSeconds;
       const metrics: Record<string, number | null> = {};
       const flags: Record<string, boolean> = {};
+      const open = input.programPresent;
+
+      // Low thumps: counted while a voice is heard, handling noise when none is and no kit explains them.
+      // With no recogniser running there is nobody to ask, so every thump counts as before and none is called handling.
+      const voiceKnown = input.instruments !== null;
+      const heardNow = (id: Instrument): boolean => input.instruments?.find((i) => i.id === id)?.present === true;
+      const voiceHeard = heardNow("speech") || heardNow("singing") || heardNow("choir");
+      const kitHeard = heardNow("kit") || heardNow("perc");
+      const newKicks = lastKickCount === null ? 0 : Math.max(0, frame.lowEnd.kickCount - lastKickCount);
+      lastKickCount = frame.lowEnd.kickCount;
+      if (newKicks > 0) {
+        if (!voiceKnown || voiceHeard) thumpTotal += newKicks;
+        else if (!kitHeard) handlingThumpAt = t;
+      }
+      flags["guard.handling_thumps"] = handlingThumpAt !== null && t - handlingThumpAt < HANDLING_THUMP_HOLD_SECONDS;
 
       // Level
       const spl = offsetDb !== null && Number.isFinite(frame.level.aSlowDbfs) ? frame.level.aSlowDbfs + offsetDb : null;
@@ -108,7 +140,7 @@ export function createSituationBuilder(): SituationBuilder {
       metrics["level.dbfs"] = Number.isFinite(frame.level.aSlowDbfs) && frame.level.aSlowDbfs > -90 ? frame.level.aSlowDbfs : null;
       let over: number | null = null;
       let under: number | null = null;
-      if (spl !== null && moment !== null) {
+      if (open && spl !== null && moment !== null) {
         const range = MOMENT_LOUDNESS[moment];
         over = spl - range.high;
         under = range.low - spl;
@@ -116,13 +148,15 @@ export function createSituationBuilder(): SituationBuilder {
       metrics["level.over_moment_db"] = over;
       metrics["level.under_moment_db"] = under;
       metrics["level.dose_fraction"] = input.doseFraction;
-      flags["level.too_loud_for_moment"] = spl !== null && loudnessForMoment(moment, spl) === "too-loud";
-      flags["level.too_quiet_for_moment"] = spl !== null && moment !== null && loudnessForMoment(moment, spl) === "too-quiet";
+      flags["level.too_loud_for_moment"] = open && spl !== null && loudnessForMoment(moment, spl) === "too-loud";
+      flags["level.too_quiet_for_moment"] = open && spl !== null && moment !== null && loudnessForMoment(moment, spl) === "too-quiet";
       flags["ears.high"] = input.doseFraction >= 0.5;
       flags["level.clipping"] = frame.guard.issues.includes("clipping");
 
       // Swings and peaks over the last 20 seconds of the slow A-weighted level (dBFS, so no calibration is needed).
-      if (Number.isFinite(frame.level.aSlowDbfs) && frame.level.aSlowDbfs > -70) level.push(t, frame.level.aSlowDbfs);
+      // Nothing playing means no swing to measure, and what was heard before the gate closed is not carried into the next piece.
+      if (!open) level.clear();
+      else if (Number.isFinite(frame.level.aSlowDbfs) && frame.level.aSlowDbfs > -70) level.push(t, frame.level.aSlowDbfs);
       const p90 = level.quantile(0.9);
       const p10 = level.quantile(0.1);
       const p50 = level.quantile(0.5);
@@ -162,7 +196,10 @@ export function createSituationBuilder(): SituationBuilder {
       const kickThen = kicks.first();
       const counted = kickNow !== null && kickThen !== null ? kickNow - kickThen : null;
       metrics["lowend.kick_count"] = counted;
-      metrics["lowend.thump_count"] = counted;
+      thumps.push(t, thumpTotal);
+      const thumpNow = thumps.last();
+      const thumpThen = thumps.first();
+      metrics["lowend.thump_count"] = thumpNow !== null && thumpThen !== null ? thumpNow - thumpThen : null;
       // A kick weaker than 6 dB over the steady bass is being buried; this is how far under that line it sits.
       metrics["lowend.sustained_over_punch_db"] = frame.lowEnd.coveredSeconds >= 1.5 ? 6 - frame.lowEnd.punchDb : null;
       // Energy under 40 Hz is below the first analysis band (50 Hz). Not measured until a dedicated low band exists.
@@ -212,14 +249,27 @@ export function createSituationBuilder(): SituationBuilder {
       flags["mixer.digital"] = input.mixerKind === "digital";
       flags["gear.geq"] = input.gearGeq;
 
+      if (!open) {
+        // Nothing is playing, so nothing about the music is judged. The raw levels stay (the numbers panel shows them as room
+        // noise), and so do the dose, the soundcheck's room figures and everything about feedback, which never waits.
+        for (const key of Object.keys(metrics)) if (!RAW_WHEN_CLOSED.has(key) && !key.startsWith("feedback.") && !key.startsWith("room.")) metrics[key] = null;
+        for (const key of Object.keys(flags)) if (!RAW_FLAGS_WHEN_CLOSED.has(key)) flags[key] = false;
+        kicks.clear();
+        thumps.clear();
+      }
+
       const instruments: Partial<Record<Instrument, boolean | null>> = {};
       for (const i of input.instruments ?? []) instruments[i.id] = i.present;
-      return { metrics, flags, moment, instruments };
+      return { metrics, flags, moment, instruments, programPresent: open };
     },
     reset() {
       level.clear();
       kicks.clear();
+      thumps.clear();
       tailSince = null;
+      lastKickCount = null;
+      thumpTotal = 0;
+      handlingThumpAt = null;
     },
   };
 }

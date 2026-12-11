@@ -8,6 +8,11 @@ export interface Situation {
   moment: Moment | null;
   /** True, false, or null when Etí cannot tell (such as the talking drum). */
   instruments: Readonly<Partial<Record<Instrument, boolean | null>>>;
+  /**
+   * False while nothing is playing: the room is quiet, or only noise is heard. Then only feedback is
+   * judged. Left out (the evaluation set and single-rule tests), it means true.
+   */
+  programPresent?: boolean;
 }
 
 export function evaluate(condition: Condition, s: Situation): boolean {

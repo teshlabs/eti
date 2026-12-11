@@ -571,3 +571,67 @@ describe("combinations that keep advice from contradicting itself", () => {
     expect(keys?.t).toBeLessThan(25);
   });
 });
+
+describe("while nothing is playing", () => {
+  const idle = { programPresent: false };
+  const ring = (over: Partial<Situation> = {}) => sit({ "feedback.risk": 1, "feedback.freq_hz": 2500 }, { "feedback.ringing": true }, over);
+
+  it("gives no card for anything but a ring, however long the problem lasts", () => {
+    const state = run(createDecider(), 0, 60, () => sit({ "zone.boom.dev_db": 12, "lowend.thump_count": 9, "zone.body.dev_db": 6 }, { "level.too_loud_for_moment": true }, idle));
+    expect(state.cards).toEqual([]);
+    expect(state.noKnob).toEqual([]);
+  });
+
+  it("still gives the feedback card at once, in an empty room, with nobody on the mic", () => {
+    const d = createDecider();
+    // Nothing is heard: no instrument is present and the context holds back every input.
+    const ctx = { ...context(), heard: [] as string[], voiceHeard: false };
+    let state = d.state();
+    for (let t = 0; t < 4; t++) state = d.update({ timeSeconds: t, situation: ring(idle), context: ctx, confidence: 0.9, momentConfirmed: true });
+    expect(state.cards[0]?.problemId).toBe("feedback-active");
+    // The open mic is named although it is not heard, because the ring is the proof that it is open.
+    expect(state.cards[0]?.advice.channel?.n).toBeDefined();
+  });
+
+  it("starts every persistence timer again when the gate closes", () => {
+    const d = createDecider();
+    // Seven seconds of a heavy sub with the music playing: one second short of the 8 it must last.
+    run(d, 0, 7, () => heavySub());
+    // The gate closes for a second, then opens with the same sound. The seven seconds do not count.
+    run(d, 7, 1, () => sit({ "zone.boom.dev_db": 6 }, {}, idle));
+    expect(run(d, 8, 4, () => heavySub()).cards).toEqual([]);
+    expect(run(d, 12, 12, () => heavySub()).cards[0]?.problemId).toBe("sub-too-heavy");
+  });
+
+  it("calls a check Couldn't tell, and does not count the fix as tried, when the room goes quiet during it", () => {
+    const d = createDecider();
+    run(d, 0, 12, () => heavySub());
+    d.didIt(12);
+    const state = run(d, 12, 12, () => sit({ "zone.boom.dev_db": 0 }, {}, idle));
+    expect(state.cards.find((c) => c.problemId === "sub-too-heavy")?.state).toBe("unclear");
+    // Played again, the same fix is offered, not skipped as one that failed.
+    expect(run(d, 24, 20, () => heavySub()).cards.find((c) => c.state === "todo")?.problemId).toBe("sub-too-heavy");
+  });
+});
+
+describe("naming a channel", () => {
+  const channels: ChannelInfo[] = [
+    { n: 1, role: "main-voice", name: "Lead vocal" },
+    { n: 3, role: "keys", name: "Keyboard" },
+    { n: 4, role: "kit", name: "Drum kit" },
+  ];
+  const base = { profile: getProfile("behringer-xr18")!, channels, gear: { geq: true, subAux: true, comp: false }, moment: "worship" as const };
+
+  it("gives a keyboard fix only while the keyboard is heard, and the next fix when it is not", () => {
+    // Keys covering the voice: its first fix is on the keyboard channel.
+    const situation = () => sit({ "band.vocal_cover_db": 6 }, {}, { moment: "worship", instruments: { keys: true, singing: true } });
+    const heard = createDecider();
+    let state = heard.state();
+    for (let t = 0; t < 15; t++) state = heard.update({ timeSeconds: t, situation: situation(), context: { ...base, heard: ["keys", "main-voice"], voiceHeard: true }, confidence: 0.9, momentConfirmed: true });
+    expect(state.cards[0]?.advice.channel?.role).toBe("keys");
+    const silent = createDecider();
+    state = silent.state();
+    for (let t = 0; t < 15; t++) state = silent.update({ timeSeconds: t, situation: situation(), context: { ...base, heard: ["main-voice"], voiceHeard: true }, confidence: 0.9, momentConfirmed: true });
+    expect(state.cards.every((c) => c.advice.channel?.role !== "keys")).toBe(true);
+  });
+});

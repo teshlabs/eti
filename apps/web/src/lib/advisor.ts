@@ -1,4 +1,4 @@
-import { BALANCE_GROUPS, createBalanceTracker, createDecider, createSituationBuilder, dominantRole, type BalanceGroup, type BalanceReading, type BalanceTemplates, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider } from "@eti/engine";
+import { BALANCE_GROUPS, createBalanceTracker, createDecider, createProgramGate, createSituationBuilder, dominantRole, heardGroups, voiceHeard, type GuardIssue, type ProgramGateState, type BalanceGroup, type BalanceReading, type BalanceTemplates, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider } from "@eti/engine";
 import { canonicalRole, ROLE_GROUPS, type MixContext } from "@eti/knowledge";
 import { profileFor, type MixerRecord } from "./mixer-setup";
 import type { RoomRecord } from "./room-store";
@@ -40,6 +40,11 @@ export function balanceGroupOf(role: string): BalanceGroup | null {
   return null;
 }
 
+/** The groups with a trusted balance estimate: the dominant one and any group the reading has put a number on. */
+function trustedGroups(reading: BalanceReading): string[] {
+  return Object.keys(reading.relativeDb);
+}
+
 export interface Advisor {
   /** Feed the newest frame. Readings are taken about once a second, however often frames arrive. */
   update(input: AdvisorInput): DecisionState;
@@ -49,11 +54,20 @@ export interface Advisor {
   state(): DecisionState;
   /** The latest balance reading, or null when the band has not been taught or the estimate is not ready. */
   balanceReading(): BalanceReading | null;
+  /** Whether there is a service to judge: false is "Nothing playing", with the raw readings still shown as room noise. */
+  program(): ProgramGateState;
+  /** Guard issues the engine adds to the signal's own: thumps with no voice are the phone being handled. */
+  extraGuardIssues(): GuardIssue[];
   reset(): void;
 }
 
-export function mixContext(mixer: MixerRecord, moment: MomentState | null, instruments: readonly InstrumentState[] | null, mainWord?: string, loudest?: string | null): MixContext {
+export function mixContext(mixer: MixerRecord, moment: MomentState | null, instruments: readonly InstrumentState[] | null, mainWord?: string, loudest?: string | null, trusted: readonly string[] = []): MixContext {
+  const heard = heardGroups(instruments, trusted);
+  const voice = voiceHeard(instruments);
   return {
+    // Advice names an input only while the recogniser hears it or its balance is trusted.
+    ...(heard !== undefined ? { heard } : {}),
+    ...(voice !== undefined ? { voiceHeard: voice } : {}),
     profile: profileFor(mixer),
     channels: mixer.channels,
     gear: mixer.gear,
@@ -69,6 +83,8 @@ export function mixContext(mixer: MixerRecord, moment: MomentState | null, instr
 
 export function createAdvisor(decider: Decider = createDecider(), options: AdvisorOptions = {}): Advisor {
   const builder = createSituationBuilder();
+  const gate = createProgramGate();
+  let extraIssues: GuardIssue[] = [];
   const tracker = createBalanceTracker();
   let lastTime = -Infinity;
   let givenTemplates: BalanceTemplates | null = null;
@@ -99,10 +115,19 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
       } else {
         reading = null;
       }
+      // The gate reads every 100 ms of level the frame carries, however often frames arrive.
+      const program = gate.update({
+        timeSeconds: t,
+        leqFramesDbfs: input.frame.leqFramesDbfs,
+        excluded: input.frame.guard.issues.includes("clipping") || input.frame.guard.issues.includes("handling"),
+        moment: input.moment?.moment ?? null,
+        momentConfirmed: input.moment?.status === "confirmed" || input.moment?.status === "manual",
+        instruments: input.instruments,
+      });
       // The decision layer counts in seconds; a faster feed would only make every wait shorter than it says.
       if (t - lastTime < 1) return decider.state();
       lastTime = t;
-      const context = mixContext(input.mixer, input.moment, input.instruments, input.mainWord, reading?.trusted && reading.dominant ? reading.dominant.group : null);
+      const context = mixContext(input.mixer, input.moment, input.instruments, input.mainWord, reading?.trusted && reading.dominant ? reading.dominant.group : null, reading?.trusted ? trustedGroups(reading) : []);
       const situation = builder.update({
         frame: input.frame,
         moment: input.moment?.moment ?? null,
@@ -115,13 +140,17 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
         room: input.room?.summary ?? null,
         mixerKind: context.profile.kind,
         gearGeq: input.mixer.gear.geq,
+        programPresent: program.programPresent,
       });
+      // Low thumps with no voice and no kit to explain them are a hand on the phone: the guard's call, "Hold the phone still".
+      const handling = situation.flags["guard.handling_thumps"] === true && !input.frame.guard.issues.includes("handling");
+      extraIssues = handling ? ["handling"] : [];
       return decider.update({
         timeSeconds: t,
         situation,
         context,
-        confidence: input.frame.guard.confidence,
-        guardIssues: input.frame.guard.issues,
+        confidence: handling ? Math.min(0.2, input.frame.guard.confidence) : input.frame.guard.confidence,
+        guardIssues: handling ? [...input.frame.guard.issues, "handling"] : input.frame.guard.issues,
         // A moment a person set, or one the tracker has held long enough, is firm enough to act on.
         momentConfirmed: input.moment?.status === "confirmed" || input.moment?.status === "manual",
       });
@@ -141,8 +170,12 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
     skip: (id, t) => decider.skip(id, t),
     state: () => decider.state(),
     balanceReading: () => reading,
+    program: () => gate.state(),
+    extraGuardIssues: () => extraIssues,
     reset() {
       builder.reset();
+      gate.reset();
+      extraIssues = [];
       decider.reset();
       tracker.reset();
       reading = null;

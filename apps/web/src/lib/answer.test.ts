@@ -9,6 +9,7 @@ function frame(over: Partial<AnalysisFrame> = {}): AnalysisFrame {
     guard: { confidence: 0.9, issues: [], levelDbfs: -30 },
     loudness: { momentaryLufs: -20, shortTermLufs: -21.4 },
     level: { zSlowDbfs: -30, aSlowDbfs: -30, cSlowDbfs: -28 },
+    leqFramesDbfs: [],
     leqA: { leq1: -31, leq10: -32, leq60: -33, coveredSeconds: 60 },
     bands: { centres: [], levelsDb: [] },
     lowEnd: { subDb: -40, sustainedDb: -45, peakDb: -35, punchDb: 8, kickCount: 0, coveredSeconds: 3 },
@@ -181,5 +182,29 @@ describe("the words tile", () => {
     expect(tile.word).toBe("Mostly clear");
     expect(tile.state).toBe("off");
     expect(tile.engineer).toContain("STI 0.52");
+  });
+});
+
+describe("while nothing is playing", () => {
+  it("says Waiting for the music even for a room that is loud enough to look like something", () => {
+    const a = answerFor({ frame: frame(), decision: decision([]), level: 70, moment: "worship", programPresent: false });
+    expect(a.text).toBe("Waiting for the music.");
+    expect(a.kind).toBe("waiting");
+  });
+
+  it("still puts a ring first", () => {
+    const ringing = frame({ feedback: { timeSeconds: 30, status: "ringing", tones: [{ frequency: 2500, levelDb: -20, growthDbPerSecond: 6, ageSeconds: 1, state: "ringing" }] } });
+    expect(answerFor({ frame: ringing, decision: decision([]), level: 40, moment: "silence-crowd", programPresent: false }).kind).toBe("feedback");
+  });
+
+  it("says Hold the phone still for a handled phone, and not Waiting", () => {
+    const handled = frame({ guard: { confidence: 0.2, issues: ["handling"], levelDbfs: -60 } });
+    expect(answerFor({ frame: handled, decision: decision([]), level: 40, moment: "silence-crowd", programPresent: false }).text).toBe("Hold the phone still.");
+  });
+
+  it("puts Nothing playing on every tile and gives no bar or verdict", () => {
+    const tiles = tilesFor({ programPresent: false, frame: frame(), decision: decision([]), level: 95, moment: "speaking", boom: { deviationDb: 9, status: "high" }, toleranceDb: 3, clarity: { hasRoom: true, reading: null } });
+    expect(tiles.map((t) => t.word)).toEqual(Array(5).fill("Nothing playing"));
+    expect(tiles.every((t) => t.bar === null && t.state === "waiting")).toBe(true);
   });
 });

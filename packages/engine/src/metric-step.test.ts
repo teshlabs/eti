@@ -104,7 +104,7 @@ function t90(times: number[], values: Array<number | null>, stepAt: number): num
 function situationSeries(r: Run, pick: (m: Readonly<Record<string, number | null | undefined>>) => number | null): Array<number | null> {
   const b = createSituationBuilder();
   return r.frames.map((frame) =>
-    pick(b.update({ frame, moment: "worship", instruments: null, speechModulation: null, offsetDb: 100, doseFraction: 0, room: null, mixerKind: "digital", gearGeq: true }).metrics),
+    pick(b.update({ frame, moment: "worship", instruments: null, speechModulation: null, offsetDb: 100, doseFraction: 0, room: null, mixerKind: "digital", gearGeq: true, programPresent: true }).metrics),
   );
 }
 

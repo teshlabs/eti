@@ -10,13 +10,16 @@ import type { MeterRow } from "./rows";
 const centres = Array.from({ length: 25 }, (_, i) => Math.round(50 * Math.pow(2, i / 3)));
 const baseLevel = (fc: number): number => (fc < 160 ? 3 : fc < 400 ? 2 : fc < 1000 ? 0 : fc < 5000 ? -2 : -8);
 
-function frame(t: number, boomExtra = 0, confidence = 0.9): AnalysisFrame {
+/** Ten 100 ms blocks at one level, which is what a frame read once a second carries. */
+const blocks = (db: number): number[] => Array.from({ length: 10 }, () => db);
+
+function frame(t: number, boomExtra = 0, confidence = 0.9, levelDb = -30): AnalysisFrame {
   return {
     timeSeconds: t,
     guard: { confidence, issues: [], levelDbfs: -30 },
     loudness: { momentaryLufs: -20, shortTermLufs: -20 },
     level: { zSlowDbfs: -30, aSlowDbfs: -30, cSlowDbfs: -28 },
-    leqFramesDbfs: [],
+    leqFramesDbfs: blocks(levelDb),
     speechBands: { centres: [], levelsDb: [] },
     leqA: { oneMinute: -30, tenMinute: -30, sixtyMinute: -30 } as unknown as AnalysisFrame["leqA"],
     bands: { centres, levelsDb: centres.map((fc) => -30 + baseLevel(fc) + (fc < 160 ? boomExtra : 0)) },
@@ -27,15 +30,25 @@ function frame(t: number, boomExtra = 0, confidence = 0.9): AnalysisFrame {
 }
 
 const speech: MomentState = { moment: "speaking", status: "confirmed", shares: {} as MomentState["shares"], heldSeconds: 30, automatic: null };
+const quiet: MomentState = { ...speech, moment: "silence-crowd" };
+/** The room before the music: the gate judges music against how quiet this room gets, so it listens to the empty room first. */
+const ROOM_SECONDS = 12;
+const ROOM_DB = -70;
+const SPEAKERS = [{ id: "speech" as const, score: 0.9, present: true }];
 
 function mixerWithSubs(): MixerRecord {
   const inputs = withCount(defaultInputs(), "subwoofers", 2);
   return { ...defaultMixer(inputs), gear: { geq: true, subAux: true, comp: false } };
 }
 
+function listenToTheRoom(advisor: ReturnType<typeof createAdvisor>, mixer: MixerRecord): void {
+  for (let t = 0; t < ROOM_SECONDS; t++) advisor.update({ frame: frame(t, 0, 0.9, ROOM_DB), moment: quiet, instruments: [], offsetDb: 100, doseFraction: 0, room: null, mixer });
+}
+
 function run(advisor = createAdvisor(), seconds = 15, boom = 9, confidence = 0.9, mixer = mixerWithSubs()) {
+  listenToTheRoom(advisor, mixer);
   let state = advisor.state();
-  for (let t = 0; t < seconds; t++) state = advisor.update({ frame: frame(t, boom, confidence), moment: speech, instruments: null, offsetDb: 100, doseFraction: 0, room: null, mixer });
+  for (let t = 0; t < seconds; t++) state = advisor.update({ frame: frame(ROOM_SECONDS + t, boom, confidence), moment: speech, instruments: SPEAKERS, offsetDb: 100, doseFraction: 0, room: null, mixer });
   return state;
 }
 
@@ -59,16 +72,17 @@ describe("advisor on the phone", () => {
   it("takes a reading about once a second however fast frames arrive", () => {
     const advisor = createAdvisor();
     const mixer = mixerWithSubs();
+    listenToTheRoom(advisor, mixer);
     // Ten frames inside the first second count as one reading, so a problem cannot ripen faster than it says.
-    for (let i = 0; i < 10; i++) advisor.update({ frame: frame(i / 10, 9), moment: speech, instruments: null, offsetDb: 100, doseFraction: 0, room: null, mixer });
-    for (let t = 1; t < 5; t++) advisor.update({ frame: frame(t, 9), moment: speech, instruments: null, offsetDb: 100, doseFraction: 0, room: null, mixer });
+    for (let i = 0; i < 10; i++) advisor.update({ frame: { ...frame(ROOM_SECONDS + i / 10, 9), leqFramesDbfs: [-30] }, moment: speech, instruments: SPEAKERS, offsetDb: 100, doseFraction: 0, room: null, mixer });
+    for (let t = 1; t < 5; t++) advisor.update({ frame: frame(ROOM_SECONDS + t, 9), moment: speech, instruments: SPEAKERS, offsetDb: 100, doseFraction: 0, room: null, mixer });
     expect(advisor.state().cards).toEqual([]);
   });
 
   it("moves to checking after I did it", () => {
     const advisor = createAdvisor();
     run(advisor);
-    const state = advisor.didIt(15);
+    const state = advisor.didIt(ROOM_SECONDS + 15);
     expect(state.status).toBe("checking");
     expect(fixViews(state)[0]?.status).toBe("Listening to check…");
   });
@@ -119,5 +133,31 @@ describe("learn screen content", () => {
     const topic = learnFromRow(row, profile, []);
     expect(topic.means).toContain("cannot tell");
     expect(topic.where).toBeNull();
+  });
+});
+
+describe("advisor in a quiet room", () => {
+  it("gives no card for a bass-heavy room while nothing is playing, and opens once the music is on", () => {
+    const advisor = createAdvisor();
+    const mixer = mixerWithSubs();
+    // A heavy low end for a minute, as mic noise and a hand on the phone read, with no music heard.
+    let state = advisor.state();
+    for (let t = 0; t < 60; t++) state = advisor.update({ frame: frame(t, 12, 0.9, ROOM_DB), moment: quiet, instruments: [], offsetDb: 100, doseFraction: 0, room: null, mixer });
+    expect(state.cards).toEqual([]);
+    expect(advisor.program().programPresent).toBe(false);
+    // The same low end, with a service playing over it.
+    for (let t = 60; t < 90; t++) state = advisor.update({ frame: frame(t, 12), moment: speech, instruments: SPEAKERS, offsetDb: 100, doseFraction: 0, room: null, mixer });
+    expect(advisor.program().programPresent).toBe(true);
+    expect(state.cards[0]?.problemId).toBe("sub-too-heavy");
+  });
+
+  it("calls thumps with no voice a handled phone", () => {
+    const advisor = createAdvisor();
+    const mixer = mixerWithSubs();
+    listenToTheRoom(advisor, mixer);
+    const thump = (t: number, n: number): AnalysisFrame => ({ ...frame(t, 0, 0.9, ROOM_DB), lowEnd: { subDb: -40, sustainedDb: -45, peakDb: -35, punchDb: 8, kickCount: n, coveredSeconds: 3 } });
+    advisor.update({ frame: thump(ROOM_SECONDS, 0), moment: quiet, instruments: [{ id: "speech", score: 0, present: false }], offsetDb: 100, doseFraction: 0, room: null, mixer });
+    advisor.update({ frame: thump(ROOM_SECONDS + 1, 2), moment: quiet, instruments: [{ id: "speech", score: 0, present: false }], offsetDb: 100, doseFraction: 0, room: null, mixer });
+    expect(advisor.extraGuardIssues()).toEqual(["handling"]);
   });
 });

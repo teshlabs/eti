@@ -141,3 +141,8 @@ None of these has been run on a phone. The APK builds in CI; nothing below has b
 - Measure delay between the main speakers and the sub (the arrival times from the sweep already hold it).
 
 - Clarity floor from the soundcheck: the words measure takes `silenceDbfs` as the higher bound on its ambient floor, but the room check does not yet save the level of its silent stretch, so the floor is the 10 minute 5th percentile alone until it does.
+
+## Later: after the silent-room test (the program gate)
+- The gate judges music against how quiet the room gets (the 5th percentile of the last ten minutes). A service that starts already loud, or an engine restart in the middle of loud music, leaves no quiet in the window, so the floor sits near the music and the gate stays shut: Etí says "Nothing playing" and gives no advice (the safe failure, and the raw view stays on). Real speech and music are far more dynamic than the replay's steady noise, so this may not happen, but the first Sunday should tell. If it does: keep the floor across an engine restart, and cap it at the soundcheck's silence level plus a margin.
+- The 12 dB, 2 second and 5 second figures, the 10 second wait before a floor is claimed and the 3 second hold for "Hold the phone still" after a thump with no voice are provisional (field).
+- Without a recogniser (model not loaded, or off) the third condition cannot be judged, so the moment and level conditions stand alone and no input is held back from advice. Say so on the About screen once the recogniser can be switched off.
