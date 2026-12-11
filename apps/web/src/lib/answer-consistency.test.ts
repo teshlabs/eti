@@ -24,6 +24,7 @@ function frameAt(t: number, splA: number, boomDb: number, ringing: boolean): Ana
     guard: { confidence: 0.9, issues: [], levelDbfs: dbfs },
     loudness: { momentaryLufs: -20, shortTermLufs: -20 },
     level: { zSlowDbfs: dbfs, aSlowDbfs: dbfs, cSlowDbfs: dbfs + 2 },
+    leqFramesDbfs: [],
     leqA: { leq1: dbfs, leq10: dbfs, leq60: dbfs, coveredSeconds: 60 },
     bands: { centres, levelsDb: flatBands(boomDb) },
     lowEnd: { subDb: -40, sustainedDb: -45, peakDb: -35, punchDb: 8, kickCount: 0, coveredSeconds: 3 },
@@ -42,7 +43,7 @@ function play(moment: Moment, splA: number, boomDb: number, ringing: boolean): {
   let frame = frameAt(0, splA, boomDb, ringing);
   for (let t = 1; t <= 20; t++) {
     frame = frameAt(t, splA, boomDb, ringing);
-    const situation = builder.update({ frame, moment, instruments: null, speechModulation: null, offsetDb: OFFSET, doseFraction: 0, room: null, mixerKind: "digital", gearGeq: true });
+    const situation = builder.update({ frame, moment, instruments: null, speechModulation: null, offsetDb: OFFSET, doseFraction: 0, room: null, mixerKind: "digital", gearGeq: true, programPresent: true });
     decision = decider.update({ timeSeconds: t, situation, context, confidence: 0.9, momentConfirmed: true });
   }
   const level = splA;

@@ -52,6 +52,8 @@ export interface AnswerInput {
   /** dB(A) SPL, or null without calibration. */
   level: number | null;
   moment: Moment | null;
+  /** False while nothing is playing: the answer is "Waiting for the music", never "Sounding good". */
+  programPresent?: boolean;
 }
 
 /** Long checks say so, so a volunteer is not left wondering whether Etí has stopped. Rounded to 5 s because the real wait varies. */
@@ -87,6 +89,8 @@ export function answerFor(input: AnswerInput): Answer {
   }
   if (decision.status === "cooling") return { ...base, kind: "cooling", text: "Give it a moment." };
   if (decision.status === "unsure") return { ...base, kind: "unsure", text: "Etí is not sure right now." };
+  // The gate says nothing is playing: a quiet room is never "Sounding good", and nothing is judged.
+  if (input.programPresent === false) return { ...base, kind: "waiting", text: "Waiting for the music." };
   // Nothing playing, or nothing to judge yet: say so rather than praise a silent room.
   // Without calibration there is no dB(A), so silence is judged from the raw level instead of leaving an uncalibrated phone waiting forever.
   const quiet = level === null ? frame.level.aSlowDbfs < SILENT_DBFS : level < 45;
@@ -137,7 +141,11 @@ export interface TilesInput {
   balance?: { taught: boolean; reading: BalanceReading | null };
   /** Whether the room check was done, and the latest reading. The words tile is added only while someone is speaking. */
   clarity?: { hasRoom: boolean; reading: ClarityReading | null };
+  /** False while nothing is playing: every tile says so and none gives a verdict. Left out, it means true. */
+  programPresent?: boolean;
 }
+
+export const NOTHING_PLAYING = "Nothing playing";
 
 /** The words tile: Clear, Mostly clear or Hard to follow, or an honest request for the room check. */
 export function wordsTile(input: NonNullable<TilesInput["clarity"]>, silent: boolean): Tile {
@@ -178,6 +186,13 @@ export function balanceWord(balance: TilesInput["balance"]): { word: string; sta
 
 export function tilesFor(input: TilesInput): Tile[] {
   const { frame, decision, level, moment, boom, toleranceDb, balance, clarity } = input;
+  if (input.programPresent === false) {
+    // The readings are still measured and shown under Show numbers as room noise; a verdict on the music needs music.
+    const idle = (id: Tile["id"], name: string): Tile => ({ id, name, word: NOTHING_PLAYING, state: "waiting", bar: null });
+    const tiles = [idle("loud", "How loud"), idle("voice", "The voice"), idle("band", "The band"), idle("low", "The low end")];
+    if (moment === "speaking" && clarity) tiles.push(idle("words", "Can people hear the words?"));
+    return tiles;
+  }
   const open = decision.cards.filter((c) => c.state === "todo" || c.state === "checking");
 
   let loud: Tile;
@@ -237,6 +252,11 @@ export function feedbackWatchWord(feedback: AnalysisFrame["feedback"] | null): s
 }
 
 /** The numbers an engineer wants, in order, for the "Show numbers" panel. */
+/** The panel's heading: the readings are the same either way, but with nothing playing they are the room's own noise. */
+export function numbersHeading(programPresent: boolean): string {
+  return programPresent ? "Numbers" : "Room noise";
+}
+
 export function numberLines(frame: AnalysisFrame, offsetDb: number | null): Array<{ label: string; value: string }> {
   const fmt = (v: number): string => (Number.isFinite(v) ? v.toFixed(1) : "--");
   const spl = (dbfs: number): string => (offsetDb === null ? "needs calibration" : `${fmt(dbfs + offsetDb)} dB`);
