@@ -196,3 +196,11 @@ The full prompt is in `docs/prompt-rework.md`. Paste:
 ```
 Read docs/prompt-rework.md and build it exactly as it says, as seven stacked PRs, without waiting for answers.
 ```
+
+## Review fixes (December 2026)
+
+After the review of PRs #32 to #38. Paste:
+
+```
+Read docs/prompt-review-fixes.md and do every item exactly as it says, then report with the checklist in section 12.
+```
