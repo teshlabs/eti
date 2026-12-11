@@ -21,7 +21,9 @@ describe("analysis pipeline", () => {
     expect(f.timeSeconds).toBeCloseTo(8, 6);
     expect(f.guard.issues).toEqual([]);
     expect(f.guard.confidence).toBe(1);
-    expect(f.level.zSlowDbfs).toBeCloseTo(-20, 0);
+    // The generator's pink spectrum carries on below 20 Hz, where nobody hears it. The meter reads what is left after the
+    // 20 Hz high-pass, about a dB under the signal's full-band RMS of -20 dBFS.
+    expect(f.level.zSlowDbfs).toBeCloseTo(-21, 0);
     // Pink noise is bass-heavy, so C reads above A.
     expect(f.level.cSlowDbfs).toBeGreaterThan(f.level.aSlowDbfs);
     expect(f.leqA.coveredSeconds).toBeCloseTo(8, 1);
