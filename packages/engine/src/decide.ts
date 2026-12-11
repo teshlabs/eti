@@ -59,9 +59,22 @@ export interface DecisionState {
   note: string;
   /** The first card is the one to act on now. Results of recent fixes stay at the top for a while. */
   cards: Card[];
+  /**
+   * Problems that are happening but that nothing on this mixer can fix. They show on the tile and
+   * in Learn as "Your mixer has no knob for this sound", and no card is offered for them.
+   */
+  noKnob: NoKnob[];
   /** Everything that happened, oldest first, for the after-service report. */
   log: LogEntry[];
 }
+
+export interface NoKnob {
+  problemId: string;
+  title: string;
+  note: string;
+}
+
+export const NO_KNOB_NOTE = "Your mixer has no knob for this sound";
 
 export interface LogEntry {
   timeSeconds: number;
@@ -96,6 +109,8 @@ export interface DeciderOptions {
   queueSize?: number;
   /** Seconds a skipped or exhausted problem stays quiet. Default 300. */
   mutedSeconds?: number;
+  /** The problems to listen for. Default: the whole bank. Tests use this to try one hand-built problem. */
+  problems?: readonly Problem[];
 }
 
 export interface Decider {
@@ -190,7 +205,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
   const resultShown = options.resultShownSeconds ?? 30;
   const queueSize = options.queueSize ?? 3;
   const mutedFor = options.mutedSeconds ?? 300;
-  const measurable = PROBLEMS.filter((p) => p.measurable);
+  const measurable = (options.problems ?? PROBLEMS).filter((p) => p.measurable);
 
   let heldSince = new Map<string, number>();
   // Fixes that did nothing or made it worse, so the next one is tried. Key: problem, cause, fix index.
@@ -200,13 +215,14 @@ export function createDecider(options: DeciderOptions = {}): Decider {
   let history: Array<{ t: number; metrics: Record<string, number | null | undefined> }> = [];
   let lastSample = -Infinity;
   let queue: Card[] = [];
+  let noKnob: NoKnob[] = [];
   let queueMeta = new Map<string, { problem: Problem; fix: Fix; causeKey: string; fixIndex: number }>();
   let flight: InFlight | null = null;
   let recent: Card[] = [];
   let recentUntil = new Map<string, number>();
   let coolingUntil = 0;
   let log: LogEntry[] = [];
-  let last: DecisionState = { status: "quiet", headline: "Listening", note: "Nothing to fix.", cards: [], log: [] };
+  let last: DecisionState = { status: "quiet", headline: "Listening", note: "Nothing to fix.", cards: [], noKnob: [], log: [] };
   let now = 0;
   let confidenceNow = 1;
   let currentKey: string | null = null;
@@ -335,19 +351,26 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     }
 
     // Choose a fix for each remaining problem and score it.
+    noKnob = [];
     const candidates: Array<Card & { meta: { problem: Problem; fix: Fix; causeKey: string; fixIndex: number }; tier: number; relevance: number }> = [];
     for (const { problem, causeId } of active) {
       if (dropped.has(problem.id)) continue;
       if (flight && flight.problem.id === problem.id) continue;
       const fixes = problem.fixes[causeId] ?? [];
       let chosen: { fix: Fix; index: number; fixability: number } | null = null;
+      let anyAvailable = false;
+      let outOfReach = false;
       for (let i = 0; i < fixes.length && chosen === null; i++) {
         const fix = fixes[i] as Fix;
         const triedAt = tried.get(`${problem.id}:${causeId}:${i}`);
         if (triedAt !== undefined && timeSeconds - triedAt < TRIED_FOR_SECONDS) continue;
         if (noRaise && (RAISING_ACTIONS as readonly string[]).includes(fix.action)) continue;
         const check = checkFix(fix, context);
-        if (!check.available) continue;
+        if (!check.available) {
+          if (check.reason?.startsWith("No knob")) outOfReach = true;
+          continue;
+        }
+        anyAvailable = true;
         // A fix that a more important active problem says not to do is dropped; the next best is used.
         // Only the more important one is heard, so two problems that forbid each other's fix cannot silence both.
         const forbidden = active.some(
@@ -356,7 +379,11 @@ export function createDecider(options: DeciderOptions = {}): Decider {
         if (forbidden) continue;
         chosen = { fix, index: i, fixability: check.fixability };
       }
-      if (chosen === null) continue;
+      if (chosen === null) {
+        // Nothing on this desk can do it. Say so on the tile and in Learn instead of offering a knob that does something else.
+        if (!anyAvailable && outOfReach) noKnob.push({ problemId: problem.id, title: problem.words.symptom, note: NO_KNOB_NOTE });
+        continue;
+      }
       const severity = severityOf(problem, situation);
       const rel = relevance(problem, situation.moment ?? null);
       const confidence = confidenceIn * (input.momentConfirmed || problem.family === "feedback" ? 1 : 0.85);
@@ -452,7 +479,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       headline = "That made it worse";
       note = "Put it back, then Etí will suggest something else.";
     }
-    return { status, headline, note, cards, log: [...log] };
+    return { status, headline, note, cards, noKnob: [...noKnob], log: [...log] };
   }
 
   return {
@@ -535,8 +562,9 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       recentUntil = new Map();
       coolingUntil = 0;
       log = [];
+      noKnob = [];
       currentKey = null;
-      last = { status: "quiet", headline: "Listening", note: "Nothing to fix.", cards: [], log: [] };
+      last = { status: "quiet", headline: "Listening", note: "Nothing to fix.", cards: [], noKnob: [], log: [] };
     },
   };
 }

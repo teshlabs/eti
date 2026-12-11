@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getProfile } from "@eti/mixers";
-import type { ChannelInfo, MixContext, Situation } from "@eti/knowledge";
-import { createDecider, type DecideInput, type Decider } from "./decide";
+import { PROBLEMS, type ChannelInfo, type MixContext, type Problem, type Situation } from "@eti/knowledge";
+import { NO_KNOB_NOTE, createDecider, type DecideInput, type Decider } from "./decide";
 
 const CHANNELS: ChannelInfo[] = [
   { n: 1, role: "pastor", name: "Pastor mic" },
@@ -38,6 +38,41 @@ describe("deciding what to say", () => {
     expect(state.status).toBe("advice");
     expect(state.cards[0]?.problemId).toBe("sub-too-heavy");
     expect(state.cards[0]?.advice.instruction).toBe("Reduce the sub a little.");
+  });
+
+  it("moves on to the next fix when the first has no knob that reaches, instead of turning the wrong one", () => {
+    // Boxy mids: the first fix is a channel EQ cut at 500 Hz. The MG has no knob there, so the next is the graphic EQ.
+    const boxy = () => sit({ "zone.body.dev_db": 6 }, { "gear.geq": true }, { instruments: { speech: true } });
+    const d = createDecider();
+    const state = run(d, 0, 12, boxy, {});
+    const mg = createDecider();
+    let last = mg.state();
+    for (let t = 0; t < 12; t++) last = mg.update({ timeSeconds: t, situation: boxy(), context: { ...context("yamaha-mg"), channels: [{ n: 1, role: "main-voice", name: "Main voice" }] }, confidence: 0.9, momentConfirmed: true });
+    const first = state.cards[0]?.advice.fix;
+    const onMg = last.cards[0]?.advice.fix;
+    expect(first?.control).toBe("channel.eq");
+    expect(onMg?.control).toBe("main.geq");
+    expect(last.cards[0]?.advice.instruction).not.toMatch(/MID/);
+  });
+
+  it("with no knob on this desk for a sound, shows the problem as having no knob and offers no card", () => {
+    // A hand-built problem whose only fix is an EQ cut at 500 Hz on the main voice, which an MG has no knob for.
+    const real = PROBLEMS.find((p) => p.id === "boxy-mids") as Problem;
+    const onlyEq: Problem = { ...real, fixes: { "voice-mic-boxy": [{ control: "channel.eq", channel_of: "main-voice", action: "cut", freq_hz: 500, amount_db: 3 }], "mix-boxy": [{ control: "channel.eq", channel_of: "main-voice", action: "cut", freq_hz: 500, amount_db: 3 }] } };
+    const mgContext = { ...context("yamaha-mg"), channels: [{ n: 1, role: "main-voice", name: "Main voice" }] };
+    const d = createDecider({ problems: [onlyEq] });
+    let last = d.state();
+    for (let t = 0; t < 12; t++) last = d.update({ timeSeconds: t, situation: sit({ "zone.body.dev_db": 6 }, {}, { instruments: { speech: true } }), context: mgContext, confidence: 0.9, momentConfirmed: true });
+    expect(last.cards).toEqual([]);
+    expect(last.noKnob.map((n) => n.problemId)).toEqual(["boxy-mids"]);
+    expect(last.noKnob[0]?.note).toBe(NO_KNOB_NOTE);
+    expect(NO_KNOB_NOTE).toBe("Your mixer has no knob for this sound");
+    // The same problem on a desk whose EQ sweeps is a normal card.
+    const xr = createDecider({ problems: [onlyEq] });
+    let xrState = xr.state();
+    for (let t = 0; t < 12; t++) xrState = xr.update({ timeSeconds: t, situation: sit({ "zone.body.dev_db": 6 }, {}, { instruments: { speech: true } }), context: { ...context("behringer-xr18"), channels: mgContext.channels }, confidence: 0.9, momentConfirmed: true });
+    expect(xrState.cards).toHaveLength(1);
+    expect(xrState.noKnob).toEqual([]);
   });
 
   it("gives no advice while the listening cannot be trusted", () => {

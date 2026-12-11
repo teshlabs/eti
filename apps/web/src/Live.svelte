@@ -24,7 +24,7 @@
   import { clarityAdvice, createClarityTracker, type BalanceTemplates, type ClarityReading } from "@eti/engine";
   import { createAdvisor } from "./lib/advisor";
   import { fixHeadline, fixViews } from "./lib/fixes";
-  import { learnFromCard, learnFromRow, type LearnTopic } from "./lib/learn";
+  import { learnFromCard, learnFromNoKnob, learnFromRow, type LearnTopic } from "./lib/learn";
   import { profileFor, type MixerRecord } from "./lib/mixer-setup";
   import type { RoomRecord } from "./lib/room-store";
   import { advicePaused, liveNotices, splitNotices, type DecisionState, type ServiceLog, type WatchdogState } from "@eti/engine";
@@ -290,6 +290,9 @@
       </button>
     {/each}
   </section>
+  {#each decision.noKnob as item (item.problemId)}
+    <button type="button" class="no-knob dim" onclick={() => (learning = learnFromNoKnob(item))}>{item.title}. {item.note}.</button>
+  {/each}
   {#if openTile}
     <section class="detail" aria-live="polite">
       {#if openTile === "loud"}
@@ -491,6 +494,16 @@
     font-size: 17px;
     font-weight: 600;
     cursor: pointer;
+  }
+  .no-knob {
+    min-height: 44px;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    padding: 0 2px;
+    font: inherit;
+    font-size: 14px;
+    text-decoration: underline;
   }
   .show-where {
     flex: 1;

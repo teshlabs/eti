@@ -1,5 +1,5 @@
 import { getProblem } from "@eti/knowledge";
-import type { Card } from "@eti/engine";
+import type { Card, NoKnob } from "@eti/engine";
 import type { MixerProfile } from "@eti/mixers";
 import type { MeterRow, RowState } from "./rows";
 
@@ -87,6 +87,23 @@ export function learnFromRow(row: MeterRow, profile: MixerProfile, cards: readon
     matters: "Etí only says Too loud or Too quiet when it has measured it. When it cannot tell, it says so and does not guess.",
     where: null,
     careful: "If something sounds wrong to you, trust your ears and make a small change.",
+    active: false,
+  };
+}
+
+/**
+ * A problem that is happening but that nothing on this mixer can fix. There is no card for it, so
+ * this is where the volunteer reads that, in the bank's own words for what the sound is.
+ */
+export function learnFromNoKnob(item: NoKnob): LearnTopic {
+  const words = getProblem(item.problemId)?.words;
+  return {
+    stateWord: "No knob for this",
+    title: item.title,
+    means: words?.means ?? item.title,
+    matters: `${item.note}. ${words?.matters ?? ""}`.trim(),
+    where: null,
+    careful: "If it bothers people, ask whoever set up the sound system for a graphic EQ on the speakers.",
     active: false,
   };
 }

@@ -66,8 +66,8 @@ describe("mixer families", () => {
   it("settles a row saved before families existed onto a family, once", () => {
     const old = { brand: "Yamaha", model: "MG16XU", genericKind: "analog", profileId: "yamaha-mg", gear: {}, channels: [] };
     const fixed = sanitiseMixer(old, inputs);
-    expect(fixed.familyId).toBe("yamaha-mg");
-    expect(fixed.profileId).toBe("yamaha-mg");
+    expect(fixed.familyId).toBe("yamaha-mg-large");
+    expect(fixed.profileId).toBe("yamaha-mg-large");
     expect(sanitiseMixer(fixed, inputs)).toEqual(fixed);
   });
 

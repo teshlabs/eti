@@ -27,7 +27,7 @@ function card(problemId: string, state: Card["state"], instruction = "Reduce key
   };
 }
 
-const decision = (cards: Card[], status: DecisionState["status"] = "quiet"): DecisionState => ({ status, headline: "", note: "", cards, log: [] });
+const decision = (cards: Card[], status: DecisionState["status"] = "quiet"): DecisionState => ({ status, headline: "", note: "", cards, noKnob: [], log: [] });
 
 describe("the one answer", () => {
   it("says Sounding good when the room is playing and there is nothing to fix", () => {
