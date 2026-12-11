@@ -262,6 +262,7 @@
           <div class="fix-text">
             <span class="fix-title">{f.title}</span>
             <span class="fix-how dim">{f.how}</span>
+            {#if f.kind === "active"}<span class="fix-where">{f.where}</span>{/if}
           </div>
         </div>
         {#if f.kind === "active"}
@@ -635,6 +636,10 @@
     font-weight: 600;
   }
   .fix-how {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .fix-where {
     font-size: 15px;
     line-height: 20px;
   }

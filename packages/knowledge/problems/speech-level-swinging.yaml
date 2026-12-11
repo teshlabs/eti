@@ -32,7 +32,7 @@ verify:
   window_s: 30
 words:
   symptom: "The speech level swings"
-  why: "The level moves a lot from word to word, so quiet words get lost."
+  why: "The level moves a lot, so quiet words get lost."
   means: "Some sentences are much quieter than others and the listener keeps adjusting."
   matters: "People strain to hear the quiet parts and miss the message."
   careful: "A compressor should be gentle. If it is heavy the voice sounds squashed."

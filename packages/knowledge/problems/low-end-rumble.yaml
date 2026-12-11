@@ -27,7 +27,7 @@ verify:
   window_s: 15
 words:
   symptom: "There is a low rumble"
-  why: "Very deep noise from the stage or a mic stand is being sent to the speakers."
+  why: "Very deep noise from the stage is reaching the speakers."
   means: "A deep, steady rumble under the sound that is not part of the music. It makes the speakers work hard for nothing."
   matters: "Rumble eats power and makes the real bass muddy. It can also push a speaker beyond its limit."
   careful: "Use the low-cut button on vocal channels. Leave it off on the kick and bass."

@@ -34,7 +34,7 @@ verify:
   window_s: 15
 words:
   symptom: "A note rings on after the music stops"
-  why: "A tone keeps hanging in the room, a sign that a mic is close to the edge of feedback."
+  why: "A tone hangs in the room, close to feedback."
   means: "After a chord or a word ends you can still hear a faint whistle or ring that fades slowly."
   matters: "It is a warning. The more it hangs, the less room there is before real feedback."
   careful: "Small changes only. Turn down gently and listen."

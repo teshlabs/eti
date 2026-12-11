@@ -25,7 +25,7 @@ verify:
   window_s: 20
 words:
   symptom: "One main speaker may be off"
-  why: "The sound is coming from only one side, so half the room hears less."
+  why: "Sound is coming from one side only."
   means: "One side of the room is quieter, or the sound seems to come from one corner."
   matters: "People on the quiet side miss the message and do not know why."
   careful: "Check cables and power before changing the mixer. Do not turn the other side up to compensate."

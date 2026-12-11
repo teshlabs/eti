@@ -10,6 +10,10 @@ export interface FixView {
   mark: string;
   title: string;
   how: string;
+  /** Where the control is on this family's board or app. */
+  where: string;
+  /** The engineer's line, for the Show numbers switch. Null when there is no number to give. */
+  numbers: string | null;
   /** "active" is the one to act on, "waiting" is next in line, "result" is a finished fix. */
   kind: "active" | "waiting" | "result";
   status: string | null;
@@ -42,6 +46,8 @@ export function fixViews(state: DecisionState): FixView[] {
       mark: String(i + 1),
       title: card.advice.instruction,
       how: card.advice.reason,
+      where: card.advice.where,
+      numbers: card.advice.numbers,
       kind,
       status: text.status,
       tone: text.tone,

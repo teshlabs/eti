@@ -33,7 +33,7 @@ verify:
   window_s: 15
 words:
   symptom: "The choir sounds unclear"
-  why: "The choir mics are picking up mud and room sound, so the words blur."
+  why: "The choir mics pick up mud, so the words blur."
   means: "The choir sounds like a wash. You hear the volume but not the words."
   matters: "A choir that cannot be understood loses the message of the song."
   careful: "Cut a little at a time. A choir needs to keep its fullness."

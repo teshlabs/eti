@@ -121,7 +121,7 @@
    },
    "words": {
     "symptom": "Feedback is ringing",
-    "why": "A mic is hearing its own speaker, so the sound feeds back and grows until it screams.",
+    "why": "A mic is hearing its own speaker and it is growing.",
     "means": "A loud ringing or howling tone that gets louder by itself. The sound goes from the speakers into a mic and back out again, round and round.",
     "matters": "It hurts ears, frightens people and stops the service. It can also damage speakers if it goes on.",
     "careful": "Pull the fader down first, fast. Do not turn anything up while it rings. Once it stops, bring the mic back up a little at a time."
@@ -230,7 +230,7 @@
    },
    "words": {
     "symptom": "A mic is close to ringing",
-    "why": "A tone is growing in the room. Act now and it never rings.",
+    "why": "A tone is growing. Act now and it never rings.",
     "means": "Not ringing yet, but a note is building up each moment, the way it does just before feedback starts.",
     "matters": "Catching it now means nobody hears it. Once it rings it is loud and sudden.",
     "careful": "A small cut is enough. Do not pull the mic down so far that the pastor can no longer be heard."
@@ -332,7 +332,7 @@
    },
    "words": {
     "symptom": "A stage monitor may be feeding back",
-    "why": "The monitor sends a mic's own sound back into it, which builds into a ring.",
+    "why": "The monitor feeds a mic's own sound back into it.",
     "means": "A ring or howl that comes from the stage speakers, usually when the singer stands near them.",
     "matters": "Feedback on stage spreads to the whole room and singers stop trusting what they hear.",
     "careful": "Turn the monitor down a little at a time. Singers need to hear themselves, so do not cut it out."
@@ -425,7 +425,7 @@
    },
    "words": {
     "symptom": "A note rings on after the music stops",
-    "why": "A tone keeps hanging in the room, a sign that a mic is close to the edge of feedback.",
+    "why": "A tone hangs in the room, close to feedback.",
     "means": "After a chord or a word ends you can still hear a faint whistle or ring that fades slowly.",
     "matters": "It is a warning. The more it hangs, the less room there is before real feedback.",
     "careful": "Small changes only. Turn down gently and listen."
@@ -497,7 +497,7 @@
    },
    "words": {
     "symptom": "The bass guitar is too loud",
-    "why": "The bass guitar is pushing up the low end and covering the other instruments.",
+    "why": "The bass guitar is covering the other instruments.",
     "means": "The bass guitar rumbles under everything and you hear it more than the voices.",
     "matters": "A loud bass takes up the space that voices and keys need, and tires the ears.",
     "careful": "Take it down a little at a time. The bass should be felt more than heard."
@@ -583,7 +583,7 @@
    },
    "words": {
     "symptom": "One bass note booms",
-    "why": "The room itself strengthens one low pitch, so some notes boom louder than others.",
+    "why": "The room boosts one low note, so it booms.",
     "means": "Some bass notes are much louder than the ones next to them, and the boom changes depending on where you sit.",
     "matters": "It makes the bass muddy and covers the words. Turning everything down loses the weight you want.",
     "careful": "Cut a narrow band, not the whole bass. Walk the room to check it sounds even."
@@ -656,7 +656,7 @@
    },
    "words": {
     "symptom": "Kick and bass are fighting",
-    "why": "The bass fills the same low range as the kick, so neither is clear.",
+    "why": "The bass and the kick fill the same low range.",
     "means": "The kick drum and the bass guitar play in the same deep range and blur into one lump.",
     "matters": "A clear kick gives the beat. When it is buried the band feels loose.",
     "careful": "Take a little off the bass first. Do not boost the kick until the bass is under control."
@@ -735,7 +735,7 @@
    },
    "words": {
     "symptom": "The kick has no punch",
-    "why": "The kick hits are soft against the steady bass, so the beat feels weak.",
+    "why": "The kick is soft against the bass, so the beat feels weak.",
     "means": "You can hear the kick but it does not hit. It is soft and disappears under the bass.",
     "matters": "Without a clear kick the band loses its pulse and the singing loses its drive.",
     "careful": "Bring it up a little. Too much kick overwhelms everything else and makes the room shake."
@@ -798,7 +798,7 @@
    },
    "words": {
     "symptom": "There is a low rumble",
-    "why": "Very deep noise from the stage or a mic stand is being sent to the speakers.",
+    "why": "Very deep noise from the stage is reaching the speakers.",
     "means": "A deep, steady rumble under the sound that is not part of the music. It makes the speakers work hard for nothing.",
     "matters": "Rumble eats power and makes the real bass muddy. It can also push a speaker beyond its limit.",
     "careful": "Use the low-cut button on vocal channels. Leave it off on the kick and bass."
@@ -1112,7 +1112,7 @@
    },
    "words": {
     "symptom": "The sound is boxy",
-    "why": "Too much around 500 Hz makes the sound hollow, like talking in a cupboard.",
+    "why": "Too much around 500 Hz makes the sound hollow.",
     "means": "A honky, boxed-in sound, as if people are talking inside a box.",
     "matters": "A boxy sound is tiring and makes voices sound far away.",
     "careful": "A small cut is enough. A big cut here makes the voice thin."
@@ -1193,7 +1193,7 @@
    },
    "words": {
     "symptom": "The sound is dull",
-    "why": "The highs are missing, so words lose their edge and the music loses sparkle.",
+    "why": "The highs are missing, so words lose their edge.",
     "means": "The sound is dark and muffled. S sounds disappear and cymbals are barely there.",
     "matters": "Words are harder to understand when the highs are missing, which hurts most when someone is speaking.",
     "careful": "Boost a little and stay far from the feedback point. If it starts to ring, back off."
@@ -1669,7 +1669,7 @@
    },
    "words": {
     "symptom": "The backing vocals are too loud",
-    "why": "The backing singers are louder than the lead, so the song loses its focus.",
+    "why": "The backing singers are covering the lead.",
     "means": "The harmony is stronger than the tune. You hear the backing first.",
     "matters": "People follow the lead voice. If it is smaller than the backing, they get lost.",
     "careful": "Bring the backing down a touch. They should support, not compete."
@@ -1766,7 +1766,7 @@
    },
    "words": {
     "symptom": "The choir sounds unclear",
-    "why": "The choir mics are picking up mud and room sound, so the words blur.",
+    "why": "The choir mics pick up mud, so the words blur.",
     "means": "The choir sounds like a wash. You hear the volume but not the words.",
     "matters": "A choir that cannot be understood loses the message of the song.",
     "careful": "Cut a little at a time. A choir needs to keep its fullness."
@@ -1858,7 +1858,7 @@
    },
    "words": {
     "symptom": "The lead vocal is buried",
-    "why": "The band is louder than the singer, so people cannot follow the words.",
+    "why": "The band is louder than the singer, so words are lost.",
     "means": "The voice is there but you have to strain to hear it over the instruments.",
     "matters": "In worship people sing the words they can hear. If the voice is buried they stop singing.",
     "careful": "Bring the band down before you push the voice up. Turning the voice up raises the risk of feedback."
@@ -1922,7 +1922,7 @@
    },
    "words": {
     "symptom": "The lead vocal is too loud",
-    "why": "The voice is sticking out above the band and the room is louder than it should be.",
+    "why": "The voice is sticking out above the band.",
     "means": "The lead singer is much louder than everything else and the blend is lost.",
     "matters": "A voice that is too loud tires the ears and leaves no space for the congregation to sing.",
     "careful": "Small step. Singers vary during a song so watch a verse and a chorus before moving again."
@@ -2013,7 +2013,7 @@
    },
    "words": {
     "symptom": "The pastor goes from quiet to loud",
-    "why": "The speaking level jumps a lot, so some words are lost and some are too loud.",
+    "why": "The speaking level jumps, so some words are lost.",
     "means": "The voice goes from a whisper to a shout. Some words are hard to hear and others are too much.",
     "matters": "A swinging level makes people lean in and then jump back, and they miss words.",
     "careful": "On a digital mixer a compressor evens it out. On an analog one, a steady mic distance helps most."
@@ -2211,7 +2211,7 @@
    },
    "words": {
     "symptom": "P and B sounds are popping",
-    "why": "Puffs of breath hit the mic on P and B sounds and make low thumps.",
+    "why": "Puffs of breath hit the mic and make low thumps.",
     "means": "A small thump on words that start with P or B.",
     "matters": "Pops are loud in the speakers and make speech tiring to listen to.",
     "careful": "Mic position fixes more than EQ does. Use the low cut as a back-up."
@@ -2288,7 +2288,7 @@
    },
    "words": {
     "symptom": "S sounds are too sharp",
-    "why": "The S and T sounds are strong against the rest of the voice, so they hiss.",
+    "why": "The S sounds are strong, so they hiss.",
     "means": "S and T sounds whistle or sizzle. The voice sounds spitty.",
     "matters": "Sharp S sounds hurt the ears and make a long talk tiring.",
     "careful": "Small cut only. Too much loses the clarity of the words."
@@ -2361,7 +2361,7 @@
    },
    "words": {
     "symptom": "A voice is distorting",
-    "why": "The voice is too strong going into the mixer, so it crackles and breaks up.",
+    "why": "The voice is too strong going in, so it crackles.",
     "means": "A crackly, rough sound on loud words. It is the mixer's input running out of room.",
     "matters": "Distortion cannot be fixed later. It makes every loud word harsh and unclear.",
     "careful": "Fix it at the gain knob, not the fader. Bring the gain down until the red light stops."
@@ -2430,7 +2430,7 @@
    },
    "words": {
     "symptom": "The drums are too loud",
-    "why": "The drums are louder than the rest of the band and the room is louder than it should be.",
+    "why": "The drums are louder than the rest of the band.",
     "means": "The drum kit is the first thing you hear and it drives over the singing.",
     "matters": "Drums that are too loud crowd out voices and are hard on the ears near the front.",
     "careful": "On a small stage the kit is already loud without the speakers. Ask the drummer too."
@@ -2497,7 +2497,7 @@
    },
    "words": {
     "symptom": "The guitar or violin is lost",
-    "why": "The instrument is much quieter than the band, so its part cannot be heard.",
+    "why": "The instrument is too quiet to be heard.",
     "means": "You can see someone playing but cannot hear the part they are playing.",
     "matters": "Players notice when they cannot be heard, and the music loses its colour.",
     "careful": "A small lift. If it still hides, check the player's input level too."
@@ -2649,7 +2649,7 @@
    },
    "words": {
     "symptom": "The keys cover the voice",
-    "why": "The keys fill the same range as the voice, so the words are hard to hear.",
+    "why": "The keys fill the same range as the voice.",
     "means": "Keyboard, piano or organ sits right on top of the singer or the pastor.",
     "matters": "Words are the message. When keys cover them people cannot follow.",
     "careful": "Take the keys down before you push the voice up. Boosting the voice raises the chance of feedback."
@@ -2717,7 +2717,7 @@
    },
    "words": {
     "symptom": "The organ is too big",
-    "why": "The organ fills the low and middle of the sound and covers the rest of the band.",
+    "why": "The organ is covering the rest of the band.",
     "means": "The organ is a wall of sound that sits on top of the voices and other instruments.",
     "matters": "An organ is full by nature. Too much of it hides the words of the song.",
     "careful": "Cut the low-middle first, then trim the fader only if needed."
@@ -2923,7 +2923,7 @@
    },
    "words": {
     "symptom": "Some peaks jump out",
-    "why": "A few notes or hits are much louder than the rest, which makes the sound jumpy.",
+    "why": "A few notes are much louder than the rest.",
     "means": "Most of the playing is fine, but now and then something jumps out and startles you.",
     "matters": "Jumpy peaks make the room uncomfortable, and they raise the loudness in your ears.",
     "careful": "Do not turn the whole instrument down too far. Only the peaks need taming."
@@ -3058,7 +3058,7 @@
    },
    "words": {
     "symptom": "The speech level swings",
-    "why": "The level moves a lot from word to word, so quiet words get lost.",
+    "why": "The level moves a lot, so quiet words get lost.",
     "means": "Some sentences are much quieter than others and the listener keeps adjusting.",
     "matters": "People strain to hear the quiet parts and miss the message.",
     "careful": "A compressor should be gentle. If it is heavy the voice sounds squashed."
@@ -3185,7 +3185,7 @@
    },
    "words": {
     "symptom": "People's ears have had a lot",
-    "why": "The room has been loud for long enough to use up much of the safe daily limit.",
+    "why": "The room has been loud long enough to use up the day.",
     "means": "Adding up how loud and how long, the room is close to what hearing experts say is safe in a day.",
     "matters": "Hearing damage builds up slowly and cannot be undone. Volunteers who mix every week are at most risk.",
     "careful": "A few decibels down makes a big difference over time. Quiet the quiet parts too."
@@ -3255,7 +3255,7 @@
    },
    "words": {
     "symptom": "The room is too loud",
-    "why": "The level is above what is comfortable for this part of the service.",
+    "why": "The level is above what suits this part of the service.",
     "means": "The sound is louder than this part of the service needs, going by the range for the moment.",
     "matters": "Loud sound tires ears, hides words and can harm hearing over a long service.",
     "careful": "Bring the main level down a little. If voices vanish, bring the band down instead."
@@ -3324,7 +3324,7 @@
    },
    "words": {
     "symptom": "The room is too quiet",
-    "why": "The level is below what this part of the service needs, so it feels flat.",
+    "why": "The level is too low for this part of the service.",
     "means": "People at the back have to strain, and the music lacks energy.",
     "matters": "Praise needs energy and speaking needs to be heard clearly. A quiet room fails both.",
     "careful": "Bring the main level up a little at a time and listen for feedback."
@@ -3519,7 +3519,7 @@
    },
    "words": {
     "symptom": "There is a hum",
-    "why": "A steady low tone at the mains frequency is coming through the system.",
+    "why": "A steady low tone from the mains is coming through.",
     "means": "A constant low drone or buzz that is there between songs and under the speaking.",
     "matters": "Hum is heard most in the quiet moments like prayer. It also uses speaker power.",
     "careful": "Look for the cause first. EQ cannot remove hum without making the sound thin."
@@ -3710,7 +3710,7 @@
    },
    "words": {
     "symptom": "One main speaker may be off",
-    "why": "The sound is coming from only one side, so half the room hears less.",
+    "why": "Sound is coming from one side only.",
     "means": "One side of the room is quieter, or the sound seems to come from one corner.",
     "matters": "People on the quiet side miss the message and do not know why.",
     "careful": "Check cables and power before changing the mixer. Do not turn the other side up to compensate."
@@ -3763,7 +3763,7 @@
    },
    "words": {
     "symptom": "The two sides sound different",
-    "why": "One speaker is louder than the other, so the sound leans to one side.",
+    "why": "One speaker is louder than the other.",
     "means": "Walking from one side of the room to the other the level changes a lot.",
     "matters": "People on the quiet side hear less of the message.",
     "careful": "Set both sides equal at the amplifiers, not at the mixer."

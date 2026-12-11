@@ -27,7 +27,7 @@ verify:
   window_s: 10
 words:
   symptom: "A voice is distorting"
-  why: "The voice is too strong going into the mixer, so it crackles and breaks up."
+  why: "The voice is too strong going in, so it crackles."
   means: "A crackly, rough sound on loud words. It is the mixer's input running out of room."
   matters: "Distortion cannot be fixed later. It makes every loud word harsh and unclear."
   careful: "Fix it at the gain knob, not the fader. Bring the gain down until the red light stops."

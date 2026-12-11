@@ -208,6 +208,17 @@ describe("pickEqBand", () => {
     expect(choice.exact).toBe(true);
   });
 
+  it("among bands that sweep the same range, the one nearest its usual place takes the pitch", () => {
+    const xr = getProfile("behringer-xr18")!;
+    expect(pickEqBand(xr, 300).band.id).toBe("lomid");
+    expect(pickEqBand(xr, 3000).band.id).toBe("himid");
+  });
+
+  it("when a shelf and a bell are equally far off, the bell wins", () => {
+    // 500 Hz is the same distance from a 100 Hz low shelf as from a 2.5 kHz mid bell.
+    expect(pickEqBand(getProfile("yamaha-mg")!, 500).band.id).toBe("mid");
+  });
+
   it("sends 10 kHz to the high shelf on a fixed desk", () => {
     expect(pickEqBand(getProfile("behringer-xenyx")!, 10000).band.id).toBe("high");
   });

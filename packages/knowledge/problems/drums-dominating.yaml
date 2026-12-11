@@ -28,7 +28,7 @@ verify:
   window_s: 15
 words:
   symptom: "The drums are too loud"
-  why: "The drums are louder than the rest of the band and the room is louder than it should be."
+  why: "The drums are louder than the rest of the band."
   means: "The drum kit is the first thing you hear and it drives over the singing."
   matters: "Drums that are too loud crowd out voices and are hard on the ears near the front."
   careful: "On a small stage the kit is already loud without the speakers. Ask the drummer too."

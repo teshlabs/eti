@@ -30,7 +30,7 @@ verify:
   window_s: 15
 words:
   symptom: "The sound is dull"
-  why: "The highs are missing, so words lose their edge and the music loses sparkle."
+  why: "The highs are missing, so words lose their edge."
   means: "The sound is dark and muffled. S sounds disappear and cymbals are barely there."
   matters: "Words are harder to understand when the highs are missing, which hurts most when someone is speaking."
   careful: "Boost a little and stay far from the feedback point. If it starts to ring, back off."

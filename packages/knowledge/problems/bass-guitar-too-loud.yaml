@@ -28,7 +28,7 @@ verify:
   window_s: 15
 words:
   symptom: "The bass guitar is too loud"
-  why: "The bass guitar is pushing up the low end and covering the other instruments."
+  why: "The bass guitar is covering the other instruments."
   means: "The bass guitar rumbles under everything and you hear it more than the voices."
   matters: "A loud bass takes up the space that voices and keys need, and tires the ears."
   careful: "Take it down a little at a time. The bass should be felt more than heard."

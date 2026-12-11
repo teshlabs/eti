@@ -142,27 +142,30 @@ describe("the sentence builder", () => {
   const mud = getProblem("lowmid-buildup") as Problem;
   const fix = (mud.fixes["keys-lowmid"] as NonNullable<Problem["fixes"][string]>)[0]!;
 
-  it("speaks in dB on a digital desk and names the channel, band and pitch", () => {
+  it("says it in plain words on a digital desk and keeps the numbers for the engineer line", () => {
     const a = buildAdvice(mud, "keys-lowmid", fix, ctxFor("behringer-xr18", { dominantRole: "keys" }));
-    expect(a.instruction).toMatch(/Channel 3 \(Keyboard\)/);
-    expect(a.instruction).toMatch(/about 3 dB/);
+    expect(a.instruction).toBe("Cut some low mids on keyboard a little.");
+    expect(a.where).toBe("Channel 3, Keyboard: EQ, low mid, around 300 Hz.");
+    expect(a.numbers).toBe("-3 dB at 315 Hz, Q 1.4");
     expect(a.sentence.startsWith("The sound is muddy. ")).toBe(true);
     expect(a.sentence.endsWith("blurs the band.")).toBe(true);
   });
-  it("gives a turn from where the knob is now on an analog desk, not a clock position", () => {
+  it("gives a small turn on an analog desk, never a clock position or dB in the plain line", () => {
     const a = buildAdvice(mud, "keys-lowmid", fix, ctxFor("yamaha-mg", { dominantRole: "keys" }));
-    expect(a.instruction).toMatch(/turning it left about (an hour|\d+ hours)/);
+    expect(a.instruction).toBe("Cut some low mids on keyboard, a small turn down.");
     expect(a.instruction).not.toMatch(/o'clock|dB/);
+    expect(a.where).toBe("Channel 3, Keyboard: the LOW knob.");
     expect(a.steps.join(" ")).not.toMatch(/12 o'clock/);
   });
   it("turns the other way for a boost", () => {
     const boost = { ...fix, action: "boost" as const };
-    expect(buildAdvice(mud, "keys-lowmid", boost, ctxFor("yamaha-mg", { dominantRole: "keys" })).instruction).toMatch(/turning it right/);
+    expect(buildAdvice(mud, "keys-lowmid", boost, ctxFor("yamaha-mg", { dominantRole: "keys" })).instruction).toMatch(/Add some low mids to keyboard, a small turn up/);
   });
-  it("gives a clock position only when the knob is known to start at 12 o'clock", () => {
+  it("gives a clock position only in the steps, and only when the knob is known to start at 12 o'clock", () => {
     const a = buildAdvice(mud, "keys-lowmid", fix, { ...ctxFor("yamaha-mg", { dominantRole: "keys" }), knobsAtCentre: true });
-    expect(a.instruction).toMatch(/from 12 o'clock to about \d+ o'clock/);
+    expect(a.instruction).not.toMatch(/o'clock/);
     expect(a.steps.join(" ")).toMatch(/12 o'clock/);
+    expect(a.steps.join(" ")).toMatch(/about \d+ o'clock/);
   });
   it("says so when a fixed EQ band cannot reach the pitch", () => {
     const a = buildAdvice(mud, "keys-lowmid", fix, ctxFor("behringer-xenyx", { dominantRole: "keys" }));
@@ -175,10 +178,9 @@ describe("the sentence builder", () => {
     expect(a.amountDb).toBe(Math.min(10, profile.stepLimitDb));
     expect(a.limited).toBe(profile.stepLimitDb < 10);
   });
-  it("uses a different verb for a different variant, and the same words for the same one", () => {
-    const words = [0, 1, 2].map((v) => buildAdvice(mud, "keys-lowmid", fix, ctxFor("behringer-xr18", { dominantRole: "keys" }), v).instruction);
-    expect(new Set(words).size).toBe(3);
-    expect(buildAdvice(mud, "keys-lowmid", fix, ctxFor("behringer-xr18"), 4).instruction).toBe(buildAdvice(mud, "keys-lowmid", fix, ctxFor("behringer-xr18"), 4).instruction);
+  it("uses the same plain words every time, whatever the variant", () => {
+    const words = [0, 1, 2, 4].map((v) => buildAdvice(mud, "keys-lowmid", fix, ctxFor("behringer-xr18", { dominantRole: "keys" }), v).instruction);
+    expect(new Set(words).size).toBe(1);
   });
   it("skips a fix for a channel the church does not have, and for gear it lacks", () => {
     const noOrgan = { ...ctxFor("behringer-xr18"), channels: CHANNELS.filter((c) => c.role !== "organ") };
@@ -206,8 +208,12 @@ describe("the sentence builder", () => {
             const a = buildAdvice(p, causeId, f, ctx);
             built++;
             const where = `${profile.id} ${p.id} ${causeId}`;
-            expect(a.instruction.length, where).toBeLessThanOrEqual(170);
+            expect(a.instruction.length, where).toBeLessThanOrEqual(110);
             expect(a.instruction.length, where).toBeGreaterThan(8);
+            expect(a.where.length, where).toBeLessThanOrEqual(110);
+            expect(a.where.length, where).toBeGreaterThan(8);
+            expect(a.reason.split(/\s+/).length, where).toBeLessThanOrEqual(12);
+            expect(a.instruction, where).not.toMatch(/ at about |Turn down the .* by about/);
             expect(a.instruction, where).not.toMatch(/undefined|NaN|\{|\}/);
             expect(a.reason.length, where).toBeLessThanOrEqual(140);
             expect(a.steps.length, where).toBeGreaterThanOrEqual(2);

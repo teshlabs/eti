@@ -34,7 +34,7 @@ describe("what the church calls the main speakers", () => {
     const base: MixContext = { profile: getProfile("behringer-xr18")!, channels: [], gear: { geq: true, subAux: true, comp: false }, moment: "worship" };
     const plain = buildAdvice(problem, Object.keys(problem.fixes)[0]!, fix, base).instruction;
     const house = buildAdvice(problem, Object.keys(problem.fixes)[0]!, fix, { ...base, mainWord: "House" }).instruction;
-    expect(house).toContain("House (");
-    expect(plain).not.toContain("House");
+    expect(house).toBe("Reduce house a little.");
+    expect(plain).toBe("Reduce the main speakers a little.");
   });
 });

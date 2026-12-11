@@ -41,7 +41,7 @@ verify:
   window_s: 10
 words:
   symptom: "Feedback is ringing"
-  why: "A mic is hearing its own speaker, so the sound feeds back and grows until it screams."
+  why: "A mic is hearing its own speaker and it is growing."
   means: "A loud ringing or howling tone that gets louder by itself. The sound goes from the speakers into a mic and back out again, round and round."
   matters: "It hurts ears, frightens people and stops the service. It can also damage speakers if it goes on."
   careful: "Pull the fader down first, fast. Do not turn anything up while it rings. Once it stops, bring the mic back up a little at a time."
