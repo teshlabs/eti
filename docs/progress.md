@@ -70,3 +70,15 @@ A short running log. Newest first.
   signal generators.
 - 2026-12-09: Repository created. Plan, problem bank design, phase prompts and
   repo instructions added. Next: Phase 0 (Foundations).
+- 2026-12-11: Item 11 (silent-room test): 20 Hz high-pass, shared ambient floor, program gate
+  (open after 2 s present, close after 5 s absent), cards and channel names gated, thumps
+  without a voice become "Hold the phone still". Quiet-room replay test added. Next: item 6.
+- 2026-12-11: Item 6 (balance), real numbers. Strict acceptance (ETI_STRICT=1, 20 trials) was
+  not met after two tuning attempts. Attempt 1: 300 fit iterations. Attempt 2: misfit judged on
+  third-octave sums. Last 4-trial run, trusted coverage while playing: voice 20% (need 60%),
+  keys 16% (need 40%), bass 38%, kick 60%. Wrong while trusted: voice 0%, keys 38.9%, bass 0%,
+  kick 0%. Median trusted error: voice 1.62 dB, keys 3.75 dB, bass 1.69 dB, kick 0.88 dB.
+  The limit is the per-frame residual of the fit for harmonic inputs, not stability.
+  Balance advice stays off (developer switch, default false); balance says "Not sure".
+  Not done in this PR: engine tracker v2 on the new shapes, template migration v1 to v2,
+  balance-eval replay tool. They are in docs/later.md.

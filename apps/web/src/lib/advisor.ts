@@ -21,6 +21,11 @@ export interface AdvisorInput {
   mainWord?: string;
   /** What the band sounds like in this room, taught in the line check. Null or missing: balance says Not sure. */
   balance?: BalanceTemplates | null;
+  /**
+   * Whether the balance estimate may drive advice. Off by default: the estimator has not met its accuracy target yet, so
+   * with this off every balance metric is null and no card or channel name comes from it.
+   */
+  balanceAdvice?: boolean;
 }
 
 export interface AdvisorOptions {
@@ -129,12 +134,13 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
       // The decision layer counts in seconds; a faster feed would only make every wait shorter than it says.
       if (t - lastTime < 1) return decider.state();
       lastTime = t;
-      const context = mixContext(input.mixer, input.moment, input.instruments, input.mainWord, reading?.trusted && reading.dominant ? reading.dominant.group : null, reading?.trusted ? trustedGroups(reading) : []);
+      const usable = input.balanceAdvice === true ? reading : null;
+      const context = mixContext(input.mixer, input.moment, input.instruments, input.mainWord, usable?.trusted && usable.dominant ? usable.dominant.group : null, usable?.trusted ? trustedGroups(usable) : []);
       const situation = builder.update({
         frame: input.frame,
         moment: input.moment?.moment ?? null,
         instruments: input.instruments,
-        balance: reading,
+        balance: usable,
         // The recogniser's speech rhythm is not passed on yet, so the speech-clarity rule that needs it stays quiet.
         speechModulation: null,
         offsetDb: input.offsetDb,

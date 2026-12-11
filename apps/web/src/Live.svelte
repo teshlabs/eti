@@ -36,6 +36,7 @@
     setup,
     setupName,
     balance = null,
+    balanceAdvice = false,
     onBalanceLearned,
     showNumbers,
     onShowNumbers,
@@ -65,6 +66,7 @@
     setupName: string;
     /** What the band sounds like in this room, from the line check. Null: the band tile says Not sure. */
     balance?: BalanceTemplates | null;
+    balanceAdvice?: boolean;
     onBalanceLearned?: (templates: BalanceTemplates) => void;
     /** One switch for the whole phone; numbers stay behind it. */
     showNumbers: boolean;
@@ -128,7 +130,7 @@
       shownDose = dose;
     }
     // The advisor goes first: its gate feeds the ambient floor that the words measure reads.
-    decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer, mainWord, balance });
+    decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer, mainWord, balance, balanceAdvice });
     programPresent = advisor.program().programPresent;
     extraIssues = advisor.extraGuardIssues();
     // The words tile reads the speech level and the pauses between phrases while someone is speaking.

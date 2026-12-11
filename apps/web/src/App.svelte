@@ -13,6 +13,7 @@
   import { Capacitor } from "@capacitor/core";
   import { browserDownload } from "./lib/report-share";
   import { capturePath, clearUsage, loadUsage, recordUsage, setUsageEnabled, shareUsage, usageEnabled, type CapturePath } from "./lib/usage-log";
+  import { readBalanceAdvice, writeBalanceAdvice } from "./lib/balance-advice";
   import { readDeveloperMode, writeDeveloperMode } from "./lib/developer-mode";
   import Recordings from "./Recordings.svelte";
   import Labelling from "./Labelling.svelte";
@@ -227,6 +228,7 @@
     if (current?.id === id) await switchTo((left[0] as SavedSetup).id);
   }
   let developerMode = $state(readDeveloperMode(localStorage));
+  let balanceAdvice = $state(readBalanceAdvice(localStorage));
 
   let capture = $state<LiveCapture | null>(null);
   let recordings: ReturnType<typeof Recordings> | undefined = $state();
@@ -598,6 +600,11 @@
       {showNumbers}
       onShowNumbers={setShowNumbers}
       {developerMode}
+      {balanceAdvice}
+      onBalanceAdvice={(on) => {
+        balanceAdvice = on;
+        writeBalanceAdvice(localStorage, on);
+      }}
       onEnableDeveloper={() => void setDeveloperMode(true)}
       onDisableDeveloper={() => void setDeveloperMode(false)}
       {usageOn}
@@ -648,6 +655,7 @@
         setup={setup ?? defaultInputs()}
         setupName={current?.name ?? "My church"}
         balance={current?.balance ?? null}
+        {balanceAdvice}
         onBalanceLearned={(templates) => current && commit({ ...current, balance: templates })}
         {showNumbers}
         onShowNumbers={setShowNumbers}
