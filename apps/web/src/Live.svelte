@@ -18,7 +18,7 @@
     roomLevel,
   } from "./lib/live";
   import { TOLERANCE_DB, toneView } from "./lib/tone";
-  import { answerFor, feedbackWatchWord, numberLines, numbersHeading, readingsWait, rtaView, tilesFor, type Tile } from "./lib/answer";
+  import { answerFor, feedbackWatchWord, bandLines, numberLines, numbersHeading, readingsWait, rtaView, tilesFor, type Tile } from "./lib/answer";
   import Mark from "./Mark.svelte";
   import Learn from "./Learn.svelte";
   import { clarityAdvice, createClarityTracker, type BalanceTemplates, type ClarityReading } from "@eti/engine";
@@ -216,6 +216,7 @@
   const watch = $derived(feedbackWatchWord(frame?.feedback ?? null));
   const rta = $derived(frame ? rtaView(frame.bands.centres, frame.bands.levelsDb) : null);
   const numbers = $derived(frame ? numberLines(frame, offsetDb) : []);
+  const bandRows = $derived(frame ? bandLines(frame.bands.centres, frame.bands.levelsDb) : []);
   let momentOpen = $state(false);
   let openTile = $state<Tile["id"] | null>(null);
 
@@ -344,7 +345,12 @@
     <section class="numbers" aria-label="Numbers">
       <h2>{numbersHeading(programPresent)}</h2>
       <dl>
-        {#each numbers as row, i (i)}<dt>{row.label}</dt><dd>{row.value}</dd>{/each}
+        {#each numbers as row, i (i)}<dt>{row.label}</dt><dd>{row.value}{#if row.note}<span class="small dim note">{row.note}</span>{/if}</dd>{/each}
+      </dl>
+      <h3>Spectrum, raw</h3>
+      <p class="small dim">Third-octave levels with the energy summed across each band, as the mic hears them. Only DC and sub-20 Hz are removed.</p>
+      <dl>
+        {#each bandRows as row (row.hz)}<dt>{row.hz} Hz</dt><dd>{row.value}</dd>{/each}
       </dl>
       {#if rta}
         <svg width="100%" viewBox="0 0 350 110" role="img" aria-label="Third-octave curve against the target">
@@ -368,6 +374,10 @@
 {/if}
 
 <style>
+  .numbers dd .note {
+    display: block;
+  }
+
   .live {
     display: flex;
     flex-direction: column;

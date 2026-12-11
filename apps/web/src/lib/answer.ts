@@ -1,6 +1,7 @@
 import type { AnalysisFrame, BalanceGroup, BalanceReading, Card, ClarityReading, DecisionState } from "@eti/engine";
+import { minReliableHz } from "@eti/dsp";
 import { MOMENT_LOUDNESS, loudnessForMoment } from "@eti/engine";
-import { spoken } from "@eti/knowledge";
+import { spoken, withThe } from "@eti/knowledge";
 import type { Moment } from "@eti/ml";
 import { guardNote } from "./live";
 import { ZONES } from "./tone";
@@ -42,8 +43,7 @@ const RESULT_WORDS: Partial<Record<Card["state"], string>> = {
 function feedbackThing(card: Card | undefined): string {
   const name = card?.advice.channel?.name;
   if (!name) return "the main voice";
-  const said = spoken(name);
-  return said === "main voice" ? "the main voice" : said;
+  return withThe(name);
 }
 
 export interface AnswerInput {
@@ -257,20 +257,60 @@ export function numbersHeading(programPresent: boolean): string {
   return programPresent ? "Numbers" : "Room noise";
 }
 
-export function numberLines(frame: AnalysisFrame, offsetDb: number | null): Array<{ label: string; value: string }> {
-  const fmt = (v: number): string => (Number.isFinite(v) ? v.toFixed(1) : "--");
-  const spl = (dbfs: number): string => (offsetDb === null ? "needs calibration" : `${fmt(dbfs + offsetDb)} dB`);
-  const lines: Array<{ label: string; value: string }> = [
-    { label: "LAeq 1 min", value: offsetDb === null ? "needs calibration" : `${fmt(frame.leqA.leq1 + offsetDb)} dB(A)` },
-    { label: "LAeq 10 min", value: offsetDb === null ? "needs calibration" : `${fmt(frame.leqA.leq10 + offsetDb)} dB(A)` },
-    { label: "LAeq 60 min", value: offsetDb === null ? "needs calibration" : `${fmt(frame.leqA.leq60 + offsetDb)} dB(A)` },
-    { label: "Short-term loudness", value: `${fmt(frame.loudness.shortTermLufs)} LUFS` },
-    { label: "dB(A) now", value: spl(frame.level.aSlowDbfs).replace(" dB", " dB(A)") },
-    { label: "dB(C) now", value: spl(frame.level.cSlowDbfs).replace(" dB", " dB(C)") },
+/** The meter time constants, spelled out so every number says what window it covers. */
+export const SLOW_METER = "slow, 1 s";
+export const FAST_METER = "fast, 125 ms";
+/** Phone mics roll off below about this, so what they show there is approximate. */
+export const PHONE_MIC_FLOOR_HZ = 100;
+/** The FFT behind the band readings, so the lowest reliable band can be named. */
+const BAND_FFT_SIZE = 16384;
+
+export type NumberLine = { label: string; value: string; note?: string };
+
+/**
+ * The numbers an engineer wants, in order, for the "Show numbers" panel. Every line says what it is: calibrated or
+ * relative, its weighting and its time window. A reading that cannot be made shows "--" and why, never a guess.
+ */
+export function numberLines(frame: AnalysisFrame, offsetDb: number | null): NumberLine[] {
+  const fmt = (v: number): string => v.toFixed(1);
+  const calibrated = offsetDb !== null;
+  const kind = calibrated ? "calibrated" : "approximate, phone not calibrated";
+  // Without calibration the level is still shown, but as what it is: a level against the phone's own full scale.
+  const level = (dbfs: number, weighting: "A" | "C"): string => {
+    if (!Number.isFinite(dbfs)) return "-- (nothing measured yet)";
+    return calibrated ? `${fmt(dbfs + (offsetDb as number))} dB(${weighting})` : `${fmt(dbfs)} dBFS(${weighting}), relative`;
+  };
+  const lines: NumberLine[] = [
+    { label: "LAeq 1 min", value: level(frame.leqA.leq1, "A"), note: `A-weighted, 1 min window, ${kind}` },
+    { label: "LAeq 10 min", value: level(frame.leqA.leq10, "A"), note: `A-weighted, 10 min window, ${kind}` },
+    { label: "LAeq 60 min", value: level(frame.leqA.leq60, "A"), note: `A-weighted, 60 min window, ${kind}` },
+    { label: `dB(A) now (${SLOW_METER})`, value: level(frame.level.aSlowDbfs, "A"), note: `A-weighted, ${SLOW_METER}, ${kind}` },
+    { label: `dB(C) now (${SLOW_METER})`, value: level(frame.level.cSlowDbfs, "C"), note: `C-weighted, ${SLOW_METER}, ${kind}` },
+    {
+      label: "Short-term loudness (3 s)",
+      value: Number.isFinite(frame.loudness.shortTermLufs) ? `${fmt(frame.loudness.shortTermLufs)} LU, relative` : "-- (3 seconds not measured yet)",
+      note: "K-weighted, 3 s window, relative to the phone's full scale, not to a broadcast target",
+    },
     { label: "Confidence", value: `${Math.round(frame.guard.confidence * 100)}%` },
   ];
+  if (!calibrated) lines.push({ label: "Calibration", value: "phone not calibrated", note: "Levels above are approximate until the phone is calibrated" });
   for (const tone of frame.feedback.tones.slice(0, 3)) lines.push({ label: "Feedback candidate", value: `${Math.round(tone.frequency)} Hz, ${tone.growthDbPerSecond >= 0 ? "+" : ""}${tone.growthDbPerSecond.toFixed(1)} dB per second` });
   return lines;
+}
+
+/**
+ * The raw third-octave levels, unshaped: energy summed across each band, relative to the phone's full scale. A band
+ * below what the analysis can resolve says so, and a band below 100 Hz is marked as approximate on a phone mic.
+ * Nothing is boosted to make up for the phone's roll-off.
+ */
+export function bandLines(centres: readonly number[], levelsDb: readonly number[], sampleRate = 48000): Array<{ hz: number; value: string }> {
+  const reliable = minReliableHz(BAND_FFT_SIZE, sampleRate, 3);
+  return centres.map((hz, i) => {
+    if (hz < reliable) return { hz, value: "not reliable on this phone" };
+    const v = levelsDb[i];
+    if (v === undefined || !Number.isFinite(v)) return { hz, value: "-- (no reading)" };
+    return { hz, value: `${v.toFixed(1)} dBFS (Z, 1 s)${hz < PHONE_MIC_FLOOR_HZ ? ", approximate on a phone mic" : ""}` };
+  });
 }
 
 export interface RtaPoint {

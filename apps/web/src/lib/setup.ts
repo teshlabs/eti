@@ -30,9 +30,9 @@ export function withCount(record: InputsRecord, id: string, count: number): Inpu
   if (record.extras.some((e) => e.id === id)) {
     return { ...record, extras: record.extras.map((e) => (e.id === id ? { ...e, count: clamp(count) } : e)) };
   }
-  // The main voice is exactly one input: it can be taken away but never counted past one.
-  const limit = itemById(id)?.single ? 1 : MAX_COUNT;
-  const next = Math.min(clamp(count), limit);
+  // The main voice is exactly one input, always: it cannot be counted past one or taken away.
+  const single = itemById(id)?.single === true;
+  const next = single ? 1 : Math.min(clamp(count), MAX_COUNT);
   const counts = { ...record.counts };
   if (next === 0) delete counts[id];
   else counts[id] = next;

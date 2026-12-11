@@ -159,7 +159,7 @@ describe("the sentence builder", () => {
 
   it("says it in plain words on a digital desk and keeps the numbers for the engineer line", () => {
     const a = buildAdvice(mud, "keys-lowmid", fix, ctxFor("behringer-xr18", { dominantRole: "keys" }));
-    expect(a.instruction).toBe("Cut some low mids on keyboard a little.");
+    expect(a.instruction).toBe("Cut some low mids on the keyboard a little.");
     expect(a.where).toBe("Channel 3, Keyboard: EQ, low mid, around 300 Hz.");
     expect(a.numbers).toBe("-3 dB at 315 Hz, Q 1.4");
     expect(a.sentence.startsWith("The sound is muddy. ")).toBe(true);
@@ -370,5 +370,15 @@ describe("the combination validator", () => {
     expect(validateCombination({ id: "x", kind: "no_raise_after_ring", note: "n", after_clears: ["feedback-active"], for_s: 30 }, ids)).toEqual([]);
     expect(validateCombination({ id: "x", kind: "no_raise_after_ring", note: "n", after_clears: ["feedback-active"], for_s: 0 }, ids).join()).toMatch(/for_s/);
     expect(validateCombination({ id: "x", kind: "no_raise_after_ring", note: "n", after_clears: ["nonsense"], for_s: 30 }, ids).join()).toMatch(/not a problem/);
+  });
+});
+
+describe("names inside a sentence", () => {
+  it("takes the for an instrument and nothing for a numbered input", async () => {
+    const { withThe } = await import("./phrases");
+    expect(withThe("Keyboard")).toBe("the keyboard");
+    expect(withThe("Lead vocal")).toBe("the lead vocal");
+    expect(withThe("Backing voice 2")).toBe("backing voice 2");
+    expect(withThe("Main voice")).toBe("the main voice");
   });
 });

@@ -103,7 +103,7 @@
             {#if item.single}<span class="dim small">The pastor and the lead singer use this one.</span>{/if}
           </span>
           {#if item.single}
-            <button class="minus" onclick={() => changeInputs(withCount(value.inputs, item.id, 0))} aria-label="Remove {item.name}">&minus;</button>
+            <!-- The main voice is always one input, so there is nothing to add or remove. -->
           {:else}
             <div class="stepper">
               <button class="minus" onclick={() => changeInputs(withCount(value.inputs, item.id, n - 1))} aria-label="One fewer {item.name}">&minus;</button>
