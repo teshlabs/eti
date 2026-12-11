@@ -16,6 +16,7 @@ import {
   type MixContext,
   type Problem,
   type Situation,
+  ungated,
   priorityTier,
   relevance,
 } from "@eti/knowledge";
@@ -209,6 +210,8 @@ interface InFlight {
   /** The moment when the volunteer tapped, to notice it changing under the check. */
   moment: string | null;
   momentChanged: boolean;
+  /** The program gate closed during the check: the room fell quiet, so the reading says nothing about the fix. */
+  programLost: boolean;
   /** Overall level before the change, to notice the music getting louder or softer. */
   levelBefore: number | null;
 }
@@ -285,7 +288,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     const levelAfter = reading("level.dbfs", f.endsAt);
     const ownLevel = verify.metric.startsWith("level.");
     const levelMoved = !ownLevel && f.levelBefore !== null && levelAfter !== null && Math.abs(levelAfter - f.levelBefore) > LEVEL_MOVE_DB;
-    if (f.momentChanged || levelMoved) kind = "unclear";
+    if (f.momentChanged || f.programLost || levelMoved) kind = "unclear";
     const inverse = kind === "worse" ? inverseFix(f.fix) : null;
     return {
       ...f.card,
@@ -335,11 +338,23 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     }
     recent = recent.filter((c) => (recentUntil.get(c.problemId) ?? 0) > timeSeconds);
 
+    // Nothing playing: only a ring is judged. Every persistence timer starts again, so a problem that was
+    // building when the music stopped cannot be "confirmed" the moment it starts, and a quiet room's noise
+    // never accumulates into one.
+    const programPresent = situation.programPresent !== false;
+    if (!programPresent) {
+      heldSince.clear();
+      if (flight) flight.programLost = true;
+    }
+    // A ring is dangerous with nobody on the mic, so a feedback fix may name any input, heard or not.
+    const contextFor = (p: Problem): MixContext => (p.family === "feedback" ? ungated(context) : context);
+
     // Which problems are happening.
     const active: Array<{ problem: Problem; causeId: string }> = [];
     const holding = new Set<string>();
     const trustedEnough = confidenceIn >= 0.5;
     for (const problem of measurable) {
+      if (!programPresent && problem.family !== "feedback") continue;
       const match = matchProblem(problem, situation);
       if (!match.holds) {
         heldSince.delete(problem.id);
@@ -381,7 +396,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
         if (!(rule.after_clears ?? []).includes(a.problem.id)) continue;
         const channels = new Set<number>();
         for (const fix of a.problem.fixes[a.causeId] ?? []) {
-          const ch = fix.channel_of === undefined ? null : resolveChannel(fix.channel_of, context);
+          const ch = fix.channel_of === undefined ? null : resolveChannel(fix.channel_of, contextFor(a.problem));
           if (ch) channels.add(ch.n);
         }
         rang.set(a.problem.id, { last: timeSeconds, channels });
@@ -395,7 +410,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
           const seen = rang.get(id);
           if (!seen || timeSeconds - seen.last >= (rule.for_s ?? 0)) continue;
           if (fix.control === "main.fader") return true;
-          const ch = fix.channel_of === undefined ? null : resolveChannel(fix.channel_of, context);
+          const ch = fix.channel_of === undefined ? null : resolveChannel(fix.channel_of, ungated(context));
           if (fix.control.startsWith("channel.") && ch !== null && seen.channels.has(ch.n)) return true;
         }
       }
@@ -418,7 +433,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
         if (triedAt !== undefined && timeSeconds - triedAt < TRIED_FOR_SECONDS) continue;
         if (noRaise && (RAISING_ACTIONS as readonly string[]).includes(fix.action)) continue;
         if (refusedAfterRing(fix)) continue;
-        const check = checkFix(fix, context);
+        const check = checkFix(fix, contextFor(problem));
         if (!check.available) {
           if (check.reason?.startsWith("No knob")) outOfReach = true;
           continue;
@@ -443,7 +458,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       // The count goes up the moment a problem reaches the front, so while it stays there the wording
       // must not move to the next variant, or the card would change under the volunteer's thumb.
       const shown = Math.max(0, (shownCount.get(problem.id) ?? 0) - (problem.id === currentKey ? 1 : 0));
-      const advice = buildAdvice(problem, causeId, chosen.fix, context, shown);
+      const advice = buildAdvice(problem, causeId, chosen.fix, contextFor(problem), shown);
       candidates.push({
         problemId: problem.id,
         title: problem.words.symptom,
@@ -575,6 +590,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
         before,
         moment: lastMoment,
         momentChanged: false,
+        programLost: false,
         levelBefore: beforeReading("level.dbfs", timeSeconds),
       };
       coolingUntil = Math.max(coolingUntil, timeSeconds + window);
