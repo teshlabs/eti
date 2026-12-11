@@ -37,7 +37,7 @@ export type LoudnessWord = "Quiet" | "Comfortable" | "Loud" | "Too loud";
 /**
  * Words for the room level in dB(A). Cut-offs follow common hearing-safety practice
  * (85 dB(A) is the usual 8-hour limit); what is right for a given moment of the
- * service comes in Phase 3, so these say nothing about too quiet for a sermon.
+ * service comes in Phase 3, so these say nothing about too quiet for speaking.
  */
 export function loudnessWord(splA: number): LoudnessWord {
   if (splA < 50) return "Quiet";
