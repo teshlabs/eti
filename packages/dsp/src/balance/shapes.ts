@@ -105,6 +105,12 @@ export interface MixEstimate {
   residual: number;
   /** 0 to 1, falling as the residual grows. 0.6 is the line for trusting the estimate. */
   confidence: number;
+  /**
+   * The same measure for each input on its own: how much of the observed energy is left unexplained in the
+   * bands where that input's own shapes carry 80 percent of their energy. An input is trusted only when its
+   * own bands are understood, whatever the rest of the mix does.
+   */
+  inputResidual: number[];
   /** Power the room's own noise shapes took. */
   backgroundPower: number;
   /** Share of each input's power sitting in its single strongest shape: a high value on an input that should be varied is a warning. */
@@ -121,7 +127,7 @@ const ENERGY_SHARE = 0.8;
  * next, and a fit to the average of them must explain a blur no instrument ever made. The powers are
  * then added up, which is how sound adds.
  */
-export function estimateMix(framesDb: ReadonlyArray<readonly number[]> | readonly number[], inputs: readonly MixInput[], background: ReadonlyArray<readonly number[]>, reference: number, options: { iterations?: number } = {}): MixEstimate {
+export function estimateMix(framesDb: ReadonlyArray<readonly number[]> | readonly number[], inputs: readonly MixInput[], background: ReadonlyArray<readonly number[]>, reference: number, options: { iterations?: number; pairBands?: boolean } = {}): MixEstimate {
   const frames: ReadonlyArray<readonly number[]> = typeof framesDb[0] === "number" ? [framesDb as readonly number[]] : (framesDb as ReadonlyArray<readonly number[]>);
   const templates: Array<readonly number[]> = [];
   const owner: number[] = [];
@@ -141,7 +147,7 @@ export function estimateMix(framesDb: ReadonlyArray<readonly number[]> | readonl
   let warm: number[] | undefined;
   for (const f of frames) {
     const p = bandPower(f);
-    const solved = solveWeights(p, templates, { iterations: options.iterations ?? 80, warmStart: warm });
+    const solved = solveWeights(p, templates, { iterations: options.iterations ?? 300, warmStart: warm });
     warm = solved.weights;
     solved.weights.forEach((w, j) => (totalWeights[j] = (totalWeights[j] as number) + w));
     for (let b = 0; b < bands; b++) power[b] = (power[b] as number) + (p[b] as number);
@@ -157,12 +163,23 @@ export function estimateMix(framesDb: ReadonlyArray<readonly number[]> | readonl
     } else backgroundPower += wt;
   });
 
+  // The misfit is judged on third-octave sums (pairs of the sixth-octave bands). A harmonic voice puts a partial in one
+  // sixth-octave band or the next as its pitch moves, which no handful of shapes can follow, but it is the same sound;
+  // a wrong mix moves energy by more than a band's width. Where the bands are a third-octave grid already, nothing is paired.
+  const pair = (v: readonly number[]): number[] => {
+    if (!options.pairBands) return [...v];
+    const out: number[] = [];
+    for (let b = 0; b < v.length; b += 2) out.push((v[b] as number) + ((v[b + 1] as number | undefined) ?? 0));
+    return out;
+  };
+  const powerJudged = pair(power);
+  const judged = powerJudged.length;
   // Where do the taught inputs put their energy? The bands holding 80 percent of it are the ones that must be explained.
-  const energy = new Array<number>(bands).fill(0);
+  const energy = new Array<number>(judged).fill(0);
   totalWeights.forEach((wt, j) => {
     if ((owner[j] as number) < 0) return;
-    const s = templates[j] as readonly number[];
-    for (let b = 0; b < bands; b++) energy[b] = (energy[b] as number) + wt * (s[b] as number);
+    const s = pair(templates[j] as readonly number[]);
+    for (let b = 0; b < judged; b++) energy[b] = (energy[b] as number) + wt * (s[b] as number);
   });
   const order = energy.map((e, b) => ({ e, b })).sort((a, c) => c.e - a.e);
   const totalEnergy = energy.reduce((s, x) => s + x, 0);
@@ -175,15 +192,43 @@ export function estimateMix(framesDb: ReadonlyArray<readonly number[]> | readonl
   }
   let err = 0;
   let seen = 0;
+  const paired = templates.map((t) => pair(t));
   for (const b of chosen) {
     let m = 0;
-    totalWeights.forEach((wt, j) => (m += wt * ((templates[j] as readonly number[])[b] as number)));
-    err += Math.abs((power[b] as number) - m);
-    seen += power[b] as number;
+    totalWeights.forEach((wt, j) => (m += wt * ((paired[j] as number[])[b] as number)));
+    err += Math.abs((powerJudged[b] as number) - m);
+    seen += powerJudged[b] as number;
   }
   const residual = seen > 0 ? Math.min(1, err / seen) : 1;
+  // Each input judged on the bands that matter to it: those holding 80 percent of what its own shapes put out.
+  const inputResidual = inputs.map((_, i) => {
+    const own = new Array<number>(judged).fill(0);
+    totalWeights.forEach((wt, j) => {
+      if (owner[j] !== i) return;
+      const s = paired[j] as number[];
+      for (let b = 0; b < judged; b++) own[b] = (own[b] as number) + wt * (s[b] as number);
+    });
+    const ownTotal = own.reduce((a, x) => a + x, 0);
+    if (!(ownTotal > 0)) return 1;
+    const picked: number[] = [];
+    let got = 0;
+    for (const { e, b } of own.map((e, b) => ({ e, b })).sort((a, c) => c.e - a.e)) {
+      if (got >= ENERGY_SHARE * ownTotal && picked.length > 0) break;
+      picked.push(b);
+      got += e;
+    }
+    let miss = 0;
+    let all = 0;
+    for (const b of picked) {
+      let m = 0;
+      totalWeights.forEach((wt, j) => (m += wt * ((paired[j] as number[])[b] as number)));
+      miss += Math.abs((powerJudged[b] as number) - m);
+      all += powerJudged[b] as number;
+    }
+    return all > 0 ? Math.min(1, miss / all) : 1;
+  });
   const levelDb = weights.map(powerToLevelDb);
   const ref = levelDb[reference] ?? Number.NEGATIVE_INFINITY;
   const relativeDb = levelDb.map((l) => (Number.isFinite(l) && Number.isFinite(ref) ? l - ref : Number.NEGATIVE_INFINITY));
-  return { weights, levelDb, relativeDb, residual, confidence: Math.max(0, Math.min(1, 1 - residual / 0.625)), backgroundPower, shapeWeights };
+  return { weights, levelDb, relativeDb, residual, inputResidual, confidence: Math.max(0, Math.min(1, 1 - residual / 0.625)), backgroundPower, shapeWeights };
 }

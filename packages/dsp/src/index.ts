@@ -61,6 +61,8 @@ export type { MeasureOptions, RoomMeasurement } from "./room/measure";
 export { bandPower, estimateBalance, learnTemplate, normalise, powerToLevelDb, refineTemplate, solveWeights } from "./balance/nmf";
 export { LEARN_ITERATIONS, LEARN_SEED, RESIDUAL_TRUST, SHAPES_FOR_BACKGROUND, SHAPES_PER_INPUT, estimateMix, learnShapes } from "./balance/shapes";
 export type { MixEstimate, MixInput, ShapeOptions } from "./balance/shapes";
+export { STABLE_SECONDS, STABLE_STD_DB, createInputTrust } from "./balance/trust";
+export type { InputTrust } from "./balance/trust";
 export type { BalanceEstimate, SolveOptions, SolveResult, TemplateOptions } from "./balance/nmf";
 
 export { MODULATION_HZ, STI_BANDS, modulationDepth, sti } from "./clarity/sti";
