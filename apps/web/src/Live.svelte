@@ -109,7 +109,7 @@
   // The frame as the engine judges it: thumps with no voice are the phone being handled, which the signal alone does not show.
   let extraIssues = $state.raw<GuardIssue[]>([]);
   let learning = $state.raw<LearnTopic | null>(null);
-  const clarityTracker = createClarityTracker();
+  const clarityTracker = createClarityTracker(advisor.floor);
   let clarity = $state.raw<ClarityReading | null>(null);
 
   $effect(() => {
@@ -127,6 +127,10 @@
       dose += doseFraction(spl, dt);
       shownDose = dose;
     }
+    // The advisor goes first: its gate feeds the ambient floor that the words measure reads.
+    decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer, mainWord, balance });
+    programPresent = advisor.program().programPresent;
+    extraIssues = advisor.extraGuardIssues();
     // The words tile reads the speech level and the pauses between phrases while someone is speaking.
     clarity = clarityTracker.update({
       timeSeconds: frame.timeSeconds,
@@ -138,9 +142,6 @@
       room: room?.summary ?? null,
       bandPlaying: (instruments ?? []).some((i) => i.present === true && i.id !== "speech" && i.id !== "singing"),
     });
-    decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer, mainWord, balance });
-    programPresent = advisor.program().programPresent;
-    extraIssues = advisor.extraGuardIssues();
     log?.push({
       t: frame.timeSeconds,
       splA: spl,

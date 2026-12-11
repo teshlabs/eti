@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sti, testing } from "@eti/dsp";
+import { createAmbientFloor } from "./ambient-floor";
 import { clarityAdvice, clarityWord, createClarityTracker, octaveEchoes, type ClarityReading } from "./clarity";
 import { createAnalysisPipeline } from "./pipeline";
 import type { RoomSummary } from "./room";
@@ -38,15 +39,18 @@ interface Heard {
   legacySnr: number;
 }
 
-function listen(signal: Float32Array, rt: number, over: { speaking?: boolean; room?: RoomSummary | null } = {}): Heard {
+function listen(signal: Float32Array, rt: number, over: { speaking?: boolean; room?: RoomSummary | null; sharedFloor?: boolean } = {}): Heard {
   const pipe = createAnalysisPipeline({ sampleRate: SR });
-  const tracker = createClarityTracker();
+  // With a shared floor the owner (the program gate in the app) feeds it, and the tracker only reads it.
+  const floor = over.sharedFloor ? createAmbientFloor() : undefined;
+  const tracker = createClarityTracker(floor);
   let reading: ClarityReading | null = null;
   const seconds: number[] = [];
   const block = SR / 10;
   for (let at = 0, n = 0; at + block <= signal.length; at += block, n++) {
     pipe.push(signal.subarray(at, at + block));
     const f = pipe.frame();
+    floor?.push(f.leqFramesDbfs, false);
     if (n % 10 === 9) seconds.push(f.level.aSlowDbfs);
     reading = tracker.update({
       timeSeconds: f.timeSeconds,
@@ -66,6 +70,14 @@ function listen(signal: Float32Array, rt: number, over: { speaking?: boolean; ro
 }
 
 describe("clarity", () => {
+  it("reads the same from the floor the program gate keeps as from its own", { timeout: 60000 }, () => {
+    const own = listen(talker(60, 15), 1.0);
+    const shared = listen(talker(60, 15), 1.0, { sharedFloor: true });
+    expect(shared.reading).not.toBeNull();
+    expect(shared.reading?.sti).toBe(own.reading?.sti);
+    expect(shared.reading?.snrDb).toBe(own.reading?.snrDb);
+  });
+
   it("is within 0.05 of the index worked out from the true values, with 0.3 s pauses at 4 Hz syllables", { timeout: 60000 }, () => {
     const heard = listen(talker(60, 15), 1.0);
     const truth = sti({ rt60Seconds: new Array<number>(7).fill(1.0), snrDb: 15 });

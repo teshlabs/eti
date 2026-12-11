@@ -1,4 +1,5 @@
 import { sti, STI_BANDS } from "@eti/dsp";
+import { createAmbientFloor, type AmbientFloor } from "./ambient-floor";
 import type { RoomSummary } from "./room";
 
 /**
@@ -64,8 +65,6 @@ export interface ClarityTracker {
 /** Frames kept for the speech and the pauses: 300 frames of 100 ms is 30 seconds. */
 const FRAMES = 300;
 const FRAME_SECONDS = 0.1;
-/** The ambient floor is the 5th percentile of this many seconds. */
-const FLOOR_SECONDS = 600;
 /** A frame this far over the floor, while someone speaks, counts as speech. */
 const ACTIVE_OVER_FLOOR_DB = 10;
 /** Speech frames needed, so a cough does not stand for a talker. */
@@ -95,11 +94,12 @@ function octaveOf(centre: number): number {
  * frames well over that floor; and the ratio worked out in each octave, because the room and the
  * noise do not take the same share of every one.
  */
-export function createClarityTracker(): ClarityTracker {
+export function createClarityTracker(shared?: AmbientFloor): ClarityTracker {
   let frames: Array<{ t: number; db: number }> = [];
-  let floorFrames: number[] = [];
-  let floorAt = -Infinity;
-  let floorDb = Number.NEGATIVE_INFINITY;
+  // The same floor the program gate uses, so "quiet" means one thing everywhere. A caller that passes it
+  // feeds it (the gate does, every frame); on its own the tracker keeps and feeds one.
+  const ownsFloor = shared === undefined;
+  const ambient = shared ?? createAmbientFloor();
   let bandSamples: Array<{ t: number; levels: number[]; active: boolean }> = [];
   let centres: number[] = [];
 
@@ -109,24 +109,17 @@ export function createClarityTracker(): ClarityTracker {
       const n = input.leqFramesDbfs.length;
       input.leqFramesDbfs.forEach((db, i) => {
         const t = timeSeconds - (n - 1 - i) * FRAME_SECONDS;
-        if (!input.excluded && db > -120) {
-          floorFrames.push(db);
-          if (floorFrames.length > FLOOR_SECONDS / FRAME_SECONDS) floorFrames.shift();
-        }
         if (input.speaking && !input.excluded) frames.push({ t, db });
       });
       while (frames.length > FRAMES) frames.shift();
+      if (ownsFloor) ambient.push(input.leqFramesDbfs, input.excluded);
       if (!input.speaking) {
         // Words are only judged while someone talks; what was heard before is kept out of the next talk.
         frames = [];
         bandSamples = [];
         return null;
       }
-      if (timeSeconds - floorAt >= 5 && floorFrames.length >= 50) {
-        floorAt = timeSeconds;
-        floorDb = percentile(floorFrames, 0.05);
-      }
-      const floor = Math.max(floorDb, input.silenceDbfs ?? Number.NEGATIVE_INFINITY);
+      const floor = Math.max(ambient.floorDbfs() ?? Number.NEGATIVE_INFINITY, input.silenceDbfs ?? Number.NEGATIVE_INFINITY);
       if (!input.excluded && input.bandLevelsDb.length > 0 && n > 0 && input.bandLevelsDb.every((v) => Number.isFinite(v))) {
         centres = [...input.bandCentres];
         const latest = input.leqFramesDbfs.slice(-1);
@@ -163,9 +156,7 @@ export function createClarityTracker(): ClarityTracker {
     },
     reset() {
       frames = [];
-      floorFrames = [];
-      floorAt = -Infinity;
-      floorDb = Number.NEGATIVE_INFINITY;
+      if (ownsFloor) ambient.reset();
       bandSamples = [];
     },
   };

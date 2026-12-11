@@ -1,4 +1,4 @@
-import { BALANCE_GROUPS, createBalanceTracker, createDecider, createProgramGate, createSituationBuilder, dominantRole, heardGroups, voiceHeard, type GuardIssue, type ProgramGateState, type BalanceGroup, type BalanceReading, type BalanceTemplates, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider } from "@eti/engine";
+import { BALANCE_GROUPS, createBalanceTracker, createDecider, createProgramGate, createSituationBuilder, dominantRole, heardGroups, voiceHeard, type AmbientFloor, type GuardIssue, type ProgramGateState, type BalanceGroup, type BalanceReading, type BalanceTemplates, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider } from "@eti/engine";
 import { canonicalRole, ROLE_GROUPS, type MixContext } from "@eti/knowledge";
 import { profileFor, type MixerRecord } from "./mixer-setup";
 import type { RoomRecord } from "./room-store";
@@ -56,6 +56,8 @@ export interface Advisor {
   balanceReading(): BalanceReading | null;
   /** Whether there is a service to judge: false is "Nothing playing", with the raw readings still shown as room noise. */
   program(): ProgramGateState;
+  /** The ambient floor the gate keeps, shared with the clarity measure so quiet means the same thing to both. */
+  floor: AmbientFloor;
   /** Guard issues the engine adds to the signal's own: thumps with no voice are the phone being handled. */
   extraGuardIssues(): GuardIssue[];
   reset(): void;
@@ -170,6 +172,7 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
     skip: (id, t) => decider.skip(id, t),
     state: () => decider.state(),
     balanceReading: () => reading,
+    floor: gate.floor,
     program: () => gate.state(),
     extraGuardIssues: () => extraIssues,
     reset() {
