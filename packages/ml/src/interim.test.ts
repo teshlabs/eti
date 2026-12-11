@@ -25,7 +25,7 @@ describe("moments from class scores", () => {
     const m = scoreMoments(scores({ Speech: 0.8 }), rhythm());
     expect(MOMENTS.reduce((t, k) => t + m[k], 0)).toBeCloseTo(1, 6);
   });
-  it("hears a sermon in plain speech", () => {
+  it("hears speaking in plain speech", () => {
     expect(top(scores({ Speech: 0.85 }), rhythm())).toBe("speaking");
   });
   it("hears praise in singing over drums at a fast tempo", () => {
