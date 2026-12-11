@@ -40,7 +40,7 @@ const input = (f: AnalysisFrame, over: Partial<SituationInput> = {}): SituationI
 describe("situation builder", () => {
   it("measures level against the range for the moment, and says nothing before calibration", () => {
     const b = createSituationBuilder();
-    // -30 dBFS + 100 = 70 dB(A): inside the sermon range 70 to 82, so 12 under the top.
+    // -30 dBFS + 100 = 70 dB(A): inside the Speaking range 70 to 82, so 12 under the top.
     const s = b.update(input(frame(1)));
     expect(s.metrics["level.spl_a"]).toBeCloseTo(70, 5);
     expect(s.metrics["level.over_moment_db"]).toBeCloseTo(-12, 5);
