@@ -21,6 +21,7 @@ def read_table(path):
         for i, row in enumerate(csv.DictReader(f), start=2):
             if not (row.get("consent") or "").strip():
                 raise ValueError(f"Line {i}: no consent recorded for {row.get('path')}. Clips without consent are never used.")
+            row["moment"] = labels.OLD_MOMENTS.get(row["moment"], row["moment"])
             if row["moment"] not in labels.MOMENTS:
                 raise ValueError(f"Line {i}: unknown moment {row['moment']!r}")
             present = [p for p in (row.get("instruments") or "").split("|") if p]

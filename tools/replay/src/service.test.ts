@@ -33,9 +33,9 @@ describe("a full synthetic service", () => {
     expect(plain.report.inRangeShare).toBeLessThan(0.94);
     // The loudest point is in the loud scene or at a ring peak, never in the quiet parts.
     expect(plain.report.loudest?.db).toBeGreaterThanOrEqual(96);
-    // A scene's level, read back from the line the report draws: sermon is 76 dB.
-    const sermonPoints = plain.report.series.filter(([t]) => t > 330 && t < 380);
-    for (const [, db] of sermonPoints) expect(Math.abs(db - 76)).toBeLessThan(2);
+    // A scene's level, read back from the line the report draws: speaking is 76 dB.
+    const speakingPoints = plain.report.series.filter(([t]) => t > 330 && t < 380);
+    for (const [, db] of speakingPoints) expect(Math.abs(db - 76)).toBeLessThan(2);
   });
 
   it("catches both rings, at the right times and pitches", () => {

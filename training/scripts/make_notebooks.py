@@ -125,7 +125,7 @@ print(confusion)
 """),
     md("""
 Read the confusion matrix by row: each row is what was really happening, each column what the head said.
-Moments that are often mixed up (prayer with sermon, worship with offering) need more labelled clips, not
+Moments that are often mixed up (prayer with speaking, worship with offering) need more labelled clips, not
 a bigger model.
 """),
     md("## Instrument head"),
