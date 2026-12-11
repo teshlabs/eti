@@ -99,6 +99,7 @@ describe("learn screen content", () => {
     expect(topic.where?.heading).toContain(profile.model);
     expect(topic.where?.steps.length).toBeGreaterThan(1);
     expect(topic.where?.control).toBe("fader");
+    expect(topic.where?.direction).toBe("down");
     // The XR18 is run from an app, so the screen says which one to open.
     expect(topic.where?.heading).toContain(profile.app ?? "no app");
   });

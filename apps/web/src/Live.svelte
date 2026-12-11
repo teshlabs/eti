@@ -17,7 +17,9 @@
     loudnessWord,
     roomLevel,
   } from "./lib/live";
-  import { toneView } from "./lib/tone";
+  import { TOLERANCE_DB, toneView } from "./lib/tone";
+  import { answerFor, feedbackWatchWord, numberLines, rtaView, tilesFor, type Tile } from "./lib/answer";
+  import Mark from "./Mark.svelte";
   import Learn from "./Learn.svelte";
   import { createAdvisor } from "./lib/advisor";
   import { fixHeadline, fixViews } from "./lib/fixes";
@@ -31,6 +33,9 @@
     frame,
     offsetDb,
     setup,
+    setupName,
+    showNumbers,
+    onShowNumbers,
     venue,
     mainWord,
     mixer,
@@ -53,6 +58,11 @@
     frame: AnalysisFrame | null;
     offsetDb: number | null;
     setup: InputsRecord;
+    /** The name of the setup that is listening, shown in the slim bar. */
+    setupName: string;
+    /** One switch for the whole phone; numbers stay behind it. */
+    showNumbers: boolean;
+    onShowNumbers: (on: boolean) => void;
     /** What kind of place this is, which changes the words for the moments. */
     venue: VenueType;
     /** What this place calls the main speakers. */
@@ -169,550 +179,494 @@
       : moment.status === "manual" ? "Set by you" : moment.status === "guess" ? "Picked up automatically, checking" : "Picked up automatically",
   );
 
-  // Chart: 350 by 90, 12 dB either side of the middle, five evenly spaced points.
-  const X = [35, 105, 175, 245, 315];
-  const yFor = (db: number): number => 45 - Math.max(-12, Math.min(12, db)) * 3.5;
-  const curve = (values: number[]): string => values.map((v, i) => `${i === 0 ? "M" : "L"}${X[i]} ${yFor(v).toFixed(1)}`).join(" ");
+  const answer = $derived(answerFor({ frame, decision, level, moment: moment?.moment ?? null }));
+  const tiles = $derived(tilesFor({ frame, decision, level, moment: moment?.moment ?? null, boom: tone?.zones[0] ?? null, toleranceDb: TOLERANCE_DB }));
+  const front = $derived(fixes.find((f) => f.kind === "active") ?? fixes[0] ?? null);
+  const waitingCount = $derived(fixes.filter((f) => f.kind === "waiting").length);
+  const watch = $derived(feedbackWatchWord(frame?.feedback ?? null));
+  const rta = $derived(frame ? rtaView(frame.bands.centres, frame.bands.levelsDb) : null);
+  const numbers = $derived(frame ? numberLines(frame, offsetDb) : []);
+  let momentOpen = $state(false);
+  let openTile = $state<Tile["id"] | null>(null);
 
-  const verdict = $derived.by(() => {
-    if (!frame) return "Starting to listen";
-    if (feedback?.needsAction) return "Feedback is ringing";
-    if (note) return "Etí is not sure right now";
-    if (word === null) return offsetDb === null ? "Listening to the room" : "Waiting for sound";
-    if (levelVerdict === "too-loud") return "The room is too loud";
-    if (levelVerdict === "too-quiet") return "The room is too quiet";
-    return word === "Loud" ? "The room is loud" : "The room sounds fine";
-  });
-  const verdictNote = $derived.by(() => {
-    if (!frame) return "";
-    if (feedback?.needsAction) return feedback.word + ". Pull that channel down or the mic back from the speaker.";
-    if (note) return note;
-    if (offsetDb === null) return "Calibrate this phone to see the level in dB.";
-    return word === null ? "" : `${word} for the room.`;
-  });
+  // RTA drawing: 350 by 110, 30 dB either side of the middle, frequency on a log axis from 50 Hz to 20 kHz.
+  const xFor = (hz: number): number => 5 + (Math.log(hz / 50) / Math.log(20000 / 50)) * 340;
+  const yFor = (db: number): number => 55 - Math.max(-27, Math.min(27, db)) * 2;
+  const line = (points: Array<{ hz: number; v: number }>): string => points.map((p, i) => `${i === 0 ? "M" : "L"}${xFor(p.hz).toFixed(1)} ${yFor(p.v).toFixed(1)}`).join(" ");
+  const tileRows = (id: Tile["id"]): string[] => {
+    const wanted = id === "voice" ? ["Voices"] : id === "band" ? ["Band"] : id === "low" ? ["Low end"] : [];
+    return groups.filter((g) => wanted.includes(g.title)).flatMap((g) => g.rows.map((r) => `${r.name}: ${r.state}`));
+  };
+  const momentWordNow = $derived(moment?.moment ? momentLabel(moment.moment, venue) : "Listening");
 </script>
 
 {#if learning}
   <Learn topic={learning} onBack={() => (learning = null)} />
 {:else}
-<section class="stack" class:saving>
-  <div class="bar">
-    <div class="state">
-      <span class="dot" aria-hidden="true"></span>
-      <span class="state-text">{frame ? listeningLabel(frame.timeSeconds) : "Listening"}</span>
-    </div>
-    <button class="pill" onclick={onStop}>End service</button>
-  </div>
+<section class="live" class:saving>
+  <header class="slim">
+    <Mark size={22} />
+    <span class="setup-name">{setupName}</span>
+    <button type="button" class="moment-btn" aria-expanded={momentOpen} onclick={() => (momentOpen = !momentOpen)}>
+      {momentWordNow}
+    </button>
+    <span class="listen-dot" class:off={!frame} role="img" aria-label={frame ? listeningLabel(frame.timeSeconds) : "Starting"}></span>
+  </header>
 
-  <div class="chips">
-    <span class="chip">{environment.online ? "Works offline" : "Offline: meters and tips still work"}</span>
-    {#if confidence}<span class="chip">Confidence: {confidence}</span>{/if}
-    {#if recognition === "loading"}<span class="chip">Learning what is playing…</span>
-    {:else if recognition === "failed"}<span class="chip">Moment detection is off</span>{/if}
-  </div>
-
-  <section class="moments">
-    <div class="group-head">
-      <h2>Right now</h2>
+  {#if momentOpen}
+    <section class="moments" aria-label="What is happening now">
+      <div class="moment-grid">
+        {#each momentButtons(venue) as b (b.id)}
+          <button type="button" class="moment" aria-pressed={moment?.moment === b.id} onclick={() => { onPickMoment(b.id); momentOpen = false; }}>{b.label}</button>
+        {/each}
+      </div>
       <span class="small dim">{momentNote}</span>
-    </div>
-    <div class="moment-grid">
-      {#each momentButtons(venue) as b (b.id)}
-        <button type="button" class="moment" aria-pressed={moment?.moment === b.id} onclick={() => onPickMoment(b.id)}>{b.label}</button>
-      {/each}
-    </div>
-    {#if moment?.status === "manual"}
-      <button type="button" class="textbtn" onclick={onAutoMoment}>
-        Go back to automatic{moment.automatic ? ` (Etí hears ${momentLabel(moment.automatic, venue).toLowerCase()})` : ""}
-      </button>
-    {/if}
-  </section>
+      {#if moment?.status === "manual"}
+        <button type="button" class="textbtn" onclick={() => { onAutoMoment(); momentOpen = false; }}>
+          Go back to automatic{moment.automatic ? ` (Etí hears ${momentLabel(moment.automatic, venue).toLowerCase()})` : ""}
+        </button>
+      {/if}
+    </section>
+  {/if}
 
   {#if split.primary}
-    <section class="verdict notice-card" class:urgent={split.primary.urgent} aria-live="polite">
-      <span class="small dim">{split.primary.when}</span>
-      <h1 class:action={split.primary.urgent}>{split.primary.title}</h1>
-      <p class="dim">{split.primary.body}</p>
+    <section class="answer" class:act={split.primary.urgent} aria-live="polite">
+      <p class="when">{split.primary.when}</p>
+      <h1>{split.primary.title}</h1>
+      <p class="dim body">{split.primary.body}</p>
       {#if split.primary.action}
         {@const act = split.primary.action}
-        <button type="button" class="done" onclick={() => onNotice(act.id)}>{act.label}</button>
+        <div class="buttons"><button type="button" class="did" onclick={() => onNotice(act.id)}>{act.label}</button></div>
       {/if}
     </section>
   {:else}
-    <section class="verdict" aria-live="polite">
-      <h1>{verdict}</h1>
-      {#if verdictNote}<p class="dim">{verdictNote}</p>{/if}
+    <section class="answer" class:act={answer.act} aria-live="polite">
+      <h1>{answer.text}</h1>
+      {#if answer.where}<p class="where">{answer.where}</p>{/if}
+      {#if answer.card && answer.canDoIt}<p class="why dim">{answer.card.advice.reason}</p>{/if}
+      {#if showNumbers && answer.card?.advice.numbers}<p class="engineer">{answer.card.advice.numbers}</p>{/if}
+      {#if answer.note}
+        <p class="listening"><span class="progress" aria-hidden="true"></span>{answer.note}</p>
+      {/if}
+      {#if answer.canDoIt && answer.card}
+        {@const shown = answer.card}
+        <div class="buttons">
+          <button type="button" class="did" onclick={didIt}>I did it</button>
+          <button type="button" class="show-where" onclick={() => (learning = learnFromCard(shown, profile))}>Show me where</button>
+        </div>
+      {/if}
+      {#if front?.canUndo}
+        <div class="buttons"><button type="button" class="did" onclick={undone}>I put it back</button></div>
+      {/if}
+      {#if waitingCount > 0 && answer.kind === "fix"}<p class="small dim">{waitingCount === 1 ? "One more after this." : `${waitingCount} more after this.`}</p>{/if}
+      {#if fixNote && answer.kind === "good"}<p class="small dim">{fixNote}</p>{/if}
     </section>
   {/if}
   {#if split.notes.filter((n) => n.id !== "offline").length > 0}
-    <div class="chips">
-      {#each split.notes.filter((n) => n.id !== "offline") as n (n.id)}<span class="chip" title={n.body}>{n.title}</span>{/each}
-    </div>
+    <p class="small dim notes">{split.notes.filter((n) => n.id !== "offline").map((n) => n.title).join(" · ")}</p>
   {/if}
 
-  <section class="fixes" aria-live="polite">
-    <h2>Fix now, one at a time</h2>
-    {#if fixNote && !split.primary}
-      <p class="dim">{fixNote}</p>
-    {/if}
-    {#each fixes as f (f.id)}
-      <div class="fix" class:active={f.kind === "active"} class:waiting={f.kind === "waiting"}>
-        <div class="fix-body">
-          <span class="mark" aria-hidden="true">{f.mark}</span>
-          <div class="fix-text">
-            <span class="fix-title">{f.title}</span>
-            <span class="fix-how dim">{f.how}</span>
-            {#if f.kind === "active"}<span class="fix-where">{f.where}</span>{/if}
-          </div>
-        </div>
-        {#if f.kind === "active"}
-          <div class="fix-actions">
-            <button type="button" class="done" onclick={didIt}>I did it</button>
-            <button type="button" class="where" onclick={() => (learning = learnFromCard(f.card, profile))}>Show me where</button>
-          </div>
+  <section class="tiles" aria-label="How it sounds">
+    {#each tiles as tile (tile.id)}
+      <button type="button" class="tile" class:off={tile.state === "off"} aria-expanded={openTile === tile.id} onclick={() => (openTile = openTile === tile.id ? null : tile.id)}>
+        <span class="tile-name">{tile.name}</span>
+        <span class="tile-word">{tile.word}</span>
+        {#if tile.bar}
+          <span class="bar-track" aria-hidden="true">
+            <span class="bar-zone" style:left="{tile.bar.zoneLeft}%" style:width="{tile.bar.zoneWidth}%"></span>
+            <span class="bar-level" style:left="{tile.bar.level}%"></span>
+          </span>
         {/if}
-        {#if f.status}
-          <span class="fix-status" class:good={f.tone === "good"} class:bad={f.tone === "bad"}>{f.status}</span>
-        {/if}
-        {#if f.canUndo}
-          <div class="fix-actions">
-            <button type="button" class="done" onclick={undone}>I put it back</button>
-          </div>
-        {/if}
-      </div>
+      </button>
     {/each}
   </section>
-
-  <section class="grid">
-    <div class="tile">
-      <h2>How loud</h2>
-      {#if level !== null}
-        <div class="big"><span>{Math.round(level)}</span><span class="unit dim">dB</span></div>
-        <span class="small">{word}</span>
+  {#if openTile}
+    <section class="detail" aria-live="polite">
+      {#if openTile === "loud"}
+        <p>{word ?? "Waiting for sound."}</p>
+        {#if level !== null}<p class="engineer">{Math.round(level)} dB(A) now</p>{:else}<button class="textbtn" onclick={onCalibrate}>{offsetDb === null ? "Calibrate to see dB" : "Waiting for sound"}</button>{/if}
       {:else}
-        <div class="big"><span>--</span></div>
-        <button class="textbtn" onclick={onCalibrate}>{offsetDb === null ? "Calibrate to see dB" : "Waiting for sound"}</button>
+        {#each tileRows(openTile) as r (r)}<p>{r}</p>{:else}<p class="dim">Nothing counted for this in Setup.</p>{/each}
+        {#if openTile === "low" && tone}<p class="engineer">Low zone {tone.zones[0]!.deviationDb >= 0 ? "+" : ""}{tone.zones[0]!.deviationDb.toFixed(1)} dB from the target</p>{/if}
       {/if}
-    </div>
-    <div class="tile">
-      <h2>Feedback</h2>
-      <div class="track" role="img" aria-label={feedback?.word ?? "Clear"}>
-        <div class="fill" style:width="{(feedback?.fill ?? 0) * 100}%"></div>
-      </div>
-      <span class="small" class:action={feedback?.needsAction}>{feedback?.word ?? "Clear"}</span>
-    </div>
-  </section>
-
-  {#each groups as group (group.title)}
-    <section class="group">
-      <h2 class="group-title">{group.title}</h2>
-      {#each group.rows as row (row.id)}
-        <button type="button" class="meter-row" onclick={() => (learning = learnFromRow(row, profile, decision.cards))}>
-          <div class="row">
-            <span>{row.name}</span>
-            <span class="status" class:action={row.state === "Too quiet" || row.state === "Too loud"}>{row.state} ›</span>
-          </div>
-          {#if row.bar}
-            <div class="bar-track" aria-hidden="true">
-              <div class="bar-zone" style:left="{row.bar.zoneLeft}%" style:width="{row.bar.zoneWidth}%"></div>
-              <div class="bar-level" class:off={row.state === "Too quiet" || row.state === "Too loud"} style:width="{row.bar.level}%"></div>
-            </div>
-          {:else if row.note}
-            <span class="small dim">{row.note}</span>
-          {/if}
-        </button>
-      {/each}
     </section>
-  {/each}
+  {/if}
 
-  <section class="group">
-    <div class="group-head">
-      <h2 class="group-title">Tone</h2>
-      <span class="small dim">Line = room, dashes = good</span>
+  <section class="lines">
+    <div class="line-row">
+      <span class="line-name">Ears</span>
+      <span class="line-word">{offsetDb === null ? "Needs calibration" : `${earsWord(shownDose)}, ${earsNote(shownDose).toLowerCase()}`}</span>
     </div>
-    {#if tone}
-      <svg width="100%" viewBox="0 0 350 90" role="img" aria-label={tone.summary ?? "Tone of the room is balanced"}>
-        <path d={curve(tone.zones.map((z) => z.targetDb))} fill="none" stroke="#8a8980" stroke-width="1.5" stroke-dasharray="5 5" />
-        <path d={curve(tone.zones.map((z) => z.relativeDb))} fill="none" stroke="#ecebe6" stroke-width="2" />
-      </svg>
-      <div class="zones">
-        {#each tone.zones as zone (zone.name)}
-          <span class:action={zone.name === tone.worst}>{zone.name}</span>
-        {/each}
-      </div>
-      <p class="dim">{tone.summary ?? "The balance is fine."}</p>
-    {:else}
-      <p class="dim">Waiting for sound.</p>
-    {/if}
+    <div class="line-row">
+      <span class="line-name">Feedback watch</span>
+      <span class="line-word" class:act={feedback?.needsAction}>{watch}</span>
+    </div>
   </section>
 
-  <section class="ears">
-    <h2>Ears in the room</h2>
-    {#if offsetDb === null}
-      <span class="small dim">Needs calibration to count.</span>
-    {:else}
-      <span class="word">{earsWord(shownDose)}</span>
-      <span class="small dim">{earsNote(shownDose)}</span>
-    {/if}
-  </section>
+  {#if showNumbers}
+    <section class="numbers" aria-label="Numbers">
+      <h2>Numbers</h2>
+      <dl>
+        {#each numbers as row, i (i)}<dt>{row.label}</dt><dd>{row.value}</dd>{/each}
+      </dl>
+      {#if rta}
+        <svg width="100%" viewBox="0 0 350 110" role="img" aria-label="Third-octave curve against the target">
+          <path d={line(rta.filter((p) => !Number.isNaN(p.targetDb)).map((p) => ({ hz: p.hz, v: p.targetDb })))} fill="none" stroke="#8a8980" stroke-width="1.5" stroke-dasharray="5 5" />
+          <path d={line(rta.map((p) => ({ hz: p.hz, v: p.levelDb })))} fill="none" stroke="#ecebe6" stroke-width="2" />
+        </svg>
+        <p class="small dim">Line is the room, dashes are the target. 50 Hz to 20 kHz.</p>
+      {/if}
+      <p class="small dim">{note ?? (confidence ? `Etí's confidence is ${confidence.toLowerCase()}.` : "")}</p>
+    </section>
+  {/if}
+
+  <footer class="foot">
+    <button type="button" class="switch-row" role="switch" aria-checked={showNumbers} onclick={() => onShowNumbers(!showNumbers)}>
+      <span>Show numbers</span>
+      <span class="switch" class:on={showNumbers} aria-hidden="true"><span class="knob"></span></span>
+    </button>
+    <button type="button" class="end" onclick={onStop}>End service</button>
+  </footer>
 </section>
 {/if}
 
 <style>
-  .stack {
+  .live {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 28px;
   }
-  .bar {
+  .live.saving {
+    filter: brightness(0.7);
+  }
+  .slim {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 10px;
     min-height: 44px;
   }
-  .state {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  .setup-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    color: var(--dim);
   }
-  .state-text {
+  .moment-btn {
+    min-height: 44px;
+    padding: 0 4px;
+    background: transparent;
+    border: 0;
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
     font-weight: 600;
-    font-size: 17px;
+    cursor: pointer;
   }
-  .dot {
+  .listen-dot {
     width: 10px;
     height: 10px;
     border-radius: 50%;
     background: var(--text);
+    flex: none;
   }
-  .pill {
+  .listen-dot.off {
+    background: var(--border);
+  }
+  .moments {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .moment-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .moment {
     min-height: 44px;
-    padding: 0 14px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-strong);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .moment[aria-pressed="true"] {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+  .textbtn {
+    align-self: flex-start;
+    min-height: 44px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .answer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 8px 0 0;
+  }
+  .answer h1 {
+    margin: 0;
+    font-size: 34px;
+    line-height: 38px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .answer.act h1 {
+    color: var(--accent);
+  }
+  .when {
+    margin: 0;
+    font-size: 13px;
+    color: var(--dim);
+  }
+  .body,
+  .where,
+  .why {
+    margin: 0;
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .engineer {
+    margin: 0;
+    font-size: 15px;
+    line-height: 20px;
+    color: var(--dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .listening {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    color: var(--dim);
+  }
+  /* A steady line, not a spinner: it only says the ears are on, and it does not move with the sound. */
+  .progress {
+    display: inline-block;
+    width: 28px;
+    height: 2px;
+    background: var(--dim);
+  }
+  .buttons {
+    display: flex;
+    gap: 10px;
+    padding-top: 6px;
+  }
+  .did {
+    flex: 1;
+    min-height: 52px;
+    border-radius: 12px;
+    border: 0;
+    background: var(--accent);
+    color: var(--bg);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .show-where {
+    flex: 1;
+    min-height: 52px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-strong);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .notes {
+    margin: -12px 0 0;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--rule);
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-height: 96px;
+    padding: 16px 12px 14px 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .tile:nth-child(even) {
+    padding-left: 16px;
+    border-left: 1px solid var(--rule);
+  }
+  .tile-name {
+    font-size: 13px;
+    color: var(--dim);
+  }
+  .tile-word {
+    font-size: 20px;
+    line-height: 24px;
+    font-weight: 600;
+  }
+  .tile.off .tile-word {
+    color: var(--accent);
+  }
+  .bar-track {
+    position: relative;
+    align-self: stretch;
+    height: 4px;
+    margin-top: auto;
+    background: var(--rule);
+    border-radius: 2px;
+  }
+  .bar-zone {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    background: var(--border-strong);
+    border-radius: 2px;
+  }
+  .bar-level {
+    position: absolute;
+    top: -3px;
+    width: 3px;
+    height: 10px;
+    margin-left: -1px;
+    background: var(--text);
+    border-radius: 1px;
+  }
+  .detail {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: -14px;
+  }
+  .detail p {
+    margin: 0;
+    font-size: 16px;
+  }
+  .lines {
+    display: flex;
+    flex-direction: column;
+  }
+  .line-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0;
+    border-top: 1px solid var(--rule);
+    font-size: 16px;
+  }
+  .line-name {
+    color: var(--dim);
+  }
+  .line-word {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .line-word.act {
+    color: var(--accent);
+  }
+  .numbers {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-top: 1px solid var(--rule);
+    padding-top: 16px;
+  }
+  .numbers h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--dim);
+  }
+  .numbers dl {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px 12px;
+    margin: 0;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+  .numbers dt {
+    color: var(--dim);
+  }
+  .numbers dd {
+    margin: 0;
+    text-align: right;
+  }
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid var(--rule);
+    padding-top: 8px;
+  }
+  .switch-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    background: transparent;
+    border: 0;
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+    padding: 0;
+  }
+  .switch {
+    position: relative;
+    width: 44px;
+    height: 26px;
+    border-radius: 999px;
+    background: var(--border);
+    flex: none;
+  }
+  /* The switch is a setting, not an alert, so it is light and not orange. */
+  .switch.on {
+    background: var(--text);
+  }
+  .switch .knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--bg);
+  }
+  .switch.on .knob {
+    left: 21px;
+  }
+  .end {
+    min-height: 44px;
+    padding: 0 16px;
     border-radius: 999px;
     border: 1.5px solid var(--border-strong);
     background: transparent;
     color: var(--text);
     font: inherit;
-    cursor: pointer;
-  }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .chip {
-    font-size: 13px;
-    color: var(--dim);
-    border: 1px solid var(--border-strong);
-    border-radius: 999px;
-    padding: 4px 10px;
-  }
-  .stack.saving {
-    filter: brightness(0.7);
-  }
-  .notice-card {
-    gap: 6px;
-  }
-  .notice-card.urgent {
-    border: 1.5px solid #ff5a1f;
-  }
-  .notice-card .done {
-    align-self: flex-start;
-    margin-top: 4px;
-  }
-  .verdict {
-    background: var(--panel);
-    border-radius: 14px;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  h1 {
-    margin: 0;
-    font-size: 24px;
-    line-height: 28px;
-    font-weight: 600;
-  }
-  h2 {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--dim);
-  }
-  p {
-    margin: 0;
-    font-size: 15px;
-    line-height: 20px;
-  }
-  .dim {
-    color: var(--dim);
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .tile {
-    background: var(--panel);
-    border-radius: 14px;
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .big {
-    display: flex;
-    align-items: baseline;
-    gap: 4px;
-    font-size: 32px;
-    line-height: 34px;
-    font-weight: 600;
-    min-height: 34px;
-  }
-  .unit {
-    font-size: 14px;
-    font-weight: 400;
-  }
-  .small {
-    font-size: 14px;
-  }
-  .textbtn {
-    font: inherit;
-    font-size: 14px;
-    min-height: 44px;
-    background: transparent;
-    border: 0;
-    padding: 0;
-    text-align: left;
-    color: var(--text);
-    text-decoration: underline;
-    cursor: pointer;
-  }
-  .track {
-    height: 34px;
-    display: flex;
-    align-items: center;
-  }
-  .track {
-    position: relative;
-  }
-  .track::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 10px;
-    border-radius: 5px;
-    background: #2c2c28;
-  }
-  .fill {
-    position: relative;
-    height: 10px;
-    border-radius: 5px;
-    background: #ff5a1f;
-  }
-  .action {
-    color: #ff5a1f;
-    font-weight: 600;
-  }
-  .ears {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    border-top: 1px solid #2c2c28;
-    padding-top: 14px;
-  }
-  .group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    border-top: 1px solid #2c2c28;
-    padding-top: 14px;
-  }
-  .group-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-  }
-  .group-title {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--text);
-  }
-  .row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    min-height: 44px;
-    font-size: 16px;
-  }
-  .status {
-    font-weight: 600;
-  }
-  .moments {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .moment-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-  }
-  .moment {
-    min-height: 44px;
-    border-radius: 10px;
-    border: 1.5px solid #3d3d37;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    font-size: 14px;
-    padding: 0 4px;
-    cursor: pointer;
-  }
-  .moment[aria-pressed="true"] {
-    background: var(--text);
-    border-color: var(--text);
-    color: var(--bg, #0e0e0c);
-  }
-  .meter-row {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 0 0 6px;
-    width: 100%;
-    background: transparent;
-    border: 0;
-    color: var(--text);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-  .fixes {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .fix {
-    border: 1.5px solid #3d3d37;
-    border-radius: 14px;
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .fix.active {
-    border-color: #ff5a1f;
-  }
-  .fix.waiting {
-    opacity: 0.55;
-  }
-  .fix-body {
-    display: grid;
-    grid-template-columns: 30px minmax(0, 1fr);
-    gap: 4px;
-  }
-  .mark {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    border: 1.5px solid var(--text);
-    box-sizing: border-box;
-    font-size: 13px;
-    font-weight: 600;
-    display: grid;
-    place-items: center;
-  }
-  .fix-text {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .fix-title {
-    font-size: 16px;
-    line-height: 21px;
-    font-weight: 600;
-  }
-  .fix-how {
-    font-size: 15px;
-    line-height: 20px;
-  }
-  .fix-where {
-    font-size: 15px;
-    line-height: 20px;
-  }
-  .fix-actions {
-    display: flex;
-    gap: 8px;
-    padding-left: 34px;
-  }
-  .done,
-  .where {
-    min-height: 44px;
-    border-radius: 10px;
-    font: inherit;
     font-size: 15px;
     cursor: pointer;
-  }
-  .done {
-    padding: 0 16px;
-    border: 0;
-    background: var(--text);
-    color: #0e0e0c;
-    font-weight: 600;
-  }
-  .where {
-    padding: 0 14px;
-    border: 1.5px solid #4a4a44;
-    background: transparent;
-    color: var(--text);
-  }
-  .fix-status {
-    padding-left: 34px;
-    font-size: 15px;
-    font-weight: 600;
-  }
-  .fix-status.good {
-    color: #6fd08c;
-  }
-  .fix-status.bad {
-    color: #ff5a1f;
-  }
-  .bar-track {
-    position: relative;
-    height: 8px;
-    background: #2c2c28;
-    border-radius: 4px;
-  }
-  .bar-zone {
-    position: absolute;
-    top: -3px;
-    bottom: -3px;
-    background: #3d3d37;
-    border-radius: 3px;
-  }
-  .bar-level {
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    background: var(--text);
-    border-radius: 4px;
-  }
-  .bar-level.off {
-    background: #ff5a1f;
-  }
-  .zones {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    font-size: 13px;
-    color: var(--dim);
-    text-align: center;
-  }
-  .word {
-    font-size: 18px;
-    font-weight: 600;
   }
 </style>

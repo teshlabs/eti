@@ -18,7 +18,47 @@ them; do not copy their markup, which uses a design-tool format (`<x-dc>`, `{{ho
 | After-service report | `Report.dc.html` | Phase 5 |
 | When something goes wrong: every failure message | `States.dc.html` | Phase 5 (each state as its feature lands) |
 
-## Design rules
+## Principles (rework, awaiting Daniel's approval)
+
+These replace the older design rules where they conflict. The approved screens in
+`docs/design/` stay in place until Daniel approves the new ones; the new screens are
+screenshots in `docs/design/rework/`.
+
+- **One answer per screen**, in the largest type on the screen: 30 to 34 px semibold.
+- **Hierarchy by size and space,** not boxes inside boxes. Fewer cards, more air, hairline
+  rules between sections.
+- **Colour has meaning or is absent.** Orange `#ff5a1f` appears only when the volunteer
+  must act. A screen with nothing to do has no orange on it. A switch is light, not orange.
+- **Words before numbers,** and numbers behind one switch, "Show numbers", which is
+  remembered on the phone. An engineer turns it on once and keeps it.
+- **No decorative motion.** A bar moves only as fast as the meter's own ballistics, so
+  movement always means sound. The listening line after "I did it" is still.
+- **Accessibility:** 44 px touch targets, 4.5:1 contrast, safe at large text sizes, and the
+  word always carries the meaning, never colour alone.
+- **Type:** Familjen Grotesk 400 and 600, self-hosted. Labels 13 px, body 15 to 16 px.
+  Tabular figures for every number.
+- The logo mark is the white mark on black, unchanged; it sits at 22 px at the left of the
+  slim bar and on Home.
+
+### The screens
+
+- **Live:** a slim bar (mark, setup name, the moment, a listening dot; tap the moment to
+  correct it), then the answer ("Sounding good.", "Reduce piano a little.", "Feedback. Turn
+  down the main voice now.", "Waiting for the music.", "Hold the phone still."), the where
+  line and "I did it" and "Show me where". After "I did it": "Listening for the change", then
+  the result in words. Four tiles (How loud, The voice, The band, The low end), then the Ears
+  line and the Feedback watch. With Show numbers on: LAeq over 1, 10 and 60 minutes,
+  short-term loudness, dB(A) and dB(C), the third-octave curve against the target, feedback
+  candidates with pitch and growth, and the confidence.
+- **Home:** the current setup, one main action (Start listening, or the room check when it
+  has not been done, which is then the orange one), Next Sunday, past services, and the
+  setups with their actions as plain links.
+- **Setup:** one step per screen (What you have, Your mixer, Room check) with a way back.
+- **Mixer:** kind of mixer, then family, then the channel map.
+- **Fix card, Learn, Report, States, About:** the same type and spacing; the Report headline
+  uses the answer style.
+
+## Earlier design rules (kept where they do not conflict)
 
 - Colours: background `#0e0e0c`; panel `#1a1a17`; text `#ecebe6`; dim text `#b4b1a9`;
   rules `#2c2c28`; stronger borders `#3d3d37` and `#4a4a44`; accent `#ff5a1f` only for

@@ -5,6 +5,8 @@
   let {
     version,
     developerMode,
+    showNumbers,
+    onShowNumbers,
     onEnableDeveloper,
     onDisableDeveloper,
     onCalibrate,
@@ -19,6 +21,8 @@
   }: {
     version: string;
     developerMode: boolean;
+    showNumbers: boolean;
+    onShowNumbers: (on: boolean) => void;
     onEnableDeveloper: () => void;
     onDisableDeveloper: () => void;
     onCalibrate: () => void;
@@ -72,6 +76,10 @@
     <span>{version}</span>
   </button>
   {#if hint}<p class="dim small" aria-live="polite">{hint}</p>{/if}
+  <button class="row" role="switch" aria-checked={showNumbers} onclick={() => onShowNumbers(!showNumbers)}>
+    <span>Show numbers</span>
+    <span class="dim">{showNumbers ? "On" : "Off"}</span>
+  </button>
   <button class="row" onclick={onCalibrate}>
     <span>Calibrate level readings</span>
     <span class="dim">{calibrated ? "Done" : "Not done"}</span>
@@ -117,8 +125,9 @@
   }
   h1 {
     margin: 0;
-    font-size: 28px;
-    line-height: 32px;
+    font-size: 34px;
+    letter-spacing: -0.01em;
+    line-height: 38px;
     font-weight: 600;
   }
   h2 {

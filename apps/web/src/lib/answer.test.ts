@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import type { AnalysisFrame, Card, DecisionState } from "@eti/engine";
+import { answerFor, feedbackWatchWord, numberLines, tilesFor } from "./answer";
+
+function frame(over: Partial<AnalysisFrame> = {}): AnalysisFrame {
+  return {
+    timeSeconds: 30,
+    guard: { confidence: 0.9, issues: [], levelDbfs: -30 },
+    loudness: { momentaryLufs: -20, shortTermLufs: -21.4 },
+    level: { zSlowDbfs: -30, aSlowDbfs: -30, cSlowDbfs: -28 },
+    leqA: { leq1: -31, leq10: -32, leq60: -33, coveredSeconds: 60 },
+    bands: { centres: [], levelsDb: [] },
+    lowEnd: { subDb: -40, sustainedDb: -45, peakDb: -35, punchDb: 8, kickCount: 0, coveredSeconds: 3 },
+    sibilance: { sibilanceDb: -50, voiceDb: -40, ratioDb: -10 },
+    feedback: { timeSeconds: 30, status: "clear", tones: [] },
+    ...over,
+  } as AnalysisFrame;
+}
+
+function card(problemId: string, state: Card["state"], instruction = "Reduce keyboard a little.", channelName = "Keyboard"): Card {
+  return {
+    problemId,
+    title: "x",
+    advice: { problemId, causeId: "c", fix: { control: "channel.fader", action: "down" }, amountDb: 3, limited: false, channel: { n: 3, role: "keys", name: channelName }, symptom: "x", instruction, where: "Channel 3, Keyboard: the fader.", numbers: "-3 dB on the fader", reason: "The keys are covering the voice.", sentence: "", notes: [], steps: [] },
+    severity: 2, confidence: 0.8, fixability: 1, score: 1, state, before: null, after: null, undo: null, doneAt: null,
+  };
+}
+
+const decision = (cards: Card[], status: DecisionState["status"] = "quiet"): DecisionState => ({ status, headline: "", note: "", cards, log: [] });
+
+describe("the one answer", () => {
+  it("says Sounding good when the room is playing and there is nothing to fix", () => {
+    const a = answerFor({ frame: frame(), decision: decision([]), level: 82, moment: "worship" });
+    expect(a.text).toBe("Sounding good.");
+    expect(a.act).toBe(false);
+  });
+
+  it("says Waiting for the music rather than praising a silent room", () => {
+    expect(answerFor({ frame: frame(), decision: decision([]), level: 30, moment: "worship" }).text).toBe("Waiting for the music.");
+    expect(answerFor({ frame: frame({ level: { zSlowDbfs: -90, aSlowDbfs: -90, cSlowDbfs: -90 } }), decision: decision([]), level: null, moment: null }).text).toBe("Waiting for the music.");
+    expect(answerFor({ frame: frame(), decision: decision([]), level: 70, moment: "silence-crowd" }).text).toBe("Waiting for the music.");
+  });
+
+  it("an uncalibrated phone that hears music still says Sounding good", () => {
+    expect(answerFor({ frame: frame(), decision: decision([]), level: null, moment: "worship" }).text).toBe("Sounding good.");
+  });
+
+  it("puts a fix in the PR 4 words with its where line and the two buttons", () => {
+    const a = answerFor({ frame: frame(), decision: decision([card("keys-covering-vocals", "todo")], "advice"), level: 82, moment: "worship" });
+    expect(a.text).toBe("Reduce keyboard a little.");
+    expect(a.where).toBe("Channel 3, Keyboard: the fader.");
+    expect(a.act).toBe(true);
+    expect(a.canDoIt).toBe(true);
+  });
+
+  it("puts feedback first, in front of a fix and a check, and names the channel", () => {
+    const ringing = frame({ feedback: { timeSeconds: 30, status: "ringing", tones: [{ frequency: 2500, levelDb: -20, growthDbPerSecond: 6, ageSeconds: 1, state: "ringing" }] } });
+    const a = answerFor({ frame: ringing, decision: decision([card("lead-vocal-buried", "checking")], "checking"), level: 85, moment: "worship" });
+    expect(a.kind).toBe("feedback");
+    expect(a.text).toBe("Feedback. Turn down the main voice now.");
+    const named = answerFor({ frame: ringing, decision: decision([card("feedback-active", "todo", "x", "Pastor mic")], "advice"), level: 85, moment: "worship" });
+    expect(named.text).toBe("Feedback. Turn down pastor mic now.");
+    expect(named.canDoIt).toBe(true);
+  });
+
+  it("asks for a still phone when the phone is being handled", () => {
+    const handled = frame({ guard: { confidence: 0.4, issues: ["handling"], levelDbfs: -30 } });
+    expect(answerFor({ frame: handled, decision: decision([]), level: 80, moment: null }).text).toBe("Hold the phone still.");
+  });
+
+  it("shows a quiet listening line while a change is checked, then the result in words", () => {
+    const checking = answerFor({ frame: frame(), decision: decision([card("x", "checking")], "checking"), level: 82, moment: "worship" });
+    expect(checking.note).toBe("Listening for the change");
+    expect(checking.canDoIt).toBe(false);
+    const words: Array<[Card["state"], string]> = [["helped", "That helped."], ["no-change", "No change."], ["worse", "That made it worse. Put it back."], ["unclear", "Couldn't tell. The music changed."]];
+    for (const [state, text] of words) expect(answerFor({ frame: frame(), decision: decision([card("x", state)]), level: 82, moment: "worship" }).text).toBe(text);
+  });
+
+  it("only a worse result is orange among the results", () => {
+    expect(answerFor({ frame: frame(), decision: decision([card("x", "worse")]), level: 82, moment: null }).act).toBe(true);
+    expect(answerFor({ frame: frame(), decision: decision([card("x", "helped")]), level: 82, moment: null }).act).toBe(false);
+  });
+});
+
+describe("the four tiles", () => {
+  const tiles = (over: Partial<Parameters<typeof tilesFor>[0]> = {}) => tilesFor({ frame: frame(), decision: decision([]), level: 82, moment: "worship", boom: { deviationDb: 0, status: "good" }, toleranceDb: 3, ...over });
+
+  it("names the four in order and says right for a good room", () => {
+    const t = tiles();
+    expect(t.map((x) => x.name)).toEqual(["How loud", "The voice", "The band", "The low end"]);
+    expect(t.map((x) => x.word)).toEqual(["Right", "Clear", "Balanced", "Right"]);
+  });
+
+  it("says too loud and too quiet for the moment, with a bar whose zone holds the right level", () => {
+    expect(tiles({ level: 93 })[0]!.word).toBe("Too loud");
+    expect(tiles({ level: 60 })[0]!.word).toBe("Too quiet");
+    const bar = tiles()[0]!.bar!;
+    expect(bar.level).toBeGreaterThan(bar.zoneLeft);
+    expect(bar.level).toBeLessThan(bar.zoneLeft + bar.zoneWidth);
+  });
+
+  it("reads the voice, band and low end from what was found", () => {
+    const t = tiles({ decision: decision([card("lead-vocal-buried", "todo"), card("organ-swamping", "todo", "x", "Organ")]), boom: { deviationDb: 6, status: "high" } });
+    expect(t[1]!.word).toBe("Buried");
+    expect(t[2]!.word).toBe("organ is off");
+    expect(t[3]!.word).toBe("Too heavy");
+    expect(tiles({ decision: decision([card("harsh-upper-mids", "todo")]) })[1]!.word).toBe("Harsh");
+  });
+
+  it("does not call the voice clear or the band balanced in a silent room", () => {
+    const silent = frame({ guard: { confidence: 0.9, issues: ["silent"], levelDbfs: -90 } });
+    const t = tilesFor({ frame: silent, decision: decision([]), level: null, moment: null, boom: null, toleranceDb: 3 });
+    expect(t[1]!.word).toBe("Waiting");
+    expect(t[2]!.word).toBe("Waiting");
+  });
+
+  it("waits rather than guess when nothing is measured", () => {
+    const t = tilesFor({ frame: null, decision: decision([]), level: null, moment: null, boom: null, toleranceDb: 3 });
+    expect(t.every((x) => x.word === "Waiting" || x.word === "Calibrate to see it")).toBe(true);
+  });
+});
+
+describe("feedback watch and the numbers", () => {
+  it("is calm, then watching, then ringing at a pitch", () => {
+    expect(feedbackWatchWord(null)).toBe("Calm");
+    expect(feedbackWatchWord(frame().feedback)).toBe("Calm");
+    const tone = { frequency: 2500, levelDb: -20, growthDbPerSecond: 2, ageSeconds: 1, state: "watching" as const };
+    expect(feedbackWatchWord({ timeSeconds: 1, status: "watching", tones: [tone] })).toBe("Watching 2.5 kHz");
+    expect(feedbackWatchWord({ timeSeconds: 1, status: "ringing", tones: [{ ...tone, state: "ringing" }] })).toBe("Ringing near 2.5 kHz");
+  });
+
+  it("lists LAeq, loudness, dB(A), dB(C), confidence and feedback candidates", () => {
+    const f = frame({ feedback: { timeSeconds: 30, status: "watching", tones: [{ frequency: 1250, levelDb: -20, growthDbPerSecond: 1.5, ageSeconds: 2, state: "watching" }] } });
+    const lines = numberLines(f, 100);
+    expect(lines.map((l) => l.label)).toEqual(["LAeq 1 min", "LAeq 10 min", "LAeq 60 min", "Short-term loudness", "dB(A) now", "dB(C) now", "Confidence", "Feedback candidate"]);
+    expect(lines[0]!.value).toBe("69.0 dB(A)");
+    expect(lines[3]!.value).toBe("-21.4 LUFS");
+    expect(lines[7]!.value).toBe("1250 Hz, +1.5 dB per second");
+  });
+
+  it("asks for calibration instead of showing a made-up SPL", () => {
+    expect(numberLines(frame(), null)[0]!.value).toBe("needs calibration");
+  });
+});

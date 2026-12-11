@@ -1,0 +1,224 @@
+import type { AnalysisFrame, Card, DecisionState } from "@eti/engine";
+import { MOMENT_LOUDNESS, loudnessForMoment } from "@eti/engine";
+import { spoken } from "@eti/knowledge";
+import type { Moment } from "@eti/ml";
+import { guardNote } from "./live";
+import { ZONES } from "./tone";
+
+/**
+ * The one answer at the top of the Live screen, and the four plain tiles under it. Pure, so the
+ * words can be tested without a screen. The answer is one of a short list: Sounding good, a fix
+ * in the PR 4 words, feedback, waiting, or hold the phone still.
+ */
+
+export type AnswerKind = "good" | "fix" | "feedback" | "checking" | "result" | "waiting" | "hold" | "unsure" | "cooling";
+
+export interface Answer {
+  kind: AnswerKind;
+  text: string;
+  /** Only an answer that asks the volunteer to act is orange. */
+  act: boolean;
+  /** Where the control is, under a fix or a feedback answer. */
+  where: string | null;
+  /** The two buttons belong to a fix that has not been done yet. */
+  canDoIt: boolean;
+  /** A quiet line under the answer, such as the listening line after "I did it". */
+  note: string | null;
+  /** The card this answer is about, for the buttons. */
+  card: Card | null;
+}
+
+/** A-weighted level in dBFS below which the room is taken to be silent when the phone is not calibrated. */
+const SILENT_DBFS = -65;
+
+const RESULT_WORDS: Partial<Record<Card["state"], string>> = {
+  helped: "That helped.",
+  "no-change": "No change.",
+  worse: "That made it worse. Put it back.",
+  unclear: "Couldn't tell. The music changed.",
+  undone: "Put back.",
+};
+
+function feedbackThing(card: Card | undefined): string {
+  const name = card?.advice.channel?.name;
+  if (!name) return "the main voice";
+  const said = spoken(name);
+  return said === "main voice" ? "the main voice" : said;
+}
+
+export interface AnswerInput {
+  frame: AnalysisFrame | null;
+  decision: DecisionState;
+  /** dB(A) SPL, or null without calibration. */
+  level: number | null;
+  moment: Moment | null;
+  /** Seconds the check takes, to say how long the listening line lasts. */
+  checkSeconds?: number;
+}
+
+export function answerFor(input: AnswerInput): Answer {
+  const { frame, decision, level, moment } = input;
+  const base = { where: null, canDoIt: false, note: null, card: null, act: false };
+  if (frame === null) return { ...base, kind: "waiting", text: "Starting to listen." };
+
+  const front = decision.cards[0];
+  const ringing = frame.feedback.status === "ringing";
+  // Feedback comes first and is never held back by a check or a settle.
+  if (ringing) {
+    const todo = decision.cards.find((c) => c.state === "todo" && c.problemId.includes("feedback"));
+    return { ...base, kind: "feedback", act: true, text: `Feedback. Turn down ${feedbackThing(todo)} now.`, where: todo?.advice.where ?? null, canDoIt: todo !== undefined, card: todo ?? null };
+  }
+
+  const guard = frame.guard.issues[0];
+  if (guard === "handling") return { ...base, kind: "hold", text: "Hold the phone still." };
+  if (guard !== undefined) return { ...base, kind: "unsure", text: guardNote(frame.guard) ?? "Etí is not sure right now." };
+
+  if (front) {
+    if (front.state === "todo") return { ...base, kind: "fix", act: true, text: front.advice.instruction, where: front.advice.where, canDoIt: true, card: front };
+    if (front.state === "checking") {
+      return { ...base, kind: "checking", text: front.advice.instruction, note: "Listening for the change", card: front };
+    }
+    const result = RESULT_WORDS[front.state];
+    if (result) return { ...base, kind: "result", act: front.state === "worse", text: result, card: front };
+  }
+  if (decision.status === "cooling") return { ...base, kind: "cooling", text: "Give it a moment." };
+  if (decision.status === "unsure") return { ...base, kind: "unsure", text: "Etí is not sure right now." };
+  // Nothing playing, or nothing to judge yet: say so rather than praise a silent room.
+  // Without calibration there is no dB(A), so silence is judged from the raw level instead of leaving an uncalibrated phone waiting forever.
+  const quiet = level === null ? frame.level.aSlowDbfs < SILENT_DBFS : level < 45;
+  if (moment === "silence-crowd" || quiet) return { ...base, kind: "waiting", text: "Waiting for the music." };
+  return { ...base, kind: "good", text: "Sounding good." };
+}
+
+export type TileState = "right" | "off" | "waiting";
+
+export interface Tile {
+  id: "loud" | "voice" | "band" | "low";
+  name: string;
+  word: string;
+  state: TileState;
+  /** A thin bar with a shaded right zone, 0 to 100, when something was measured. */
+  bar: { level: number; zoneLeft: number; zoneWidth: number } | null;
+}
+
+const VOICE_BURIED = new Set(["lead-vocal-buried", "keys-covering-vocals", "pastor-speech-unclear", "backing-overpowering-lead", "choir-unclear", "crowd-noise-covering-speech"]);
+const VOICE_HARSH = new Set(["harsh-upper-mids", "sibilance", "nasal-vocal", "too-bright-hissy", "plosives"]);
+const BAND_OFF = new Set(["instrument-dominating", "drums-dominating", "organ-swamping", "bass-guitar-too-loud", "guitar-or-violin-lost", "talking-drum-too-loud", "talking-drum-too-soft", "instrument-peaks-jumping"]);
+
+const clamp = (n: number): number => Math.max(0, Math.min(100, n));
+
+export interface TilesInput {
+  frame: AnalysisFrame | null;
+  decision: DecisionState;
+  level: number | null;
+  moment: Moment | null;
+  /** Deviation of the low zone from its target, in dB, and whether it is high, low or good. */
+  boom: { deviationDb: number; status: "high" | "low" | "good" } | null;
+  /** Width of the good zone in dB either side of the target. */
+  toleranceDb: number;
+}
+
+export function tilesFor(input: TilesInput): Tile[] {
+  const { frame, decision, level, moment, boom, toleranceDb } = input;
+  const open = decision.cards.filter((c) => c.state === "todo" || c.state === "checking");
+
+  let loud: Tile;
+  if (level === null) loud = { id: "loud", name: "How loud", word: frame ? "Calibrate to see it" : "Waiting", state: "waiting", bar: null };
+  else {
+    const verdict = loudnessForMoment(moment, level);
+    const range = moment ? MOMENT_LOUDNESS[moment] : { low: 70, high: 90 };
+    // The bar spans 20 dB below the quiet end to 20 dB above the loud end, so the right zone sits in the middle.
+    const lo = range.low - 20;
+    const span = range.high - range.low + 40;
+    loud = {
+      id: "loud",
+      name: "How loud",
+      word: verdict === "too-loud" ? "Too loud" : verdict === "too-quiet" ? "Too quiet" : "Right",
+      state: verdict === "just-right" ? "right" : "off",
+      bar: { level: clamp(((level - lo) / span) * 100), zoneLeft: clamp(((range.low - lo) / span) * 100), zoneWidth: clamp(((range.high - range.low) / span) * 100) },
+    };
+  }
+
+  const silent = frame !== null && frame.guard.issues.includes("silent");
+  const voiceCard = open.find((c) => VOICE_BURIED.has(c.problemId) || VOICE_HARSH.has(c.problemId));
+  const voice: Tile = !frame || silent
+    ? { id: "voice", name: "The voice", word: "Waiting", state: "waiting", bar: null }
+    : voiceCard
+      ? { id: "voice", name: "The voice", word: VOICE_HARSH.has(voiceCard.problemId) ? "Harsh" : "Buried", state: "off", bar: null }
+      : { id: "voice", name: "The voice", word: "Clear", state: "right", bar: null };
+
+  const bandCard = open.find((c) => BAND_OFF.has(c.problemId));
+  const band: Tile = !frame || silent
+    ? { id: "band", name: "The band", word: "Waiting", state: "waiting", bar: null }
+    : bandCard
+      ? { id: "band", name: "The band", word: bandCard.advice.channel ? `${spoken(bandCard.advice.channel.name)} is off` : "Something is off", state: "off", bar: null }
+      : { id: "band", name: "The band", word: "Balanced", state: "right", bar: null };
+
+  const low: Tile = boom === null
+    ? { id: "low", name: "The low end", word: "Waiting", state: "waiting", bar: null }
+    : {
+        id: "low",
+        name: "The low end",
+        word: boom.status === "high" ? "Too heavy" : boom.status === "low" ? "Too light" : "Right",
+        state: boom.status === "good" ? "right" : "off",
+        bar: { level: clamp(50 + boom.deviationDb * 4), zoneLeft: 50 - toleranceDb * 4, zoneWidth: toleranceDb * 8 },
+      };
+  return [loud, voice, band, low];
+}
+
+/** The line under the feedback watch: calm, or the pitch it is watching or ringing at. */
+export function feedbackWatchWord(feedback: AnalysisFrame["feedback"] | null): string {
+  if (feedback === null) return "Calm";
+  const top = feedback.tones[0];
+  const hz = top ? (top.frequency >= 1000 ? `${(top.frequency / 1000).toFixed(1).replace(/\.0$/, "")} kHz` : `${Math.round(top.frequency)} Hz`) : "";
+  if (feedback.status === "ringing" && top) return `Ringing near ${hz}`;
+  if (feedback.status === "watching" && top) return `Watching ${hz}`;
+  return "Calm";
+}
+
+/** The numbers an engineer wants, in order, for the "Show numbers" panel. */
+export function numberLines(frame: AnalysisFrame, offsetDb: number | null): Array<{ label: string; value: string }> {
+  const fmt = (v: number): string => (Number.isFinite(v) ? v.toFixed(1) : "--");
+  const spl = (dbfs: number): string => (offsetDb === null ? "needs calibration" : `${fmt(dbfs + offsetDb)} dB`);
+  const lines: Array<{ label: string; value: string }> = [
+    { label: "LAeq 1 min", value: offsetDb === null ? "needs calibration" : `${fmt(frame.leqA.leq1 + offsetDb)} dB(A)` },
+    { label: "LAeq 10 min", value: offsetDb === null ? "needs calibration" : `${fmt(frame.leqA.leq10 + offsetDb)} dB(A)` },
+    { label: "LAeq 60 min", value: offsetDb === null ? "needs calibration" : `${fmt(frame.leqA.leq60 + offsetDb)} dB(A)` },
+    { label: "Short-term loudness", value: `${fmt(frame.loudness.shortTermLufs)} LUFS` },
+    { label: "dB(A) now", value: spl(frame.level.aSlowDbfs).replace(" dB", " dB(A)") },
+    { label: "dB(C) now", value: spl(frame.level.cSlowDbfs).replace(" dB", " dB(C)") },
+    { label: "Confidence", value: `${Math.round(frame.guard.confidence * 100)}%` },
+  ];
+  for (const tone of frame.feedback.tones.slice(0, 3)) lines.push({ label: "Feedback candidate", value: `${Math.round(tone.frequency)} Hz, ${tone.growthDbPerSecond >= 0 ? "+" : ""}${tone.growthDbPerSecond.toFixed(1)} dB per second` });
+  return lines;
+}
+
+export interface RtaPoint {
+  hz: number;
+  /** Level relative to the middle of the spectrum, in dB, on the same footing as the target. */
+  levelDb: number;
+  targetDb: number;
+}
+
+function energyMeanDb(levels: number[]): number | null {
+  const finite = levels.filter((v) => Number.isFinite(v));
+  if (finite.length === 0) return null;
+  return 10 * Math.log10(finite.reduce((s, v) => s + Math.pow(10, v / 10), 0) / finite.length);
+}
+
+/**
+ * The third-octave curve against the target, for the numbers panel. Levels are made relative the same
+ * way the tone judgement does it (Body and Clarity as the reference), so the line and the dashes are
+ * honestly comparable. Returns null without the middle of the spectrum.
+ */
+export function rtaView(centres: readonly number[], levelsDb: readonly number[]): RtaPoint[] | null {
+  const inRange = (from: number, to: number): number[] => centres.flatMap((fc, i) => (fc >= from && fc < to && levelsDb[i] !== undefined ? [levelsDb[i] as number] : []));
+  const body = energyMeanDb(inRange(400, 1000));
+  const clarity = energyMeanDb(inRange(1000, 5000));
+  if (body === null || clarity === null) return null;
+  const reference = (body - ZONES[2]!.targetDb + (clarity - ZONES[3]!.targetDb)) / 2;
+  return centres.map((hz, i) => {
+    const zone = ZONES.find((z) => hz >= z.fromHz && hz < z.toHz);
+    return { hz, levelDb: (levelsDb[i] ?? -120) - reference, targetDb: zone ? zone.targetDb : NaN };
+  });
+}
