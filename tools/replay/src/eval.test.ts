@@ -21,6 +21,22 @@ describe("evaluation situations", () => {
     }
   });
 
+  it("holds Daniel's four decisions from answers.md item 10, with their source, and the engine agrees with each", () => {
+    const decided = { e19: ["choir-unclear", "channel.eq", "cut"], e31: ["bass-guitar-too-loud", "channel.fader", "down"], e43: ["monitor-feedback", "channel.monitor_send", "down"], e56: ["ear-exposure-high", "main.fader", "down"] } as const;
+    for (const [id, [problem, control, action]] of Object.entries(decided)) {
+      const s = situations.find((x) => x.id === id)!;
+      expect(s.expected, id).toEqual({ problem, control, action });
+      expect(s.daniel, id).toEqual(s.expected);
+      expect(s.source, id).toBe("answers.md item 10");
+      const got = runSituation(s).answer;
+      expect([got?.problem, got?.control, got?.action], id).toEqual([problem, control, action]);
+    }
+  });
+
+  it("names no situation after a sermon or notices", () => {
+    expect(situations.filter((s) => /sermon|notices|announcements/i.test(`${s.title} ${s.plain}`)).map((s) => s.id)).toEqual([]);
+  });
+
   it("covers every family of problem in the bank", () => {
     const covered = new Set(situations.map((s) => s.expected.problem).filter((p): p is string => p !== null).map((p) => PROBLEMS.find((x) => x.id === p)?.family));
     for (const family of new Set(PROBLEMS.map((p) => p.family))) expect(covered.has(family), family).toBe(true);

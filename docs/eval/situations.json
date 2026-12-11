@@ -1,7 +1,7 @@
 [
  {
   "id": "e01",
-  "title": "Sermon, everything fine",
+  "title": "Speaking, everything fine",
   "plain": "The pastor is speaking. The room sounds clear and comfortable.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -60,7 +60,7 @@
  },
  {
   "id": "e02",
-  "title": "Sermon, bass booming",
+  "title": "Speaking, bass booming",
   "plain": "The pastor is speaking and a deep boom sits under every word.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -309,7 +309,7 @@
  },
  {
   "id": "e06",
-  "title": "Sermon, muddy keys",
+  "title": "Speaking, muddy keys",
   "plain": "The keyboard is filling the low-middle and the words are blurred.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -372,7 +372,7 @@
  },
  {
   "id": "e07",
-  "title": "Sermon, muddy room",
+  "title": "Speaking, muddy room",
   "plain": "Low-middle builds up in the room itself.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -434,7 +434,7 @@
  },
  {
   "id": "e08",
-  "title": "Sermon, muddy, no clear cause",
+  "title": "Speaking, muddy, no clear cause",
   "plain": "The sound is muddy and nothing particular stands out.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -495,7 +495,7 @@
  },
  {
   "id": "e09",
-  "title": "Sermon, muddy, no graphic EQ",
+  "title": "Speaking, muddy, no graphic EQ",
   "plain": "Muddy sound; the church has no graphic EQ.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -556,7 +556,7 @@
  },
  {
   "id": "e10",
-  "title": "Sermon, boxy voice",
+  "title": "Speaking, boxy voice",
   "plain": "The pastor sounds like he is talking inside a box.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -682,7 +682,7 @@
  },
  {
   "id": "e12",
-  "title": "Sermon, too bright",
+  "title": "Speaking, too bright",
   "plain": "Cymbals and hiss stand out.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -743,7 +743,7 @@
  },
  {
   "id": "e13",
-  "title": "Sermon, dull",
+  "title": "Speaking, dull",
   "plain": "The sound is dark and the words lack an edge.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -804,7 +804,7 @@
  },
  {
   "id": "e14",
-  "title": "Sermon, thin",
+  "title": "Speaking, thin",
   "plain": "The whole sound is thin and small.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -1177,12 +1177,17 @@
    "action": "cut"
   },
   "why": "",
-  "daniel": null,
-  "status": "needs Daniel's answer"
+  "daniel": {
+   "problem": "choir-unclear",
+   "control": "channel.eq",
+   "action": "cut"
+  },
+  "status": "answered",
+  "source": "answers.md item 10"
  },
  {
   "id": "e20",
-  "title": "Sermon, pastor hard to follow in an echoey room",
+  "title": "Speaking, pastor hard to follow in an echoey room",
   "plain": "The room echoes and the words smear.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -1226,7 +1231,7 @@
    "noise.hum_db": 0,
    "noise.hiss_db": 0,
    "tone.nasal_db": 0,
-   "room.rt60_s": 2.0
+   "room.rt60_s": 2
   },
   "flags": {
    "gear.geq": true,
@@ -1246,7 +1251,7 @@
  },
  {
   "id": "e21",
-  "title": "Sermon, pastor goes from whisper to shout (digital)",
+  "title": "Speaking, pastor goes from whisper to shout (digital)",
   "plain": "The speaking level jumps a lot.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -1309,7 +1314,7 @@
  },
  {
   "id": "e22",
-  "title": "Sermon, pastor goes from whisper to shout (analog)",
+  "title": "Speaking, pastor goes from whisper to shout (analog)",
   "plain": "The speaking level jumps a lot on an analog desk.",
   "moment": "speaking",
   "mixer": "yamaha-mg",
@@ -1372,7 +1377,7 @@
  },
  {
   "id": "e23",
-  "title": "Sermon, sharp S sounds",
+  "title": "Speaking, sharp S sounds",
   "plain": "S and T sounds whistle.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -1435,7 +1440,7 @@
  },
  {
   "id": "e24",
-  "title": "Sermon, popping P sounds",
+  "title": "Speaking, popping P sounds",
   "plain": "Puffs of breath thump on P and B.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -1499,7 +1504,7 @@
  },
  {
   "id": "e25",
-  "title": "Sermon, a voice is crackling",
+  "title": "Speaking, a voice is crackling",
   "plain": "The pastor's voice breaks up on loud words.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -1627,7 +1632,7 @@
  },
  {
   "id": "e27",
-  "title": "Sermon, a hum",
+  "title": "Speaking, a hum",
   "plain": "A steady low hum between words.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -1934,8 +1939,13 @@
    "action": "down"
   },
   "why": "",
-  "daniel": null,
-  "status": "needs Daniel's answer"
+  "daniel": {
+   "problem": "bass-guitar-too-loud",
+   "control": "channel.fader",
+   "action": "down"
+  },
+  "status": "answered",
+  "source": "answers.md item 10"
  },
  {
   "id": "e32",
@@ -2191,8 +2201,8 @@
  },
  {
   "id": "e36",
-  "title": "Sermon, far too loud",
-  "plain": "The room is louder than a sermon should be.",
+  "title": "Speaking, far too loud",
+  "plain": "The room is louder than speaking should be.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
@@ -2315,7 +2325,7 @@
  },
  {
   "id": "e38",
-  "title": "Sermon, ears have had a lot",
+  "title": "Speaking, ears have had a lot",
   "plain": "The level is fine now but the room has been loud for a long time.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -2441,7 +2451,7 @@
  },
  {
   "id": "e40",
-  "title": "Sermon, feedback ringing",
+  "title": "Speaking, feedback ringing",
   "plain": "A mic is howling.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -2567,7 +2577,7 @@
  },
  {
   "id": "e42",
-  "title": "Sermon, feedback about to ring",
+  "title": "Speaking, feedback about to ring",
   "plain": "A tone is building around the pastor's mic.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -2688,8 +2698,13 @@
    "action": "down"
   },
   "why": "",
-  "daniel": null,
-  "status": "needs Daniel's answer"
+  "daniel": {
+   "problem": "monitor-feedback",
+   "control": "channel.monitor_send",
+   "action": "down"
+  },
+  "status": "answered",
+  "source": "answers.md item 10"
  },
  {
   "id": "e44",
@@ -2726,7 +2741,7 @@
    "level.swing_db": 4,
    "level.peak_jump_db": 4,
    "feedback.risk": 0,
-   "feedback.tail_s": 1.0,
+   "feedback.tail_s": 1,
    "sibilance.ratio_db": -12,
    "speech.modulation": 0.5,
    "speech.clarity_gap_db": 0,
@@ -2881,7 +2896,7 @@
  },
  {
   "id": "e47",
-  "title": "Sermon, the listening is not clear",
+  "title": "Speaking, the listening is not clear",
   "plain": "The phone is being handled, so Etí cannot trust what it hears.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -2940,7 +2955,7 @@
  },
  {
   "id": "e48",
-  "title": "Sermon, phone not calibrated, bass heavy",
+  "title": "Speaking, phone not calibrated, bass heavy",
   "plain": "No dB reading, but the balance is clear.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -3186,7 +3201,7 @@
  },
  {
   "id": "e52",
-  "title": "Sermon, bass heavy for only a few seconds",
+  "title": "Speaking, bass heavy for only a few seconds",
   "plain": "A single loud bass note.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -3308,7 +3323,7 @@
  },
  {
   "id": "e54",
-  "title": "Sermon, a crowd talks over the speaker",
+  "title": "Speaking, a crowd talks over the speaker",
   "plain": "Chatter in the room covers the pastor.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
@@ -3431,8 +3446,8 @@
  },
  {
   "id": "e56",
-  "title": "Notices, harsh and ears high",
-  "plain": "The announcements are harsh and the room has been loud.",
+  "title": "Speaking, harsh and ears high",
+  "plain": "The talking is harsh and the room has been loud.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
@@ -3485,13 +3500,18 @@
    "speech": true
   },
   "expected": {
-   "problem": "harsh-upper-mids",
-   "control": "channel.eq",
-   "action": "cut"
+   "problem": "ear-exposure-high",
+   "control": "main.fader",
+   "action": "down"
   },
-  "why": "Harsh is raised in severity by the hearing dose; the cut is on the speaker's mic.",
-  "daniel": null,
-  "status": "needs Daniel's answer"
+  "why": "Ear safety comes before tone: turn the main down first (answers.md item 10).",
+  "daniel": {
+   "problem": "ear-exposure-high",
+   "control": "main.fader",
+   "action": "down"
+  },
+  "status": "answered",
+  "source": "answers.md item 10"
  },
  {
   "id": "e57",
