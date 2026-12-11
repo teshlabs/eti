@@ -30,7 +30,6 @@ verify:
   metric: zone.boom.dev_db
   expect: drop
   by: 2
-  window_s: 15
 words:
   symptom: "One bass note booms"
   why: "The room boosts one low note, so it booms."

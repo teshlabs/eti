@@ -1,5 +1,5 @@
 import { getProblem } from "@eti/knowledge";
-import type { Card } from "@eti/engine";
+import type { Card, NoKnob } from "@eti/engine";
 import type { MixerProfile } from "@eti/mixers";
 import type { MeterRow, RowState } from "./rows";
 
@@ -17,6 +17,8 @@ export interface LearnTopic {
   /** Null when no fix applies to this state (for example Good). */
   where: { heading: string; control: "fader" | "knob" | "eq" | "switch" | "physical"; steps: string[]; highlight: string; direction: "up" | "down" } | null;
   careful: string;
+  /** What this mixer will and will not do for this move, from the advice. */
+  notes: string[];
   /** True when the problem is happening right now and the screen can offer to go back to the card. */
   active: boolean;
 }
@@ -59,6 +61,7 @@ export function learnFromCard(card: Card, profile: MixerProfile): LearnTopic {
       direction: card.advice.fix.action === "up" || card.advice.fix.action === "boost" ? "up" : "down",
     },
     careful: words?.careful ?? "Small moves, one at a time.",
+    notes: card.advice.notes,
     active: true,
   };
 }
@@ -77,6 +80,7 @@ export function learnFromRow(row: MeterRow, profile: MixerProfile, cards: readon
       matters: problem.words.matters,
       where: null,
       careful: problem.words.careful,
+      notes: [],
       active: false,
     };
   }
@@ -87,6 +91,25 @@ export function learnFromRow(row: MeterRow, profile: MixerProfile, cards: readon
     matters: "Etí only says Too loud or Too quiet when it has measured it. When it cannot tell, it says so and does not guess.",
     where: null,
     careful: "If something sounds wrong to you, trust your ears and make a small change.",
+    notes: [],
+    active: false,
+  };
+}
+
+/**
+ * A problem that is happening but that nothing on this mixer can fix. There is no card for it, so
+ * this is where the volunteer reads that, in the bank's own words for what the sound is.
+ */
+export function learnFromNoKnob(item: NoKnob): LearnTopic {
+  const words = getProblem(item.problemId)?.words;
+  return {
+    stateWord: "No knob for this",
+    title: item.title,
+    means: words?.means ?? item.title,
+    matters: `${item.note}. ${words?.matters ?? ""}`.trim(),
+    where: null,
+    careful: "If it bothers people, ask whoever set up the sound system for a graphic EQ on the speakers.",
+    notes: [],
     active: false,
   };
 }

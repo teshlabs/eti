@@ -61,6 +61,9 @@
           <li>{step}</li>
         {/each}
       </ol>
+      {#each topic.notes as note, i (i)}
+        <p class="small dim">{note}</p>
+      {/each}
     </section>
   {/if}
 

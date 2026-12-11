@@ -22,7 +22,6 @@ verify:
   metric: level.spl_a
   expect: rise
   by: 2
-  window_s: 20
 words:
   symptom: "One main speaker may be off"
   why: "Sound is coming from one side only."

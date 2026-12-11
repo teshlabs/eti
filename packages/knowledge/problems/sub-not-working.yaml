@@ -25,7 +25,6 @@ verify:
   metric: zone.boom.dev_db
   expect: rise
   by: 4
-  window_s: 20
 words:
   symptom: "The sub seems to be off"
   why: "There is almost no deep bass even though the drums are playing."

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "soundcraft-signature-large",
   "brand": "Soundcraft",
   "model": "Signature large",
@@ -49,12 +49,12 @@
         "hasQ": false
       },
       {
-        "id": "himid",
-        "name": "HI MID",
+        "id": "lomid",
+        "name": "LO MID",
         "shape": "bell",
         "frequency": {
           "mode": "sweep",
-          "minHz": 500,
+          "minHz": 100,
           "maxHz": 8000
         },
         "gainRangeDb": [
@@ -64,13 +64,13 @@
         "hasQ": false
       },
       {
-        "id": "lomid",
-        "name": "LO MID",
+        "id": "himid",
+        "name": "HI MID",
         "shape": "bell",
         "frequency": {
           "mode": "sweep",
           "minHz": 100,
-          "maxHz": 3000
+          "maxHz": 8000
         },
         "gainRangeDb": [
           -15,
@@ -127,10 +127,13 @@
   },
   "stepLimitDb": 3,
   "specSource": [
-    "https://www.soundtech.com/mixers/signature"
+    "https://www.soundtech.com/mixers/signature",
+    "https://soundtech.co.uk/professional-audio/soundcraft/signature-series"
   ],
   "todo": [
-    "Confirm the two swept mid ranges and the low corner on the large models."
+    "The sweep ranges of the two mids are not in any source found. Both are set to the widest sensible sweep, 100 Hz to 8 kHz, and fixability is capped at 0.6 until someone reads them off the desk.",
+    "Confirm the low corner and which channels are stereo."
   ],
-  "notes": ""
+  "notes": "",
+  "rangesUnsourced": true
 }

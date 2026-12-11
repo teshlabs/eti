@@ -25,7 +25,6 @@ verify:
   metric: lowend.kick_punch_db
   expect: drop
   by: 3
-  window_s: 15
 words:
   symptom: "The drums are too loud"
   why: "The drums are louder than the rest of the band."

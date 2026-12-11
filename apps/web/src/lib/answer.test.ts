@@ -9,6 +9,7 @@ function frame(over: Partial<AnalysisFrame> = {}): AnalysisFrame {
     guard: { confidence: 0.9, issues: [], levelDbfs: -30 },
     loudness: { momentaryLufs: -20, shortTermLufs: -21.4 },
     level: { zSlowDbfs: -30, aSlowDbfs: -30, cSlowDbfs: -28 },
+    leqFramesDbfs: [],
     leqA: { leq1: -31, leq10: -32, leq60: -33, coveredSeconds: 60 },
     bands: { centres: [], levelsDb: [] },
     lowEnd: { subDb: -40, sustainedDb: -45, peakDb: -35, punchDb: 8, kickCount: 0, coveredSeconds: 3 },
@@ -23,11 +24,11 @@ function card(problemId: string, state: Card["state"], instruction = "Reduce key
     problemId,
     title: "x",
     advice: { problemId, causeId: "c", fix: { control: "channel.fader", action: "down" }, amountDb: 3, limited: false, channel: { n: 3, role: "keys", name: channelName }, symptom: "x", instruction, where: "Channel 3, Keyboard: the fader.", numbers: "-3 dB on the fader", reason: "The keys are covering the voice.", sentence: "", notes: [], steps: [] },
-    severity: 2, confidence: 0.8, fixability: 1, score: 1, state, before: null, after: null, undo: null, doneAt: null,
+    severity: 2, confidence: 0.8, fixability: 1, score: 1, state, before: null, after: null, undo: null, doneAt: null, windowSeconds: null,
   };
 }
 
-const decision = (cards: Card[], status: DecisionState["status"] = "quiet"): DecisionState => ({ status, headline: "", note: "", cards, log: [] });
+const decision = (cards: Card[], status: DecisionState["status"] = "quiet"): DecisionState => ({ status, headline: "", note: "", cards, noKnob: [], log: [] });
 
 describe("the one answer", () => {
   it("says Sounding good when the room is playing and there is nothing to fix", () => {
@@ -71,7 +72,12 @@ describe("the one answer", () => {
 
   it("shows a quiet listening line while a change is checked, then the result in words", () => {
     const checking = answerFor({ frame: frame(), decision: decision([card("x", "checking")], "checking"), level: 82, moment: "worship" });
-    expect(checking.note).toBe("Listening for the change");
+    expect(checking.note).toBe("Listening for the change.");
+    // A long check says so, rounded to 5 s.
+    const long = { ...card("x", "checking"), windowSeconds: 18 };
+    expect(answerFor({ frame: frame(), decision: decision([long], "checking"), level: 82, moment: "worship" }).note).toBe("Listening for the change. This one takes about 20 seconds.");
+    const edge = { ...card("x", "checking"), windowSeconds: 10 };
+    expect(answerFor({ frame: frame(), decision: decision([edge], "checking"), level: 82, moment: "worship" }).note).toBe("Listening for the change.");
     expect(checking.canDoIt).toBe(false);
     const words: Array<[Card["state"], string]> = [["helped", "That helped."], ["no-change", "No change."], ["worse", "That made it worse. Put it back."], ["unclear", "Couldn't tell. The music changed."]];
     for (const [state, text] of words) expect(answerFor({ frame: frame(), decision: decision([card("x", state)]), level: 82, moment: "worship" }).text).toBe(text);
@@ -176,5 +182,29 @@ describe("the words tile", () => {
     expect(tile.word).toBe("Mostly clear");
     expect(tile.state).toBe("off");
     expect(tile.engineer).toContain("STI 0.52");
+  });
+});
+
+describe("while nothing is playing", () => {
+  it("says Waiting for the music even for a room that is loud enough to look like something", () => {
+    const a = answerFor({ frame: frame(), decision: decision([]), level: 70, moment: "worship", programPresent: false });
+    expect(a.text).toBe("Waiting for the music.");
+    expect(a.kind).toBe("waiting");
+  });
+
+  it("still puts a ring first", () => {
+    const ringing = frame({ feedback: { timeSeconds: 30, status: "ringing", tones: [{ frequency: 2500, levelDb: -20, growthDbPerSecond: 6, ageSeconds: 1, state: "ringing" }] } });
+    expect(answerFor({ frame: ringing, decision: decision([]), level: 40, moment: "silence-crowd", programPresent: false }).kind).toBe("feedback");
+  });
+
+  it("says Hold the phone still for a handled phone, and not Waiting", () => {
+    const handled = frame({ guard: { confidence: 0.2, issues: ["handling"], levelDbfs: -60 } });
+    expect(answerFor({ frame: handled, decision: decision([]), level: 40, moment: "silence-crowd", programPresent: false }).text).toBe("Hold the phone still.");
+  });
+
+  it("puts Nothing playing on every tile and gives no bar or verdict", () => {
+    const tiles = tilesFor({ programPresent: false, frame: frame(), decision: decision([]), level: 95, moment: "speaking", boom: { deviationDb: 9, status: "high" }, toleranceDb: 3, clarity: { hasRoom: true, reading: null } });
+    expect(tiles.map((t) => t.word)).toEqual(Array(5).fill("Nothing playing"));
+    expect(tiles.every((t) => t.bar === null && t.state === "waiting")).toBe(true);
   });
 });

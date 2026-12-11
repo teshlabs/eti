@@ -30,7 +30,6 @@ verify:
   metric: level.peak_jump_db
   expect: drop
   by: 3
-  window_s: 20
 words:
   symptom: "Some peaks jump out"
   why: "A few notes are much louder than the rest."

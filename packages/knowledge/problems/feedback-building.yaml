@@ -33,7 +33,6 @@ verify:
   metric: feedback.risk
   expect: drop
   by: 0.2
-  window_s: 10
 words:
   symptom: "A mic is close to ringing"
   why: "A tone is growing. Act now and it never rings."

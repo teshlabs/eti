@@ -24,7 +24,6 @@ verify:
   metric: zone.warmth.dev_db
   expect: drop
   by: 2
-  window_s: 15
 words:
   symptom: "The organ is too big"
   why: "The organ is covering the rest of the band."

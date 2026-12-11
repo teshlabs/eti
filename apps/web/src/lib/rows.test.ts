@@ -70,3 +70,16 @@ describe("moment words", () => {
     expect(loudnessSentence("just-right", null)).toBe("Comfortable");
   });
 });
+
+describe("live rows while nothing is playing", () => {
+  it("every row says Nothing playing, with no level and no bar, whatever the room reads", () => {
+    const setup = withCount(withTypicalBand(defaultInputs()), "subwoofers", 1);
+    const rows = liveRows({ setup, instruments: [inst("keys", false), inst("kit", false)], frame: frameWithBoom(12, 3, 8), programPresent: false });
+    const all = rows.flatMap((g) => g.rows);
+    expect(all.length).toBeGreaterThan(4);
+    expect(all.every((r) => r.state === "Nothing playing" && r.bar === null)).toBe(true);
+    // The same room judged as music reads Too loud on the subwoofers, which is what Daniel saw at 5 am.
+    const judged = liveRows({ setup, instruments: [inst("keys", false), inst("kit", false)], frame: frameWithBoom(12, 3, 8), programPresent: true });
+    expect(judged.flatMap((g) => g.rows).find((r) => r.id === "subs")?.state).toBe("Too loud");
+  });
+});

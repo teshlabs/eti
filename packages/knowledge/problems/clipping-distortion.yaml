@@ -28,7 +28,6 @@ verify:
   metric: level.spl_a
   expect: drop
   by: 1
-  window_s: 10
 words:
   symptom: "The sound is distorting"
   why: "Something is too hot, so the sound is crackling and breaking up."

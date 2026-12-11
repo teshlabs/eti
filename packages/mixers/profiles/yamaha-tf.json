@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "yamaha-tf",
   "brand": "Yamaha",
   "model": "TF",
@@ -161,13 +161,15 @@
   },
   "stepLimitDb": 3,
   "specSource": [
-    "https://usa.yamaha.com/products/proaudio/mixers/tf/index.html"
+    "https://usa.yamaha.com/products/proaudio/mixers/tf/index.html",
+    "https://www.manualslib.com/manual/940513/Yamaha-Tf5.html?page=21",
+    "https://usa.yamaha.com/products/proaudio/mixers/tf/faq.html"
   ],
   "todo": [
     "Confirm the EQ band ranges.",
     "Confirm the high-pass range."
   ],
-  "notes": "",
+  "notes": "4-band parametric EQ on CH 1 to 32, AUX and STEREO; a high-pass filter on input channels; a graphic EQ after the parametric EQ on output buses. 1-knob EQ: Vocal or Intensity. GainFinder shows green between -22 and -16 dBFS.",
   "oneKnob": {
     "eq": {
       "name": "1-knob EQ",
@@ -179,5 +181,10 @@
     "comp": {
       "name": "1-knob COMP"
     }
+  },
+  "gainAssist": {
+    "name": "GainFinder",
+    "mode": "meter",
+    "target": "green"
   }
 }

@@ -24,6 +24,8 @@ export interface EvalSituation {
   mixer: string;
   channels: string[];
   gear: { geq: boolean; subAux: boolean; comp: boolean };
+  /** Stage monitors the church counted in Setup. Default 2, the usual small stage. */
+  stageMonitors?: number;
   seconds: number;
   confidence: number;
   momentConfirmed: boolean;
@@ -32,6 +34,8 @@ export interface EvalSituation {
   instruments: Record<string, boolean | null>;
   expected: Expected;
   why: string;
+  /** Where a decided expectation comes from, such as "answers.md item 10". Absent on a draft. */
+  source?: string;
   /** Daniel's answer. Null until he gives one. */
   daniel: Expected | null;
   status: string;
@@ -63,7 +67,7 @@ function context(s: EvalSituation): MixContext {
   const profile = getProfile(s.mixer);
   if (!profile) throw new Error(`Situation ${s.id}: unknown mixer ${s.mixer}`);
   const channels: ChannelInfo[] = s.channels.map((role, i) => ({ n: i + 1, role, name: role }));
-  return { profile, channels, gear: s.gear, moment: s.moment };
+  return { profile, channels, gear: s.gear, moment: s.moment, stageMonitors: s.stageMonitors ?? 2 };
 }
 
 function situationOf(s: EvalSituation): Situation {

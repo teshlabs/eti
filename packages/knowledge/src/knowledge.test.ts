@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PROFILES, getProfile } from "@eti/mixers";
 import { readBankSource, serialiseBank } from "../scripts/bank-source";
-import { COMBINATIONS, FAMILIES, FLAGS, METRICS, PROBLEMS, RAISING_ACTIONS, buildAdvice, checkFix, evaluate, getProblem, matchProblem, pickCause, severityOf, validateProblem, type ChannelInfo, type MixContext, type Problem, type Situation } from "./index";
+import { COMBINATIONS, FAMILIES, FLAGS, MAX_CHECK_WINDOW_SECONDS, METRICS, PROBLEMS, RAISING_ACTIONS, buildAdvice, checkFix, evaluate, getProblem, matchProblem, pickCause, severityOf, validateCombination, validateProblem, type ChannelInfo, type MixContext, type Problem, type Situation } from "./index";
 
 const CHANNELS: ChannelInfo[] = [
   { n: 1, role: "main-voice", name: "Main voice" },
@@ -89,6 +89,21 @@ describe("the validator", () => {
     (c.fixes["open-mic-near-speaker"] as unknown[]).push({ control: "channel.fader", channel_of: "main-voice", action: "up", amount_db: 2 });
     expect(validateProblem(c).join("\n")).toMatch(/must not raise/);
   });
+  it("refuses a verify metric that nothing can drive, or one too slow to wait for, and a leftover window_s", () => {
+    const a = good();
+    a.verify.metric = "lowend.rumble_db";
+    expect(validateProblem(a).join("\n")).toMatch(/no measured integrationSeconds/);
+    const b = good();
+    (b.verify as unknown as { window_s: number }).window_s = 15;
+    expect(validateProblem(b).join("\n")).toMatch(/window_s is gone/);
+  });
+  it("gives every problem a verify metric with a measured settling time that fits the longest check", () => {
+    for (const p of PROBLEMS) {
+      const seconds = METRICS[p.verify.metric]?.integrationSeconds;
+      expect(seconds, `${p.id} verifies with ${p.verify.metric}`).not.toBeNull();
+      expect(seconds as number, p.id).toBeLessThan(MAX_CHECK_WINDOW_SECONDS);
+    }
+  });
   it("catches a control that cannot do the action, a missing amount and an oversize amount", () => {
     const a = good();
     (a.fixes["sub-level"] as unknown[])[0] = { control: "channel.mute", channel_of: "main-voice", action: "down" };
@@ -150,27 +165,146 @@ describe("the sentence builder", () => {
     expect(a.sentence.startsWith("The sound is muddy. ")).toBe(true);
     expect(a.sentence.endsWith("blurs the band.")).toBe(true);
   });
+  // A harsh voice at 3 kHz is the one tone fix a small analog desk can reach: its MID knob sits at 2.5 kHz.
+  const harsh = getProblem("harsh-upper-mids") as Problem;
+  const harshFix = (harsh.fixes["vocal-harsh"] as NonNullable<Problem["fixes"][string]>)[0]!;
   it("gives a small turn on an analog desk, never a clock position or dB in the plain line", () => {
-    const a = buildAdvice(mud, "keys-lowmid", fix, ctxFor("yamaha-mg", { dominantRole: "keys" }));
-    expect(a.instruction).toBe("Cut some low mids on keyboard, a small turn down.");
+    const a = buildAdvice(harsh, "vocal-harsh", harshFix, ctxFor("yamaha-mg"));
+    expect(a.instruction).toBe("Cut some upper mids on the main voice, a small turn down.");
     expect(a.instruction).not.toMatch(/o'clock|dB/);
-    expect(a.where).toBe("Channel 3, Keyboard: the LOW knob.");
+    expect(a.where).toBe("Channel 1, Main voice: the MID knob.");
     expect(a.steps.join(" ")).not.toMatch(/12 o'clock/);
   });
   it("turns the other way for a boost", () => {
-    const boost = { ...fix, action: "boost" as const };
-    expect(buildAdvice(mud, "keys-lowmid", boost, ctxFor("yamaha-mg", { dominantRole: "keys" })).instruction).toMatch(/Add some low mids to keyboard, a small turn up/);
+    const boost = { ...harshFix, action: "boost" as const };
+    expect(buildAdvice(harsh, "vocal-harsh", boost, ctxFor("yamaha-mg")).instruction).toMatch(/Add some upper mids to the main voice, a small turn up/);
   });
   it("gives a clock position only in the steps, and only when the knob is known to start at 12 o'clock", () => {
-    const a = buildAdvice(mud, "keys-lowmid", fix, { ...ctxFor("yamaha-mg", { dominantRole: "keys" }), knobsAtCentre: true });
+    const a = buildAdvice(harsh, "vocal-harsh", harshFix, { ...ctxFor("yamaha-mg"), knobsAtCentre: true });
     expect(a.instruction).not.toMatch(/o'clock/);
     expect(a.steps.join(" ")).toMatch(/12 o'clock/);
     expect(a.steps.join(" ")).toMatch(/about \d+ o'clock/);
   });
-  it("says so when a fixed EQ band cannot reach the pitch", () => {
-    const a = buildAdvice(mud, "keys-lowmid", fix, ctxFor("behringer-xenyx", { dominantRole: "keys" }));
+  it("says so when a fixed EQ band is near the pitch but cannot land on it", () => {
+    const a = buildAdvice(harsh, "vocal-harsh", harshFix, ctxFor("yamaha-mg"));
     expect(a.notes.join(" ")).toMatch(/will not land exactly/);
   });
+  describe("reach and the voice guard", () => {
+    const cut = (hz: number, role: "main-voice" | "keys" | "backing" | "choir") => ({ control: "channel.eq" as const, channel_of: role, action: "cut" as const, freq_hz: hz, amount_db: 3 });
+    const odd = (bands: Array<{ shape: "bell" | "shelf-low" | "shelf-high"; frequency: { mode: "fixed"; hz: number } | { mode: "sweep"; minHz: number; maxHz: number } }>) => {
+      const profile = JSON.parse(JSON.stringify(getProfile("yamaha-mg"))) as NonNullable<ReturnType<typeof getProfile>>;
+      profile.strips = [{ id: "all", name: "all", channels: "any", bands: bands.map((b, i) => ({ id: `b${i}`, name: `B${i}`, gainRangeDb: [-15, 15] as [number, number], hasQ: false, ...b })) }];
+      return { ...ctxFor("yamaha-mg"), profile, channels: [...CHANNELS, { n: 10, role: "backing", name: "Backing voice 2" }] };
+    };
+    it("says which pitch no knob reaches", () => {
+      const check = checkFix(cut(500, "main-voice"), ctxFor("yamaha-mg"));
+      expect(check).toEqual({ available: false, fixability: 0, reason: "No knob on this channel reaches 500 Hz" });
+    });
+    it("uses the reach fixability, not a fixed 0.45", () => {
+      expect(checkFix(cut(3000, "main-voice"), ctxFor("yamaha-mg")).fixability).toBe(0.85);
+      expect(checkFix(cut(300, "main-voice"), ctxFor("behringer-xr18")).fixability).toBe(1);
+    });
+    it("refuses a cut below 1 kHz on a voice when the band that would act sits in 1 to 4 kHz, whatever the profile says", () => {
+      // A bell at 1.2 kHz is within half an octave of 900 Hz, so the reach rule alone allows it.
+      const ctx = odd([{ shape: "bell", frequency: { mode: "fixed", hz: 1200 } }]);
+      expect(checkFix(cut(900, "keys"), ctx).available).toBe(true);
+      for (const role of ["main-voice", "backing", "choir"] as const) {
+        const roleCtx = { ...ctx, channels: [{ n: 1, role, name: "Voice" }] };
+        const check = checkFix(cut(900, role), roleCtx);
+        expect(check.available, role).toBe(false);
+        expect(check.reason).toMatch(/harder to understand/);
+      }
+    });
+    it("refuses a swept band that would sit at 1 kHz or above, and a high shelf with its corner below 4 kHz", () => {
+      expect(checkFix(cut(850, "main-voice"), odd([{ shape: "bell", frequency: { mode: "sweep", minHz: 1000, maxHz: 8000 } }])).available).toBe(false);
+      expect(checkFix(cut(600, "main-voice"), odd([{ shape: "shelf-high", frequency: { mode: "fixed", hz: 700 } }])).available).toBe(false);
+      // A high shelf at 10 kHz is nowhere near the words.
+      expect(checkFix(cut(8000, "main-voice"), odd([{ shape: "shelf-high", frequency: { mode: "fixed", hz: 10000 } }])).available).toBe(true);
+    });
+    it("lets a cut at or above 1 kHz through, and a boost, and a swept band that sits below 1 kHz", () => {
+      expect(checkFix(cut(1000, "main-voice"), odd([{ shape: "bell", frequency: { mode: "fixed", hz: 1200 } }])).available).toBe(true);
+      expect(checkFix({ ...cut(900, "main-voice"), action: "boost" as const }, odd([{ shape: "bell", frequency: { mode: "fixed", hz: 1200 } }])).available).toBe(true);
+      expect(checkFix(cut(500, "main-voice"), odd([{ shape: "bell", frequency: { mode: "sweep", minHz: 100, maxHz: 8000 } }])).available).toBe(true);
+    });
+  });
+
+  describe("help the desk gives", () => {
+    const distorting = getProblem("voice-distorting") as Problem;
+    const gain = (distorting.fixes["gain-too-hot"] as NonNullable<Problem["fixes"][string]>)[0]!;
+    it("on the FLOW 8 the first move for a distorting voice is to run EZ-Gain, not to turn the knob", () => {
+      const a = buildAdvice(distorting, "gain-too-hot", gain, ctxFor("behringer-flow8"));
+      expect(a.instruction).toBe("Run EZ-Gain on the main voice.");
+      expect(a.where).toBe("Channel 1, Main voice: EZ-Gain.");
+      expect(a.numbers).toBeNull();
+    });
+    it("on the TF the gain line says to turn until GainFinder is green", () => {
+      const a = buildAdvice(distorting, "gain-too-hot", gain, ctxFor("yamaha-tf"));
+      expect(a.where).toBe("Channel 1, Main voice: the Gain knob, until GainFinder is green.");
+      expect(a.steps.join(" ")).toMatch(/GainFinder until it is green/);
+    });
+    it("a desk with no gain help keeps the plain gain line", () => {
+      expect(buildAdvice(distorting, "gain-too-hot", gain, ctxFor("behringer-xr18")).where).toBe("Channel 1, Main voice: the Gain knob.");
+    });
+    it("the Qu 5, 6 and 7 name their Feedback Assistant on a ring, and other desks do not", () => {
+      const ring = getProblem("monitor-feedback") as Problem;
+      const send = (ring.fixes["monitor-send-high"] as NonNullable<Problem["fixes"][string]>)[0]!;
+      const qu = buildAdvice(ring, "monitor-send-high", send, { ...ctxFor("allen-heath-qu-567"), stageMonitors: 1 });
+      expect(qu.notes.join(" ")).toMatch(/Feedback Assistant/);
+      const feedback = getProblem("feedback-active") as Problem;
+      const fix = Object.values(feedback.fixes).flat()[0]!;
+      expect(buildAdvice(feedback, Object.keys(feedback.fixes)[0]!, fix, ctxFor("allen-heath-qu-567")).notes.join(" ")).toMatch(/Feedback Assistant/);
+      expect(buildAdvice(ring, "monitor-send-high", send, { ...ctxFor("allen-heath-qu"), stageMonitors: 1 }).notes.join(" ")).not.toMatch(/Feedback Assistant/);
+    });
+  });
+
+  describe("monitor sends and the sub", () => {
+    const send = { control: "channel.monitor_send" as const, channel_of: "main-voice" as const, action: "down" as const, amount_db: 3 };
+    const monitorProblem = getProblem("monitor-feedback") as Problem;
+
+    it("a monitor send is available on every family that has an aux or a bus, once Setup counts a stage monitor", () => {
+      for (const p of PROFILES) {
+        const check = checkFix(send, { ...ctxFor(p.id), stageMonitors: 1 });
+        expect(check.available, p.id).toBe(true);
+      }
+    });
+    it("a setup with no stage monitors never gets a monitor-send fix, on any family", () => {
+      for (const p of PROFILES) {
+        expect(checkFix(send, { ...ctxFor(p.id), stageMonitors: 0 }).available, p.id).toBe(false);
+        expect(checkFix(send, ctxFor(p.id)).available, `${p.id} unset`).toBe(false);
+      }
+    });
+    it("never counts an effects send as a monitor send", () => {
+      const fxOnly = JSON.parse(JSON.stringify(getProfile("behringer-xr18"))) as NonNullable<ReturnType<typeof getProfile>>;
+      fxOnly.sends = fxOnly.sends.filter((x) => x.kind === "fx");
+      expect(checkFix(send, { ...ctxFor("behringer-xr18"), profile: fxOnly, stageMonitors: 2 }).available).toBe(false);
+    });
+    it("says where the send is, using the monitor named on the Mixer screen", () => {
+      const xr = { ...ctxFor("behringer-xr18"), stageMonitors: 1, monitorFeeds: [{ monitor: "Monitor 1", send: "bus1" }] };
+      expect(buildAdvice(monitorProblem, "monitor-send-high", send, xr).where).toBe("Channel 1, Main voice: the send to Bus 1 (Monitor 1).");
+      const mg = { ...ctxFor("yamaha-mg"), stageMonitors: 1, monitorFeeds: [{ monitor: "Monitor 1", send: "aux1" }] };
+      expect(buildAdvice(monitorProblem, "monitor-send-high", send, mg).where).toBe("Channel 1, Main voice: the AUX 1 knob (the monitor send).");
+      const none = { ...ctxFor("behringer-xr18"), stageMonitors: 1 };
+      expect(buildAdvice(monitorProblem, "monitor-send-high", send, none).where).toBe("Channel 1, Main voice: the send to the stage monitor.");
+    });
+    it("the sub's level is where the volunteer said it is fed from", () => {
+      const sub = { control: "sub.level" as const, action: "down" as const, amount_db: 3 };
+      const problem = getProblem("sub-too-heavy") as Problem;
+      const base = ctxFor("behringer-xr18");
+      expect(buildAdvice(problem, "sub-level", sub, { ...base, subFeed: { kind: "bus", send: "bus6" } }).where).toBe("Bus 6 (Sub): the fader.");
+      expect(buildAdvice(problem, "sub-level", sub, { ...base, subFeed: { kind: "own-knob" } }).where).toBe("The level knob on the sub itself.");
+      expect(buildAdvice(problem, "sub-level", sub, { ...base, subFeed: { kind: "main" } }).where).toBe("Your sub has no separate level; use the graphic EQ low bands.");
+      expect(buildAdvice(problem, "sub-level", sub, base).where).not.toMatch(/send or bus/);
+    });
+    it("a sub run from the main output has no level of its own, so the next fix is used", () => {
+      const problem = getProblem("sub-too-heavy") as Problem;
+      const ctx = { ...ctxFor("behringer-xr18"), subFeed: { kind: "main" as const } };
+      expect(checkFix({ control: "sub.level", action: "down", amount_db: 3 }, ctx).available).toBe(false);
+      const fixes = problem.fixes["sub-level"] as NonNullable<Problem["fixes"][string]>;
+      const first = fixes.find((f) => checkFix(f, ctx).available);
+      expect(first?.control).not.toBe("sub.level");
+    });
+  });
+
   it("clamps the amount to the mixer's step limit and says it did", () => {
     const strong = { control: "channel.fader" as const, channel_of: "main-voice" as const, action: "down" as const, amount_db: 10 };
     const profile = getProfile("behringer-xr18")!;
@@ -222,5 +356,19 @@ describe("the sentence builder", () => {
           }
     }
     expect(built).toBeGreaterThan(500);
+  });
+});
+
+describe("the combination validator", () => {
+  const ids = PROBLEMS.map((p) => p.id);
+  it("accepts the rules in the bank", () => {
+    for (const c of COMBINATIONS) expect(validateCombination(c, ids), c.id).toEqual([]);
+  });
+  it("checks the any-of and after-a-ring rules", () => {
+    expect(validateCombination({ id: "x", kind: "suppress", note: "n", when_any_active: ["sub-too-heavy"], suppress: ["too-quiet-for-moment"] }, ids)).toEqual([]);
+    expect(validateCombination({ id: "x", kind: "suppress", note: "n", when_active: ["sub-too-heavy"], when_any_active: ["sub-too-heavy"], suppress: ["too-quiet-for-moment"] }, ids).join()).toMatch(/not both/);
+    expect(validateCombination({ id: "x", kind: "no_raise_after_ring", note: "n", after_clears: ["feedback-active"], for_s: 30 }, ids)).toEqual([]);
+    expect(validateCombination({ id: "x", kind: "no_raise_after_ring", note: "n", after_clears: ["feedback-active"], for_s: 0 }, ids).join()).toMatch(/for_s/);
+    expect(validateCombination({ id: "x", kind: "no_raise_after_ring", note: "n", after_clears: ["nonsense"], for_s: 30 }, ids).join()).toMatch(/not a problem/);
   });
 });

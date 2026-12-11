@@ -21,10 +21,10 @@ fixes:
 avoid:
   - { control: main.fader, action: down }
 verify:
-  metric: noise.floor_db
+  metric: level.dbfs
   expect: drop
-  by: 3
-  window_s: 20
+  by: 2
+  note: "The quiet-moment floor is not measured. The overall level stands in, since turning noisy inputs down lowers it."
 words:
   symptom: "The crowd is louder than the speaker"
   why: "Talking in the room is covering the voice from the stage."

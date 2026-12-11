@@ -36,7 +36,6 @@ verify:
   metric: zone.warmth.dev_db
   expect: drop
   by: 1.5
-  window_s: 15
 words:
   symptom: "The sound is muddy"
   why: "Too much low-middle sound covers the words and blurs the band."

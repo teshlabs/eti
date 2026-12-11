@@ -114,7 +114,8 @@ export interface Verify {
   expect: "drop" | "rise";
   /** How far the metric should move, in the metric's own unit. */
   by: number;
-  window_s: number;
+  /** Why this metric stands in for the real one, when the real one cannot be driven or settles too slowly to check a fix. */
+  note?: string;
 }
 
 export interface Words {
@@ -154,13 +155,22 @@ export interface Problem {
 export interface Combination {
   id: string;
   note: string;
-  kind: "suppress" | "merge_cause" | "no_raise_while";
+  kind: "suppress" | "merge_cause" | "no_raise_while" | "no_raise_after_ring";
   /** suppress: when `when_active` are all active, `suppress` problems are not offered. */
   when_active?: string[];
+  /** suppress: the same, but any one of these is enough, and it counts as soon as it holds, before it has lasted long enough to be advised. */
+  when_any_active?: string[];
   suppress?: string[];
   /** merge_cause: when both are active with this cause, only the first problem's fix is offered. */
   problems?: string[];
   cause?: string;
   /** no_raise_while: while any of these is active, raising fixes are refused. */
   while_any_active?: string[];
+  /**
+   * no_raise_after_ring: for `for_s` seconds after any of `after_clears` stops being active, a fix that
+   * raises the main fader or the channel that rang is refused. A ring that has just stopped comes back
+   * at the same gain.
+   */
+  after_clears?: string[];
+  for_s?: number;
 }

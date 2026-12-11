@@ -40,6 +40,16 @@ screenshots in `docs/design/rework/`.
 - The logo mark is the white mark on black, unchanged; it sits at 22 px at the left of the
   slim bar and on Home.
 
+### Colour rule
+
+Orange asks for an action, and only these three places use it: the answer text when it asks the
+volunteer to do something, the "I did it" button, and the Feedback watch line when it needs
+action. A tile word is a reading, not a request, so it is never orange; an off-target word is
+told apart by weight. While the room rings or the sound breaks up, the four tiles and the Ears
+line step back (opacity 0.6, still over 4.5 to 1) with the note "Other readings wait until the
+ringing stops." (or "until the sound stops breaking up."), so only one thing asks for a move.
+This is tested in `apps/web/src/Live.test.ts`.
+
 ### The screens
 
 - **Live:** a slim bar (mark, setup name, the moment, a listening dot; tap the moment to

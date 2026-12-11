@@ -1,5 +1,5 @@
 import { canonicalRole } from "@eti/knowledge";
-import { brands, buildOtherProfile, getProfile, resolveProfile, type MixerProfile, type OtherAnswers } from "@eti/mixers";
+import { brands, buildOtherProfile, getProfile, monitorSends, resolveProfile, type MixerProfile, type OtherAnswers } from "@eti/mixers";
 import { INPUT_CATEGORIES, SPEAKER_IDS, UNSPLIT_DRUMS, type Connection, type InputItem } from "./inputs";
 import type { InputsRecord } from "./setup";
 
@@ -27,6 +27,15 @@ export interface Gear {
   comp: boolean;
 }
 
+/** Which send feeds a stage monitor. One entry per stage monitor counted in Setup. */
+export interface MonitorFeed {
+  monitor: string;
+  send: string;
+}
+
+/** Where the sub gets its sound: its own bus, the main output, or a level knob on its own amplifier. */
+export type SubFeed = { kind: "bus"; send: string } | { kind: "main" } | { kind: "own-knob" };
+
 export interface MixerRecord {
   /** Kept from the profile so a row still reads in a build that has not met the family. */
   brand: string;
@@ -40,6 +49,10 @@ export interface MixerRecord {
   other?: OtherAnswers;
   gear: Gear;
   channels: ChannelLabel[];
+  /** One entry per stage monitor counted in Setup, saying which bus or aux feeds it. */
+  monitorFeeds: MonitorFeed[];
+  /** Where the sub is fed from. Absent until the volunteer says. */
+  subFeed?: SubFeed;
   updatedAt: number;
 }
 
@@ -92,6 +105,35 @@ export function reconcileChannels(existing: ChannelLabel[], inputs: InputsRecord
   });
 }
 
+/**
+ * One feed per stage monitor, keeping what the volunteer chose where it still fits the desk. A new
+ * monitor starts on the first free aux or bus (Bus 1 or Aux 1 upward), as the desk's own order has it.
+ */
+export function fitFeeds(existing: readonly MonitorFeed[] | undefined, count: number, profile: MixerProfile): MonitorFeed[] {
+  const sends = monitorSends(profile);
+  const out: MonitorFeed[] = [];
+  for (let i = 0; i < count; i++) {
+    const monitor = `Monitor ${i + 1}`;
+    const kept = existing?.find((f) => f.monitor === monitor && sends.some((x) => x.id === f.send));
+    const fallback = sends[Math.min(i, sends.length - 1)];
+    if (kept) out.push({ monitor, send: kept.send });
+    else if (fallback) out.push({ monitor, send: fallback.id });
+  }
+  return out;
+}
+
+export function stageMonitorCount(inputs: InputsRecord): number {
+  return Math.max(0, Math.min(8, Math.floor(inputs.counts["stage-monitors"] ?? 0)));
+}
+
+function fitSubFeed(value: unknown, profile: MixerProfile): SubFeed | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const v = value as { kind?: unknown; send?: unknown };
+  if (v.kind === "main" || v.kind === "own-knob") return { kind: v.kind };
+  if (v.kind === "bus" && typeof v.send === "string" && profile.sends.some((x) => x.id === v.send && x.kind !== "fx")) return { kind: "bus", send: v.send };
+  return undefined;
+}
+
 export function defaultMixer(inputs: InputsRecord, now = Date.now()): MixerRecord {
   return {
     brand: "Behringer",
@@ -101,6 +143,7 @@ export function defaultMixer(inputs: InputsRecord, now = Date.now()): MixerRecor
     profileId: "behringer-xr18",
     gear: { geq: false, subAux: (inputs.counts["subwoofers"] ?? 0) > 0, comp: false },
     channels: channelsFromInputs(inputs),
+    monitorFeeds: fitFeeds(undefined, stageMonitorCount(inputs), getProfile("behringer-xr18") as MixerProfile),
     updatedAt: now,
   };
 }
@@ -121,13 +164,18 @@ export function mixerLine(record: Pick<MixerRecord, "brand" | "model" | "other">
 export function withFamily(record: MixerRecord, profile: MixerProfile): MixerRecord {
   const rest: MixerRecord = { ...record };
   delete rest.other;
-  return { ...rest, brand: profile.brand, model: profile.model, genericKind: profile.kind, familyId: profile.id, profileId: profile.id };
+  const sub = fitSubFeed(rest.subFeed, profile);
+  delete rest.subFeed;
+  return { ...rest, brand: profile.brand, model: profile.model, genericKind: profile.kind, familyId: profile.id, profileId: profile.id, monitorFeeds: fitFeeds(rest.monitorFeeds, rest.monitorFeeds.length, profile), ...(sub ? { subFeed: sub } : {}) };
 }
 
 /** Choose "Other": four answers define the profile, and its id carries them to the Worker. */
 export function withOther(record: MixerRecord, answers: OtherAnswers): MixerRecord {
   const profile = buildOtherProfile(answers);
-  return { ...record, brand: "Not sure", model: "Other", genericKind: answers.kind, familyId: profile.id, profileId: profile.id, other: answers };
+  const sub = fitSubFeed(record.subFeed, profile);
+  const { subFeed: _dropped, ...rest } = record;
+  void _dropped;
+  return { ...rest, brand: "Not sure", model: "Other", genericKind: answers.kind, familyId: profile.id, profileId: profile.id, other: answers, monitorFeeds: fitFeeds(record.monitorFeeds, record.monitorFeeds.length, profile), ...(sub ? { subFeed: sub } : {}) };
 }
 
 export const MIXER_KEY = "mixer";
@@ -156,11 +204,16 @@ export function sanitiseMixer(value: unknown, inputs: InputsRecord): MixerRecord
     channels: Array.isArray(v.channels)
       ? v.channels.filter((c) => c && typeof c.name === "string" && typeof c.role === "string").map((c, i) => ({ n: i + 1, role: canonicalRole(c.role), name: c.name.slice(0, 30), ...(c.connection === "di" || c.connection === "miked" ? { connection: c.connection } : {}) }))
       : base.channels,
+    monitorFeeds: [],
     updatedAt: typeof v.updatedAt === "number" ? v.updatedAt : base.updatedAt,
   };
   // Rows saved before families existed carry only a brand and model; settle them onto a family once, here.
   const profile = profileFor(merged);
   merged.profileId = profile.id;
+  // Rows saved before the feeds existed have none; every stage monitor counted in Setup gets the desk's first free send.
+  merged.monitorFeeds = fitFeeds(Array.isArray(v.monitorFeeds) ? (v.monitorFeeds as MonitorFeed[]).filter((f) => f && typeof f.monitor === "string" && typeof f.send === "string") : undefined, stageMonitorCount(inputs), profile);
+  const sub = fitSubFeed(v.subFeed, profile);
+  if (sub) merged.subFeed = sub;
   if (merged.familyId === undefined && !other) {
     merged.familyId = profile.id;
     merged.brand = profile.brand;

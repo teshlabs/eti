@@ -1,10 +1,10 @@
 export * from "./types";
-export { FLAGS, METRICS, isKnownFlag, isKnownMetric } from "./metrics";
+export { FLAGS, MAX_CHECK_WINDOW_SECONDS, METRICS, isKnownFlag, isKnownMetric } from "./metrics";
 export { COMBINATIONS, PROBLEMS, getProblem } from "./bank";
 export { evaluate, matchProblem, pickCause, severityOf } from "./evaluate";
 export type { Match, Situation } from "./evaluate";
-export { buildAdvice, checkFix, resolveChannel } from "./sentence";
-export type { Advice, ChannelInfo, FixCheck, Gear, MixContext } from "./sentence";
+export { actsOnVoiceClarity, buildAdvice, checkFix, resolveChannel, ungated } from "./sentence";
+export type { Advice, ChannelInfo, FixCheck, Gear, MixContext, MonitorFeed, SubFeed } from "./sentence";
 export { VERBS, pick, spoken } from "./phrases";
 export { MAX_AMOUNT_DB, validateCombination, validateCondition, validateProblem } from "./validate";
 export { concernOf, priorityTier, relevance } from "./relevance";

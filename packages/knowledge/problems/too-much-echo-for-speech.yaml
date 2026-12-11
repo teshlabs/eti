@@ -26,7 +26,6 @@ verify:
   metric: speech.clarity_gap_db
   expect: drop
   by: 2
-  window_s: 20
 words:
   symptom: "The room echoes too much"
   why: "Sound bounces round the room and arrives late, which smears the words."

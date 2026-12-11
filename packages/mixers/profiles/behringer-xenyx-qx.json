@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "behringer-xenyx-qx",
   "brand": "Behringer",
   "model": "Xenyx QX",
@@ -113,10 +113,11 @@
   },
   "stepLimitDb": 3,
   "specSource": [
-    "https://www.zzounds.com/item--BEHX1204USB"
+    "https://www.zzounds.com/item--BEHX1204USB",
+    "https://www.behringer.com/en/products/0601-AFS"
   ],
   "todo": [
-    "Confirm the EQ frequencies on the printed spec."
+    "The MID is 2.5 kHz in the source. The LOW and HIGH corners are not given; confirm them."
   ],
   "notes": ""
 }

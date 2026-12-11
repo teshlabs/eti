@@ -1,9 +1,12 @@
 import {
   COMBINATIONS,
+  MAX_CHECK_WINDOW_SECONDS,
+  METRICS,
   PROBLEMS,
   RAISING_ACTIONS,
   buildAdvice,
   checkFix,
+  resolveChannel,
   matchProblem,
   pickCause,
   severityOf,
@@ -13,6 +16,7 @@ import {
   type MixContext,
   type Problem,
   type Situation,
+  ungated,
   priorityTier,
   relevance,
 } from "@eti/knowledge";
@@ -50,6 +54,8 @@ export interface Card {
   undo: Advice | null;
   /** When the volunteer tapped "I did it", in engine seconds. */
   doneAt: number | null;
+  /** While checking: how long the listening lasts, from the tap, in seconds. Null otherwise. */
+  windowSeconds: number | null;
 }
 
 export interface DecisionState {
@@ -59,9 +65,22 @@ export interface DecisionState {
   note: string;
   /** The first card is the one to act on now. Results of recent fixes stay at the top for a while. */
   cards: Card[];
+  /**
+   * Problems that are happening but that nothing on this mixer can fix. They show on the tile and
+   * in Learn as "Your mixer has no knob for this sound", and no card is offered for them.
+   */
+  noKnob: NoKnob[];
   /** Everything that happened, oldest first, for the after-service report. */
   log: LogEntry[];
 }
+
+export interface NoKnob {
+  problemId: string;
+  title: string;
+  note: string;
+}
+
+export const NO_KNOB_NOTE = "Your mixer has no knob for this sound";
 
 export interface LogEntry {
   timeSeconds: number;
@@ -96,6 +115,8 @@ export interface DeciderOptions {
   queueSize?: number;
   /** Seconds a skipped or exhausted problem stays quiet. Default 300. */
   mutedSeconds?: number;
+  /** The problems to listen for. Default: the whole bank. Tests use this to try one hand-built problem. */
+  problems?: readonly Problem[];
 }
 
 export interface Decider {
@@ -124,6 +145,15 @@ const WORSE_FRACTION = 0.3;
 const TRIED_FOR_SECONDS = 15 * 60;
 /** The overall level moving this much while a fix is being checked means the music changed, not the fix. */
 const LEVEL_MOVE_DB = 4;
+/**
+ * How long to listen after the tap: the settle time for the move, or one second longer than the
+ * metric takes to settle, whichever is longer, and never more than the longest check allows.
+ */
+export function checkWindow(settleSeconds: number, metric: string): number {
+  const integration = METRICS[metric]?.integrationSeconds ?? 0;
+  return Math.min(MAX_CHECK_WINDOW_SECONDS, Math.max(settleSeconds, integration + 1));
+}
+
 /** Seconds of history averaged for a before or after reading. */
 const READING_SECONDS = 5;
 /** Volunteers change the mixer first and tap afterwards; this much of the lead-up to the tap is not trusted as "before". */
@@ -180,6 +210,8 @@ interface InFlight {
   /** The moment when the volunteer tapped, to notice it changing under the check. */
   moment: string | null;
   momentChanged: boolean;
+  /** The program gate closed during the check: the room fell quiet, so the reading says nothing about the fix. */
+  programLost: boolean;
   /** Overall level before the change, to notice the music getting louder or softer. */
   levelBefore: number | null;
 }
@@ -190,8 +222,10 @@ export function createDecider(options: DeciderOptions = {}): Decider {
   const resultShown = options.resultShownSeconds ?? 30;
   const queueSize = options.queueSize ?? 3;
   const mutedFor = options.mutedSeconds ?? 300;
-  const measurable = PROBLEMS.filter((p) => p.measurable);
+  const measurable = (options.problems ?? PROBLEMS).filter((p) => p.measurable);
 
+  // Each feedback problem's last active time and the input numbers its fixes touch, kept for the no-raise-after-ring rule.
+  let rang = new Map<string, { last: number; channels: Set<number> }>();
   let heldSince = new Map<string, number>();
   // Fixes that did nothing or made it worse, so the next one is tried. Key: problem, cause, fix index.
   let tried = new Map<string, number>();
@@ -200,13 +234,14 @@ export function createDecider(options: DeciderOptions = {}): Decider {
   let history: Array<{ t: number; metrics: Record<string, number | null | undefined> }> = [];
   let lastSample = -Infinity;
   let queue: Card[] = [];
+  let noKnob: NoKnob[] = [];
   let queueMeta = new Map<string, { problem: Problem; fix: Fix; causeKey: string; fixIndex: number }>();
   let flight: InFlight | null = null;
   let recent: Card[] = [];
   let recentUntil = new Map<string, number>();
   let coolingUntil = 0;
   let log: LogEntry[] = [];
-  let last: DecisionState = { status: "quiet", headline: "Listening", note: "Nothing to fix.", cards: [], log: [] };
+  let last: DecisionState = { status: "quiet", headline: "Listening", note: "Nothing to fix.", cards: [], noKnob: [], log: [] };
   let now = 0;
   let confidenceNow = 1;
   let currentKey: string | null = null;
@@ -239,7 +274,8 @@ export function createDecider(options: DeciderOptions = {}): Decider {
 
   function result(f: InFlight): Card {
     const { verify } = f.problem;
-    const after = reading(verify.metric, f.endsAt);
+    // Only the last few seconds of the window, and never anything from before the tap: those still hold the old sound.
+    const after = reading(verify.metric, f.endsAt, Math.max(f.startedAt + 1, f.endsAt - READING_SECONDS));
     const before = f.before;
     let kind: "helped" | "no-change" | "worse" | "unclear" = "no-change";
     if (before !== null && after !== null) {
@@ -252,7 +288,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     const levelAfter = reading("level.dbfs", f.endsAt);
     const ownLevel = verify.metric.startsWith("level.");
     const levelMoved = !ownLevel && f.levelBefore !== null && levelAfter !== null && Math.abs(levelAfter - f.levelBefore) > LEVEL_MOVE_DB;
-    if (f.momentChanged || levelMoved) kind = "unclear";
+    if (f.momentChanged || f.programLost || levelMoved) kind = "unclear";
     const inverse = kind === "worse" ? inverseFix(f.fix) : null;
     return {
       ...f.card,
@@ -302,15 +338,31 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     }
     recent = recent.filter((c) => (recentUntil.get(c.problemId) ?? 0) > timeSeconds);
 
+    // Nothing playing: only a ring is judged. Every persistence timer starts again, so a problem that was
+    // building when the music stopped cannot be "confirmed" the moment it starts, and a quiet room's noise
+    // never accumulates into one.
+    const programPresent = situation.programPresent !== false;
+    if (!programPresent) {
+      heldSince.clear();
+      if (flight) flight.programLost = true;
+    }
+    // A ring is dangerous with nobody on the mic, so a feedback fix may name any input, heard or not.
+    const contextFor = (p: Problem): MixContext => (p.family === "feedback" ? ungated(context) : context);
+
     // Which problems are happening.
     const active: Array<{ problem: Problem; causeId: string }> = [];
+    const holding = new Set<string>();
     const trustedEnough = confidenceIn >= 0.5;
     for (const problem of measurable) {
+      if (!programPresent && problem.family !== "feedback") continue;
       const match = matchProblem(problem, situation);
       if (!match.holds) {
         heldSince.delete(problem.id);
         continue;
       }
+      // Counted for the low-end-before-louder rule from the first second it holds, not once it has lasted: a quiet room must not
+      // be offered a raise in the seconds before the boom that goes with it has been confirmed, only to be taken back.
+      if ((mutedUntil.get(problem.id) ?? 0) <= timeSeconds) holding.add(problem.id);
       const since = heldSince.get(problem.id) ?? timeSeconds;
       heldSince.set(problem.id, since);
       // A moment still being guessed is less certain; feedback does not depend on the moment.
@@ -326,7 +378,10 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     const dropped = new Set<string>();
     let noRaise = false;
     for (const rule of COMBINATIONS) {
-      if (rule.kind === "suppress" && (rule.when_active ?? []).every((id) => activeIds.has(id))) for (const id of rule.suppress ?? []) dropped.add(id);
+      if (rule.kind === "suppress") {
+        const holds = rule.when_any_active ? rule.when_any_active.some((id) => holding.has(id)) : (rule.when_active ?? []).every((id) => activeIds.has(id));
+        if (holds) for (const id of rule.suppress ?? []) dropped.add(id);
+      }
       if (rule.kind === "no_raise_while" && (rule.while_any_active ?? []).some((id) => activeIds.has(id))) noRaise = true;
       if (rule.kind === "merge_cause") {
         const both = (rule.problems ?? []).filter((id) => active.find((a) => a.problem.id === id)?.causeId === rule.cause);
@@ -334,20 +389,56 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       }
     }
 
+    // Remember what rang, so a ring that has just cleared cannot be answered by turning that input or the main back up.
+    for (const rule of COMBINATIONS) {
+      if (rule.kind !== "no_raise_after_ring") continue;
+      for (const a of active) {
+        if (!(rule.after_clears ?? []).includes(a.problem.id)) continue;
+        const channels = new Set<number>();
+        for (const fix of a.problem.fixes[a.causeId] ?? []) {
+          const ch = fix.channel_of === undefined ? null : resolveChannel(fix.channel_of, contextFor(a.problem));
+          if (ch) channels.add(ch.n);
+        }
+        rang.set(a.problem.id, { last: timeSeconds, channels });
+      }
+    }
+    const refusedAfterRing = (fix: Fix): boolean => {
+      if (!(RAISING_ACTIONS as readonly string[]).includes(fix.action)) return false;
+      for (const rule of COMBINATIONS) {
+        if (rule.kind !== "no_raise_after_ring") continue;
+        for (const id of rule.after_clears ?? []) {
+          const seen = rang.get(id);
+          if (!seen || timeSeconds - seen.last >= (rule.for_s ?? 0)) continue;
+          if (fix.control === "main.fader") return true;
+          const ch = fix.channel_of === undefined ? null : resolveChannel(fix.channel_of, ungated(context));
+          if (fix.control.startsWith("channel.") && ch !== null && seen.channels.has(ch.n)) return true;
+        }
+      }
+      return false;
+    };
+
     // Choose a fix for each remaining problem and score it.
+    noKnob = [];
     const candidates: Array<Card & { meta: { problem: Problem; fix: Fix; causeKey: string; fixIndex: number }; tier: number; relevance: number }> = [];
     for (const { problem, causeId } of active) {
       if (dropped.has(problem.id)) continue;
       if (flight && flight.problem.id === problem.id) continue;
       const fixes = problem.fixes[causeId] ?? [];
       let chosen: { fix: Fix; index: number; fixability: number } | null = null;
+      let anyAvailable = false;
+      let outOfReach = false;
       for (let i = 0; i < fixes.length && chosen === null; i++) {
         const fix = fixes[i] as Fix;
         const triedAt = tried.get(`${problem.id}:${causeId}:${i}`);
         if (triedAt !== undefined && timeSeconds - triedAt < TRIED_FOR_SECONDS) continue;
         if (noRaise && (RAISING_ACTIONS as readonly string[]).includes(fix.action)) continue;
-        const check = checkFix(fix, context);
-        if (!check.available) continue;
+        if (refusedAfterRing(fix)) continue;
+        const check = checkFix(fix, contextFor(problem));
+        if (!check.available) {
+          if (check.reason?.startsWith("No knob")) outOfReach = true;
+          continue;
+        }
+        anyAvailable = true;
         // A fix that a more important active problem says not to do is dropped; the next best is used.
         // Only the more important one is heard, so two problems that forbid each other's fix cannot silence both.
         const forbidden = active.some(
@@ -356,14 +447,18 @@ export function createDecider(options: DeciderOptions = {}): Decider {
         if (forbidden) continue;
         chosen = { fix, index: i, fixability: check.fixability };
       }
-      if (chosen === null) continue;
+      if (chosen === null) {
+        // Nothing on this desk can do it. Say so on the tile and in Learn instead of offering a knob that does something else.
+        if (!anyAvailable && outOfReach) noKnob.push({ problemId: problem.id, title: problem.words.symptom, note: NO_KNOB_NOTE });
+        continue;
+      }
       const severity = severityOf(problem, situation);
       const rel = relevance(problem, situation.moment ?? null);
       const confidence = confidenceIn * (input.momentConfirmed || problem.family === "feedback" ? 1 : 0.85);
       // The count goes up the moment a problem reaches the front, so while it stays there the wording
       // must not move to the next variant, or the card would change under the volunteer's thumb.
       const shown = Math.max(0, (shownCount.get(problem.id) ?? 0) - (problem.id === currentKey ? 1 : 0));
-      const advice = buildAdvice(problem, causeId, chosen.fix, context, shown);
+      const advice = buildAdvice(problem, causeId, chosen.fix, contextFor(problem), shown);
       candidates.push({
         problemId: problem.id,
         title: problem.words.symptom,
@@ -377,6 +472,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
         after: null,
         undo: null,
         doneAt: null,
+        windowSeconds: null,
         meta: { problem, fix: chosen.fix, causeKey: causeId, fixIndex: chosen.index },
         tier: priorityTier(problem),
         relevance: rel,
@@ -404,7 +500,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     const pool = restricted ? candidates.filter((c) => c.meta.problem.family === "feedback") : candidates;
     const offered = !trustedEnough ? [] : pool.slice(0, queueSize);
     queue = offered.map((c) => {
-      const card: Card = { problemId: c.problemId, title: c.title, advice: c.advice, severity: c.severity, confidence: c.confidence, fixability: c.fixability, score: c.score, state: c.state, before: c.before, after: c.after, undo: c.undo, doneAt: c.doneAt };
+      const card: Card = { problemId: c.problemId, title: c.title, advice: c.advice, severity: c.severity, confidence: c.confidence, fixability: c.fixability, score: c.score, state: c.state, before: c.before, after: c.after, undo: c.undo, doneAt: c.doneAt, windowSeconds: c.windowSeconds };
       return card;
     });
     queueMeta = new Map(offered.map((c) => [c.problemId, c.meta]));
@@ -452,7 +548,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       headline = "That made it worse";
       note = "Put it back, then Etí will suggest something else.";
     }
-    return { status, headline, note, cards, log: [...log] };
+    return { status, headline, note, cards, noKnob: [...noKnob], log: [...log] };
   }
 
   return {
@@ -479,10 +575,12 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       const { verify } = meta.problem;
       // Big moves are slower to be heard, so they get the longer settle. The check and the settle are one window.
       const big = (meta.fix.amount_db ?? 0) >= BIG_MOVE_DB || meta.fix.control === "channel.fader" || meta.fix.control === "main.fader" || meta.fix.control === "sub.level";
-      const window = big ? bigMove : smallMove;
+      const settle = big ? bigMove : smallMove;
+      // The check waits for the meter to catch up with the change, or the after reading would be a half-moved number.
+      const window = checkWindow(settle, verify.metric);
       const before = beforeReading(verify.metric, timeSeconds);
       flight = {
-        card: { ...card, state: "checking", doneAt: timeSeconds, before },
+        card: { ...card, state: "checking", doneAt: timeSeconds, windowSeconds: window, before },
         problem: meta.problem,
         fix: meta.fix,
         causeKey: meta.causeKey,
@@ -492,6 +590,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
         before,
         moment: lastMoment,
         momentChanged: false,
+        programLost: false,
         levelBefore: beforeReading("level.dbfs", timeSeconds),
       };
       coolingUntil = Math.max(coolingUntil, timeSeconds + window);
@@ -522,6 +621,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     state: () => last,
     reset() {
       heldSince = new Map();
+      rang = new Map();
       tried = new Map();
       knownMoment = null;
       mutedUntil = new Map();
@@ -535,8 +635,9 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       recentUntil = new Map();
       coolingUntil = 0;
       log = [];
+      noKnob = [];
       currentKey = null;
-      last = { status: "quiet", headline: "Listening", note: "Nothing to fix.", cards: [], log: [] };
+      last = { status: "quiet", headline: "Listening", note: "Nothing to fix.", cards: [], noKnob: [], log: [] };
     },
   };
 }

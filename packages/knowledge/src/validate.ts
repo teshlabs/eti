@@ -1,5 +1,5 @@
 import { INSTRUMENTS, MOMENTS } from "@eti/ml";
-import { isKnownFlag, isKnownMetric } from "./metrics";
+import { isKnownFlag, isKnownMetric, MAX_CHECK_WINDOW_SECONDS, METRICS } from "./metrics";
 import { ACTIONS, CHANNEL_ROLES, CONTROLS, FAMILIES, RAISING_ACTIONS, type ActionId, type Combination, type Condition, type ControlId, type Problem } from "./types";
 
 /**
@@ -20,7 +20,7 @@ const ALLOWED_ACTIONS: Record<ControlId, readonly ActionId[]> = {
   "main.fader": ["up", "down"],
   "main.geq": ["cut", "boost"],
   "physical.mic_position": ["move_away", "move_closer"],
-  "physical.mic_technique": ["ask", "check"],
+  "physical.mic_technique": ["ask", "check", "move_away"],
   "physical.cable": ["check"],
   "physical.speaker": ["check"],
   "physical.room": ["check", "ask"],
@@ -162,9 +162,17 @@ export function validateProblem(raw: unknown): string[] {
   if (!isObject(verify)) err("verify is required");
   else {
     if (!isText(verify["metric"]) || !isKnownMetric(verify["metric"])) err(`verify.metric ${JSON.stringify(verify["metric"])} is not a known metric`);
+    if (isText(verify["metric"]) && isKnownMetric(verify["metric"])) {
+      // A fix is judged once the meter has caught up. A metric nothing can drive has no such time, and a very slow one would pass the longest wait.
+      const seconds = METRICS[verify["metric"]]?.integrationSeconds;
+      if (seconds === null || seconds === undefined) err(`verify.metric ${verify["metric"]} has no measured integrationSeconds, so a fix cannot be checked with it; name a quicker stand-in and say why in verify.note`);
+      else if (seconds + 1 > MAX_CHECK_WINDOW_SECONDS) err(`verify.metric ${verify["metric"]} takes ${seconds} s to settle, more than the ${MAX_CHECK_WINDOW_SECONDS - 1} s a check can wait`);
+    }
     if (verify["expect"] !== "drop" && verify["expect"] !== "rise") err("verify.expect must be drop or rise");
     if (!isNumber(verify["by"]) || verify["by"] <= 0) err("verify.by must be a positive number");
-    if (!isNumber(verify["window_s"]) || verify["window_s"] < 5 || verify["window_s"] > 120) err("verify.window_s must be between 5 and 120");
+    if (verify["note"] !== undefined && !isText(verify["note"])) err("verify.note must be text");
+    // The wait is worked out from the metric (decide.ts), so a window written here would only disagree with it.
+    if (verify["window_s"] !== undefined) err("verify.window_s is gone: the check window comes from the metric's integrationSeconds");
   }
 
   const words = p["words"];
@@ -221,7 +229,10 @@ export function validateCombination(raw: unknown, problemIds: readonly string[])
   if (!isText(raw["note"])) errors.push(`${id}: note is required`);
   switch (raw["kind"]) {
     case "suppress":
-      known(raw["when_active"], "when_active");
+      if (raw["when_any_active"] !== undefined) {
+        if (raw["when_active"] !== undefined) errors.push(`${id}: use when_active or when_any_active, not both`);
+        known(raw["when_any_active"], "when_any_active");
+      } else known(raw["when_active"], "when_active");
       known(raw["suppress"], "suppress");
       break;
     case "merge_cause":
@@ -231,8 +242,12 @@ export function validateCombination(raw: unknown, problemIds: readonly string[])
     case "no_raise_while":
       known(raw["while_any_active"], "while_any_active");
       break;
+    case "no_raise_after_ring":
+      known(raw["after_clears"], "after_clears");
+      if (!isNumber(raw["for_s"]) || raw["for_s"] <= 0 || raw["for_s"] > 300) errors.push(`${id}: for_s must be between 1 and 300`);
+      break;
     default:
-      errors.push(`${id}: kind must be suppress, merge_cause or no_raise_while`);
+      errors.push(`${id}: kind must be suppress, merge_cause, no_raise_while or no_raise_after_ring`);
   }
   return errors;
 }

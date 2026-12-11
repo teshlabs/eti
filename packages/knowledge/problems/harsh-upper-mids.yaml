@@ -31,7 +31,6 @@ verify:
   metric: zone.clarity.dev_db
   expect: drop
   by: 1.5
-  window_s: 15
 words:
   symptom: "The sound is harsh"
   why: "Too much around 3 kHz makes voices and cymbals sharp and tiring."

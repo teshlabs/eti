@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "behringer-flow8",
   "brand": "Behringer",
   "model": "FLOW 8",
@@ -133,10 +133,15 @@
   },
   "stepLimitDb": 3,
   "specSource": [
-    "https://www.behringer.com/product.html?modelCode=P0CQK"
+    "https://www.behringer.com/product.html?modelCode=P0CQK",
+    "https://www.behringer.com/en/products/0603-aew"
   ],
   "todo": [
     "Confirm the EQ band frequencies and the low cut."
   ],
-  "notes": ""
+  "notes": "Every channel has a 4-band EQ and a compressor. The main and monitor buses have a 9-band parametric EQ and a limiter. EZ-Gain sets the gain automatically.",
+  "gainAssist": {
+    "name": "EZ-Gain",
+    "mode": "auto"
+  }
 }

@@ -24,7 +24,6 @@ verify:
   metric: noise.hiss_db
   expect: drop
   by: 3
-  window_s: 20
 words:
   symptom: "There is a hiss"
   why: "A steady hiss is coming through the system when nothing is playing."

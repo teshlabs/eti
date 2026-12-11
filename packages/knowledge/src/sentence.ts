@@ -1,4 +1,4 @@
-import { eqKnobHour, pickEqBand, type MixerProfile } from "@eti/mixers";
+import { eqKnobHour, monitorSends, pickEqBand, type EqBand, type MixerProfile } from "@eti/mixers";
 import type { Moment } from "@eti/ml";
 import { amountWord, hzPhrase, knobAmount, mainName, nearestThirdOctave, regionWord, spoken } from "./phrases";
 import { BAND_GROUPS, roleMatches } from "./roles";
@@ -24,7 +24,20 @@ export interface Gear {
   comp: boolean;
 }
 
+/** Where the sub gets its sound, as the volunteer said it on the Mixer screen. */
+export type SubFeed = { kind: "bus"; send: string } | { kind: "main" } | { kind: "own-knob" };
+
+/** Which send feeds which stage monitor. */
+export interface MonitorFeed {
+  monitor: string;
+  send: string;
+}
+
 export interface MixContext {
+  /** Stage monitors counted in Setup. With none, no advice touches a monitor send. */
+  stageMonitors?: number;
+  monitorFeeds?: readonly MonitorFeed[];
+  subFeed?: SubFeed | undefined;
   /**
    * True only when the church has said every EQ knob is at its flat middle position. Unknown
    * (the default) means advice is given as a turn from wherever the knob is now, because a knob
@@ -40,12 +53,31 @@ export interface MixContext {
   mainWord?: string;
   /** Role of the most prominent instrument right now, if the engine knows. */
   dominantRole?: string | null;
+  /**
+   * The role groups (main-voice, keys, kit and so on) the recogniser hears now or whose balance
+   * estimate is trusted. A named instrument's channel resolves only if its group is here: advice
+   * must not tell anyone to touch a channel that is not playing. Left out (tests and the evaluation
+   * set), nothing is held back.
+   */
+  heard?: readonly string[];
+  /** True while speech or singing is heard. The likely mic resolves only then. Left out, it is not held back. */
+  voiceHeard?: boolean;
+}
+
+/** The same context with nothing held back, for a ring: it is dangerous with nobody on the mic, and the open mic is the likely cause. */
+export function ungated(ctx: MixContext): MixContext {
+  const copy: MixContext = { ...ctx };
+  delete copy.heard;
+  delete copy.voiceHeard;
+  return copy;
 }
 
 /** The channel a role stands for, or null when this church has none. */
 export function resolveChannel(role: ChannelRole, ctx: MixContext): ChannelInfo | null {
   const first = (r: string): ChannelInfo | null => ctx.channels.find((c) => roleMatches(c.role, r)) ?? null;
+  const isHeard = (group: string): boolean => ctx.heard === undefined || ctx.heard.includes(group);
   if (role === "likely_mic") {
+    if (ctx.voiceHeard === false) return null;
     // The main voice leads except in a choir moment, where the choir is the voice to watch.
     const order = ctx.moment === "choir" ? ["choir", "main-voice", "backing"] : ["main-voice", "choir", "backing"];
     for (const r of order) {
@@ -55,17 +87,19 @@ export function resolveChannel(role: ChannelRole, ctx: MixContext): ChannelInfo 
     return null;
   }
   if (role === "dominant_instrument") {
-    if (ctx.dominantRole) {
+    if (ctx.dominantRole && isHeard(ctx.dominantRole)) {
       const c = first(ctx.dominantRole);
       if (c) return c;
     }
+    // With no loudest instrument named, the first one that is playing and that this church has; never one that is silent.
     for (const r of BAND_GROUPS) {
+      if (!isHeard(r)) continue;
       const c = first(r);
       if (c) return c;
     }
     return null;
   }
-  return first(role);
+  return isHeard(role) ? first(role) : null;
 }
 
 export interface FixCheck {
@@ -75,15 +109,44 @@ export interface FixCheck {
   reason?: string;
 }
 
+const isVoiceRole = (role: string): boolean => roleMatches(role, "main-voice") || roleMatches(role, "backing") || roleMatches(role, "choir");
+
+/**
+ * The 1 to 4 kHz range carries the consonants that make words understood. A band acts there when
+ * it is a sweep set into that range, a fixed bell inside it, a high shelf whose corner is below
+ * 4 kHz, or a low shelf whose corner is above 1 kHz. A cut meant for a pitch below 1 kHz must never
+ * land there on a voice, whatever the profile data says: it would take the words out of a talk.
+ */
+export function actsOnVoiceClarity(band: EqBand, hz: number): boolean {
+  if (hz >= 1000) return false;
+  const f = band.frequency;
+  if (f.mode === "sweep") {
+    // The band is set as near the wanted pitch as its range allows.
+    const set = Math.min(f.maxHz, Math.max(f.minHz, hz));
+    return set >= 1000 && set <= 4000;
+  }
+  if (band.shape === "shelf-high") return f.hz < 4000;
+  if (band.shape === "shelf-low") return f.hz > 1000;
+  return f.hz >= 1000 && f.hz <= 4000;
+}
+
 export function checkFix(fix: Fix, ctx: MixContext): FixCheck {
   const { profile } = ctx;
   if (fix.control.startsWith("channel.") && fix.channel_of !== undefined && resolveChannel(fix.channel_of, ctx) === null) {
-    return { available: false, fixability: 0, reason: "No channel for this in your setup" };
+    // Said differently when the church has the channel but it is silent, so Learn does not tell them to add an input they already have.
+    const exists = resolveChannel(fix.channel_of, ungated(ctx)) !== null;
+    return { available: false, fixability: 0, reason: exists ? "Etí does not hear that input playing right now" : "No channel for this in your setup" };
   }
   switch (fix.control) {
     case "channel.eq": {
-      const choice = pickEqBand(profile, fix.freq_hz as number);
-      return { available: true, fixability: choice.exact ? 1 : choice.octavesAway <= 1 ? 0.7 : 0.45 };
+      const hz = fix.freq_hz as number;
+      const channel = fix.channel_of === undefined ? null : resolveChannel(fix.channel_of, ctx);
+      const choice = pickEqBand(profile, hz, channel?.n);
+      if (choice === null) return { available: false, fixability: 0, reason: `No knob on this channel reaches ${hzPhrase(hz)}` };
+      if (channel !== null && fix.action === "cut" && isVoiceRole(channel.role) && actsOnVoiceClarity(choice.band, hz)) {
+        return { available: false, fixability: 0, reason: "A cut there would make the voice harder to understand" };
+      }
+      return { available: true, fixability: choice.fixability };
     }
     case "channel.lowcut":
       return profile.lowCut.available ? { available: true, fixability: 1 } : { available: false, fixability: 0, reason: "This mixer has no low cut" };
@@ -92,10 +155,16 @@ export function checkFix(fix: Fix, ctx: MixContext): FixCheck {
     case "channel.gate":
       return profile.kind === "digital" ? { available: true, fixability: 0.8 } : { available: false, fixability: 0, reason: "No gate on this mixer" };
     case "channel.monitor_send":
-      return profile.sends.some((s) => s.kind === "aux") ? { available: true, fixability: 0.9 } : { available: false, fixability: 0, reason: "No aux send on this mixer" };
+      // A send is only a monitor send if there is a stage monitor for it to feed, and an aux or a bus (never an effects send) to feed it from.
+      if ((ctx.stageMonitors ?? 0) < 1) return { available: false, fixability: 0, reason: "No stage monitor in your setup" };
+      return monitorSends(profile).length > 0 ? { available: true, fixability: 0.9 } : { available: false, fixability: 0, reason: "No aux or bus send on this mixer" };
     case "main.geq":
       return ctx.gear.geq ? { available: true, fixability: 0.9 } : { available: false, fixability: 0, reason: "No graphic EQ on the speakers" };
     case "sub.level":
+      // A sub run from the main output has no level of its own; the next fix (the graphic EQ low bands) is used instead.
+      if (ctx.subFeed?.kind === "main") return { available: false, fixability: 0, reason: "Your sub has no separate level" };
+      if (ctx.subFeed?.kind === "bus") return { available: true, fixability: 1 };
+      if (ctx.subFeed?.kind === "own-knob") return { available: true, fixability: 0.8 };
       return { available: true, fixability: profile.kind === "digital" || ctx.gear.subAux ? 1 : 0.8 };
     case "physical.mic_position":
     case "physical.mic_technique":
@@ -156,6 +225,10 @@ export function buildAdvice(problem: Problem, causeId: string, fix: Fix, ctx: Mi
   const amountDb = requested === null ? null : Math.min(requested, profile.stepLimitDb);
   const limited = requested !== null && amountDb !== null && amountDb < requested;
   const built = compose(fix, channel, amountDb, ctx);
+  // A desk with its own feedback finder says so wherever a ring is the problem, so the volunteer knows the tool is there.
+  if (profile.mainEq.feedbackAssistant && (problem.id === "monitor-feedback" || problem.id === "feedback-active")) {
+    built.notes.push("Your mixer has a Feedback Assistant on the mixes. Turn it on and it will find the ringing pitch for you.");
+  }
   const instruction = fit(built.instruction);
   const reason = problem.words.why;
   return {
@@ -222,7 +295,12 @@ function compose(fix: Fix, channel: ChannelInfo | null, amountDb: number | null,
   switch (fix.control) {
     case "channel.eq": {
       const hz = fix.freq_hz as number;
-      const choice = pickEqBand(profile, hz);
+      const choice = pickEqBand(profile, hz, channel?.n);
+      if (choice === null) {
+        // checkFix refuses this fix, so it is never offered; this keeps a direct call from crashing.
+        const text = `No knob on this channel reaches ${hzPhrase(hz)}.`;
+        return { instruction: text, where: text, numbers: null, steps: [text], notes };
+      }
       const band = choice.band;
       const f = band.frequency;
       if (!choice.exact) {
@@ -259,14 +337,27 @@ function compose(fix: Fix, channel: ChannelInfo | null, amountDb: number | null,
         notes,
       };
     }
-    case "channel.gain":
+    case "channel.gain": {
+      const assist = profile.gainAssist;
+      if (assist?.mode === "auto") {
+        // The desk sets the gain itself, so the first move is to run that, not to turn a knob by hand.
+        return {
+          instruction: `Run ${assist.name} on ${thing}.`,
+          where: `${place}: ${assist.name}.`,
+          numbers: null,
+          steps: [`Find ${place}.`, `Run ${assist.name}. Ask the speaker to talk or sing at their usual level while it listens.`],
+          notes,
+        };
+      }
+      const until = assist?.mode === "meter" ? `, until ${assist.name} is ${assist.target ?? "green"}` : "";
       return {
         instruction: withAmt(down ? `Reduce the gain on ${thing}` : `Increase the gain on ${thing}`),
-        where: `${place}: the ${profile.gain.name} knob${analog ? " at the top of the strip" : ""}.`,
+        where: `${place}: the ${profile.gain.name} knob${analog ? " at the top of the strip" : ""}${until}.`,
         numbers: amountDb === null ? null : `${signed(down ? -amountDb : amountDb)} on the ${profile.gain.name.toLowerCase()}`,
-        steps: [`Find ${place}.`, `Find its ${profile.gain.name} knob at the top of the strip.`, `${down ? "Turn it down" : "Turn it up"}: ${amt}. Watch the red light go out.`],
+        steps: [`Find ${place}.`, `Find its ${profile.gain.name} knob at the top of the strip.`, `${down ? "Turn it down" : "Turn it up"}: ${amt}. ${assist?.mode === "meter" ? `Watch ${assist.name} until it is ${assist.target ?? "green"}.` : "Watch the red light go out."}`],
         notes,
       };
+    }
     case "channel.lowcut": {
       const hz = fix.freq_hz ?? profile.lowCut.hz;
       const sweep = profile.lowCut.type === "sweep";
@@ -291,23 +382,42 @@ function compose(fix: Fix, channel: ChannelInfo | null, amountDb: number | null,
     case "channel.gate":
       return { instruction: `Switch on the gate on ${thing}.`, where: `${place}: dynamics, gate.`, numbers: null, steps: [`Find ${place}.`, `Open its dynamics or gate section.`, `Switch on the gate.`], notes };
     case "channel.monitor_send": {
-      const aux = profile.sends.find((s) => s.kind === "aux")?.name ?? "the monitor send";
+      // The first stage monitor named on the Mixer screen. Without that, say only that it is the send to the stage monitor.
+      const feed = ctx.monitorFeeds?.[0];
+      const send = feed === undefined ? undefined : profile.sends.find((x) => x.id === feed.send);
+      const sendName = send?.name ?? null;
+      const knob = sendName === null ? "the send to the stage monitor" : analog ? `the ${sendName.toUpperCase()} knob (the monitor send)` : `the send to ${sendName} (${feed?.monitor})`;
+      if ((ctx.monitorFeeds?.length ?? 0) > 1) notes.push("You have more than one stage monitor. Start with the one that rings.");
       return {
         instruction: withAmt(down ? `Turn down the stage monitor for ${thing}` : `Bring up the stage monitor for ${thing}`),
-        where: `${place}: the ${aux} send.`,
-        numbers: amountDb === null ? null : `${signed(down ? -amountDb : amountDb)} on ${aux}`,
-        steps: [`Find ${place}.`, `Find its ${aux} send, the one that feeds the stage monitors.`, `${down ? "Turn it down" : "Turn it up"}: ${amt}.`],
+        where: `${place}: ${knob}.`,
+        numbers: amountDb === null ? null : `${signed(down ? -amountDb : amountDb)} on ${sendName ?? "the monitor send"}`,
+        steps: [`Find ${place}.`, `Find ${knob}, the one that feeds the stage monitors.`, `${down ? "Turn it down" : "Turn it up"}: ${amt}.`],
         notes,
       };
     }
     case "sub.level": {
-      const onMixer = profile.kind === "digital" || ctx.gear.subAux;
+      const feed = ctx.subFeed;
+      const send = feed?.kind === "bus" ? profile.sends.find((x) => x.id === feed.send) : undefined;
+      const onMixer = feed === undefined ? profile.kind === "digital" || ctx.gear.subAux : feed.kind === "bus";
       const turn = !onMixer && amountDb !== null ? knobAmount(amountWord(amountDb), dir) : amt;
+      const where =
+        feed?.kind === "main"
+          ? "Your sub has no separate level; use the graphic EQ low bands."
+          : feed?.kind === "bus"
+            ? analog
+              ? `${send?.name.toUpperCase() ?? "AUX"} master knob (the sub).`
+              : `${send?.name ?? "The sub bus"} (Sub): the fader.`
+            : feed?.kind === "own-knob"
+              ? "The level knob on the sub itself."
+              : onMixer
+                ? "The fader or knob that sets the sub's level."
+                : "The level knob on the sub's own amplifier.";
       return {
         instruction: onMixer ? `${down ? "Reduce" : "Bring up"} the sub ${turn}.` : `${down ? "Reduce" : "Bring up"} the sub on its own amplifier, ${turn}.`,
-        where: onMixer ? `The send or bus that feeds the sub.` : `The level knob on the sub's own amplifier.`,
+        where,
         numbers: amountDb === null || !onMixer ? null : `${signed(down ? -amountDb : amountDb)} on the sub level`,
-        steps: onMixer ? [`Find the send or bus that feeds the sub.`, `${down ? "Turn it down" : "Turn it up"}: ${turn}.`] : [`Go to the sub's amplifier, usually beside the sub.`, `${down ? "Turn" : "Turn"} its level knob ${dir}: ${turn}.`],
+        steps: onMixer ? [`Find the sub's level. ${where}`, `${down ? "Turn it down" : "Turn it up"}: ${turn}.`] : [`Go to the sub's amplifier, usually beside the sub.`, `Turn its level knob ${dir}: ${turn}.`],
         notes,
       };
     }

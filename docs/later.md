@@ -139,3 +139,8 @@ None of these has been run on a phone. The APK builds in CI; nothing below has b
 - Left and right speaker check, and subwoofer against tops. The sweep plays through everything at once from one phone, so the app cannot say "both main speakers working" yet. Needs a second set of passes with one side muted, guided step by step.
 - Name the position of a ringing risk against a channel ("pastor mic area") once the channel map and the mic positions are known.
 - Measure delay between the main speakers and the sub (the arrival times from the sweep already hold it).
+
+## Later: after the silent-room test (the program gate)
+- The gate judges music against how quiet the room gets (the 5th percentile of the last ten minutes). A service that starts already loud, or an engine restart in the middle of loud music, leaves no quiet in the window, so the floor sits near the music and the gate stays shut: Etí says "Nothing playing" and gives no advice (the safe failure, and the raw view stays on). Real speech and music are far more dynamic than the replay's steady noise, so this may not happen, but the first Sunday should tell. If it does: keep the floor across an engine restart, and cap it at the soundcheck's silence level plus a margin.
+- The 12 dB, 2 second and 5 second figures, the 10 second wait before a floor is claimed and the 3 second hold for "Hold the phone still" after a thump with no voice are provisional (field).
+- Without a recogniser (model not loaded, or off) the third condition cannot be judged, so the moment and level conditions stand alone and no input is held back from advice. Say so on the About screen once the recogniser can be switched off.

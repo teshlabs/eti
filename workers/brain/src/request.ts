@@ -24,6 +24,8 @@ export interface BrainRequest {
     profileId: string;
     gear: { geq: boolean; subAux: boolean; comp: boolean };
     channels: Array<{ n: number; role: string }>;
+    /** Stage monitors counted in Setup. Without any, no monitor-send advice is accepted. Absent means none. */
+    stageMonitors?: number;
   };
   /** What happened to fixes already tried, so the next suggestion differs. */
   recent: Array<{ problem: string; result: "helped" | "no-change" | "worse" }>;
@@ -87,6 +89,8 @@ export function parseRequest(raw: unknown): Parsed<BrainRequest> {
   if (typeof m["profileId"] !== "string" || getProfile(m["profileId"]) === undefined) return fail("mixer.profileId is not a known profile.");
   const gear = m["gear"];
   if (!isObject(gear) || typeof gear["geq"] !== "boolean" || typeof gear["subAux"] !== "boolean" || typeof gear["comp"] !== "boolean") return fail("mixer.gear needs geq, subAux and comp as true or false.");
+  const monitors = m["stageMonitors"];
+  if (monitors !== undefined && (typeof monitors !== "number" || !Number.isInteger(monitors) || monitors < 0 || monitors > 8)) return fail("mixer.stageMonitors must be a whole number from 0 to 8.");
   if (!Array.isArray(m["channels"]) || m["channels"].length > 64) return fail("mixer.channels must be a list of at most 64.");
   const channels: BrainRequest["mixer"]["channels"] = [];
   for (const c of m["channels"]) {
@@ -114,7 +118,7 @@ export function parseRequest(raw: unknown): Parsed<BrainRequest> {
       flags,
       instruments,
       active,
-      mixer: { profileId: m["profileId"], gear: { geq: gear["geq"], subAux: gear["subAux"], comp: gear["comp"] }, channels },
+      mixer: { profileId: m["profileId"], gear: { geq: gear["geq"], subAux: gear["subAux"], comp: gear["comp"] }, channels, ...(typeof monitors === "number" ? { stageMonitors: monitors } : {}) },
       recent,
     },
   };

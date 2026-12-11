@@ -3,6 +3,7 @@ import {
   buildReport,
   createAnalysisPipeline,
   createDecider,
+  createProgramGate,
   createServiceLog,
   createSituationBuilder,
   type DecisionState,
@@ -35,9 +36,20 @@ export interface Scene {
   ringHz?: number;
   /** A short loud burst of low sound, like a drum fill or one big note: seconds in, how long, and how far above the bed. */
   burst?: { at: number; seconds: number; boomDb: number };
+  /** The level rises and falls this many dB either side, once every ten seconds and smoothly (a faster or stepped swing reads as kick hits in the bass meter), like a speaker who comes close to the mic and pulls away. */
+  swingDb?: number;
+  /** A voice is speaking, as the recogniser would say. */
+  speech?: boolean;
 }
 
 export interface ServiceScript {
+  /**
+   * Seconds of the empty room the phone listened to before the service began, at `roomDb`. The program gate
+   * judges music against how quiet this room gets, so it needs to have heard the room first, as it does on a
+   * real Sunday while the volunteer sets up. Not part of the service log. Default 30.
+   */
+  roomSeconds?: number;
+  roomDb?: number;
   scenes: Scene[];
   /** After the first piece of advice shows, how many seconds the volunteer takes to do it. */
   volunteerDelaySeconds: number;
@@ -45,6 +57,12 @@ export interface ServiceScript {
   boomAfterFix?: number | null;
   /** Seconds of audio at which the engine is restarted, as after a crash: new meters, new advice, the same service log. */
   restartAt?: number;
+  /** Share of the day's hearing limit already used when the service starts. */
+  startDose?: number;
+  /** After the volunteer's change, every later scene is this many dB quieter, as when the main is turned down. */
+  levelAfterFixDb?: number;
+  /** After the volunteer's change the swing of every later scene becomes this many dB (null for none), as when a compressor is switched on. */
+  swingAfterFix?: number | null;
 }
 
 export interface ServiceRun {
@@ -53,12 +71,15 @@ export interface ServiceRun {
   /** Every card the decision layer showed, in order, with when. */
   advice: Array<{ t: number; problemId: string; instruction: string }>;
   finalDecision: DecisionState;
+  /** Seconds of audio when the scripted volunteer tapped "I did it", or null if they never did. */
+  didItAt: number | null;
   audioSeconds: number;
   elapsedSeconds: number;
 }
 
 const SAMPLE_RATE = 24000;
 const FRAME_SECONDS = 0.1;
+const SWING_PERIOD_SECONDS = 10;
 const NOISE_RMS_AT_REFERENCE = 0.05;
 
 function doseFraction(splA: number, seconds: number): number {
@@ -98,6 +119,20 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
   let pipeline = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
   let builder = createSituationBuilder();
   let decider = createDecider();
+  let gate = createProgramGate();
+  const prime = (): void => {
+    const seconds = script.roomSeconds ?? 30;
+    if (seconds <= 0) return;
+    // The empty room, measured by the same pipeline, goes into the gate's floor and nowhere else.
+    const quiet = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
+    const room = balancedBed(seconds, NOISE_RMS_AT_REFERENCE * Math.pow(10, ((script.roomDb ?? 45) - 80) / 20), 99);
+    const step = Math.round(SAMPLE_RATE * FRAME_SECONDS);
+    for (let at = 0; at + step <= room.length; at += step) {
+      quiet.push(room.subarray(at, at + step));
+      gate.floor.push(quiet.frame().leqFramesDbfs, false);
+    }
+  };
+  prime();
   let restarted = false;
   let audioT = 0;
   const log = createServiceLog(Date.UTC(2026, 11, 6, 9, 0));
@@ -115,7 +150,7 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
   let didItAt: number | null = null;
   const advice: ServiceRun["advice"] = [];
   const shownKeys = new Set<string>();
-  let dose = 0;
+  let dose = script.startDose ?? 0;
   let t = 0;
   const frameSamples = Math.round(SAMPLE_RATE * FRAME_SECONDS);
 
@@ -137,12 +172,20 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
         pipeline = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
         builder = createSituationBuilder();
         decider = createDecider();
+        // A restart forgets the floor too; it is found again from what the room does next.
+        gate = createProgramGate();
         decision = decider.state();
         log.restarted();
       }
       audioT += FRAME_SECONDS;
       const block = bed.slice(start, start + frameSamples);
       const sceneT = start / SAMPLE_RATE;
+      const swing = fixed && script.swingAfterFix !== undefined ? (script.swingAfterFix ?? 0) : (scene.swingDb ?? 0);
+      const moveDb = Math.sin((2 * Math.PI * sceneT) / SWING_PERIOD_SECONDS) * swing + (fixed ? (script.levelAfterFixDb ?? 0) : 0);
+      if (moveDb !== 0) {
+        const g = Math.pow(10, moveDb / 20);
+        for (let i = 0; i < block.length; i++) block[i] = (block[i] ?? 0) * g;
+      }
       const inBurst = scene.burst !== undefined && sceneT >= scene.burst.at && sceneT < scene.burst.at + scene.burst.seconds;
       const burstPeak = inBurst ? NOISE_RMS_AT_REFERENCE * gainFor(scene.db) * Math.pow(10, (scene.burst?.boomDb ?? 0) / 20) * Math.SQRT2 : 0;
       if (burstPeak > 0) for (let i = 0; i < block.length; i++) block[i] = (block[i] ?? 0) + burstPeak * (hum[start + i] ?? 0);
@@ -154,12 +197,16 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
       const spl = frame.level.aSlowDbfs + offsetDb;
       if (Number.isFinite(spl) && spl > 0) dose += doseFraction(spl, FRAME_SECONDS);
 
+      const instruments = scene.speech ? [{ id: "speech" as const, score: 1, present: true }] : null;
+      const gateState = gate.update({ timeSeconds: now, leqFramesDbfs: frame.leqFramesDbfs, excluded: frame.guard.issues.includes("clipping") || frame.guard.issues.includes("handling"), moment: scene.moment, momentConfirmed: true, instruments });
+
       // One reading a second, as the app takes them.
       if (Math.floor(now) !== Math.floor(now - FRAME_SECONDS)) {
         const situation = builder.update({
           frame,
           moment: scene.moment,
-          instruments: null,
+          instruments,
+          programPresent: gateState.programPresent,
           speechModulation: null,
           offsetDb,
           doseFraction: dose,
@@ -167,7 +214,7 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
           mixerKind: profile.kind,
           gearGeq: true,
         });
-        decision = decider.update({ timeSeconds: now, situation, context: { profile, channels, gear: { geq: true, subAux: true, comp: false }, moment: scene.moment }, confidence: frame.guard.confidence, momentConfirmed: true });
+        decision = decider.update({ timeSeconds: now, situation, context: { profile, channels, gear: { geq: true, subAux: true, comp: false }, stageMonitors: 2, moment: scene.moment }, confidence: frame.guard.confidence, momentConfirmed: true });
         const front = decision.cards.find((c) => c.state === "todo");
         if (front && !shownKeys.has(`${front.problemId}|${front.advice.instruction}`)) {
           shownKeys.add(`${front.problemId}|${front.advice.instruction}`);
@@ -195,7 +242,7 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
   }
 
   const snapshot = log.snapshot();
-  return { snapshot, report: buildReport(snapshot), advice, finalDecision: decision, audioSeconds: audioT, elapsedSeconds: (performance.now() - started) / 1000 };
+  return { snapshot, report: buildReport(snapshot), advice, finalDecision: decision, didItAt, audioSeconds: audioT, elapsedSeconds: (performance.now() - started) / 1000 };
 }
 
 /** A typical Sunday, shortened: worship with a boomy sub and a loud stretch, speaking with two rings. */

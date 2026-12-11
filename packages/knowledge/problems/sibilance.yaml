@@ -24,7 +24,6 @@ verify:
   metric: sibilance.ratio_db
   expect: drop
   by: 2
-  window_s: 15
 words:
   symptom: "S sounds are too sharp"
   why: "The S sounds are strong, so they hiss."

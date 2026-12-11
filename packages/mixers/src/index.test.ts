@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
-import { GROUPS, PROFILES, brands, buildOtherProfile, familiesInGroup, otherProfileId, clockHour, eqKnobHour, eqKnobTurn, getProfile, parseProfile, pickEqBand, profilesForBrand, resolveProfile, validateProfile } from "./index";
+import { GROUPS, PROFILES, brands, buildOtherProfile, familiesInGroup, otherProfileId, clockHour, eqKnobHour, eqKnobTurn, getProfile, parseProfile, pickEqBand, bandReach, eqBandsFor, monitorSends, profilesForBrand, resolveProfile, validateProfile } from "./index";
 
 const schema = JSON.parse(readFileSync(new URL("../profile.schema.json", import.meta.url), "utf8")) as object;
 const ajv = new Ajv2020({ allErrors: true });
@@ -82,7 +82,7 @@ describe("validation", () => {
       (p) => (p["kind"] = "hybrid"),
       (p) => (p["stepLimitDb"] = 40),
       (p) => (p["id"] = "Bad Id"),
-      (p) => (p["schemaVersion"] = 1),
+      (p) => (p["schemaVersion"] = 2),
       (p) => ((p["channels"] as Record<string, unknown>)["count"] = 1000),
     ];
     for (const mutate of broken) {
@@ -113,7 +113,8 @@ describe("resolveProfile", () => {
   it("finds the family from a typed model", () => {
     expect(resolveProfile("Behringer", "XR18").id).toBe("behringer-xr18");
     expect(resolveProfile("Behringer", "Xenyx QX1204USB").id).toBe("behringer-xenyx-qx");
-    expect(resolveProfile("Yamaha", "mg16xu").id).toBe("yamaha-mg");
+    expect(resolveProfile("Yamaha", "mg16xu").id).toBe("yamaha-mg-large");
+    expect(resolveProfile("Yamaha", "mg10xu").id).toBe("yamaha-mg");
   });
 
   it("falls back to a generic desk when unsure", () => {
@@ -189,37 +190,187 @@ describe("knob positions", () => {
   });
 });
 
+const bell = (hz: number) => ({ id: "mid", name: "MID", shape: "bell" as const, frequency: { mode: "fixed" as const, hz }, gainRangeDb: [-15, 15] as [number, number], hasQ: false });
+const shelfLow = (hz: number) => ({ id: "low", name: "LOW", shape: "shelf-low" as const, frequency: { mode: "fixed" as const, hz }, gainRangeDb: [-15, 15] as [number, number], hasQ: false });
+const shelfHigh = (hz: number) => ({ id: "high", name: "HIGH", shape: "shelf-high" as const, frequency: { mode: "fixed" as const, hz }, gainRangeDb: [-15, 15] as [number, number], hasQ: false });
+const sweepBand = (minHz: number, maxHz: number, shape: "bell" | "shelf-low" = "bell") => ({ id: "mid", name: "MID", shape, frequency: { mode: "sweep" as const, minHz, maxHz }, gainRangeDb: [-15, 15] as [number, number], hasQ: true });
+
+describe("bandReach", () => {
+  it("a sweep band reaches everything in its range at full fixability", () => {
+    expect(bandReach(sweepBand(250, 5000), 250)).toEqual({ reachable: true, fixability: 1 });
+    expect(bandReach(sweepBand(250, 5000), 1000)).toEqual({ reachable: true, fixability: 1 });
+    expect(bandReach(sweepBand(250, 5000), 5000)).toEqual({ reachable: true, fixability: 1 });
+    expect(bandReach(sweepBand(20, 20000, "shelf-low"), 300)).toEqual({ reachable: true, fixability: 1 });
+  });
+  it("a sweep band reaches a third of an octave past either end, at 0.8, and no further", () => {
+    expect(bandReach(sweepBand(250, 5000), 250 / 2 ** (1 / 3) + 0.01)).toEqual({ reachable: true, fixability: 0.8 });
+    expect(bandReach(sweepBand(250, 5000), 5000 * 2 ** (1 / 3) - 1)).toEqual({ reachable: true, fixability: 0.8 });
+    expect(bandReach(sweepBand(250, 5000), 250 / 2 ** (1 / 3) - 1)).toEqual({ reachable: false });
+    expect(bandReach(sweepBand(250, 5000), 5000 * 2 ** (1 / 3) + 10)).toEqual({ reachable: false });
+  });
+  it("a fixed bell reaches half an octave at 0.85, one octave at 0.6, and no further", () => {
+    expect(bandReach(bell(2500), 2500)).toEqual({ reachable: true, fixability: 0.85 });
+    expect(bandReach(bell(2500), 2500 * Math.SQRT2)).toEqual({ reachable: true, fixability: 0.85 });
+    expect(bandReach(bell(2500), 2500 / Math.SQRT2 - 1)).toEqual({ reachable: true, fixability: 0.6 });
+    expect(bandReach(bell(2500), 1250)).toEqual({ reachable: true, fixability: 0.6 });
+    expect(bandReach(bell(2500), 5000)).toEqual({ reachable: true, fixability: 0.6 });
+    expect(bandReach(bell(2500), 1000)).toEqual({ reachable: false });
+    expect(bandReach(bell(2500), 500)).toEqual({ reachable: false });
+  });
+  it("a fixed low shelf reaches at and below its corner at 0.85, half an octave above at 0.6, and no further", () => {
+    expect(bandReach(shelfLow(100), 60)).toEqual({ reachable: true, fixability: 0.85 });
+    expect(bandReach(shelfLow(100), 100)).toEqual({ reachable: true, fixability: 0.85 });
+    expect(bandReach(shelfLow(100), 141)).toEqual({ reachable: true, fixability: 0.6 });
+    expect(bandReach(shelfLow(100), 142)).toEqual({ reachable: false });
+    expect(bandReach(shelfLow(100), 300)).toEqual({ reachable: false });
+  });
+  it("a fixed high shelf reaches at and above its corner at 0.85, half an octave below at 0.6, and no further", () => {
+    expect(bandReach(shelfHigh(10000), 16000)).toEqual({ reachable: true, fixability: 0.85 });
+    expect(bandReach(shelfHigh(10000), 10000)).toEqual({ reachable: true, fixability: 0.85 });
+    expect(bandReach(shelfHigh(10000), 7100)).toEqual({ reachable: true, fixability: 0.6 });
+    expect(bandReach(shelfHigh(10000), 7000)).toEqual({ reachable: false });
+    expect(bandReach(shelfHigh(10000), 2500)).toEqual({ reachable: false });
+  });
+  it("caps fixability at 0.6 when the ranges are not from a source", () => {
+    expect(bandReach(sweepBand(100, 8000), 1000, { rangesUnsourced: true })).toEqual({ reachable: true, fixability: 0.6 });
+    expect(bandReach(bell(2500), 3000, { rangesUnsourced: true })).toEqual({ reachable: true, fixability: 0.6 });
+    expect(bandReach(bell(2500), 3000, { rangesUnsourced: false })).toEqual({ reachable: true, fixability: 0.85 });
+  });
+});
+
 describe("pickEqBand", () => {
-  it("uses the sweepable band for a pitch in its range", () => {
-    const choice = pickEqBand(getProfile("allen-heath-zed")!, 300);
-    expect(choice.band.id).toBe("mid");
-    expect(choice.exact).toBe(true);
+  it("uses the sweepable band for a pitch in its range, on a channel with a sweep", () => {
+    const choice = pickEqBand(getProfile("allen-heath-zed")!, 300)!;
+    // Without a strip layout the MID is not known to be on this channel, so only shelves are used.
+    expect(choice).toBeNull();
+    const swept = pickEqBand(getProfile("soundcraft-signature")!, 300, 2)!;
+    expect(swept.band.id).toBe("mid");
+    expect(swept.exact).toBe(true);
+    expect(swept.fixability).toBe(1);
   });
 
-  it("on a fixed three-band desk, 300 Hz goes to the low knob and is not exact", () => {
-    const choice = pickEqBand(getProfile("yamaha-mg")!, 300);
-    expect(choice.band.id).toBe("low");
-    expect(choice.exact).toBe(false);
+  it("on the Yamaha MG10XU, 500 Hz is out of reach of every knob, on a mono and on a stereo channel and on an unknown one", () => {
+    const mg = getProfile("yamaha-mg")!;
+    expect(pickEqBand(mg, 500)).toBeNull();
+    expect(pickEqBand(mg, 500, 1)).toBeNull();
+    expect(pickEqBand(mg, 500, 6)).toBeNull();
+  });
+
+  it("on the MG10XU, keys mud at 300 Hz and keys at 800 Hz have no knob either", () => {
+    const mg = getProfile("yamaha-mg")!;
+    expect(pickEqBand(mg, 300, 3)).toBeNull();
+    expect(pickEqBand(mg, 800, 3)).toBeNull();
+  });
+
+  it("the MG10XU MID is only offered on its mono channels", () => {
+    const mg = getProfile("yamaha-mg")!;
+    expect(eqBandsFor(mg, 2).map((b) => b.id)).toEqual(["low", "mid", "high"]);
+    expect(eqBandsFor(mg, 6).map((b) => b.id)).toEqual(["low", "high"]);
+    expect(eqBandsFor(mg, null).map((b) => b.id)).toEqual(["low", "high"]);
+    expect(pickEqBand(mg, 3000, 1)!.band.id).toBe("mid");
+    expect(pickEqBand(mg, 3000, 6)).toBeNull();
+  });
+
+  it("an analog family with no strips offers only its shelves", () => {
+    expect(eqBandsFor(getProfile("behringer-xenyx")!, 1).map((b) => b.id)).toEqual(["low", "high"]);
+  });
+
+  it("a digital desk has the same four bands on every input", () => {
+    expect(eqBandsFor(getProfile("behringer-xr18")!, 7).map((b) => b.id)).toEqual(["low", "lomid", "himid", "high"]);
   });
 
   it("prefers a bell to a shelf on a digital desk", () => {
-    const choice = pickEqBand(getProfile("behringer-xr18")!, 300);
+    const choice = pickEqBand(getProfile("behringer-xr18")!, 300)!;
     expect(choice.band.shape).toBe("bell");
     expect(choice.exact).toBe(true);
   });
 
   it("among bands that sweep the same range, the one nearest its usual place takes the pitch", () => {
     const xr = getProfile("behringer-xr18")!;
-    expect(pickEqBand(xr, 300).band.id).toBe("lomid");
-    expect(pickEqBand(xr, 3000).band.id).toBe("himid");
+    expect(pickEqBand(xr, 300)!.band.id).toBe("lomid");
+    expect(pickEqBand(xr, 3000)!.band.id).toBe("himid");
   });
 
-  it("when a shelf and a bell are equally far off, the bell wins", () => {
-    // 500 Hz is the same distance from a 100 Hz low shelf as from a 2.5 kHz mid bell.
-    expect(pickEqBand(getProfile("yamaha-mg")!, 500).band.id).toBe("mid");
+  it("a harsh voice at 3 kHz stays on the 2.5 kHz MID, a quarter octave away", () => {
+    const choice = pickEqBand(getProfile("yamaha-mg")!, 3000, 1)!;
+    expect(choice.band.id).toBe("mid");
+    expect(choice.octavesAway).toBeLessThan(0.3);
+    expect(choice.fixability).toBe(0.85);
   });
 
-  it("sends 10 kHz to the high shelf on a fixed desk", () => {
-    expect(pickEqBand(getProfile("behringer-xenyx")!, 10000).band.id).toBe("high");
+  it("sends 10 kHz to the high shelf on the MG", () => {
+    expect(pickEqBand(getProfile("yamaha-mg")!, 10000, 1)!.band.id).toBe("high");
+  });
+
+  it("the highest fixability wins; a tie goes to the nearer band", () => {
+    const profile = clone(getProfile("yamaha-mg")!);
+    profile.strips = [{ id: "x", name: "x", channels: "any", bands: [bell(2000), { ...bell(3000), id: "mid2" }] }];
+    // 2.5 kHz is a quarter-octave-ish from both; 2.2 kHz is nearer the first.
+    expect(pickEqBand(profile, 2200, 1)!.band.id).toBe("mid");
+    expect(pickEqBand(profile, 2800, 1)!.band.id).toBe("mid2");
+  });
+
+  it("a profile with unsourced ranges is capped at 0.6", () => {
+    const choice = pickEqBand(getProfile("soundcraft-signature-large")!, 1000, 1);
+    // No strips and analog: shelves only, so nothing reaches 1 kHz; the cap is checked on a profile with a strip.
+    expect(choice).toBeNull();
+    const withStrip = clone(getProfile("soundcraft-signature-large")!);
+    withStrip.strips = [{ id: "all", name: "all", channels: "any", bands: withStrip.channelEq.bands }];
+    expect(pickEqBand(withStrip, 1000, 1)!.fixability).toBe(0.6);
+  });
+
+  it("any band chosen, on any profile, any channel and any of the usual pitches, is reachable under the rule", () => {
+    for (const p of PROFILES) {
+      for (const hz of [100, 200, 300, 500, 800, 1250, 2000, 3150, 5000, 8000]) {
+        for (const channel of [undefined, 1, 4, 6, 12]) {
+          const choice = pickEqBand(p, hz, channel);
+          if (choice === null) continue;
+          const reach = bandReach(choice.band, hz, { rangesUnsourced: p.rangesUnsourced });
+          expect(reach.reachable, `${p.id} ${hz} Hz channel ${channel}`).toBe(true);
+          if (reach.reachable) expect(choice.fixability).toBe(reach.fixability);
+          // No chosen band is more than an octave from the pitch.
+          expect(choice.octavesAway, `${p.id} ${hz} Hz`).toBeLessThanOrEqual(1 + 1e-9);
+        }
+      }
+    }
+  });
+});
+
+describe("strips", () => {
+  it("every strip range is inside the desk, and strips do not overlap", () => {
+    for (const p of PROFILES) {
+      const ranges = (p.strips ?? []).filter((s) => s.channels !== "any").map((s) => s.channels as [number, number]);
+      for (const [a, b] of ranges) expect(a <= b, p.id).toBe(true);
+      const sorted = [...ranges].sort((x, y) => x[0] - y[0]);
+      sorted.slice(1).forEach((r, i) => expect(r[0] > sorted[i]![1], `${p.id} strips overlap`).toBe(true));
+    }
+  });
+  it("the Signature 12 has a fixed 1 kHz MID on channels 11 and 12 and a swept one on the rest", () => {
+    const s = getProfile("soundcraft-signature")!;
+    expect(eqBandsFor(s, 11).find((b) => b.id === "mid")?.frequency).toEqual({ mode: "fixed", hz: 1000 });
+    expect(eqBandsFor(s, 3).find((b) => b.id === "mid")?.frequency).toEqual({ mode: "sweep", minHz: 140, maxHz: 3000 });
+  });
+  it("the Signature 16 and 22 mids are marked as unsourced stand-ins with the widest sweep", () => {
+    const s = getProfile("soundcraft-signature-large")!;
+    expect(s.rangesUnsourced).toBe(true);
+    for (const id of ["lomid", "himid"]) expect(s.channelEq.bands.find((b) => b.id === id)?.frequency).toEqual({ mode: "sweep", minHz: 100, maxHz: 8000 });
+    expect(s.todo.length).toBeGreaterThan(0);
+  });
+  it("a profile with unsourced ranges has a todo that says so", () => {
+    for (const p of PROFILES.filter((x) => x.rangesUnsourced)) expect(p.todo.length, p.id).toBeGreaterThan(0);
+  });
+  it("a described analog desk has the bands the person said on every channel", () => {
+    const built = buildOtherProfile({ kind: "analog", toneKnobs: 3, midSweeps: false, graphicEq: false });
+    expect(eqBandsFor(built, 9).map((b) => b.id)).toEqual(["low", "mid", "high"]);
+  });
+});
+
+describe("monitorSends", () => {
+  it("gives an aux or a bus and never an effects send", () => {
+    expect(monitorSends(getProfile("behringer-xr18")!).map((s) => s.id)).toEqual(["bus1", "bus2", "bus3", "bus4", "bus5", "bus6"]);
+    expect(monitorSends(getProfile("yamaha-mg")!).map((s) => s.id)).toEqual(["aux1"]);
+  });
+  it("every profile with monitors has at least one monitor send, except a stand-in powered desk with none listed", () => {
+    for (const p of PROFILES) expect(monitorSends(p).length, p.id).toBeGreaterThan(0);
   });
 });

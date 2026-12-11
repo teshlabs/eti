@@ -34,12 +34,37 @@ function checkFrequency(v: unknown, path: string, errors: string[]): v is Freque
   return true;
 }
 
+function checkBands(bands: unknown, path0: string, errors: string[]): boolean {
+  if (!Array.isArray(bands) || bands.length === 0 || bands.length > 8) {
+    errors.push(`${path0} must list one to eight bands`);
+    return false;
+  }
+  const seen = new Set<string>();
+  bands.forEach((b: unknown, i: number) => {
+    const path = `${path0}[${i}]`;
+    if (!isObj(b)) {
+      errors.push(`${path} must be an object`);
+      return;
+    }
+    if (!isStr(b["id"]) || !/^[a-z0-9]+$/.test(b["id"])) errors.push(`${path}.id must be lowercase letters and digits`);
+    else if (seen.has(b["id"])) errors.push(`${path}.id repeats`);
+    else seen.add(b["id"]);
+    if (!isStr(b["name"])) errors.push(`${path}.name must be text`);
+    if (b["shape"] !== "shelf-low" && b["shape"] !== "shelf-high" && b["shape"] !== "bell") errors.push(`${path}.shape is not known`);
+    checkFrequency(b["frequency"], `${path}.frequency`, errors);
+    const r = b["gainRangeDb"];
+    if (!Array.isArray(r) || r.length !== 2 || !isNum(r[0]) || !isNum(r[1]) || r[0] >= r[1]) errors.push(`${path}.gainRangeDb must be [low, high]`);
+    if (typeof b["hasQ"] !== "boolean") errors.push(`${path}.hasQ must be true or false`);
+  });
+  return true;
+}
+
 export function validateProfile(value: unknown): ValidationResult {
   const errors: string[] = [];
   if (!isObj(value)) return { ok: false, errors: ["profile must be an object"] };
   const p = value;
 
-  if (p["schemaVersion"] !== 2) errors.push("schemaVersion must be 2");
+  if (p["schemaVersion"] !== 3) errors.push("schemaVersion must be 3");
   if (!isStr(p["id"]) || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p["id"])) errors.push("id must be lowercase words joined by hyphens");
   for (const key of ["brand", "model", "family", "summary", "notes"] as const) {
     if (typeof p[key] !== "string" || (key !== "notes" && (p[key] as string).length === 0)) errors.push(`${key} must be text`);
@@ -78,28 +103,38 @@ export function validateProfile(value: unknown): ValidationResult {
     if (!isObj(one) || !eqOk(one["eq"]) || !compOk(one["comp"])) errors.push("oneKnob needs eq {name, options} and/or comp {name}");
   }
 
-  const eq = p["channelEq"];
-  if (!isObj(eq) || !Array.isArray(eq["bands"]) || eq["bands"].length === 0 || eq["bands"].length > 8) {
-    errors.push("channelEq.bands must list one to eight bands");
-  } else {
-    const seen = new Set<string>();
-    eq["bands"].forEach((b: unknown, i: number) => {
-      const path = `channelEq.bands[${i}]`;
-      if (!isObj(b)) {
-        errors.push(`${path} must be an object`);
-        return;
-      }
-      if (!isStr(b["id"]) || !/^[a-z0-9]+$/.test(b["id"])) errors.push(`${path}.id must be lowercase letters and digits`);
-      else if (seen.has(b["id"])) errors.push(`${path}.id repeats`);
-      else seen.add(b["id"]);
-      if (!isStr(b["name"])) errors.push(`${path}.name must be text`);
-      if (b["shape"] !== "shelf-low" && b["shape"] !== "shelf-high" && b["shape"] !== "bell") errors.push(`${path}.shape is not known`);
-      checkFrequency(b["frequency"], `${path}.frequency`, errors);
-      const r = b["gainRangeDb"];
-      if (!Array.isArray(r) || r.length !== 2 || !isNum(r[0]) || !isNum(r[1]) || r[0] >= r[1]) errors.push(`${path}.gainRangeDb must be [low, high]`);
-      if (typeof b["hasQ"] !== "boolean") errors.push(`${path}.hasQ must be true or false`);
-    });
+  const assist = p["gainAssist"];
+  if (assist !== undefined && (!isObj(assist) || !isStr(assist["name"]) || (assist["mode"] !== "auto" && assist["mode"] !== "meter") || (assist["target"] !== undefined && !isStr(assist["target"])))) {
+    errors.push("gainAssist needs a name and a mode of auto or meter");
   }
+
+  const eq = p["channelEq"];
+  if (!isObj(eq)) errors.push("channelEq.bands must list one to eight bands");
+  else checkBands(eq["bands"], "channelEq.bands", errors);
+
+  const strips = p["strips"];
+  if (strips !== undefined) {
+    if (!Array.isArray(strips) || strips.length === 0 || strips.length > 8) errors.push("strips must list one to eight strips");
+    else {
+      const seenStrips = new Set<string>();
+      strips.forEach((st: unknown, i: number) => {
+        const path = `strips[${i}]`;
+        if (!isObj(st)) {
+          errors.push(`${path} must be an object`);
+          return;
+        }
+        if (!isStr(st["id"]) || !/^[a-z0-9]+$/.test(st["id"])) errors.push(`${path}.id must be lowercase letters and digits`);
+        else if (seenStrips.has(st["id"])) errors.push(`${path}.id repeats`);
+        else seenStrips.add(st["id"]);
+        if (!isStr(st["name"])) errors.push(`${path}.name must be text`);
+        const ch = st["channels"];
+        const rangeOk = Array.isArray(ch) && ch.length === 2 && Number.isInteger(ch[0]) && Number.isInteger(ch[1]) && (ch[0] as number) >= 1 && (ch[0] as number) <= (ch[1] as number);
+        if (ch !== "any" && !rangeOk) errors.push(`${path}.channels must be "any" or [from, to]`);
+        checkBands(st["bands"], `${path}.bands`, errors);
+      });
+    }
+  }
+  if (p["rangesUnsourced"] !== undefined && typeof p["rangesUnsourced"] !== "boolean") errors.push("rangesUnsourced must be true or false");
 
   const fader = p["fader"];
   if (!isObj(fader) || !isStr(fader["name"]) || !isNum(fader["minDb"]) || !isNum(fader["maxDb"]) || !isNum(fader["unityDb"])) errors.push("fader needs name, minDb, maxDb and unityDb");

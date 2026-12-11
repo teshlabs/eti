@@ -106,3 +106,47 @@ describe("one loud moment is not a problem", () => {
     expect(stays.advice[0]?.problemId).toBe("sub-too-heavy");
   }, 120_000);
 });
+
+describe("a fix is judged once the meter has caught up", () => {
+  it("says That helped after the main is turned down 3 dB for the ears, though the day's dose only grows", () => {
+    // The dose can never drop within a service, so it cannot show a fix; the overall level stands in.
+    const run = runService({ volunteerDelaySeconds: 5, startDose: 0.7, levelAfterFixDb: -3, scenes: [{ seconds: 90, moment: "praise", db: 84 }] }, offset);
+    expect(run.advice[0]?.problemId).toBe("ear-exposure-high");
+    expect(run.report.fixes).toHaveLength(1);
+    expect(run.report.fixes[0]?.result).toBe("Helped");
+  }, 120_000);
+
+  it("waits about twenty seconds before judging a compressor on a swinging speaker", () => {
+    const run = runService({ volunteerDelaySeconds: 5, swingAfterFix: 1, scenes: [{ seconds: 120, moment: "speaking", db: 76, swingDb: 7, speech: true }] }, offset);
+    expect(run.advice[0]?.problemId).toBe("speech-level-swinging");
+    const fix = run.report.fixes[0];
+    expect(fix?.result).toBe("Helped");
+    const checked = run.finalDecision.log.find((e) => e.kind === "result");
+    expect(checked).toBeTruthy();
+    // From the tap to the verdict: the swing is read over twenty seconds, so a shorter wait would judge a half-moved number.
+    const waited = (checked?.timeSeconds ?? 0) - (run.didItAt ?? 0);
+    expect(waited).toBeGreaterThanOrEqual(18);
+    expect(waited).toBeLessThanOrEqual(22);
+  }, 120_000);
+});
+
+describe("advice that would contradict itself is held back", () => {
+  it("fixes the boom before raising a room that is also too quiet", () => {
+    const run = runService({ volunteerDelaySeconds: 5, scenes: [{ seconds: 70, moment: "worship", db: 62, boomDb: 18 }] }, offset);
+    expect(run.advice[0]?.problemId).toBe("sub-too-heavy");
+    expect(run.advice.some((a) => a.problemId === "too-quiet-for-moment")).toBe(false);
+  }, 120_000);
+
+  it("does not raise the main for 30 seconds after a ring clears", () => {
+    const scene = { seconds: 80, moment: "worship" as const, db: 62 };
+    const calm = runService({ volunteerDelaySeconds: 5, scenes: [scene] }, offset);
+    const early = calm.advice.find((a) => a.problemId === "too-quiet-for-moment");
+    expect(early, "without a ring the quiet room is raised").toBeDefined();
+    const rung = runService({ volunteerDelaySeconds: 1000, scenes: [{ ...scene, ringAt: 1, ringHz: 2500 }] }, offset);
+    const ring = rung.report.rings[0];
+    expect(ring).toBeDefined();
+    const raised = rung.advice.find((a) => a.problemId === "too-quiet-for-moment");
+    expect(raised, "the quiet room is still raised in the end").toBeDefined();
+    expect(raised?.t ?? 0).toBeGreaterThanOrEqual((ring?.t ?? 0) + 30);
+  }, 120_000);
+});

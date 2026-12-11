@@ -116,8 +116,7 @@
    "verify": {
     "metric": "feedback.risk",
     "expect": "drop",
-    "by": 0.5,
-    "window_s": 10
+    "by": 0.5
    },
    "words": {
     "symptom": "Feedback is ringing",
@@ -225,8 +224,7 @@
    "verify": {
     "metric": "feedback.risk",
     "expect": "drop",
-    "by": 0.2,
-    "window_s": 10
+    "by": 0.2
    },
    "words": {
     "symptom": "A mic is close to ringing",
@@ -327,8 +325,7 @@
    "verify": {
     "metric": "feedback.risk",
     "expect": "drop",
-    "by": 0.3,
-    "window_s": 10
+    "by": 0.3
    },
    "words": {
     "symptom": "A stage monitor may be feeding back",
@@ -420,8 +417,7 @@
    "verify": {
     "metric": "feedback.tail_s",
     "expect": "drop",
-    "by": 0.2,
-    "window_s": 15
+    "by": 0.2
    },
    "words": {
     "symptom": "A note rings on after the music stops",
@@ -492,8 +488,7 @@
    "verify": {
     "metric": "zone.boom.dev_db",
     "expect": "drop",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "The bass guitar is too loud",
@@ -578,8 +573,7 @@
    "verify": {
     "metric": "zone.boom.dev_db",
     "expect": "drop",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "One bass note booms",
@@ -651,8 +645,7 @@
    "verify": {
     "metric": "lowend.sustained_over_punch_db",
     "expect": "drop",
-    "by": 1.5,
-    "window_s": 15
+    "by": 1.5
    },
    "words": {
     "symptom": "Kick and bass are fighting",
@@ -730,8 +723,7 @@
    "verify": {
     "metric": "lowend.kick_punch_db",
     "expect": "rise",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "The kick has no punch",
@@ -791,10 +783,10 @@
     }
    ],
    "verify": {
-    "metric": "lowend.rumble_db",
+    "metric": "zone.boom.dev_db",
     "expect": "drop",
     "by": 3,
-    "window_s": 15
+    "note": "Energy under 40 Hz is not measured. The 50 to 160 Hz zone stands in, because a low cut that tames rumble also takes weight out of it."
    },
    "words": {
     "symptom": "There is a low rumble",
@@ -882,8 +874,7 @@
    "verify": {
     "metric": "zone.boom.dev_db",
     "expect": "drop",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "The sub is too heavy",
@@ -959,8 +950,7 @@
    "verify": {
     "metric": "zone.boom.dev_db",
     "expect": "rise",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "The bass feels thin",
@@ -1025,8 +1015,7 @@
    "verify": {
     "metric": "lowend.thump_count",
     "expect": "drop",
-    "by": 2,
-    "window_s": 20
+    "by": 2
    },
    "words": {
     "symptom": "The mic is popping",
@@ -1079,6 +1068,17 @@
       "action": "cut",
       "freq_hz": 500,
       "amount_db": 3
+     },
+     {
+      "control": "main.geq",
+      "action": "cut",
+      "freq_hz": 500,
+      "amount_db": 2
+     },
+     {
+      "control": "physical.mic_technique",
+      "action": "move_away",
+      "hint": "Hold the mic a little further from the mouth. Too close makes a voice boxy."
      }
     ],
     "mix-boxy": [
@@ -1107,8 +1107,7 @@
    "verify": {
     "metric": "zone.body.dev_db",
     "expect": "drop",
-    "by": 1.5,
-    "window_s": 15
+    "by": 1.5
    },
    "words": {
     "symptom": "The sound is boxy",
@@ -1188,8 +1187,7 @@
    "verify": {
     "metric": "zone.air.dev_db",
     "expect": "rise",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "The sound is dull",
@@ -1287,8 +1285,7 @@
    "verify": {
     "metric": "zone.clarity.dev_db",
     "expect": "drop",
-    "by": 1.5,
-    "window_s": 15
+    "by": 1.5
    },
    "words": {
     "symptom": "The sound is harsh",
@@ -1411,8 +1408,7 @@
    "verify": {
     "metric": "zone.warmth.dev_db",
     "expect": "drop",
-    "by": 1.5,
-    "window_s": 15
+    "by": 1.5
    },
    "words": {
     "symptom": "The sound is muddy",
@@ -1461,6 +1457,11 @@
       "action": "cut",
       "freq_hz": 1000,
       "amount_db": 3
+     },
+     {
+      "control": "physical.mic_technique",
+      "action": "ask",
+      "hint": "Ask the speaker to hold the mic a little lower and to speak across it, not into it."
      }
     ]
    },
@@ -1474,8 +1475,7 @@
    "verify": {
     "metric": "tone.nasal_db",
     "expect": "drop",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "A voice sounds nasal",
@@ -1540,8 +1540,7 @@
    "verify": {
     "metric": "zone.warmth.dev_db",
     "expect": "rise",
-    "by": 1.5,
-    "window_s": 15
+    "by": 1.5
    },
    "words": {
     "symptom": "The sound is thin",
@@ -1605,8 +1604,7 @@
    "verify": {
     "metric": "zone.air.dev_db",
     "expect": "drop",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "The sound is too bright",
@@ -1663,8 +1661,7 @@
    "verify": {
     "metric": "balance.backing_off_db",
     "expect": "drop",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "The backing vocals are too loud",
@@ -1748,6 +1745,11 @@
       "action": "boost",
       "freq_hz": 3000,
       "amount_db": 2
+     },
+     {
+      "control": "physical.mic_position",
+      "action": "move_closer",
+      "hint": "Move the choir mic a little closer to the singers. Far away, the voices lose their clear top."
      }
     ]
    },
@@ -1760,8 +1762,7 @@
    "verify": {
     "metric": "zone.warmth.dev_db",
     "expect": "drop",
-    "by": 1.5,
-    "window_s": 15
+    "by": 1.5
    },
    "words": {
     "symptom": "The choir sounds unclear",
@@ -1852,8 +1853,7 @@
    "verify": {
     "metric": "band.vocal_cover_db",
     "expect": "drop",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "The lead vocal is buried",
@@ -1916,8 +1916,7 @@
    "verify": {
     "metric": "level.over_moment_db",
     "expect": "drop",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "The lead vocal is too loud",
@@ -2007,8 +2006,7 @@
    "verify": {
     "metric": "level.swing_db",
     "expect": "drop",
-    "by": 3,
-    "window_s": 30
+    "by": 3
    },
    "words": {
     "symptom": "The pastor goes from quiet to loud",
@@ -2139,8 +2137,7 @@
    "verify": {
     "metric": "speech.clarity_gap_db",
     "expect": "drop",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "The pastor is hard to understand",
@@ -2205,8 +2202,7 @@
    "verify": {
     "metric": "lowend.thump_count",
     "expect": "drop",
-    "by": 2,
-    "window_s": 20
+    "by": 2
    },
    "words": {
     "symptom": "P and B sounds are popping",
@@ -2282,8 +2278,7 @@
    "verify": {
     "metric": "sibilance.ratio_db",
     "expect": "drop",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "S sounds are too sharp",
@@ -2355,8 +2350,7 @@
    "verify": {
     "metric": "level.spl_a",
     "expect": "drop",
-    "by": 1,
-    "window_s": 10
+    "by": 1
    },
    "words": {
     "symptom": "A voice is distorting",
@@ -2424,8 +2418,7 @@
    "verify": {
     "metric": "lowend.kick_punch_db",
     "expect": "drop",
-    "by": 3,
-    "window_s": 15
+    "by": 3
    },
    "words": {
     "symptom": "The drums are too loud",
@@ -2498,8 +2491,7 @@
    "verify": {
     "metric": "balance.guitar_off_db",
     "expect": "rise",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "The guitar or violin is lost",
@@ -2552,8 +2544,7 @@
    "verify": {
     "metric": "balance.dominance_db",
     "expect": "drop",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "One instrument is too loud",
@@ -2649,8 +2640,7 @@
    "verify": {
     "metric": "band.vocal_cover_db",
     "expect": "drop",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "The keys cover the voice",
@@ -2717,8 +2707,7 @@
    "verify": {
     "metric": "zone.warmth.dev_db",
     "expect": "drop",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "The organ is too big",
@@ -2771,8 +2760,7 @@
    "verify": {
     "metric": "balance.talking_off_db",
     "expect": "drop",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "The talking drum is too loud",
@@ -2825,8 +2813,7 @@
    "verify": {
     "metric": "balance.talking_off_db",
     "expect": "rise",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "The talking drum is lost",
@@ -2913,8 +2900,7 @@
    "verify": {
     "metric": "level.peak_jump_db",
     "expect": "drop",
-    "by": 3,
-    "window_s": 20
+    "by": 3
    },
    "words": {
     "symptom": "Some peaks jump out",
@@ -2966,10 +2952,10 @@
     }
    ],
    "verify": {
-    "metric": "level.pumping_db",
+    "metric": "level.swing_db",
     "expect": "drop",
     "by": 2,
-    "window_s": 20
+    "note": "Pumping cannot be told from the music moving. The swing of the level over 20 seconds stands in: gentler compression narrows it."
    },
    "words": {
     "symptom": "The sound is pumping",
@@ -3048,8 +3034,7 @@
    "verify": {
     "metric": "level.swing_db",
     "expect": "drop",
-    "by": 3,
-    "window_s": 30
+    "by": 3
    },
    "words": {
     "symptom": "The speech level swings",
@@ -3123,8 +3108,7 @@
    "verify": {
     "metric": "level.spl_a",
     "expect": "drop",
-    "by": 1,
-    "window_s": 10
+    "by": 1
    },
    "words": {
     "symptom": "The sound is distorting",
@@ -3173,10 +3157,10 @@
     }
    ],
    "verify": {
-    "metric": "level.dose_fraction",
+    "metric": "level.dbfs",
     "expect": "drop",
-    "by": 0.02,
-    "window_s": 60
+    "by": 2,
+    "note": "The day's dose only builds up, so it cannot show a fix. The overall level, which is quick, stands in: 2 dB down is a clear step towards a lower dose."
    },
    "words": {
     "symptom": "People's ears have had a lot",
@@ -3245,8 +3229,7 @@
    "verify": {
     "metric": "level.over_moment_db",
     "expect": "drop",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "The room is too loud",
@@ -3314,8 +3297,7 @@
    "verify": {
     "metric": "level.under_moment_db",
     "expect": "drop",
-    "by": 2,
-    "window_s": 15
+    "by": 2
    },
    "words": {
     "symptom": "The room is too quiet",
@@ -3376,10 +3358,10 @@
     }
    ],
    "verify": {
-    "metric": "noise.floor_db",
+    "metric": "level.dbfs",
     "expect": "drop",
-    "by": 3,
-    "window_s": 20
+    "by": 2,
+    "note": "The quiet-moment floor is not measured. The overall level stands in, since turning noisy inputs down lowers it."
    },
    "words": {
     "symptom": "The crowd is louder than the speaker",
@@ -3447,8 +3429,7 @@
    "verify": {
     "metric": "noise.hiss_db",
     "expect": "drop",
-    "by": 3,
-    "window_s": 20
+    "by": 3
    },
    "words": {
     "symptom": "There is a hiss",
@@ -3509,8 +3490,7 @@
    "verify": {
     "metric": "noise.hum_db",
     "expect": "drop",
-    "by": 4,
-    "window_s": 20
+    "by": 4
    },
    "words": {
     "symptom": "There is a hum",
@@ -3567,10 +3547,10 @@
     }
    ],
    "verify": {
-    "metric": "noise.floor_db",
+    "metric": "level.dbfs",
     "expect": "drop",
-    "by": 3,
-    "window_s": 20
+    "by": 2,
+    "note": "Which open mic adds noise cannot be heard from one phone. The overall level stands in, since muting or lowering an open mic lowers it."
    },
    "words": {
     "symptom": "Open mics add noise",
@@ -3647,8 +3627,7 @@
    "verify": {
     "metric": "speech.clarity_gap_db",
     "expect": "drop",
-    "by": 2,
-    "window_s": 20
+    "by": 2
    },
    "words": {
     "symptom": "The room echoes too much",
@@ -3700,8 +3679,7 @@
    "verify": {
     "metric": "level.spl_a",
     "expect": "rise",
-    "by": 2,
-    "window_s": 20
+    "by": 2
    },
    "words": {
     "symptom": "One main speaker may be off",
@@ -3753,8 +3731,7 @@
    "verify": {
     "metric": "level.spl_a",
     "expect": "rise",
-    "by": 1,
-    "window_s": 20
+    "by": 1
    },
    "words": {
     "symptom": "The two sides sound different",
@@ -3824,8 +3801,7 @@
    "verify": {
     "metric": "zone.boom.dev_db",
     "expect": "rise",
-    "by": 4,
-    "window_s": 20
+    "by": 4
    },
    "words": {
     "symptom": "The sub seems to be off",
@@ -3848,6 +3824,17 @@
    ]
   },
   {
+   "id": "no-raise-after-ring",
+   "kind": "no_raise_after_ring",
+   "note": "For half a minute after a ring clears, nothing may be turned up on the main or on the channel that rang. It comes back at the same gain.",
+   "after_clears": [
+    "feedback-active",
+    "feedback-building",
+    "monitor-feedback"
+   ],
+   "for_s": 30
+  },
+  {
    "id": "feedback-hides-the-rest",
    "kind": "suppress",
    "note": "Ringing is the only thing worth saying while it rings; everything else waits.",
@@ -3863,6 +3850,19 @@
     "harsh-upper-mids",
     "thin-overall",
     "dull-lacking-air",
+    "too-quiet-for-moment"
+   ]
+  },
+  {
+   "id": "low-end-before-louder",
+   "kind": "suppress",
+   "note": "Bring the low end into line before raising everything; raising the main lifts the boom with it.",
+   "when_any_active": [
+    "sub-too-heavy",
+    "boomy-room-mode",
+    "lowmid-buildup"
+   ],
+   "suppress": [
     "too-quiet-for-moment"
    ]
   },

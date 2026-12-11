@@ -23,7 +23,6 @@ verify:
   metric: noise.hum_db
   expect: drop
   by: 4
-  window_s: 20
 words:
   symptom: "There is a hum"
   why: "A steady low tone from the mains is coming through."

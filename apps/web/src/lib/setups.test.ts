@@ -255,6 +255,62 @@ describe("the band's learned sound", () => {
     db.close();
   });
 
+  it("gives a setup saved before monitor feeds existed one feed per stage monitor, on the desk's first sends (migration 7)", async () => {
+    const factory = new IDBFactory();
+    // The database as version 6 left it: a setup that counts two stage monitors, and a mixer record with no feeds.
+    await new Promise<void>((resolve, reject) => {
+      const request = factory.open(DB_NAME, 6);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        db.createObjectStore("sessions", { keyPath: "id" });
+        db.createObjectStore("chunks", { keyPath: ["sessionId", "index"] });
+        db.createObjectStore("settings", { keyPath: "key" });
+        db.createObjectStore("labels", { keyPath: ["sessionId", "segment"] });
+        db.createObjectStore("services", { keyPath: "id" });
+        const store = db.createObjectStore("setups", { keyPath: "id" });
+        const base = newSetup("Old", 7);
+        const old: Record<string, unknown> = {
+          ...base,
+          inputs: { ...base.inputs, counts: { ...base.inputs.counts, "stage-monitors": 2 } },
+          mixer: { ...base.mixer, monitorFeeds: undefined, subFeed: undefined },
+        };
+        delete (old.mixer as Record<string, unknown>).monitorFeeds;
+        delete (old.mixer as Record<string, unknown>).subFeed;
+        store.put(old);
+        const none = { ...newSetup("No monitors", 8) };
+        store.put(none);
+      };
+      request.onsuccess = () => {
+        request.result.close();
+        resolve();
+      };
+      request.onerror = () => reject(request.error);
+    });
+    const db = await openDb(factory);
+    const rows = await listSetups(db);
+    const old = rows.find((r) => r.name === "Old")!;
+    expect(old.mixer.monitorFeeds).toEqual([{ monitor: "Monitor 1", send: "bus1" }, { monitor: "Monitor 2", send: "bus2" }]);
+    expect(old.mixer.subFeed).toBeUndefined();
+    expect(rows.find((r) => r.name === "No monitors")!.mixer.monitorFeeds).toEqual([]);
+    // Opening again changes nothing.
+    db.close();
+    const again = await openDb(factory);
+    expect((await listSetups(again)).find((r) => r.name === "Old")!.mixer.monitorFeeds).toHaveLength(2);
+    again.close();
+  });
+
+  it("keeps a feed the volunteer chose, drops one the desk does not have, and follows the monitor count", () => {
+    const setup = newSetup("Feeds", 1);
+    const inputs = { ...setup.inputs, counts: { ...setup.inputs.counts, "stage-monitors": 2 } };
+    const row = sanitiseSetupRow({ ...setup, inputs, mixer: { ...setup.mixer, monitorFeeds: [{ monitor: "Monitor 1", send: "bus4" }, { monitor: "Monitor 2", send: "nonsense" }], subFeed: { kind: "bus", send: "bus6" } } })!;
+    expect(row.mixer.monitorFeeds).toEqual([{ monitor: "Monitor 1", send: "bus4" }, { monitor: "Monitor 2", send: "bus2" }]);
+    expect(row.mixer.subFeed).toEqual({ kind: "bus", send: "bus6" });
+    const noSub = sanitiseSetupRow({ ...setup, inputs, mixer: { ...setup.mixer, subFeed: { kind: "bus", send: "fx1" } } })!;
+    expect(noSub.mixer.subFeed).toBeUndefined();
+    const oneKnob = sanitiseSetupRow({ ...setup, inputs, mixer: { ...setup.mixer, subFeed: { kind: "own-knob" } } })!;
+    expect(oneKnob.mixer.subFeed).toEqual({ kind: "own-knob" });
+  });
+
   it("keeps good templates and drops broken ones", () => {
     expect(sanitiseBalance(TAUGHT)).toEqual(TAUGHT);
     expect(sanitiseBalance({ ...TAUGHT, inputs: [{ ...TAUGHT.inputs[0], template: [1, 2] }] })).toBeNull();

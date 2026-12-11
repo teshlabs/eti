@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canonicalRole, roleMatches } from "./roles";
-import { resolveChannel, type MixContext } from "./sentence";
+import { checkFix, resolveChannel, ungated, type MixContext } from "./sentence";
 import { getProfile } from "@eti/mixers";
 
 describe("roles", () => {
@@ -36,5 +36,46 @@ describe("what the church calls the main speakers", () => {
     const house = buildAdvice(problem, Object.keys(problem.fixes)[0]!, fix, { ...base, mainWord: "House" }).instruction;
     expect(house).toBe("Reduce house a little.");
     expect(plain).toBe("Reduce the main speakers a little.");
+  });
+});
+
+describe("naming a channel only while its input is heard", () => {
+  const channels = [
+    { n: 1, role: "main-voice", name: "Lead vocal" },
+    { n: 2, role: "keys", name: "Keyboard" },
+    { n: 3, role: "bass", name: "Bass" },
+  ];
+  const ctx = (over: Partial<MixContext> = {}): MixContext => ({ profile: getProfile("behringer-xr18")!, channels, gear: { geq: true, subAux: true, comp: false }, moment: "worship", ...over });
+
+  it("resolves a named instrument only if its group is heard", () => {
+    expect(resolveChannel("keys", ctx({ heard: ["keys"] }))?.n).toBe(2);
+    expect(resolveChannel("keys", ctx({ heard: ["bass"] }))).toBeNull();
+    expect(resolveChannel("keys", ctx({ heard: [] }))).toBeNull();
+    // With no recogniser running nothing is held back.
+    expect(resolveChannel("keys", ctx())?.n).toBe(2);
+  });
+
+  it("resolves the dominant instrument to one that is heard, never to a silent one", () => {
+    expect(resolveChannel("dominant_instrument", ctx({ dominantRole: "keys", heard: ["keys", "bass"] }))?.n).toBe(2);
+    // The loudest named is silent now: fall to a heard one, not the first the church has.
+    expect(resolveChannel("dominant_instrument", ctx({ dominantRole: "keys", heard: ["bass"] }))?.n).toBe(3);
+    expect(resolveChannel("dominant_instrument", ctx({ heard: ["main-voice"] }))).toBeNull();
+  });
+
+  it("resolves the likely mic only while speech or singing is heard", () => {
+    expect(resolveChannel("likely_mic", ctx({ voiceHeard: true }))?.n).toBe(1);
+    expect(resolveChannel("likely_mic", ctx({ voiceHeard: false }))).toBeNull();
+    expect(resolveChannel("likely_mic", ungated(ctx({ voiceHeard: false })))?.n).toBe(1);
+  });
+
+  it("makes the fix unavailable, and says it is the silence and not a missing input", () => {
+    const fix = { control: "channel.compressor", channel_of: "keys", action: "turn_on" } as const;
+    const heard = checkFix(fix, ctx({ heard: ["keys"] }));
+    expect(heard.available).toBe(true);
+    const silent = checkFix(fix, ctx({ heard: ["main-voice"] }));
+    expect(silent.available).toBe(false);
+    expect(silent.reason).toBe("Etí does not hear that input playing right now");
+    const missing = checkFix({ ...fix, channel_of: "organ" }, ctx());
+    expect(missing.reason).toBe("No channel for this in your setup");
   });
 });

@@ -39,7 +39,6 @@ verify:
   metric: speech.clarity_gap_db
   expect: drop
   by: 2
-  window_s: 15
 words:
   symptom: "The pastor is hard to understand"
   why: "The words are being smeared by echo or covered by low-middle sound."

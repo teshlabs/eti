@@ -27,7 +27,6 @@ verify:
   metric: zone.air.dev_db
   expect: rise
   by: 2
-  window_s: 15
 words:
   symptom: "The sound is dull"
   why: "The highs are missing, so words lose their edge."

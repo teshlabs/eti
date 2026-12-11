@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { loudnessForMoment, type AnalysisFrame, type InstrumentState, type MomentState } from "@eti/engine";
+  import { loudnessForMoment, type AnalysisFrame, type GuardIssue, type InstrumentState, type MomentState } from "@eti/engine";
   import type { Moment } from "@eti/ml";
   import type { RecognitionStatus } from "./lib/recognition";
   import { loudnessSentence, momentButtons, momentLabel } from "./lib/moments";
@@ -18,13 +18,13 @@
     roomLevel,
   } from "./lib/live";
   import { TOLERANCE_DB, toneView } from "./lib/tone";
-  import { answerFor, feedbackWatchWord, numberLines, rtaView, tilesFor, type Tile } from "./lib/answer";
+  import { answerFor, feedbackWatchWord, numberLines, numbersHeading, readingsWait, rtaView, tilesFor, type Tile } from "./lib/answer";
   import Mark from "./Mark.svelte";
   import Learn from "./Learn.svelte";
   import { clarityAdvice, createClarityTracker, type BalanceTemplates, type ClarityReading } from "@eti/engine";
   import { createAdvisor } from "./lib/advisor";
   import { fixHeadline, fixViews } from "./lib/fixes";
-  import { learnFromCard, learnFromRow, type LearnTopic } from "./lib/learn";
+  import { learnFromCard, learnFromNoKnob, learnFromRow, type LearnTopic } from "./lib/learn";
   import { profileFor, type MixerRecord } from "./lib/mixer-setup";
   import type { RoomRecord } from "./lib/room-store";
   import { advicePaused, liveNotices, splitNotices, type DecisionState, type ServiceLog, type WatchdogState } from "@eti/engine";
@@ -104,6 +104,10 @@
   // The advice runs on the phone from the same frames as the meters, so it works with no network.
   const advisor = createAdvisor(undefined, { onBalanceLearned: (templates) => onBalanceLearned?.(templates) });
   let decision = $state.raw<DecisionState>(advisor.state());
+  // Whether there is a service to judge. False means every verdict waits and the readings are the room's own noise.
+  let programPresent = $state(false);
+  // The frame as the engine judges it: thumps with no voice are the phone being handled, which the signal alone does not show.
+  let extraIssues = $state.raw<GuardIssue[]>([]);
   let learning = $state.raw<LearnTopic | null>(null);
   const clarityTracker = createClarityTracker();
   let clarity = $state.raw<ClarityReading | null>(null);
@@ -126,6 +130,8 @@
     // The words tile reads the speech level and the pauses between phrases while someone is speaking.
     clarity = clarityTracker.update(frame.timeSeconds, frame.level.aSlowDbfs, moment?.moment === "speaking" && !frame.guard.issues.includes("silent"), room?.summary ?? null, (instruments ?? []).some((i) => i.present === true && i.id !== "speech" && i.id !== "singing"));
     decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer, mainWord, balance });
+    programPresent = advisor.program().programPresent;
+    extraIssues = advisor.extraGuardIssues();
     log?.push({
       t: frame.timeSeconds,
       splA: spl,
@@ -182,15 +188,17 @@
   const confidence = $derived(frame ? confidenceWord(frame.guard.confidence) : null);
 
   const tone = $derived(frame ? toneView(frame.bands.centres, frame.bands.levelsDb) : null);
-  const groups = $derived(liveRows({ setup, instruments, frame }));
+  const groups = $derived(liveRows({ setup, instruments, frame, programPresent }));
   const momentNote = $derived(
     moment === null || moment.moment === null
       ? recognition === "failed" ? "Not available right now" : "Listening for it"
       : moment.status === "manual" ? "Set by you" : moment.status === "guess" ? "Picked up automatically, checking" : "Picked up automatically",
   );
 
-  const answer = $derived(answerFor({ frame, decision, level, moment: moment?.moment ?? null }));
-  const tiles = $derived(tilesFor({ frame, decision, level, moment: moment?.moment ?? null, boom: tone?.zones[0] ?? null, toleranceDb: TOLERANCE_DB, balance: { taught: balance !== null, reading: advisor.balanceReading() }, clarity: { hasRoom: room?.summary != null, reading: clarity } }));
+  const judged = $derived(frame && extraIssues.length > 0 ? { ...frame, guard: { ...frame.guard, issues: [...frame.guard.issues, ...extraIssues.filter((i) => !frame.guard.issues.includes(i))], confidence: Math.min(frame.guard.confidence, 0.2) } } : frame);
+  const answer = $derived(answerFor({ frame: judged, decision, level, moment: moment?.moment ?? null, programPresent }));
+  const tiles = $derived(tilesFor({ programPresent, frame, decision, level, moment: moment?.moment ?? null, boom: tone?.zones[0] ?? null, toleranceDb: TOLERANCE_DB, balance: { taught: balance !== null, reading: advisor.balanceReading() }, clarity: { hasRoom: room?.summary != null, reading: clarity } }));
+  const waiting = $derived(readingsWait(frame, decision));
   const front = $derived(fixes.find((f) => f.kind === "active") ?? fixes[0] ?? null);
   const waitingCount = $derived(fixes.filter((f) => f.kind === "waiting").length);
   const watch = $derived(feedbackWatchWord(frame?.feedback ?? null));
@@ -276,7 +284,7 @@
     <p class="small dim notes">{split.notes.filter((n) => n.id !== "offline").map((n) => n.title).join(" · ")}</p>
   {/if}
 
-  <section class="tiles" aria-label="How it sounds">
+  <section class="tiles" class:wait={waiting !== null} aria-label="How it sounds">
     {#each tiles as tile (tile.id)}
       <button type="button" class="tile" class:off={tile.state === "off"} aria-expanded={openTile === tile.id} onclick={() => (openTile = openTile === tile.id ? null : tile.id)}>
         <span class="tile-name">{tile.name}</span>
@@ -290,23 +298,27 @@
       </button>
     {/each}
   </section>
+  {#if waiting}<p class="small dim wait-note">{waiting.note}</p>{/if}
+  {#each decision.noKnob as item (item.problemId)}
+    <button type="button" class="no-knob dim" onclick={() => (learning = learnFromNoKnob(item))}>{item.title}. {item.note}.</button>
+  {/each}
   {#if openTile}
     <section class="detail" aria-live="polite">
       {#if openTile === "loud"}
-        <p>{word ?? "Waiting for sound."}</p>
-        {#if level !== null}<p class="engineer">{Math.round(level)} dB(A) now</p>{:else}<button class="textbtn" onclick={onCalibrate}>{offsetDb === null ? "Calibrate to see dB" : "Waiting for sound"}</button>{/if}
+        <p>{programPresent ? (word ?? "Waiting for sound.") : "Nothing playing."}</p>
+        {#if level !== null}<p class="engineer">{Math.round(level)} dB(A) now{programPresent ? "" : ", room noise"}</p>{:else}<button class="textbtn" onclick={onCalibrate}>{offsetDb === null ? "Calibrate to see dB" : "Waiting for sound"}</button>{/if}
       {:else if openTile === "words"}
         {#if clarity && clarity.word !== "Clear"}<p>{clarityAdvice(clarity.cause, mainWord)}</p>{:else if clarity}<p>People in the seats should follow the words.</p>{:else}<p class="dim">Etí listens for a few phrases first.</p>{/if}
         {#if showNumbers && tiles.find((x) => x.id === "words")?.engineer}<p class="engineer">{tiles.find((x) => x.id === "words")?.engineer}</p>{/if}
       {:else}
         {#each tileRows(openTile) as r (r)}<p>{r}</p>{:else}<p class="dim">Nothing counted for this in Setup.</p>{/each}
-        {#if openTile === "low" && tone}<p class="engineer">Low zone {tone.zones[0]!.deviationDb >= 0 ? "+" : ""}{tone.zones[0]!.deviationDb.toFixed(1)} dB from the target</p>{/if}
+        {#if openTile === "low" && tone && programPresent}<p class="engineer">Low zone {tone.zones[0]!.deviationDb >= 0 ? "+" : ""}{tone.zones[0]!.deviationDb.toFixed(1)} dB from the target</p>{/if}
       {/if}
     </section>
   {/if}
 
   <section class="lines">
-    <div class="line-row">
+    <div class="line-row" class:wait={waiting !== null}>
       <span class="line-name">Ears</span>
       <span class="line-word">{offsetDb === null ? "Needs calibration" : `${earsWord(shownDose)}, ${earsNote(shownDose).toLowerCase()}`}</span>
     </div>
@@ -318,16 +330,16 @@
 
   {#if showNumbers}
     <section class="numbers" aria-label="Numbers">
-      <h2>Numbers</h2>
+      <h2>{numbersHeading(programPresent)}</h2>
       <dl>
         {#each numbers as row, i (i)}<dt>{row.label}</dt><dd>{row.value}</dd>{/each}
       </dl>
       {#if rta}
         <svg width="100%" viewBox="0 0 350 110" role="img" aria-label="Third-octave curve against the target">
-          <path d={line(rta.filter((p) => !Number.isNaN(p.targetDb)).map((p) => ({ hz: p.hz, v: p.targetDb })))} fill="none" stroke="#8a8980" stroke-width="1.5" stroke-dasharray="5 5" />
+          {#if programPresent}<path d={line(rta.filter((p) => !Number.isNaN(p.targetDb)).map((p) => ({ hz: p.hz, v: p.targetDb })))} fill="none" stroke="#8a8980" stroke-width="1.5" stroke-dasharray="5 5" />{/if}
           <path d={line(rta.map((p) => ({ hz: p.hz, v: p.levelDb })))} fill="none" stroke="#ecebe6" stroke-width="2" />
         </svg>
-        <p class="small dim">Line is the room, dashes are the target. 50 Hz to 20 kHz.</p>
+        <p class="small dim">{programPresent ? "Line is the room, dashes are the target. 50 Hz to 20 kHz." : "Room noise: nothing is playing, so there is no target. 50 Hz to 20 kHz."}</p>
       {/if}
       <p class="small dim">{note ?? (confidence ? `Etí's confidence is ${confidence.toLowerCase()}.` : "")}</p>
     </section>
@@ -492,6 +504,16 @@
     font-weight: 600;
     cursor: pointer;
   }
+  .no-knob {
+    min-height: 44px;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    padding: 0 2px;
+    font: inherit;
+    font-size: 14px;
+    text-decoration: underline;
+  }
   .show-where {
     flex: 1;
     min-height: 52px;
@@ -540,10 +562,16 @@
   .tile-word {
     font-size: 20px;
     line-height: 24px;
-    font-weight: 600;
+    font-weight: 500;
   }
+  /* Orange is for asking the volunteer to act. A tile word is a reading, so it is never orange; off-target is told by weight. */
   .tile.off .tile-word {
-    color: var(--accent);
+    font-weight: 700;
+  }
+  /* Stepped back, not hidden: still readable at 4.5 to 1, but plainly not the thing to look at. */
+  .tiles.wait,
+  .line-row.wait {
+    opacity: 0.6;
   }
   .bar-track {
     position: relative;

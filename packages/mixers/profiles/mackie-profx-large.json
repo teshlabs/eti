@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "mackie-profx-large",
   "brand": "Mackie",
   "model": "ProFX large",
@@ -116,10 +116,12 @@
   "stepLimitDb": 3,
   "specSource": [
     "https://www.manualowl.com/m/Mackie/ProFX16v2/Manual/153453",
-    "https://www.manualowl.com/m/Mackie/ProFX12v2/Manual/153449"
+    "https://www.manualowl.com/m/Mackie/ProFX12v2/Manual/153449",
+    "https://www.manualowl.com/m/Mackie/ProFX8v2/Manual/469903?page=12"
   ],
   "todo": [
-    "Confirm which ProFX sizes have the swept MID."
+    "Confirm which ProFX sizes have the swept MID.",
+    "Stereo channels have a fixed peaking MID; its pitch is not in the source. Which channel numbers are mono differs by model, so there are no strips yet and only LOW and HIGH are used."
   ],
-  "notes": ""
+  "notes": "Mono strips: MID sweeps 100 Hz to 8 kHz, +/-15 dB. Stereo strips: a fixed peaking MID."
 }

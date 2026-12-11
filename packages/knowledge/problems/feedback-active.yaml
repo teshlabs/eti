@@ -38,7 +38,6 @@ verify:
   metric: feedback.risk
   expect: drop
   by: 0.5
-  window_s: 10
 words:
   symptom: "Feedback is ringing"
   why: "A mic is hearing its own speaker and it is growing."

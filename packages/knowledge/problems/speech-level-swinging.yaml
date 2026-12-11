@@ -29,7 +29,6 @@ verify:
   metric: level.swing_db
   expect: drop
   by: 3
-  window_s: 30
 words:
   symptom: "The speech level swings"
   why: "The level moves a lot, so quiet words get lost."

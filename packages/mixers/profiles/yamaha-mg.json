@@ -1,22 +1,20 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "yamaha-mg",
   "brand": "Yamaha",
   "model": "MG",
   "models": [
     "MG06",
     "MG10",
-    "MG10XU",
-    "MG12XU",
-    "MG16XU"
+    "MG10XU"
   ],
   "family": "Yamaha MG small",
   "group": "analog",
   "kind": "analog",
-  "summary": "Analog mixer with HIGH, MID and LOW knobs. Tips will use clock positions.",
+  "summary": "Analog mixer. Channels 1 to 4 have HIGH, MID and LOW knobs; the stereo channels have HIGH and LOW only.",
   "verified": false,
   "channels": {
-    "count": 12
+    "count": 10
   },
   "gain": {
     "name": "GAIN",
@@ -114,10 +112,109 @@
   "stepLimitDb": 3,
   "specSource": [
     "https://usa.yamaha.com/files/download/other_assets/9/1131699/mg10xu_en_om_b0.pdf",
-    "https://usa.yamaha.com/products/proaudio/mixers/mg_series/specs.html"
+    "https://usa.yamaha.com/products/proaudio/mixers/mg_series/specs.html",
+    "https://de.yamaha.com/files/download/other_assets/1/331001/mg10xu_en_om_c0.pdf",
+    "https://jp.yamaha.com/files/download/other_assets/4/331504/MG10XU.pdf"
   ],
   "todo": [
-    "Confirm the LOW and HIGH corner frequencies on the printed spec."
+    "The strips come from the MG10XU manual. Confirm that the MG06 and MG10 have the same channel layout, or split them into their own profile."
   ],
-  "notes": ""
+  "notes": "High-pass filter 80 Hz at 12 dB per octave on the mono channels. Stereo channels are 5 to 10.",
+  "strips": [
+    {
+      "id": "mono",
+      "name": "Mono channels 1 to 4",
+      "channels": [
+        1,
+        4
+      ],
+      "bands": [
+        {
+          "id": "low",
+          "name": "LOW",
+          "shape": "shelf-low",
+          "frequency": {
+            "mode": "fixed",
+            "hz": 100
+          },
+          "gainRangeDb": [
+            -15,
+            15
+          ],
+          "hasQ": false
+        },
+        {
+          "id": "mid",
+          "name": "MID",
+          "shape": "bell",
+          "frequency": {
+            "mode": "fixed",
+            "hz": 2500
+          },
+          "gainRangeDb": [
+            -15,
+            15
+          ],
+          "hasQ": false
+        },
+        {
+          "id": "high",
+          "name": "HIGH",
+          "shape": "shelf-high",
+          "frequency": {
+            "mode": "fixed",
+            "hz": 10000
+          },
+          "gainRangeDb": [
+            -15,
+            15
+          ],
+          "hasQ": false
+        }
+      ]
+    },
+    {
+      "id": "stereo",
+      "name": "Stereo channels",
+      "channels": [
+        5,
+        10
+      ],
+      "bands": [
+        {
+          "id": "low",
+          "name": "LOW",
+          "shape": "shelf-low",
+          "frequency": {
+            "mode": "fixed",
+            "hz": 100
+          },
+          "gainRangeDb": [
+            -15,
+            15
+          ],
+          "hasQ": false
+        },
+        {
+          "id": "high",
+          "name": "HIGH",
+          "shape": "shelf-high",
+          "frequency": {
+            "mode": "fixed",
+            "hz": 10000
+          },
+          "gainRangeDb": [
+            -15,
+            15
+          ],
+          "hasQ": false
+        }
+      ]
+    }
+  ],
+  "oneKnob": {
+    "comp": {
+      "name": "1-knob COMP"
+    }
+  }
 }
