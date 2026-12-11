@@ -1,6 +1,6 @@
 import { eqKnobHour, monitorSends, pickEqBand, type EqBand, type MixerProfile } from "@eti/mixers";
 import type { Moment } from "@eti/ml";
-import { amountWord, hzPhrase, knobAmount, mainName, nearestThirdOctave, regionWord, spoken } from "./phrases";
+import { amountWord, hzPhrase, knobAmount, mainName, nearestThirdOctave, regionWord, withThe } from "./phrases";
 import { BAND_GROUPS, roleMatches } from "./roles";
 import type { ChannelRole, Fix, Problem } from "./types";
 
@@ -283,8 +283,7 @@ function atCentreNote(fix: Fix, band: { gainRangeDb: [number, number] }, ctx: Mi
 function compose(fix: Fix, channel: ChannelInfo | null, amountDb: number | null, ctx: MixContext): Built {
   const { profile } = ctx;
   const dir = direction(fix);
-  const said = channel ? spoken(channel.name) : "that channel";
-  const thing = said === "main voice" ? "the main voice" : said;
+  const thing = channel ? withThe(channel.name) : "that channel";
   const place = channel ? `Channel ${channel.n}, ${channel.name}` : "The channel";
   const amt = amountPhrase(fix, amountDb, ctx, isKnob(fix, ctx));
   const notes: string[] = [];

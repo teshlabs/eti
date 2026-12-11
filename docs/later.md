@@ -155,3 +155,12 @@ None of these has been run on a phone. The APK builds in CI; nothing below has b
 - tools/replay balance-eval (stems plus a phone recording, alignment, per-input correlation and median error).
 - Reach 60% voice and 40% keys trusted coverage: the residual of harmonic sources is the limiter. Needs real
   recordings from Daniel, not more synthetic tuning.
+
+## Later: design polish leftovers (item 8)
+
+- Fixtures for Live good/fix/checking, each result, distortion, Soundcheck, Teach, Learn, Report and States: they need the program gate open or heavy storage and capture stubs.
+- Single top bar with logo mark on every screen, Home "Next Sunday" block and "Manage setups" sheet, tile colours (bar track, right zone, marker) as specified: not done in this PR.
+
+## Done: the program gate lockout
+
+A service that starts in loud worship no longer leaves the gate shut: with no known floor the gate opens on a confident recogniser (score 0.6 or more, 2 s), and the soundcheck silence level seeds the floor. Still open: a phone with no recogniser and no soundcheck silence stays closed in a room that never got quiet, because nothing can then say that music is playing. The 6 dB quiet gap and 0.6 score are provisional.

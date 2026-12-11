@@ -17,7 +17,7 @@ const browserGlobals = [
 ].map((name) => ({ name, message: "No browser APIs in packages/dsp, engine or knowledge." }));
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/node_modules/**", "**/.wrangler/**", "docs/**", "apps/android/android/**"] },
+  { ignores: ["**/dist/**", "**/dist-fixtures/**", "**/node_modules/**", "**/.wrangler/**", "docs/**", "apps/android/android/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

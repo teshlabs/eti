@@ -18,6 +18,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # The fixtures page must keep building: it is how every screen is checked in a known state. It is never deployed.
+      - run: npm run build:fixtures
 
   training:
     runs-on: ubuntu-latest

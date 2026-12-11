@@ -20,6 +20,7 @@ import {
   priorityTier,
   relevance,
 } from "@eti/knowledge";
+import { OPEN_AFTER_SECONDS } from "./program-gate";
 
 /**
  * Layer 5, decide. From the problems the bank says are happening, pick the one thing to tell the
@@ -227,6 +228,8 @@ export function createDecider(options: DeciderOptions = {}): Decider {
   // Each feedback problem's last active time and the input numbers its fixes touch, kept for the no-raise-after-ring rule.
   let rang = new Map<string, { last: number; channels: Set<number> }>();
   let heldSince = new Map<string, number>();
+  // When the program gate last opened, or null while it is closed.
+  let gateOpenedAt: number | null = null;
   // Fixes that did nothing or made it worse, so the next one is tried. Key: problem, cause, fix index.
   let tried = new Map<string, number>();
   let mutedUntil = new Map<string, number>();
@@ -344,8 +347,9 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     const programPresent = situation.programPresent !== false;
     if (!programPresent) {
       heldSince.clear();
+      gateOpenedAt = null;
       if (flight) flight.programLost = true;
-    }
+    } else if (gateOpenedAt === null) gateOpenedAt = timeSeconds;
     // A ring is dangerous with nobody on the mic, so a feedback fix may name any input, heard or not.
     const contextFor = (p: Problem): MixContext => (p.family === "feedback" ? ungated(context) : context);
 
@@ -363,7 +367,10 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       // Counted for the low-end-before-louder rule from the first second it holds, not once it has lasted: a quiet room must not
       // be offered a raise in the seconds before the boom that goes with it has been confirmed, only to be taken back.
       if ((mutedUntil.get(problem.id) ?? 0) <= timeSeconds) holding.add(problem.id);
-      const since = heldSince.get(problem.id) ?? timeSeconds;
+      // The gate waited OPEN_AFTER_SECONDS of music before opening. A problem seen in the first frames after it opens
+      // has been there at least that long, so those seconds count: advice for a loud start is not two seconds later than it needs to be.
+      const justOpened = gateOpenedAt !== null && timeSeconds - gateOpenedAt < 1.5;
+      const since = heldSince.get(problem.id) ?? timeSeconds - (justOpened ? OPEN_AFTER_SECONDS : 0);
       heldSince.set(problem.id, since);
       // A moment still being guessed is less certain; feedback does not depend on the moment.
       const confidence = confidenceIn * (input.momentConfirmed || problem.family === "feedback" ? 1 : 0.85);
@@ -621,6 +628,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     state: () => last,
     reset() {
       heldSince = new Map();
+      gateOpenedAt = null;
       rang = new Map();
       tried = new Map();
       knownMoment = null;

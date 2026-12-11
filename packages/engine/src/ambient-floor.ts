@@ -11,8 +11,18 @@
 export interface AmbientFloor {
   /** Add the 100 ms A-weighted levels (dBFS) from one frame. `excluded` is true while the frame is clipping or handled. */
   push(levelsDbfs: readonly number[], excluded: boolean): void;
-  /** The floor in dBFS (A-weighted), or null until enough room has been heard to say. */
+  /**
+   * The floor in dBFS (A-weighted), or null until enough room has been heard to say. A quiet stretch the room showed
+   * wins; with none, the soundcheck seed; with neither, the 5th percentile of what was heard, which in a room that
+   * never got quiet is only the level of the service.
+   */
   floorDbfs(): number | null;
+  /** The silence level measured in the soundcheck, used until the room shows a quiet stretch of its own. Null clears it. */
+  seed(dbfs: number | null): void;
+  /** True once the last ten minutes held a quiet stretch: the 5th percentile sits more than 6 dB under the median. */
+  quietSeen(): boolean;
+  /** True when the floor is a real measure of quiet: a quiet stretch was seen, or a soundcheck silence was seeded. */
+  floorIsQuiet(): boolean;
   /** How many 100 ms frames the floor stands on now. */
   frames(): number;
   reset(): void;
@@ -30,6 +40,11 @@ export const MIN_FLOOR_FRAMES = 100;
 const UNMEASURABLE_DBFS = -120;
 /** The percentile is recomputed after this many new frames; ten minutes of frames sorted once a second is cheap. */
 const RECOMPUTE_EVERY = 10;
+/**
+ * The 5th percentile must sit this far under the median to count as a quiet stretch. Provisional: steady worship
+ * moves only a few dB around its median, a room that really got quiet moves far more.
+ */
+export const QUIET_GAP_DB = 6;
 
 export function createAmbientFloor(): AmbientFloor {
   const capacity = Math.round(FLOOR_SECONDS / FRAME_SECONDS);
@@ -38,11 +53,24 @@ export function createAmbientFloor(): AmbientFloor {
   let count = 0;
   let sinceCompute = Infinity;
   let cached: number | null = null;
+  let quiet = false;
+  let seeded: number | null = null;
 
   function compute(): number | null {
+    quiet = false;
     if (count < MIN_FLOOR_FRAMES) return null;
     const sorted = Array.from(ring.subarray(0, count)).sort((a, b) => a - b);
-    return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * FLOOR_PERCENTILE))] as number;
+    const low = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * FLOOR_PERCENTILE))] as number;
+    const middle = sorted[Math.floor(sorted.length / 2)] as number;
+    quiet = middle - low > QUIET_GAP_DB;
+    return low;
+  }
+
+  function refresh(): void {
+    if (cached === null || sinceCompute >= RECOMPUTE_EVERY) {
+      cached = compute();
+      sinceCompute = 0;
+    }
   }
 
   return {
@@ -57,11 +85,20 @@ export function createAmbientFloor(): AmbientFloor {
       }
     },
     floorDbfs() {
-      if (cached === null || sinceCompute >= RECOMPUTE_EVERY) {
-        cached = compute();
-        sinceCompute = 0;
-      }
-      return cached;
+      refresh();
+      if (quiet) return cached;
+      return seeded ?? cached;
+    },
+    floorIsQuiet() {
+      refresh();
+      return quiet || seeded !== null;
+    },
+    seed(dbfs) {
+      seeded = dbfs !== null && Number.isFinite(dbfs) ? dbfs : null;
+    },
+    quietSeen() {
+      refresh();
+      return quiet;
     },
     frames: () => count,
     reset() {
@@ -69,6 +106,7 @@ export function createAmbientFloor(): AmbientFloor {
       count = 0;
       sinceCompute = Infinity;
       cached = null;
+      quiet = false;
     },
   };
 }

@@ -85,3 +85,17 @@ This is tested in `apps/web/src/Live.test.ts`.
 - Words: plain, short, no jargon on the main screens. Numbers live one tap deeper.
 - No pop-ups or alarms during a service. Everything updates in place.
 - No emojis, gradients or decorative motion.
+
+## Truth rules for numbers (Show numbers)
+
+Etí shows what the mic actually hears, with nothing hidden or made up.
+
+1. Meters and the spectrum show the measured signal after only DC and sub-20 Hz removal and the calibration offset if there is one. Smoothing is only the stated meter time constants, and each is labelled ("slow, 1 s").
+2. No masking model lowers or hides a reading. Clarity words describe what listeners hear; raw band levels stay under Show numbers.
+3. Every number says calibrated or relative, its weighting (A, C or Z) and its time window. Without calibration levels are dBFS and the panel says "phone not calibrated". Loudness is "LU, relative", never LUFS.
+4. Band levels sum the energy across each band. Below the lowest band the analysis resolves, the panel says "not reliable on this phone".
+5. Below 100 Hz readings are marked "approximate on a phone mic" and are never boosted.
+6. What cannot be measured shows "--" and the reason.
+7. The raw view never turns off. With nothing playing the panel is headed "Room noise".
+
+States are rendered by `npm run build:fixtures` (apps/web/fixtures.html, never deployed). Screenshots at 390 px are in docs/design/rework/ and are named after the state shown. Not yet rendered there: Live good, fix and checking (they need a running gate), Soundcheck, Teach, Learn, Report and States.

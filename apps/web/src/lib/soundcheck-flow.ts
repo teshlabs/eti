@@ -1,6 +1,7 @@
 import {
   SOUNDCHECK_GAP_SECONDS,
   SOUNDCHECK_PASSES,
+  createLeqMeter,
   findFirstPassStart,
   slicePasses,
   soundcheckSweep,
@@ -45,7 +46,7 @@ export interface SoundcheckProgress {
 }
 
 export type SoundcheckOutcome =
-  | { ok: true; measurement: RoomMeasurement; summary: RoomSummary }
+  | { ok: true; measurement: RoomMeasurement; summary: RoomSummary; silenceDbfs: number | null }
   | { ok: false; reason: "not-heard" | "failed"; message: string };
 
 const NOT_HEARD = "Etí did not hear the tone. Turn the volume up a little, keep the room quiet and try again.";
@@ -64,6 +65,26 @@ export function soundcheckSignal(sampleRate: number): { sweep: Sweep; signal: Fl
   return { sweep, signal: train.signal, periodSeconds: train.periodSeconds };
 }
 
+/** Shortest stretch of silence that is worth calling a level. */
+const MIN_SILENCE_SECONDS = 0.3;
+/** Kept clear of the start of the recording (a tap or the phone settling) and of the sound rising into the first pass. */
+const SILENCE_EDGE_SECONDS = 0.15;
+
+/**
+ * How quiet the room was before the first pass: the A-weighted level of the recording up to where the tone begins.
+ * The ambient floor is seeded with it, so a service that starts in the middle of loud worship still knows how quiet
+ * this room gets. Null when too little silence came first to say.
+ */
+export function silenceLevelDbfs(recording: Float32Array, sampleRate: number, firstPassStart: number): number | null {
+  const from = Math.round(SILENCE_EDGE_SECONDS * sampleRate);
+  const to = firstPassStart - Math.round(SILENCE_EDGE_SECONDS * sampleRate);
+  if (to - from < MIN_SILENCE_SECONDS * sampleRate) return null;
+  const meter = createLeqMeter({ sampleRate, weighting: "A" });
+  meter.push(recording.subarray(from, to));
+  const level = meter.levels().leq1;
+  return Number.isFinite(level) && level > -120 ? level : null;
+}
+
 async function analyse(recording: Float32Array, sweep: Sweep, measure: Measure, onProgress: (p: SoundcheckProgress) => void): Promise<SoundcheckOutcome> {
   onProgress({ stage: "working", pass: null, fraction: 0.9, message: "Working out what the room does" });
   const { sampleRate } = sweep.spec;
@@ -79,7 +100,7 @@ async function analyse(recording: Float32Array, sweep: Sweep, measure: Measure, 
     return { ok: false, reason: "failed", message: "Something went wrong while working out the room. Try again." };
   }
   if (!measurement) return { ok: false, reason: "not-heard", message: NOT_HEARD };
-  return { ok: true, measurement, summary: summariseRoom(measurement) };
+  return { ok: true, measurement, summary: summariseRoom(measurement), silenceDbfs: silenceLevelDbfs(recording, sampleRate, start) };
 }
 
 /** The phone plays the three passes itself. */

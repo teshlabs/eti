@@ -80,6 +80,16 @@ export function spoken(name: string): string {
   return trimmed;
 }
 
+/**
+ * An input as it reads inside a sentence: "the keyboard", "the lead vocal". A numbered input is a label, not a thing,
+ * so it takes no article: "backing voice 2".
+ */
+export function withThe(name: string): string {
+  const said = spoken(name);
+  if (/\d$/.test(said) || /^(the|a|an) /i.test(said)) return said;
+  return `the ${said}`;
+}
+
 /** What a volunteer calls the part of the sound at a pitch. */
 export function regionWord(hz: number): string {
   if (hz < 120) return "low end";
