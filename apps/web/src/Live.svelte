@@ -124,7 +124,16 @@
       shownDose = dose;
     }
     // The words tile reads the speech level and the pauses between phrases while someone is speaking.
-    clarity = clarityTracker.update(frame.timeSeconds, frame.level.aSlowDbfs, moment?.moment === "speaking" && !frame.guard.issues.includes("silent"), room?.summary ?? null, (instruments ?? []).some((i) => i.present === true && i.id !== "speech" && i.id !== "singing"));
+    clarity = clarityTracker.update({
+      timeSeconds: frame.timeSeconds,
+      leqFramesDbfs: frame.leqFramesDbfs,
+      bandCentres: frame.speechBands.centres,
+      bandLevelsDb: frame.speechBands.levelsDb,
+      speaking: moment?.moment === "speaking" && !frame.guard.issues.includes("silent"),
+      excluded: frame.guard.issues.includes("clipping") || frame.guard.issues.includes("handling"),
+      room: room?.summary ?? null,
+      bandPlaying: (instruments ?? []).some((i) => i.present === true && i.id !== "speech" && i.id !== "singing"),
+    });
     decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer, mainWord, balance });
     log?.push({
       t: frame.timeSeconds,

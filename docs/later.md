@@ -139,3 +139,5 @@ None of these has been run on a phone. The APK builds in CI; nothing below has b
 - Left and right speaker check, and subwoofer against tops. The sweep plays through everything at once from one phone, so the app cannot say "both main speakers working" yet. Needs a second set of passes with one side muted, guided step by step.
 - Name the position of a ringing risk against a channel ("pastor mic area") once the channel map and the mic positions are known.
 - Measure delay between the main speakers and the sub (the arrival times from the sweep already hold it).
+
+- Clarity floor from the soundcheck: the words measure takes `silenceDbfs` as the higher bound on its ambient floor, but the room check does not yet save the level of its silent stretch, so the floor is the 10 minute 5th percentile alone until it does.

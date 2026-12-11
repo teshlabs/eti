@@ -14,6 +14,8 @@ const frame = (feedback: AnalysisFrame["feedback"]): AnalysisFrame =>
     guard: { confidence: 0.9, issues: [], levelDbfs: -30 },
     loudness: { momentaryLufs: -20, shortTermLufs: -21 },
     level: { zSlowDbfs: -20, aSlowDbfs: -20, cSlowDbfs: -18 },
+    leqFramesDbfs: [],
+    speechBands: { centres: [], levelsDb: [] },
     leqA: { leq1: -21, leq10: -22, leq60: -23, coveredSeconds: 60 },
     bands: { centres: [], levelsDb: [] },
     lowEnd: { subDb: -40, sustainedDb: -45, peakDb: -35, punchDb: 8, kickCount: 0, coveredSeconds: 3 },
