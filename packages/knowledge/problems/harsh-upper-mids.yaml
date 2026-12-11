@@ -6,7 +6,7 @@ measurable: true
 detect:
   all:
     - { metric: zone.clarity.dev_db, gt: 4 }
-    - { persists_s: 8 }
+    - { persists_s: 6 }
   confidence_min: 0.7
 severity:
   base: 2

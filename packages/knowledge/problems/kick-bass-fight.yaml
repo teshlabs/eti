@@ -8,7 +8,7 @@ detect:
     - { instrument: kit, present: true }
     - { instrument: bass, present: true }
     - { metric: lowend.sustained_over_punch_db, gt: 2 }
-    - { persists_s: 10 }
+    - { persists_s: 8 }
   confidence_min: 0.6
 severity:
   base: 2

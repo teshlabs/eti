@@ -8,7 +8,7 @@ detect:
     - { instrument: singing, present: true }
     - { flag: level.too_loud_for_moment }
     - { metric: zone.clarity.dev_db, gt: 2 }
-    - { persists_s: 10 }
+    - { persists_s: 8 }
   confidence_min: 0.6
 severity:
   base: 2

@@ -7,8 +7,8 @@ detect:
   all:
     - { metric: room.rt60_s, gt: 1.4 }
     - { instrument: speech, present: true }
-    - { moment: [sermon, prayer, announcements] }
-    - { persists_s: 10 }
+    - { moment: [speaking, prayer] }
+    - { persists_s: 8 }
   confidence_min: 0.6
 severity:
   base: 3
@@ -31,5 +31,5 @@ words:
   symptom: "The room echoes too much"
   why: "Sound bounces round the room and arrives late, which smears the words."
   means: "After each word the room keeps talking for a moment, so the sentences run together."
-  matters: "Echo is the main reason people leave a sermon unable to say what was said."
+  matters: "Echo is the main reason people leave a talk unable to say what was said."
   careful: "Louder makes echo worse. Aim the speakers at the people, not the walls, and keep the pastor close to the mic."

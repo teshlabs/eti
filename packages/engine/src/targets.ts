@@ -1,7 +1,7 @@
 import type { Moment } from "@eti/ml";
 
 /**
- * What "loud enough" means depends on what is happening: a sermon needs the words
+ * What "loud enough" means depends on what is happening: speaking needs the words
  * clear at a speaking level, praise is allowed to be big. These ranges are provisional,
  * taken from common practice for live worship rooms, and are on Daniel's list to confirm
  * (docs/questions.md). A hearing-safety ceiling applies in every moment.
@@ -15,9 +15,8 @@ export interface LoudnessRange {
 }
 
 export const MOMENT_LOUDNESS: Readonly<Record<Moment, LoudnessRange>> = {
-  sermon: { low: 70, high: 82 },
+  speaking: { low: 70, high: 82 },
   prayer: { low: 60, high: 78 },
-  announcements: { low: 70, high: 82 },
   worship: { low: 78, high: 90 },
   praise: { low: 82, high: 94 },
   choir: { low: 74, high: 88 },

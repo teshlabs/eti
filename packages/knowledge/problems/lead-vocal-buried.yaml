@@ -8,7 +8,7 @@ detect:
     - { instrument: singing, present: true }
     - { metric: band.vocal_cover_db, gt: 3 }
     - { moment: [praise, worship, choir, solo-keys] }
-    - { persists_s: 10 }
+    - { persists_s: 8 }
   confidence_min: 0.6
 severity:
   base: 3

@@ -11,7 +11,7 @@ function request(over: Partial<BrainRequest> = {}): BrainRequest {
   return {
     deviceId: DEVICE,
     kind: "live",
-    moment: "sermon",
+    moment: "speaking",
     confidence: 0.9,
     metrics: { "zone.boom.dev_db": 7 },
     flags: { "mixer.digital": true },

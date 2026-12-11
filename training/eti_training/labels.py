@@ -1,14 +1,16 @@
 """The label sets. The order here must match packages/ml/src/interim.ts, because the app indexes by position."""
 
+# Tables saved by the labelling page before the rework hold these two. All talking is one moment now.
+OLD_MOMENTS = {"sermon": "speaking", "announcements": "speaking"}
+
 MOMENTS = [
-    "sermon",
+    "speaking",
     "prayer",
     "praise",
     "worship",
     "choir",
     "solo-keys",
     "offering",
-    "announcements",
     "silence-crowd",
 ]
 

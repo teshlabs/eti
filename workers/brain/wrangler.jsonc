@@ -17,9 +17,11 @@
     // Models are named here so changing one is a config change, not a code change.
     "MODEL_LIVE": "claude-haiku-5-5",
     "MODEL_REPORT": "claude-sonnet-5-5",
-    "DEVICE_DAILY_CAP": "120",
-    "DEVICE_MONTHLY_CAP": "2000",
-    "MONTHLY_CAP": "50000",
+    // Spending caps are generous for testing; the budget decision waits until launch. The per-address
+    // limit and Turnstile above are what protect the key.
+    "DEVICE_DAILY_CAP": "1000",
+    "DEVICE_MONTHLY_CAP": "20000",
+    "MONTHLY_CAP": "500000",
     // Comma-separated site addresses allowed to call from a browser. Empty until the app's address is settled.
     "ALLOWED_ORIGINS": ""
   }

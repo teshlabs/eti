@@ -9,18 +9,17 @@ import type { RhythmFeatures } from "./rhythm";
  * (training/), they replace this file and keep the same outputs.
  */
 
-export const MOMENTS = ["sermon", "prayer", "praise", "worship", "choir", "solo-keys", "offering", "announcements", "silence-crowd"] as const;
+export const MOMENTS = ["speaking", "prayer", "praise", "worship", "choir", "solo-keys", "offering", "silence-crowd"] as const;
 export type Moment = (typeof MOMENTS)[number];
 
 export const MOMENT_WORDS: Record<Moment, string> = {
-  sermon: "Sermon",
+  speaking: "Speaking",
   prayer: "Prayer",
   praise: "Praise",
   worship: "Worship",
   choir: "Choir",
   "solo-keys": "Solo with keys",
   offering: "Offering",
-  announcements: "Notices",
   "silence-crowd": "Quiet or crowd",
 };
 
@@ -100,10 +99,11 @@ export function scoreMoments(scores: Float32Array, rhythm: RhythmFeatures): Mome
 
   const raw: MomentScores = {
     "silence-crowd": Math.max(quiet, ramp(silence, 0.3, 0.7), ramp(crowd, 0.3, 0.6) * (1 - speechOnly) * (1 - musical)),
-    sermon: speechOnly * (1 - ramp(whisper, 0.2, 0.5)) * (1 - ramp(keys, 0.2, 0.45)) * (0.6 + 0.4 * ramp(rhythm.speechModulation, 0.2, 0.5)),
+    speaking: speechOnly * (1 - ramp(whisper, 0.2, 0.5)) * (1 - ramp(keys, 0.2, 0.45)) * (0.6 + 0.4 * ramp(rhythm.speechModulation, 0.2, 0.5)),
     // Prayer: speech with a soft chord under it, or hushed, or many voices murmuring together.
-    prayer: ramp(speech, 0.2, 0.5) * Math.max(ramp(keys, 0.2, 0.45) * (1 - ramp(singing, 0.3, 0.6)), ramp(whisper, 0.2, 0.5), ramp(crowd, 0.3, 0.6) * 0.8) * 0.9,
-    announcements: speechOnly * 0.15,
+    // Prayer in many churches is loud: many people praying aloud together over keys or music. YAMNet hears that as
+    // speech plus a crowd over music, so it counts as prayer, not as the room being noisy. Provisional (docs/answers.md 6).
+    prayer: ramp(speech, 0.2, 0.5) * Math.max(ramp(keys, 0.2, 0.45) * (1 - ramp(singing, 0.3, 0.6)), ramp(whisper, 0.2, 0.5), ramp(crowd, 0.3, 0.6) * 0.8, ramp(crowd, 0.25, 0.5) * ramp(Math.max(keys, music), 0.2, 0.45) * (1 - ramp(singing, 0.5, 0.8))) * 0.9,
     praise: musical * fast * (1 - ramp(choir, 0.4, 0.7) * 0.5),
     worship: musical * slow * Math.max(ramp(singing, 0.2, 0.5), 0.35) * (1 - ramp(choir, 0.5, 0.8) * 0.6) * (1 - ramp(keys, 0.5, 0.8) * (1 - ramp(singing, 0.2, 0.4)) * 0.5),
     choir: ramp(choir, 0.35, 0.7) * (1 - fast) * musical,

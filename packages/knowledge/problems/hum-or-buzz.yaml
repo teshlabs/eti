@@ -6,7 +6,7 @@ measurable: true
 detect:
   all:
     - { metric: noise.hum_db, gt: 8 }
-    - { persists_s: 15 }
+    - { persists_s: 8 }
   confidence_min: 0.5
 severity:
   base: 2

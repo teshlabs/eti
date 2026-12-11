@@ -6,12 +6,12 @@ measurable: true
 detect:
   all:
     - { metric: zone.warmth.dev_db, gt: 4 }
-    - { persists_s: 8 }
+    - { persists_s: 6 }
   confidence_min: 0.7
 severity:
   base: 2
   raise_if:
-    - { moment: [sermon, prayer, announcements] }
+    - { moment: [speaking, prayer] }
 causes:
   - id: keys-lowmid
     label: Keys are filling the low-middle
@@ -41,5 +41,5 @@ words:
   symptom: "The sound is muddy"
   why: "Too much low-middle sound covers the words and blurs the band."
   means: "Low-mids are the 160 to 400 Hz range: the body of keys, guitars and voices. Too much of it sounds like a blanket over everything."
-  matters: "Mud makes words hard to follow, which matters most in a sermon or a prayer."
+  matters: "Mud makes words hard to follow, which matters most when someone is speaking or praying."
   careful: "Cut a little and listen. Cutting too much makes the sound thin and cold."

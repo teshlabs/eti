@@ -1,3 +1,4 @@
+import { upgradeMoment } from "@eti/engine";
 import { INSTRUMENTS, MOMENTS, type Instrument, type Moment } from "@eti/ml";
 import { committed, done } from "./db";
 import { planParts, type PartPlan, type SessionRecord } from "./recordings";
@@ -48,11 +49,18 @@ export interface LabelStore {
   clear(sessionId: string, segment: number): Promise<void>;
 }
 
+/** Rows saved before the rework may say sermon or announcements; they open as speaking. Never rewritten. */
+export function upgradeLabel(label: LabelRecord): LabelRecord {
+  const moment = upgradeMoment(label.moment);
+  return moment === null || moment === label.moment ? label : { ...label, moment };
+}
+
 export function createLabelStore(db: IDBDatabase): LabelStore {
   const store = (mode: IDBTransactionMode) => db.transaction("labels", mode).objectStore("labels");
   return {
     async get(sessionId, segment) {
-      return (await done(store("readonly").get([sessionId, segment]) as IDBRequest<LabelRecord | undefined>)) ?? null;
+      const found = await done(store("readonly").get([sessionId, segment]) as IDBRequest<LabelRecord | undefined>);
+      return found ? upgradeLabel(found) : null;
     },
     async put(label) {
       const tx = db.transaction("labels", "readwrite");
@@ -62,10 +70,10 @@ export function createLabelStore(db: IDBDatabase): LabelStore {
     },
     async forSession(sessionId) {
       const all = await done(store("readonly").getAll() as IDBRequest<LabelRecord[]>);
-      return all.filter((l) => l.sessionId === sessionId).sort((a, b) => a.segment - b.segment);
+      return all.filter((l) => l.sessionId === sessionId).map(upgradeLabel).sort((a, b) => a.segment - b.segment);
     },
     async all() {
-      return done(store("readonly").getAll() as IDBRequest<LabelRecord[]>);
+      return (await done(store("readonly").getAll() as IDBRequest<LabelRecord[]>)).map(upgradeLabel);
     },
     async clear(sessionId, segment) {
       const tx = db.transaction("labels", "readwrite");

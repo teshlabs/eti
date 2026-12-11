@@ -7,7 +7,7 @@ unmeasured_reason: "Energy under 40 Hz is below the first analysis band, which s
 detect:
   all:
     - { metric: lowend.rumble_db, gt: 6 }
-    - { persists_s: 10 }
+    - { persists_s: 8 }
   confidence_min: 0.6
 severity:
   base: 2

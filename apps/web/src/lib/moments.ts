@@ -8,21 +8,19 @@ export const MOMENT_BUTTONS: ReadonlyArray<{ id: Moment; label: string }> = [
   { id: "choir", label: "Choir" },
   { id: "solo-keys", label: "Keys solo" },
   { id: "prayer", label: "Prayer" },
-  { id: "sermon", label: "Sermon" },
+  { id: "speaking", label: "Speaking" },
   { id: "offering", label: "Offering" },
-  { id: "announcements", label: "Notices" },
   { id: "silence-crowd", label: "Quiet" },
 ];
 
 export const MOMENT_SENTENCE: Record<Moment, string> = {
-  sermon: "a sermon",
+  speaking: "speaking",
   prayer: "prayer",
   praise: "praise",
   worship: "worship",
   choir: "the choir",
   "solo-keys": "a solo with keys",
   offering: "the offering",
-  announcements: "the notices",
   "silence-crowd": "a quiet moment",
 };
 

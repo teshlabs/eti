@@ -7,7 +7,7 @@ detect:
   all:
     - { flag: level.clipping }
     - { any: [{ instrument: speech, present: true }, { instrument: singing, present: true }] }
-    - { persists_s: 3 }
+    - { persists_s: 2 }
   confidence_min: 0.6
 severity:
   base: 3

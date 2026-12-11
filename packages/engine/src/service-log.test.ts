@@ -25,8 +25,8 @@ const SERVICE: Scene[] = [
   { from: 0, to: 120, moment: "worship", db: 86, active: ["sub-too-heavy"] },
   { from: 120, to: 180, moment: "worship", db: 97, active: ["sub-too-heavy"] },
   { from: 180, to: 200, moment: "worship", db: 86, active: ["sub-too-heavy"] },
-  { from: 200, to: 500, moment: "sermon", db: 76, active: ["sub-too-heavy"] },
-  { from: 500, to: 600, moment: "announcements", db: 71 },
+  { from: 200, to: 500, moment: "speaking", db: 76, active: ["sub-too-heavy"] },
+  { from: 500, to: 600, moment: "speaking", db: 71 },
 ];
 
 describe("service log", () => {
@@ -48,7 +48,7 @@ describe("service log", () => {
   it("makes one segment per moment in order", () => {
     const log = createServiceLog(0);
     play(log, SERVICE);
-    expect(log.snapshot().segments.map((x) => x.moment)).toEqual(["worship", "sermon", "announcements"]);
+    expect(log.snapshot().segments.map((x) => x.moment)).toEqual(["worship", "speaking"]);
   });
 
   it("counts one ring episode however long the tone held", () => {
@@ -62,13 +62,13 @@ describe("service log", () => {
 
   it("ignores readings faster than one a second", () => {
     const log = createServiceLog(0);
-    for (let i = 0; i < 50; i++) log.push({ t: i * 0.1, splA: 80, moment: "sermon", ringing: false, ringHz: null, dose: 0, activeProblems: [] });
+    for (let i = 0; i < 50; i++) log.push({ t: i * 0.1, splA: 80, moment: "speaking", ringing: false, ringHz: null, dose: 0, activeProblems: [] });
     expect(log.snapshot().measuredSeconds).toBeLessThanOrEqual(6);
   });
 
   it("leaves level out when the phone is not calibrated", () => {
     const log = createServiceLog(0);
-    play(log, [{ from: 0, to: 60, moment: "sermon", db: null }]);
+    play(log, [{ from: 0, to: 60, moment: "speaking", db: null }]);
     const r = buildReport(log.snapshot());
     expect(r.calibrated).toBe(false);
     expect(r.stats[0]?.value).toBe("--");
@@ -137,7 +137,7 @@ describe("the report", () => {
     expect(r.inRangeShare).toBeCloseTo(0.9, 1);
     expect(r.stats.map((s) => s.value)).toEqual(["90%", "97 dB", "1 of 3", "2 times"]);
     expect(r.headline).toBe("A good service");
-    expect(r.segments.map((s) => s.label)).toEqual(["Worship", "Sermon", "Notices"]);
+    expect(r.segments.map((s) => s.label)).toEqual(["Worship", "Speaking"]);
     expect(r.segments[0]?.range).toEqual({ low: 78, high: 90 });
   });
 
@@ -189,7 +189,7 @@ describe("the report", () => {
 
   it("says a service with nothing wrong has nothing to change", () => {
     const log = createServiceLog(0);
-    play(log, [{ from: 0, to: 300, moment: "sermon", db: 76 }]);
+    play(log, [{ from: 0, to: 300, moment: "speaking", db: 76 }]);
     const r = buildReport(log.snapshot());
     expect(r.nextSunday).toEqual(["Nothing to change. Keep this Sunday's settings as the starting point."]);
   });

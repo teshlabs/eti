@@ -6,14 +6,14 @@ measurable: true
 detect:
   all:
     - { instrument: speech, present: true }
-    - { moment: [sermon, prayer, announcements] }
+    - { moment: [speaking, prayer] }
     - { any: [{ metric: speech.modulation, lt: 0.3 }, { metric: speech.clarity_gap_db, gt: 3 }] }
     - { persists_s: 8 }
   confidence_min: 0.6
 severity:
   base: 3
   raise_if:
-    - { moment: [sermon] }
+    - { moment: [speaking] }
 causes:
   - id: echo-smears
     label: The room echo is smearing the words

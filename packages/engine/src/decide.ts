@@ -13,17 +13,22 @@ import {
   type MixContext,
   type Problem,
   type Situation,
+  priorityTier,
+  relevance,
 } from "@eti/knowledge";
 
 /**
  * Layer 5, decide. From the problems the bank says are happening, pick the one thing to tell the
  * volunteer next, say it with their mixer's words, then listen again and report whether it helped.
  *
- *   score = severity x confidence x fixability, with feedback always first.
+ *   score = severity x confidence x fixability x relevance(moment, problem), under a fixed order:
+ *   feedback, then the system distorting, then ear safety. The card on screen stays until another
+ *   one scores 25% higher, so the advice does not flip between two problems.
  *
  * One fix at a time: the rest wait in the queue. After "I did it" the layer holds still while the
- * room is measured again, then says Helped, No change or Worse. Worse offers the move back. A big
- * move is followed by a cool-down so a second change is not stacked on one still being heard.
+ * room is measured again, then says Helped, No change or Worse. Worse offers the move back. Every move
+ * is followed by a short settle (6 seconds, 8 for big moves and faders) so a second change is not
+ * stacked on one still being heard. Feedback is never held back by a check or a settle.
  */
 
 export type CardState = "todo" | "checking" | "helped" | "no-change" | "worse" | "undone" | "unclear";
@@ -81,8 +86,10 @@ export interface DecideInput {
 }
 
 export interface DeciderOptions {
-  /** Seconds of quiet after a big move. Default 20. */
-  coolDownSeconds?: number;
+  /** Settle time, and listening window, after a small move. Default 6. */
+  smallMoveSeconds?: number;
+  /** Same after a move of 3 dB or more, or any fader move. Default 8. */
+  bigMoveSeconds?: number;
   /** Seconds a result card stays at the top. Default 30. */
   resultShownSeconds?: number;
   /** Cards offered at once. Default 3. */
@@ -139,13 +146,16 @@ function matchesAvoid(fix: Fix, avoid: Avoid): boolean {
   return true;
 }
 
-/** Feedback outranks everything, then severity; a tie goes to the earlier id so the answer never flips between runs. */
+/** The fixed order first, then severity; a tie goes to the earlier id so the answer never flips between runs. */
 function outranks(a: Problem, b: Problem, s: Situation): boolean {
-  const rank = (p: Problem): number => (p.family === "feedback" ? 10 : 0) + severityOf(p, s);
+  const rank = (p: Problem): number => priorityTier(p) * 10 + severityOf(p, s);
   const ra = rank(a);
   const rb = rank(b);
   return ra > rb || (ra === rb && a.id < b.id);
 }
+
+/** A card must beat the one on screen by this factor to take its place. */
+const SWITCH_FACTOR = 1.25;
 
 export function inverseFix(fix: Fix): Fix | null {
   const inverse = (INVERSE as Record<string, "cut" | "boost" | "down" | "up">)[fix.action];
@@ -175,7 +185,8 @@ interface InFlight {
 }
 
 export function createDecider(options: DeciderOptions = {}): Decider {
-  const coolDown = options.coolDownSeconds ?? 20;
+  const smallMove = options.smallMoveSeconds ?? 6;
+  const bigMove = options.bigMoveSeconds ?? 8;
   const resultShown = options.resultShownSeconds ?? 30;
   const queueSize = options.queueSize ?? 3;
   const mutedFor = options.mutedSeconds ?? 300;
@@ -324,7 +335,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     }
 
     // Choose a fix for each remaining problem and score it.
-    const candidates: Array<Card & { meta: { problem: Problem; fix: Fix; causeKey: string; fixIndex: number } }> = [];
+    const candidates: Array<Card & { meta: { problem: Problem; fix: Fix; causeKey: string; fixIndex: number }; tier: number; relevance: number }> = [];
     for (const { problem, causeId } of active) {
       if (dropped.has(problem.id)) continue;
       if (flight && flight.problem.id === problem.id) continue;
@@ -347,6 +358,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       }
       if (chosen === null) continue;
       const severity = severityOf(problem, situation);
+      const rel = relevance(problem, situation.moment ?? null);
       const confidence = confidenceIn * (input.momentConfirmed || problem.family === "feedback" ? 1 : 0.85);
       // The count goes up the moment a problem reaches the front, so while it stays there the wording
       // must not move to the next variant, or the card would change under the volunteer's thumb.
@@ -359,28 +371,30 @@ export function createDecider(options: DeciderOptions = {}): Decider {
         severity,
         confidence,
         fixability: chosen.fixability,
-        score: severity * confidence * chosen.fixability,
+        score: severity * confidence * chosen.fixability * rel,
         state: "todo",
         before: null,
         after: null,
         undo: null,
         doneAt: null,
         meta: { problem, fix: chosen.fix, causeKey: causeId, fixIndex: chosen.index },
+        tier: priorityTier(problem),
+        relevance: rel,
       });
     }
 
-    candidates.sort((a, b) => {
-      const fa = a.meta.problem.family === "feedback" ? 1 : 0;
-      const fb = b.meta.problem.family === "feedback" ? 1 : 0;
-      return fb - fa || b.score - a.score || a.problemId.localeCompare(b.problemId);
-    });
-    // Do not swap the card in front of the volunteer unless something clearly more important arrives.
+    // Fixed order first, then score. An exact tie goes to the more relevant problem and only then to
+    // the id, so a replay gives the same answer every time.
+    candidates.sort((a, b) => b.tier - a.tier || (Math.abs(b.score - a.score) > 1e-9 ? b.score - a.score : 0) || b.relevance - a.relevance || a.problemId.localeCompare(b.problemId));
+    // Hysteresis: the card in front of the volunteer stays until something in a higher tier arrives
+    // or another problem scores at least 25% higher.
     if (currentKey !== null) {
       const at = candidates.findIndex((c) => c.problemId === currentKey);
       const top = candidates[0];
-      if (at > 0 && top && top.meta.problem.family !== "feedback" && top.score < (candidates[at] as Card).score * 1.5) {
-        const [keep] = candidates.splice(at, 1);
-        candidates.unshift(keep as (typeof candidates)[number]);
+      const cur = candidates[at];
+      if (at > 0 && top && cur && top.tier <= cur.tier && top.score < cur.score * SWITCH_FACTOR) {
+        candidates.splice(at, 1);
+        candidates.unshift(cur);
       }
     }
 
@@ -463,7 +477,9 @@ export function createDecider(options: DeciderOptions = {}): Decider {
         flight = null;
       }
       const { verify } = meta.problem;
-      const window = Math.max(8, Math.min(60, verify.window_s));
+      // Big moves are slower to be heard, so they get the longer settle. The check and the settle are one window.
+      const big = (meta.fix.amount_db ?? 0) >= BIG_MOVE_DB || meta.fix.control === "channel.fader" || meta.fix.control === "main.fader" || meta.fix.control === "sub.level";
+      const window = big ? bigMove : smallMove;
       const before = beforeReading(verify.metric, timeSeconds);
       flight = {
         card: { ...card, state: "checking", doneAt: timeSeconds, before },
@@ -478,8 +494,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
         momentChanged: false,
         levelBefore: beforeReading("level.dbfs", timeSeconds),
       };
-      const big = (flight.fix.amount_db ?? 0) >= BIG_MOVE_DB || flight.fix.control === "channel.fader" || flight.fix.control === "main.fader" || flight.fix.control === "sub.level";
-      if (big) coolingUntil = Math.max(coolingUntil, timeSeconds + coolDown);
+      coolingUntil = Math.max(coolingUntil, timeSeconds + window);
       log.push({ timeSeconds, kind: "done", problemId: card.problemId, text: card.advice.instruction });
       queue = [];
       queueMeta = new Map();
@@ -492,7 +507,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       if (!worse) return last;
       recent = recent.map((c) => (c === worse ? { ...c, state: "undone" as const } : c));
       log.push({ timeSeconds, kind: "undone", problemId: worse.problemId, text: worse.undo?.instruction ?? "Put it back" });
-      coolingUntil = Math.max(coolingUntil, timeSeconds + coolDown);
+      coolingUntil = Math.max(coolingUntil, timeSeconds + bigMove);
       last = snapshot();
       return last;
     },

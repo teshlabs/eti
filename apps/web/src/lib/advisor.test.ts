@@ -24,7 +24,7 @@ function frame(t: number, boomExtra = 0, confidence = 0.9): AnalysisFrame {
   } as AnalysisFrame;
 }
 
-const sermon: MomentState = { moment: "sermon", status: "confirmed", shares: {} as MomentState["shares"], heldSeconds: 30, automatic: null };
+const speech: MomentState = { moment: "speaking", status: "confirmed", shares: {} as MomentState["shares"], heldSeconds: 30, automatic: null };
 
 function mixerWithSubs(): MixerRecord {
   const setup = { ...defaultSetup(), counts: { ...defaultSetup().counts, subs: 2, pastor: 1 } };
@@ -33,7 +33,7 @@ function mixerWithSubs(): MixerRecord {
 
 function run(advisor = createAdvisor(), seconds = 15, boom = 9, confidence = 0.9, mixer = mixerWithSubs()) {
   let state = advisor.state();
-  for (let t = 0; t < seconds; t++) state = advisor.update({ frame: frame(t, boom, confidence), moment: sermon, instruments: null, offsetDb: 100, doseFraction: 0, room: null, mixer });
+  for (let t = 0; t < seconds; t++) state = advisor.update({ frame: frame(t, boom, confidence), moment: speech, instruments: null, offsetDb: 100, doseFraction: 0, room: null, mixer });
   return state;
 }
 
@@ -58,8 +58,8 @@ describe("advisor on the phone", () => {
     const advisor = createAdvisor();
     const mixer = mixerWithSubs();
     // Ten frames inside the first second count as one reading, so a problem cannot ripen faster than it says.
-    for (let i = 0; i < 10; i++) advisor.update({ frame: frame(i / 10, 9), moment: sermon, instruments: null, offsetDb: 100, doseFraction: 0, room: null, mixer });
-    for (let t = 1; t < 5; t++) advisor.update({ frame: frame(t, 9), moment: sermon, instruments: null, offsetDb: 100, doseFraction: 0, room: null, mixer });
+    for (let i = 0; i < 10; i++) advisor.update({ frame: frame(i / 10, 9), moment: speech, instruments: null, offsetDb: 100, doseFraction: 0, room: null, mixer });
+    for (let t = 1; t < 5; t++) advisor.update({ frame: frame(t, 9), moment: speech, instruments: null, offsetDb: 100, doseFraction: 0, room: null, mixer });
     expect(advisor.state().cards).toEqual([]);
   });
 

@@ -12,7 +12,7 @@ severity:
 causes:
   - id: open-mic-near-speaker
     label: A mic is picking up its own speaker
-    when: { moment: [sermon, prayer, announcements] }
+    when: { moment: [speaking, prayer] }
   - id: vocal-mic-gain
     label: A vocal mic is turned up too far for the room
     when: { moment: [praise, worship, choir, solo-keys, offering] }

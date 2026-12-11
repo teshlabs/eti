@@ -7,12 +7,12 @@ detect:
   all:
     - { metric: zone.air.dev_db, lt: -6 }
     - { metric: zone.clarity.dev_db, lt: -2 }
-    - { persists_s: 10 }
+    - { persists_s: 6 }
   confidence_min: 0.7
 severity:
   base: 1
   raise_if:
-    - { moment: [sermon, announcements] }
+    - { moment: [speaking] }
 causes:
   - id: highs-missing
     label: The highs are rolled off
@@ -32,5 +32,5 @@ words:
   symptom: "The sound is dull"
   why: "The highs are missing, so words lose their edge and the music loses sparkle."
   means: "The sound is dark and muffled. S sounds disappear and cymbals are barely there."
-  matters: "Words are harder to understand when the highs are missing, which hurts most in a sermon."
+  matters: "Words are harder to understand when the highs are missing, which hurts most when someone is speaking."
   careful: "Boost a little and stay far from the feedback point. If it starts to ring, back off."

@@ -1,4 +1,4 @@
-import type { ServiceReport, ServiceSnapshot } from "@eti/engine";
+import { upgradeReport, upgradeSnapshot, type ServiceReport, type ServiceSnapshot } from "@eti/engine";
 import { committed, done } from "./db";
 import { deleteSetting, loadSetting, saveSetting } from "./settings";
 
@@ -46,7 +46,8 @@ export async function listServices(db: IDBDatabase): Promise<ServiceSummary[]> {
 }
 
 export async function loadService(db: IDBDatabase, id: number): Promise<StoredService | null> {
-  return ((await done(db.transaction("services").objectStore("services").get(id))) as StoredService | undefined) ?? null;
+  const stored = (await done(db.transaction("services").objectStore("services").get(id))) as StoredService | undefined;
+  return stored ? { ...stored, report: upgradeReport(stored.report), snapshot: upgradeSnapshot(stored.snapshot) } : null;
 }
 
 export async function deleteService(db: IDBDatabase, id: number): Promise<void> {
@@ -86,12 +87,12 @@ export const RESUME_WINDOW_MS = 6 * 3600 * 1000;
 export async function loadSession(db: IDBDatabase, now = Date.now()): Promise<SavedSession | null> {
   const saved = await loadSetting<SavedSession>(db, SESSION_KEY);
   if (!saved || saved.snapshot?.version !== 1) return null;
-  return now - saved.savedAt <= RESUME_WINDOW_MS ? saved : null;
+  return now - saved.savedAt <= RESUME_WINDOW_MS ? { ...saved, snapshot: upgradeSnapshot(saved.snapshot) } : null;
 }
 
 /** A saved session too old to resume is still a service that happened; it is finished into a report, not thrown away. */
 export async function loadStaleSession(db: IDBDatabase, now = Date.now()): Promise<SavedSession | null> {
   const saved = await loadSetting<SavedSession>(db, SESSION_KEY);
   if (!saved || saved.snapshot?.version !== 1) return null;
-  return now - saved.savedAt > RESUME_WINDOW_MS ? saved : null;
+  return now - saved.savedAt > RESUME_WINDOW_MS ? { ...saved, snapshot: upgradeSnapshot(saved.snapshot) } : null;
 }

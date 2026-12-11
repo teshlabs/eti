@@ -16,7 +16,12 @@ export interface Caps {
   monthly: number;
 }
 
-export const DEFAULT_CAPS: Caps = { deviceDaily: 120, deviceMonthly: 2000, monthly: 50000 };
+/**
+ * Generous on purpose. Testing runs on Daniel's existing API credit and the budget question waits
+ * until launch (docs/answers.md 16). The per-address limit and Turnstile, not these numbers, are what
+ * keep strangers off the key. Set the real caps in wrangler.jsonc vars when the budget is decided.
+ */
+export const DEFAULT_CAPS: Caps = { deviceDaily: 1000, deviceMonthly: 20000, monthly: 500000 };
 
 export function readCaps(vars: { DEVICE_DAILY_CAP?: string | undefined; DEVICE_MONTHLY_CAP?: string | undefined; MONTHLY_CAP?: string | undefined }): Caps {
   const n = (v: string | undefined, d: number): number => {

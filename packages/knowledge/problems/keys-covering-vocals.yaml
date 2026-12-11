@@ -8,7 +8,7 @@ detect:
     - { any: [{ instrument: keys, present: true }, { instrument: piano, present: true }, { instrument: organ, present: true }] }
     - { any: [{ instrument: singing, present: true }, { instrument: speech, present: true }] }
     - { metric: band.vocal_cover_db, gt: 3 }
-    - { persists_s: 10 }
+    - { persists_s: 8 }
   confidence_min: 0.6
 severity:
   base: 3

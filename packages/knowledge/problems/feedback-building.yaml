@@ -11,11 +11,11 @@ detect:
 severity:
   base: 3
   raise_if:
-    - { moment: [sermon, prayer] }
+    - { moment: [speaking, prayer] }
 causes:
   - id: mic-too-hot
     label: A mic is close to ringing
-    when: { moment: [sermon, prayer, announcements, praise, worship, choir, solo-keys] }
+    when: { moment: [speaking, prayer, praise, worship, choir, solo-keys] }
   - id: room-ring
     label: The room favours this pitch
 fixes:

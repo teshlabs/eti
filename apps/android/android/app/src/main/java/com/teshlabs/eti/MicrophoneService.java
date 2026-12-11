@@ -49,6 +49,12 @@ public class MicrophoneService extends Service {
     private static final int CHUNK_SAMPLES = SAMPLE_RATE / 10;
     private static final String CHANNEL_ID = "listening";
     private static final int NOTIFICATION_ID = 1;
+    /** Sent by the Stop button on the notice. */
+    public static final String ACTION_STOP = "com.teshlabs.eti.STOP";
+    /** The reason the web side is told when the volunteer stopped listening from the notice, so it can end the service the same way its own Stop button does. */
+    public static final String REASON_STOP_ACTION = "stop-action";
+
+    private volatile String stopReason = "stopped";
 
     private volatile boolean running;
     private Thread worker;
@@ -56,6 +62,16 @@ public class MicrophoneService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && ACTION_STOP.equals(intent.getAction())) {
+            // The volunteer pressed Stop on the notice. The recording thread ends, tells the app and stops the service.
+            stopReason = REASON_STOP_ACTION;
+            if (running) {
+                running = false;
+            } else {
+                stopSelf();
+            }
+            return START_NOT_STICKY;
+        }
         if (running) return START_NOT_STICKY;
         showNotification();
         running = true;
@@ -82,6 +98,8 @@ public class MicrophoneService extends Service {
         Intent open = new Intent(this, MainActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent tap = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Intent stopIntent = new Intent(this, MicrophoneService.class).setAction(ACTION_STOP);
+        PendingIntent stop = PendingIntent.getService(this, 1, stopIntent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_listening)
             .setContentTitle("Etí is listening")
@@ -90,6 +108,7 @@ public class MicrophoneService extends Service {
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setContentIntent(tap)
+            .addAction(0, "Stop", stop)
             .build();
         int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE : 0;
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type);
@@ -150,7 +169,7 @@ public class MicrophoneService extends Service {
             return;
         }
 
-        String reason = "stopped";
+        String reason = stopReason;
         try {
             record.startRecording();
             if (record.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
@@ -190,6 +209,8 @@ public class MicrophoneService extends Service {
             }
             record.release();
             Sink last = sink;
+            // The reason is read now, not when recording began, so a Stop pressed in between is reported.
+            if (REASON_STOP_ACTION.equals(stopReason)) reason = REASON_STOP_ACTION;
             if (last != null) last.onStopped(reason);
             stopSelf();
         }

@@ -63,7 +63,7 @@ describe("moment tracker hysteresis", () => {
 
   it("is not flipped by a short spoken line in praise", () => {
     const t = confirmed("praise");
-    run(t, "sermon", 7, 6, 0.9);
+    run(t, "speaking", 7, 6, 0.9);
     expect(t.state().moment).toBe("praise");
     expect(run(t, "praise", 13, 4).moment).toBe("praise");
   });
@@ -90,23 +90,14 @@ describe("moment tracker hysteresis", () => {
   });
 });
 
-describe("notices or sermon", () => {
-  it("calls a short run of speech after music the notices, and a long one the sermon", () => {
+describe("speaking", () => {
+  it("stays one moment however long the talking runs, with no split into notices", () => {
     const t = createMomentTracker();
     run(t, "praise", START, 8);
-    run(t, "sermon", 9, 12, 0.85);
-    expect(t.state().moment).toBe("announcements");
-    const later = run(t, "sermon", 21, 260, 0.85);
-    expect(later.moment).toBe("sermon");
-  });
-
-  it("starts the speech clock again after music", () => {
-    const t = createMomentTracker();
-    run(t, "sermon", START, 300, 0.85);
-    expect(t.state().moment).toBe("sermon");
-    run(t, "worship", 300, 30, 0.85);
-    run(t, "sermon", 330, 20, 0.85);
-    expect(t.state().moment).toBe("announcements");
+    const early = run(t, "speaking", 9, 12, 0.85);
+    expect(early.moment).toBe("speaking");
+    const later = run(t, "speaking", 21, 260, 0.85);
+    expect(later.moment).toBe("speaking");
   });
 });
 

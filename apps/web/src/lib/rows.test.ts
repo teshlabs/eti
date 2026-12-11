@@ -64,7 +64,7 @@ describe("moment words", () => {
     expect(ALL_MOMENTS_COVERED).toBe(true);
   });
   it("names the moment in the loudness sentence", () => {
-    expect(loudnessSentence("just-right", "sermon")).toBe("Just right for a sermon");
+    expect(loudnessSentence("just-right", "speaking")).toBe("Just right for speaking");
     expect(loudnessSentence("too-loud", "worship")).toBe("Too loud for worship");
     expect(loudnessSentence("just-right", null)).toBe("Comfortable");
   });

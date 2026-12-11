@@ -1,11 +1,11 @@
 name: Android
 
-# A debug APK on every push to the phase-6 branch, so a build can be tried on a phone
+# A debug APK on every push to the phase-6 branch and the rework branches, so a build can be tried on a phone
 # straight away. A signed release APK when a version tag is pushed. Both land as workflow
 # artifacts; nothing is published anywhere else.
 on:
   push:
-    branches: [phase-6]
+    branches: [phase-6, "rework/**"]
     tags: ["v*"]
   workflow_dispatch:
 
