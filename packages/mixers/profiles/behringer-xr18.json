@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "behringer-xr18",
   "brand": "Behringer",
   "model": "XR18",
@@ -171,10 +171,9 @@
   },
   "stepLimitDb": 3,
   "specSource": [
-    "https://www.zzounds.com/item--BEHXR18"
+    "https://www.zzounds.com/item--BEHXR18",
+    "https://www.zzounds.com/pagearea--61/item--BEHX18"
   ],
-  "todo": [
-    "Confirm the bus and main EQ band counts for the XR12 and XR16."
-  ],
-  "notes": ""
+  "todo": [],
+  "notes": "XR18, XR16 and XR12: every input has a low cut and a fully parametric 4-band EQ. Main LR and the six aux buses (called Bus 1 to Bus 6 in X AIR) have a 6-band parametric or a 31-band graphic EQ. A 100-band analyser is built in."
 }

@@ -33,7 +33,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": 2
+      "const": 3
     },
     "id": {
       "type": "string",
@@ -279,92 +279,7 @@
       ],
       "properties": {
         "bands": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 8,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "id",
-              "name",
-              "shape",
-              "frequency",
-              "gainRangeDb",
-              "hasQ"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^[a-z0-9]+$"
-              },
-              "name": {
-                "type": "string",
-                "minLength": 1
-              },
-              "shape": {
-                "enum": [
-                  "shelf-low",
-                  "shelf-high",
-                  "bell"
-                ]
-              },
-              "frequency": {
-                "oneOf": [
-                  {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": [
-                      "mode",
-                      "hz"
-                    ],
-                    "properties": {
-                      "mode": {
-                        "const": "fixed"
-                      },
-                      "hz": {
-                        "type": "number",
-                        "exclusiveMinimum": 0
-                      }
-                    }
-                  },
-                  {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": [
-                      "mode",
-                      "minHz",
-                      "maxHz"
-                    ],
-                    "properties": {
-                      "mode": {
-                        "const": "sweep"
-                      },
-                      "minHz": {
-                        "type": "number",
-                        "exclusiveMinimum": 0
-                      },
-                      "maxHz": {
-                        "type": "number",
-                        "exclusiveMinimum": 0
-                      }
-                    }
-                  }
-                ]
-              },
-              "gainRangeDb": {
-                "type": "array",
-                "items": {
-                  "type": "number"
-                },
-                "minItems": 2,
-                "maxItems": 2
-              },
-              "hasQ": {
-                "type": "boolean"
-              }
-            }
-          }
+          "$ref": "#/$defs/bands"
         }
       }
     },
@@ -450,6 +365,167 @@
       "items": {
         "type": "string",
         "minLength": 1
+      }
+    },
+    "strips": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "channels",
+          "bands"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "channels": {
+            "oneOf": [
+              {
+                "const": "any"
+              },
+              {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            ]
+          },
+          "bands": {
+            "$ref": "#/$defs/bands"
+          }
+        }
+      }
+    },
+    "rangesUnsourced": {
+      "type": "boolean"
+    },
+    "gainAssist": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "mode"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mode": {
+          "enum": [
+            "auto",
+            "meter"
+          ]
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "$defs": {
+    "bands": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "shape",
+          "frequency",
+          "gainRangeDb",
+          "hasQ"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "shape": {
+            "enum": [
+              "shelf-low",
+              "shelf-high",
+              "bell"
+            ]
+          },
+          "frequency": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "mode",
+                  "hz"
+                ],
+                "properties": {
+                  "mode": {
+                    "const": "fixed"
+                  },
+                  "hz": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "mode",
+                  "minHz",
+                  "maxHz"
+                ],
+                "properties": {
+                  "mode": {
+                    "const": "sweep"
+                  },
+                  "minHz": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "maxHz": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                }
+              }
+            ]
+          },
+          "gainRangeDb": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "hasQ": {
+            "type": "boolean"
+          }
+        }
       }
     }
   }

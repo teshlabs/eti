@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "allen-heath-sq",
   "brand": "Allen & Heath",
   "model": "SQ",
@@ -180,10 +180,12 @@
   },
   "stepLimitDb": 3,
   "specSource": [
-    "https://www.allen-heath.com/hardware/sq/"
+    "https://www.allen-heath.com/hardware/sq/",
+    "https://support.allen-heath.com/hc/en-gb/articles/4402943261201-SQ-Working-with-Processing",
+    "https://support.allen-heath.com/hc/en-gb/articles/48456982859793-CQ-PROCESSING-screens"
   ],
   "todo": [
-    "Confirm the EQ layout and band counts."
+    "The EQ band ranges are assumed to be full sweeps."
   ],
-  "notes": ""
+  "notes": "Inputs have a high-pass filter, a gate, a 4-band parametric EQ (the LF and HF bands can be shelf, bell or filter) and a compressor."
 }

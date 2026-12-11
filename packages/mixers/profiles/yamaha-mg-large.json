@@ -1,9 +1,11 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "yamaha-mg-large",
   "brand": "Yamaha",
   "model": "MG large",
   "models": [
+    "MG12XU",
+    "MG16XU",
     "MG16",
     "MG20",
     "MG20XU",
@@ -119,10 +121,11 @@
   "stepLimitDb": 3,
   "specSource": [
     "https://usa.yamaha.com/files/download/other_assets/9/1131699/mg10xu_en_om_b0.pdf",
-    "https://usa.yamaha.com/products/proaudio/mixers/mg_series/specs.html"
+    "https://usa.yamaha.com/products/proaudio/mixers/mg_series/specs.html",
+    "https://europe.yamaha.com/en/business/audio/products/mixers/mg/specs.html"
   ],
   "todo": [
-    "Confirm the LOW and HIGH corner frequencies and the number of aux sends for each size."
+    "Which channel numbers are mono and which are stereo differs by model. Add strips for each model: mono strips have a MID that sweeps 250 Hz to 5 kHz, stereo strips have a MID fixed at 2.5 kHz. Until then only LOW and HIGH are used."
   ],
-  "notes": ""
+  "notes": "On every strip HIGH is a 10 kHz shelf and LOW a 100 Hz shelf, +/-15 dB. The mono MID sweeps 250 Hz to 5 kHz; the stereo MID is fixed at 2.5 kHz and peaking."
 }

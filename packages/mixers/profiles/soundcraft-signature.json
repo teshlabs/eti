@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "soundcraft-signature",
   "brand": "Soundcraft",
   "model": "Signature",
@@ -112,10 +112,119 @@
   },
   "stepLimitDb": 3,
   "specSource": [
-    "https://www.soundtech.com/mixers/signature"
+    "https://www.soundtech.com/mixers/signature",
+    "https://mixdownmag.com.au/reviews/mixers/soundcraft-signature-12-mixer/"
   ],
   "todo": [
-    "Confirm the low cut corner."
+    "Confirm the low cut corner.",
+    "The Signature 10 has ten channels; confirm that its channels 9 and 10 have the swept MID."
   ],
-  "notes": ""
+  "notes": "",
+  "strips": [
+    {
+      "id": "swept",
+      "name": "Channels with a swept MID",
+      "channels": [
+        1,
+        10
+      ],
+      "bands": [
+        {
+          "id": "low",
+          "name": "LOW",
+          "shape": "shelf-low",
+          "frequency": {
+            "mode": "fixed",
+            "hz": 60
+          },
+          "gainRangeDb": [
+            -15,
+            15
+          ],
+          "hasQ": false
+        },
+        {
+          "id": "mid",
+          "name": "MID",
+          "shape": "bell",
+          "frequency": {
+            "mode": "sweep",
+            "minHz": 140,
+            "maxHz": 3000
+          },
+          "gainRangeDb": [
+            -15,
+            15
+          ],
+          "hasQ": false
+        },
+        {
+          "id": "high",
+          "name": "HIGH",
+          "shape": "shelf-high",
+          "frequency": {
+            "mode": "fixed",
+            "hz": 12000
+          },
+          "gainRangeDb": [
+            -15,
+            15
+          ],
+          "hasQ": false
+        }
+      ]
+    },
+    {
+      "id": "fixed",
+      "name": "Signature 12 channels 11 and 12",
+      "channels": [
+        11,
+        12
+      ],
+      "bands": [
+        {
+          "id": "low",
+          "name": "LOW",
+          "shape": "shelf-low",
+          "frequency": {
+            "mode": "fixed",
+            "hz": 60
+          },
+          "gainRangeDb": [
+            -15,
+            15
+          ],
+          "hasQ": false
+        },
+        {
+          "id": "mid",
+          "name": "MID",
+          "shape": "bell",
+          "frequency": {
+            "mode": "fixed",
+            "hz": 1000
+          },
+          "gainRangeDb": [
+            -15,
+            15
+          ],
+          "hasQ": false
+        },
+        {
+          "id": "high",
+          "name": "HIGH",
+          "shape": "shelf-high",
+          "frequency": {
+            "mode": "fixed",
+            "hz": 12000
+          },
+          "gainRangeDb": [
+            -15,
+            15
+          ],
+          "hasQ": false
+        }
+      ]
+    }
+  ]
 }

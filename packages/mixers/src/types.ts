@@ -24,6 +24,18 @@ export interface EqBand {
   hasQ: boolean;
 }
 
+/**
+ * One kind of channel strip. Analog desks have different EQ on mono and stereo channels, so
+ * the bands a channel has depend on its number. `channels` is the inclusive range of channel
+ * numbers, or "any" when every channel has the same strip.
+ */
+export interface EqStrip {
+  id: string;
+  name: string;
+  channels: [number, number] | "any";
+  bands: EqBand[];
+}
+
 export interface SendBus {
   id: string;
   name: string;
@@ -31,7 +43,7 @@ export interface SendBus {
 }
 
 export interface MixerProfile {
-  schemaVersion: 2;
+  schemaVersion: 3;
   id: string;
   brand: string;
   model: string;
@@ -53,9 +65,19 @@ export interface MixerProfile {
   lowCut: { available: boolean; type: "switch" | "sweep"; hz?: number; minHz?: number; maxHz?: number };
   /** The words printed on this desk, so a sentence can use them. */
   vocabulary: { mainOutput: string; lowCut: string; gain: string; aux: string };
+  /** The EQ for a channel whose strip is not known. For an analog desk without `strips`, only bands every strip is known to have are used. */
   channelEq: { bands: EqBand[] };
+  /** EQ per strip, picked by channel number. Absent when the model's layout of mono and stereo channels is not known. */
+  strips?: EqStrip[];
+  /** True when the sweep ranges are a stand-in, not read from a source. The reach rule then caps fixability at 0.6. */
+  rangesUnsourced?: boolean;
   /** Wherever the desk offers one-knob shortcuts, as on the Yamaha TF, DM3 and MG. */
   oneKnob?: { eq?: { name: string; options: string[] }; comp?: { name: string } };
+  /**
+   * Help the desk gives for setting the gain. "auto" means it sets the gain itself (Behringer
+   * EZ-Gain); "meter" means a meter shows when the level is right (Yamaha GainFinder shows green).
+   */
+  gainAssist?: { name: string; mode: "auto" | "meter"; target?: string };
   fader: { name: string; minDb: number; maxDb: number; unityDb: number };
   sends: SendBus[];
   mains: { name: string };

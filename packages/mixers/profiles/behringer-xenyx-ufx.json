@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "behringer-xenyx-ufx",
   "brand": "Behringer",
   "model": "Xenyx UFX",
@@ -112,10 +112,13 @@
   },
   "stepLimitDb": 3,
   "specSource": [
-    "https://www.zzounds.com/item--BEHX1204USB"
+    "https://www.zzounds.com/item--BEHX1204USB",
+    "https://r2.gear4music.com/media/14/147900/download_147900_2.pdf"
   ],
   "todo": [
-    "Confirm the mid sweep range and whether every channel has it."
+    "The mono channels have a semi-parametric mid. Its sweep range and the LOW and HIGH corners are not in the source, so fixability is capped at 0.6.",
+    "Confirm whether every channel has the mid."
   ],
-  "notes": ""
+  "notes": "",
+  "rangesUnsourced": true
 }

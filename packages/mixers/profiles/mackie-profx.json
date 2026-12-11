@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "mackie-profx",
   "brand": "Mackie",
   "model": "ProFX",
@@ -66,7 +66,7 @@
       },
       {
         "id": "high",
-        "name": "HIGH",
+        "name": "HI",
         "shape": "shelf-high",
         "frequency": {
           "mode": "fixed",
@@ -114,10 +114,63 @@
   "stepLimitDb": 3,
   "specSource": [
     "https://www.manualowl.com/m/Mackie/ProFX16v2/Manual/153453",
-    "https://www.manualowl.com/m/Mackie/ProFX12v2/Manual/153449"
+    "https://www.manualowl.com/m/Mackie/ProFX12v2/Manual/153449",
+    "https://www.manualowl.com/m/Mackie/ProFX8/Manual/346136?page=19"
   ],
   "todo": [
-    "Confirm the low cut corner on each model."
+    "Confirm the low cut corner on each model.",
+    "The source lists one 3-band EQ for the family. Confirm that the stereo channels have the MID too; if not, add strips."
   ],
-  "notes": ""
+  "notes": "",
+  "strips": [
+    {
+      "id": "channel",
+      "name": "Every channel",
+      "channels": "any",
+      "bands": [
+        {
+          "id": "low",
+          "name": "LOW",
+          "shape": "shelf-low",
+          "frequency": {
+            "mode": "fixed",
+            "hz": 80
+          },
+          "gainRangeDb": [
+            -15,
+            15
+          ],
+          "hasQ": false
+        },
+        {
+          "id": "mid",
+          "name": "MID",
+          "shape": "bell",
+          "frequency": {
+            "mode": "fixed",
+            "hz": 2500
+          },
+          "gainRangeDb": [
+            -15,
+            15
+          ],
+          "hasQ": false
+        },
+        {
+          "id": "high",
+          "name": "HI",
+          "shape": "shelf-high",
+          "frequency": {
+            "mode": "fixed",
+            "hz": 12000
+          },
+          "gainRangeDb": [
+            -15,
+            15
+          ],
+          "hasQ": false
+        }
+      ]
+    }
+  ]
 }

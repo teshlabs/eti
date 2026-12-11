@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "soundcraft-epm",
   "brand": "Soundcraft",
   "model": "EPM",
@@ -112,10 +112,13 @@
   },
   "stepLimitDb": 3,
   "specSource": [
-    "https://www.andertons.co.uk/soundcraft-epm12-12-channel-analogue-mixer"
+    "https://www.andertons.co.uk/soundcraft-epm12-12-channel-analogue-mixer",
+    "https://www.andertons.co.uk/soundcraft-epm12/"
   ],
   "todo": [
-    "Confirm the EQ frequencies and the MID sweep range."
+    "Mono strips have a 3-band EQ with a swept MID; stereo strips have 2 bands. The MID sweep range and the LOW and HIGH corners are not in the source, so they are stand-ins and fixability is capped at 0.6.",
+    "Add strips once the mono and stereo channel numbers of each model are known."
   ],
-  "notes": ""
+  "notes": "",
+  "rangesUnsourced": true
 }

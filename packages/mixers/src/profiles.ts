@@ -105,7 +105,7 @@ export function buildOtherProfile(a: OtherAnswers): MixerProfile {
     }
   }
   const base = {
-    schemaVersion: 2 as const,
+    schemaVersion: 3 as const,
     id: otherProfileId(a),
     brand: "Not sure",
     model: "Other",
@@ -120,6 +120,8 @@ export function buildOtherProfile(a: OtherAnswers): MixerProfile {
     lowCut: digital ? { available: true, type: "sweep" as const, minHz: 20, maxHz: 400 } : { available: true, type: "switch" as const, hz: 80 },
     vocabulary: { mainOutput: digital ? "Main LR" : "main faders", lowCut: "low cut", gain: "gain", aux: digital ? "bus" : "aux" },
     channelEq: { bands },
+    // The person said what a channel has, so every channel of a described analog desk has it.
+    ...(digital ? {} : { strips: [{ id: "channel", name: "Every channel", channels: "any" as const, bands }] }),
     fader: { name: "channel fader", minDb: digital ? -90 : -80, maxDb: 10, unityDb: 0 },
     sends: digital
       ? [1, 2, 3, 4].map((i) => ({ id: `bus${i}`, name: `Bus ${i}`, kind: "bus" as const }))

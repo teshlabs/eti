@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "behringer-xenyx",
   "brand": "Behringer",
   "model": "Xenyx",
@@ -113,10 +113,17 @@
   },
   "stepLimitDb": 3,
   "specSource": [
-    "https://www.zzounds.com/item--BEHX1204USB"
+    "https://www.zzounds.com/item--BEHX1204USB",
+    "https://www.behringer.com/en/products/0601-ACW"
   ],
   "todo": [
-    "Confirm the low and high corners on the printed spec."
+    "The 3-band EQ is +/-15 dB, but the source does not give the LOW, MID and HIGH frequencies. They are stand-ins and fixability is capped at 0.6 until another source is cited."
   ],
-  "notes": ""
+  "notes": "75 Hz low cut and a one-knob compressor on the mono channels.",
+  "rangesUnsourced": true,
+  "oneKnob": {
+    "comp": {
+      "name": "one-knob compressor"
+    }
+  }
 }

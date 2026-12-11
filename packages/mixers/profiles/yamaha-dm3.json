@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "yamaha-dm3",
   "brand": "Yamaha",
   "model": "DM3",
@@ -149,13 +149,13 @@
   },
   "stepLimitDb": 3,
   "specSource": [
-    "https://usa.yamaha.com/products/proaudio/mixers/dm3/"
+    "https://usa.yamaha.com/products/proaudio/mixers/dm3/",
+    "https://manual.yamaha.com/pa/mixers/dm3/rm/en-US/6346138123.html"
   ],
   "todo": [
-    "Confirm the EQ band layout from the DM3 EQ page.",
     "Confirm whether the DM3 output buses have a graphic EQ."
   ],
-  "notes": "",
+  "notes": "4-band parametric EQ on CH 1 to 16, ST IN, FX RTN, MIX, STEREO and MATRIX; a high-pass filter on CH 1 to 16; a 1-knob EQ mode.",
   "oneKnob": {
     "eq": {
       "name": "1-knob EQ",
