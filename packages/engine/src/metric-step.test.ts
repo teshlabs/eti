@@ -185,7 +185,7 @@ function measureAll(): Measured {
     try {
       v = t90(r.times, situationSeries(r, (m) => m[`zone.${name === "body" ? "boom" : name}.dev_db`] ?? null), 20);
     } catch (e) {
-      throw new Error(`zone ${name}: ${(e as Error).message}`);
+      throw new Error(`zone ${name}: ${(e as Error).message}`, { cause: e });
     }
     set([`zone.${name}.dev_db`], v);
     if (name === "clarity") set(["speech.clarity_gap_db"], v);
