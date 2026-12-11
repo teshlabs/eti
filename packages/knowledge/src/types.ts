@@ -81,7 +81,7 @@ export const CHANNEL_ROLES = [
   "guitar",
   "violin",
   "horns",
-  /** The mic most likely to ring for the present moment: the pastor's in a sermon, the lead's in praise. */
+  /** The mic most likely to ring for the present moment: the pastor's when speaking, the lead's in praise. */
   "likely_mic",
   /** The input that is most prominent in the band right now. */
   "dominant_instrument",

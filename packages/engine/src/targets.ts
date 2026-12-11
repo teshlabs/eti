@@ -1,7 +1,7 @@
 import type { Moment } from "@eti/ml";
 
 /**
- * What "loud enough" means depends on what is happening: a sermon needs the words
+ * What "loud enough" means depends on what is happening: speaking needs the words
  * clear at a speaking level, praise is allowed to be big. These ranges are provisional,
  * taken from common practice for live worship rooms, and are on Daniel's list to confirm
  * (docs/questions.md). A hearing-safety ceiling applies in every moment.

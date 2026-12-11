@@ -188,7 +188,7 @@ describe("the sentence builder", () => {
     expect(checkFix({ control: "main.geq", action: "cut", freq_hz: 250, amount_db: 2 }, noGeq).available).toBe(false);
     expect(checkFix({ control: "channel.compressor", channel_of: "pastor", action: "turn_on" }, ctxFor("yamaha-mg", { gear: { geq: false, subAux: false, comp: false } })).available).toBe(false);
   });
-  it("points the likely mic at the pastor in a sermon and the lead in praise", () => {
+  it("points the likely mic at the pastor when speaking and the lead in praise", () => {
     const ringing = getProblem("feedback-active") as Problem;
     const f = (ringing.fixes["open-mic-near-speaker"] as NonNullable<Problem["fixes"][string]>)[0]!;
     expect(buildAdvice(ringing, "open-mic-near-speaker", f, ctxFor("behringer-xr18", { moment: "speaking" })).channel?.role).toBe("pastor");
