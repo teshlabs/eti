@@ -2,7 +2,7 @@ import { convolveReal, measureRoom, testing, type Sweep } from "@eti/dsp";
 import { describe, expect, it } from "vitest";
 import { roomFindings } from "@eti/engine";
 import { measuredRoom, roomStatus, skippedRoom } from "./room-store";
-import { runListening, runSelfPlayed, soundcheckSignal, type Measure, type SoundcheckIo, type SoundcheckProgress } from "./soundcheck-flow";
+import { runListening, silenceLevelDbfs, runSelfPlayed, soundcheckSignal, type Measure, type SoundcheckIo, type SoundcheckProgress } from "./soundcheck-flow";
 
 // The real flow uses 48 kHz and a ten second sweep. A 16 kHz sample rate keeps the synthetic
 // service fast while exercising the same code.
@@ -108,4 +108,24 @@ describe("room record", () => {
     expect(roomStatus(measuredRoom(outcome.summary))).toBe("Room checked");
     expect(roomStatus(measuredRoom({ ...outcome.summary, reliable: false }))).toBe("Room checked, results uncertain");
   }, 60000);
+});
+
+describe("the silence level of the room", () => {
+  const sr = 24000;
+  const quiet = (seconds: number, rms: number): Float32Array => Float32Array.from({ length: Math.round(seconds * sr) }, (_, i) => rms * Math.sqrt(2) * Math.sin((2 * Math.PI * 1000 * i) / sr));
+
+  it("reads the A-weighted level of the stretch before the tone, to a known answer", () => {
+    // A 1 kHz tone at rms 0.001 is -60 dBFS, and A-weighting is 0 dB at 1 kHz.
+    const level = silenceLevelDbfs(quiet(2, 0.001), sr, 2 * sr);
+    expect(level).not.toBeNull();
+    expect(Math.abs((level as number) + 60)).toBeLessThan(0.5);
+  });
+
+  it("says nothing when too little silence came first", () => {
+    expect(silenceLevelDbfs(quiet(1, 0.001), sr, Math.round(0.4 * sr))).toBeNull();
+  });
+
+  it("says nothing for digital silence, which is not a room", () => {
+    expect(silenceLevelDbfs(new Float32Array(2 * sr), sr, 2 * sr)).toBeNull();
+  });
 });

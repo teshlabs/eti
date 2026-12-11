@@ -112,6 +112,8 @@
   let extraIssues = $state.raw<GuardIssue[]>([]);
   let learning = $state.raw<LearnTopic | null>(null);
   const clarityTracker = createClarityTracker(advisor.floor);
+  // The silence the soundcheck heard stands in for the quiet a service that starts loud never shows.
+  $effect(() => advisor.floor.seed(room?.silenceDbfs ?? null));
   let clarity = $state.raw<ClarityReading | null>(null);
 
   $effect(() => {

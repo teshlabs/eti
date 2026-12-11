@@ -75,7 +75,7 @@
       roomRun = "failed";
       return;
     }
-    record = measuredRoom(outcome.summary);
+    record = measuredRoom(outcome.summary, Date.now(), outcome.silenceDbfs);
     roomRun = "idle";
     onResult(record);
   }
