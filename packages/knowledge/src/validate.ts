@@ -20,7 +20,7 @@ const ALLOWED_ACTIONS: Record<ControlId, readonly ActionId[]> = {
   "main.fader": ["up", "down"],
   "main.geq": ["cut", "boost"],
   "physical.mic_position": ["move_away", "move_closer"],
-  "physical.mic_technique": ["ask", "check"],
+  "physical.mic_technique": ["ask", "check", "move_away"],
   "physical.cable": ["check"],
   "physical.speaker": ["check"],
   "physical.room": ["check", "ask"],

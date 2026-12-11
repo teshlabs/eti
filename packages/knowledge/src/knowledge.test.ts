@@ -150,27 +150,69 @@ describe("the sentence builder", () => {
     expect(a.sentence.startsWith("The sound is muddy. ")).toBe(true);
     expect(a.sentence.endsWith("blurs the band.")).toBe(true);
   });
+  // A harsh voice at 3 kHz is the one tone fix a small analog desk can reach: its MID knob sits at 2.5 kHz.
+  const harsh = getProblem("harsh-upper-mids") as Problem;
+  const harshFix = (harsh.fixes["vocal-harsh"] as NonNullable<Problem["fixes"][string]>)[0]!;
   it("gives a small turn on an analog desk, never a clock position or dB in the plain line", () => {
-    const a = buildAdvice(mud, "keys-lowmid", fix, ctxFor("yamaha-mg", { dominantRole: "keys" }));
-    expect(a.instruction).toBe("Cut some low mids on keyboard, a small turn down.");
+    const a = buildAdvice(harsh, "vocal-harsh", harshFix, ctxFor("yamaha-mg"));
+    expect(a.instruction).toBe("Cut some upper mids on the main voice, a small turn down.");
     expect(a.instruction).not.toMatch(/o'clock|dB/);
-    expect(a.where).toBe("Channel 3, Keyboard: the LOW knob.");
+    expect(a.where).toBe("Channel 1, Main voice: the MID knob.");
     expect(a.steps.join(" ")).not.toMatch(/12 o'clock/);
   });
   it("turns the other way for a boost", () => {
-    const boost = { ...fix, action: "boost" as const };
-    expect(buildAdvice(mud, "keys-lowmid", boost, ctxFor("yamaha-mg", { dominantRole: "keys" })).instruction).toMatch(/Add some low mids to keyboard, a small turn up/);
+    const boost = { ...harshFix, action: "boost" as const };
+    expect(buildAdvice(harsh, "vocal-harsh", boost, ctxFor("yamaha-mg")).instruction).toMatch(/Add some upper mids to the main voice, a small turn up/);
   });
   it("gives a clock position only in the steps, and only when the knob is known to start at 12 o'clock", () => {
-    const a = buildAdvice(mud, "keys-lowmid", fix, { ...ctxFor("yamaha-mg", { dominantRole: "keys" }), knobsAtCentre: true });
+    const a = buildAdvice(harsh, "vocal-harsh", harshFix, { ...ctxFor("yamaha-mg"), knobsAtCentre: true });
     expect(a.instruction).not.toMatch(/o'clock/);
     expect(a.steps.join(" ")).toMatch(/12 o'clock/);
     expect(a.steps.join(" ")).toMatch(/about \d+ o'clock/);
   });
-  it("says so when a fixed EQ band cannot reach the pitch", () => {
-    const a = buildAdvice(mud, "keys-lowmid", fix, ctxFor("behringer-xenyx", { dominantRole: "keys" }));
+  it("says so when a fixed EQ band is near the pitch but cannot land on it", () => {
+    const a = buildAdvice(harsh, "vocal-harsh", harshFix, ctxFor("yamaha-mg"));
     expect(a.notes.join(" ")).toMatch(/will not land exactly/);
   });
+  describe("reach and the voice guard", () => {
+    const cut = (hz: number, role: "main-voice" | "keys" | "backing" | "choir") => ({ control: "channel.eq" as const, channel_of: role, action: "cut" as const, freq_hz: hz, amount_db: 3 });
+    const odd = (bands: Array<{ shape: "bell" | "shelf-low" | "shelf-high"; frequency: { mode: "fixed"; hz: number } | { mode: "sweep"; minHz: number; maxHz: number } }>) => {
+      const profile = JSON.parse(JSON.stringify(getProfile("yamaha-mg"))) as NonNullable<ReturnType<typeof getProfile>>;
+      profile.strips = [{ id: "all", name: "all", channels: "any", bands: bands.map((b, i) => ({ id: `b${i}`, name: `B${i}`, gainRangeDb: [-15, 15] as [number, number], hasQ: false, ...b })) }];
+      return { ...ctxFor("yamaha-mg"), profile, channels: [...CHANNELS, { n: 10, role: "backing", name: "Backing voice 2" }] };
+    };
+    it("says which pitch no knob reaches", () => {
+      const check = checkFix(cut(500, "main-voice"), ctxFor("yamaha-mg"));
+      expect(check).toEqual({ available: false, fixability: 0, reason: "No knob on this channel reaches 500 Hz" });
+    });
+    it("uses the reach fixability, not a fixed 0.45", () => {
+      expect(checkFix(cut(3000, "main-voice"), ctxFor("yamaha-mg")).fixability).toBe(0.85);
+      expect(checkFix(cut(300, "main-voice"), ctxFor("behringer-xr18")).fixability).toBe(1);
+    });
+    it("refuses a cut below 1 kHz on a voice when the band that would act sits in 1 to 4 kHz, whatever the profile says", () => {
+      // A bell at 1.2 kHz is within half an octave of 900 Hz, so the reach rule alone allows it.
+      const ctx = odd([{ shape: "bell", frequency: { mode: "fixed", hz: 1200 } }]);
+      expect(checkFix(cut(900, "keys"), ctx).available).toBe(true);
+      for (const role of ["main-voice", "backing", "choir"] as const) {
+        const roleCtx = { ...ctx, channels: [{ n: 1, role, name: "Voice" }] };
+        const check = checkFix(cut(900, role), roleCtx);
+        expect(check.available, role).toBe(false);
+        expect(check.reason).toMatch(/harder to understand/);
+      }
+    });
+    it("refuses a swept band that would sit at 1 kHz or above, and a high shelf with its corner below 4 kHz", () => {
+      expect(checkFix(cut(850, "main-voice"), odd([{ shape: "bell", frequency: { mode: "sweep", minHz: 1000, maxHz: 8000 } }])).available).toBe(false);
+      expect(checkFix(cut(600, "main-voice"), odd([{ shape: "shelf-high", frequency: { mode: "fixed", hz: 700 } }])).available).toBe(false);
+      // A high shelf at 10 kHz is nowhere near the words.
+      expect(checkFix(cut(8000, "main-voice"), odd([{ shape: "shelf-high", frequency: { mode: "fixed", hz: 10000 } }])).available).toBe(true);
+    });
+    it("lets a cut at or above 1 kHz through, and a boost, and a swept band that sits below 1 kHz", () => {
+      expect(checkFix(cut(1000, "main-voice"), odd([{ shape: "bell", frequency: { mode: "fixed", hz: 1200 } }])).available).toBe(true);
+      expect(checkFix({ ...cut(900, "main-voice"), action: "boost" as const }, odd([{ shape: "bell", frequency: { mode: "fixed", hz: 1200 } }])).available).toBe(true);
+      expect(checkFix(cut(500, "main-voice"), odd([{ shape: "bell", frequency: { mode: "sweep", minHz: 100, maxHz: 8000 } }])).available).toBe(true);
+    });
+  });
+
   it("clamps the amount to the mixer's step limit and says it did", () => {
     const strong = { control: "channel.fader" as const, channel_of: "main-voice" as const, action: "down" as const, amount_db: 10 };
     const profile = getProfile("behringer-xr18")!;

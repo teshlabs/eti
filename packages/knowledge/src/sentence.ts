@@ -1,4 +1,4 @@
-import { eqKnobHour, pickEqBand, type MixerProfile } from "@eti/mixers";
+import { eqKnobHour, pickEqBand, type EqBand, type MixerProfile } from "@eti/mixers";
 import type { Moment } from "@eti/ml";
 import { amountWord, hzPhrase, knobAmount, mainName, nearestThirdOctave, regionWord, spoken } from "./phrases";
 import { BAND_GROUPS, roleMatches } from "./roles";
@@ -75,6 +75,27 @@ export interface FixCheck {
   reason?: string;
 }
 
+const isVoiceRole = (role: string): boolean => roleMatches(role, "main-voice") || roleMatches(role, "backing") || roleMatches(role, "choir");
+
+/**
+ * The 1 to 4 kHz range carries the consonants that make words understood. A band acts there when
+ * it is a sweep set into that range, a fixed bell inside it, a high shelf whose corner is below
+ * 4 kHz, or a low shelf whose corner is above 1 kHz. A cut meant for a pitch below 1 kHz must never
+ * land there on a voice, whatever the profile data says: it would take the words out of the sermon.
+ */
+export function actsOnVoiceClarity(band: EqBand, hz: number): boolean {
+  if (hz >= 1000) return false;
+  const f = band.frequency;
+  if (f.mode === "sweep") {
+    // The band is set as near the wanted pitch as its range allows.
+    const set = Math.min(f.maxHz, Math.max(f.minHz, hz));
+    return set >= 1000 && set <= 4000;
+  }
+  if (band.shape === "shelf-high") return f.hz < 4000;
+  if (band.shape === "shelf-low") return f.hz > 1000;
+  return f.hz >= 1000 && f.hz <= 4000;
+}
+
 export function checkFix(fix: Fix, ctx: MixContext): FixCheck {
   const { profile } = ctx;
   if (fix.control.startsWith("channel.") && fix.channel_of !== undefined && resolveChannel(fix.channel_of, ctx) === null) {
@@ -82,8 +103,14 @@ export function checkFix(fix: Fix, ctx: MixContext): FixCheck {
   }
   switch (fix.control) {
     case "channel.eq": {
-      const choice = pickEqBand(profile, fix.freq_hz as number);
-      return { available: true, fixability: choice.exact ? 1 : choice.octavesAway <= 1 ? 0.7 : 0.45 };
+      const hz = fix.freq_hz as number;
+      const channel = fix.channel_of === undefined ? null : resolveChannel(fix.channel_of, ctx);
+      const choice = pickEqBand(profile, hz, channel?.n);
+      if (choice === null) return { available: false, fixability: 0, reason: `No knob on this channel reaches ${hzPhrase(hz)}` };
+      if (channel !== null && fix.action === "cut" && isVoiceRole(channel.role) && actsOnVoiceClarity(choice.band, hz)) {
+        return { available: false, fixability: 0, reason: "A cut there would make the voice harder to understand" };
+      }
+      return { available: true, fixability: choice.fixability };
     }
     case "channel.lowcut":
       return profile.lowCut.available ? { available: true, fixability: 1 } : { available: false, fixability: 0, reason: "This mixer has no low cut" };
@@ -222,7 +249,12 @@ function compose(fix: Fix, channel: ChannelInfo | null, amountDb: number | null,
   switch (fix.control) {
     case "channel.eq": {
       const hz = fix.freq_hz as number;
-      const choice = pickEqBand(profile, hz);
+      const choice = pickEqBand(profile, hz, channel?.n);
+      if (choice === null) {
+        // checkFix refuses this fix, so it is never offered; this keeps a direct call from crashing.
+        const text = `No knob on this channel reaches ${hzPhrase(hz)}.`;
+        return { instruction: text, where: text, numbers: null, steps: [text], notes };
+      }
       const band = choice.band;
       const f = band.frequency;
       if (!choice.exact) {

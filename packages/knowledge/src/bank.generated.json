@@ -1079,6 +1079,17 @@
       "action": "cut",
       "freq_hz": 500,
       "amount_db": 3
+     },
+     {
+      "control": "main.geq",
+      "action": "cut",
+      "freq_hz": 500,
+      "amount_db": 2
+     },
+     {
+      "control": "physical.mic_technique",
+      "action": "move_away",
+      "hint": "Hold the mic a little further from the mouth. Too close makes a voice boxy."
      }
     ],
     "mix-boxy": [
@@ -1461,6 +1472,11 @@
       "action": "cut",
       "freq_hz": 1000,
       "amount_db": 3
+     },
+     {
+      "control": "physical.mic_technique",
+      "action": "ask",
+      "hint": "Ask the speaker to hold the mic a little lower and to speak across it, not into it."
      }
     ]
    },
@@ -1748,6 +1764,11 @@
       "action": "boost",
       "freq_hz": 3000,
       "amount_db": 2
+     },
+     {
+      "control": "physical.mic_position",
+      "action": "move_closer",
+      "hint": "Move the choir mic a little closer to the singers. Far away, the voices lose their clear top."
      }
     ]
    },

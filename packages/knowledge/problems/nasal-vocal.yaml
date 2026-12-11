@@ -17,6 +17,8 @@ causes:
 fixes:
   honk-in-voice:
     - { control: channel.eq, channel_of: main-voice, action: cut, freq_hz: 1000, amount_db: 3 }
+    # A simple desk has no knob near 1 kHz; the reach rule keeps a 2.5 kHz MID off a 1 kHz problem.
+    - { control: physical.mic_technique, action: ask, hint: "Ask the speaker to hold the mic a little lower and to speak across it, not into it." }
 avoid:
   - { control: channel.eq, action: boost, above_hz: 700 }
 verify:

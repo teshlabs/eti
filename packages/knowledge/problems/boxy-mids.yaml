@@ -19,6 +19,9 @@ causes:
 fixes:
   voice-mic-boxy:
     - { control: channel.eq, channel_of: likely_mic, action: cut, freq_hz: 500, amount_db: 3 }
+    # Simple desks have no knob at 500 Hz, so the next two are what they get; the graphic EQ only if there is one.
+    - { control: main.geq, action: cut, freq_hz: 500, amount_db: 2 }
+    - { control: physical.mic_technique, action: move_away, hint: "Hold the mic a little further from the mouth. Too close makes a voice boxy." }
   mix-boxy:
     - { control: main.geq, action: cut, freq_hz: 500, amount_db: 3 }
     - { control: channel.eq, channel_of: dominant_instrument, action: cut, freq_hz: 500, amount_db: 2 }

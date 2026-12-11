@@ -24,6 +24,8 @@ fixes:
     - { control: channel.lowcut, channel_of: choir, action: turn_on }
   choir-dull:
     - { control: channel.eq, channel_of: choir, action: boost, freq_hz: 3000, amount_db: 2 }
+    # A desk with no knob near 3 kHz gets a position fix instead of a boost on the wrong sound.
+    - { control: physical.mic_position, action: move_closer, hint: "Move the choir mic a little closer to the singers. Far away, the voices lose their clear top." }
 avoid:
   - { control: channel.fader, action: up }
 verify:
