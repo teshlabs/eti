@@ -18,7 +18,7 @@
     roomLevel,
   } from "./lib/live";
   import { TOLERANCE_DB, toneView } from "./lib/tone";
-  import { answerFor, feedbackWatchWord, numberLines, rtaView, tilesFor, type Tile } from "./lib/answer";
+  import { answerFor, feedbackWatchWord, numberLines, readingsWait, rtaView, tilesFor, type Tile } from "./lib/answer";
   import Mark from "./Mark.svelte";
   import Learn from "./Learn.svelte";
   import { clarityAdvice, createClarityTracker, type BalanceTemplates, type ClarityReading } from "@eti/engine";
@@ -191,6 +191,7 @@
 
   const answer = $derived(answerFor({ frame, decision, level, moment: moment?.moment ?? null }));
   const tiles = $derived(tilesFor({ frame, decision, level, moment: moment?.moment ?? null, boom: tone?.zones[0] ?? null, toleranceDb: TOLERANCE_DB, balance: { taught: balance !== null, reading: advisor.balanceReading() }, clarity: { hasRoom: room?.summary != null, reading: clarity } }));
+  const waiting = $derived(readingsWait(frame, decision));
   const front = $derived(fixes.find((f) => f.kind === "active") ?? fixes[0] ?? null);
   const waitingCount = $derived(fixes.filter((f) => f.kind === "waiting").length);
   const watch = $derived(feedbackWatchWord(frame?.feedback ?? null));
@@ -276,7 +277,7 @@
     <p class="small dim notes">{split.notes.filter((n) => n.id !== "offline").map((n) => n.title).join(" · ")}</p>
   {/if}
 
-  <section class="tiles" aria-label="How it sounds">
+  <section class="tiles" class:wait={waiting !== null} aria-label="How it sounds">
     {#each tiles as tile (tile.id)}
       <button type="button" class="tile" class:off={tile.state === "off"} aria-expanded={openTile === tile.id} onclick={() => (openTile = openTile === tile.id ? null : tile.id)}>
         <span class="tile-name">{tile.name}</span>
@@ -290,6 +291,7 @@
       </button>
     {/each}
   </section>
+  {#if waiting}<p class="small dim wait-note">{waiting.note}</p>{/if}
   {#each decision.noKnob as item (item.problemId)}
     <button type="button" class="no-knob dim" onclick={() => (learning = learnFromNoKnob(item))}>{item.title}. {item.note}.</button>
   {/each}
@@ -309,7 +311,7 @@
   {/if}
 
   <section class="lines">
-    <div class="line-row">
+    <div class="line-row" class:wait={waiting !== null}>
       <span class="line-name">Ears</span>
       <span class="line-word">{offsetDb === null ? "Needs calibration" : `${earsWord(shownDose)}, ${earsNote(shownDose).toLowerCase()}`}</span>
     </div>
@@ -553,10 +555,16 @@
   .tile-word {
     font-size: 20px;
     line-height: 24px;
-    font-weight: 600;
+    font-weight: 500;
   }
+  /* Orange is for asking the volunteer to act. A tile word is a reading, so it is never orange; off-target is told by weight. */
   .tile.off .tile-word {
-    color: var(--accent);
+    font-weight: 700;
+  }
+  /* Stepped back, not hidden: still readable at 4.5 to 1, but plainly not the thing to look at. */
+  .tiles.wait,
+  .line-row.wait {
+    opacity: 0.6;
   }
   .bar-track {
     position: relative;

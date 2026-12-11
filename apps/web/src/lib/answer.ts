@@ -94,6 +94,17 @@ export function answerFor(input: AnswerInput): Answer {
   return { ...base, kind: "good", text: "Sounding good." };
 }
 
+/**
+ * While the room rings or the sound breaks up, every other reading is a reading of the fault. The four
+ * tiles and the Ears line step back, and a note says why, so one orange line is the only thing asking for a move.
+ */
+export function readingsWait(frame: AnalysisFrame | null, decision: DecisionState): { why: "ringing" | "distortion"; note: string } | null {
+  if (frame?.feedback.status === "ringing") return { why: "ringing", note: "Other readings wait until the ringing stops." };
+  const distorting = decision.cards.some((c) => (c.state === "todo" || c.state === "checking") && (c.problemId === "clipping-distortion" || c.problemId === "voice-distorting"));
+  if (distorting) return { why: "distortion", note: "Other readings wait until the sound stops breaking up." };
+  return null;
+}
+
 export type TileState = "right" | "off" | "waiting";
 
 export interface Tile {
