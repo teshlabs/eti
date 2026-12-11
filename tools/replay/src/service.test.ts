@@ -129,3 +129,24 @@ describe("a fix is judged once the meter has caught up", () => {
     expect(waited).toBeLessThanOrEqual(22);
   }, 120_000);
 });
+
+describe("advice that would contradict itself is held back", () => {
+  it("fixes the boom before raising a room that is also too quiet", () => {
+    const run = runService({ volunteerDelaySeconds: 5, scenes: [{ seconds: 70, moment: "worship", db: 62, boomDb: 18 }] }, offset);
+    expect(run.advice[0]?.problemId).toBe("sub-too-heavy");
+    expect(run.advice.some((a) => a.problemId === "too-quiet-for-moment")).toBe(false);
+  }, 120_000);
+
+  it("does not raise the main for 30 seconds after a ring clears", () => {
+    const scene = { seconds: 80, moment: "worship" as const, db: 62 };
+    const calm = runService({ volunteerDelaySeconds: 5, scenes: [scene] }, offset);
+    const early = calm.advice.find((a) => a.problemId === "too-quiet-for-moment");
+    expect(early, "without a ring the quiet room is raised").toBeDefined();
+    const rung = runService({ volunteerDelaySeconds: 1000, scenes: [{ ...scene, ringAt: 1, ringHz: 2500 }] }, offset);
+    const ring = rung.report.rings[0];
+    expect(ring).toBeDefined();
+    const raised = rung.advice.find((a) => a.problemId === "too-quiet-for-moment");
+    expect(raised, "the quiet room is still raised in the end").toBeDefined();
+    expect(raised?.t ?? 0).toBeGreaterThanOrEqual((ring?.t ?? 0) + 30);
+  }, 120_000);
+});

@@ -3824,6 +3824,17 @@
    ]
   },
   {
+   "id": "no-raise-after-ring",
+   "kind": "no_raise_after_ring",
+   "note": "For half a minute after a ring clears, nothing may be turned up on the main or on the channel that rang. It comes back at the same gain.",
+   "after_clears": [
+    "feedback-active",
+    "feedback-building",
+    "monitor-feedback"
+   ],
+   "for_s": 30
+  },
+  {
    "id": "feedback-hides-the-rest",
    "kind": "suppress",
    "note": "Ringing is the only thing worth saying while it rings; everything else waits.",
@@ -3839,6 +3850,19 @@
     "harsh-upper-mids",
     "thin-overall",
     "dull-lacking-air",
+    "too-quiet-for-moment"
+   ]
+  },
+  {
+   "id": "low-end-before-louder",
+   "kind": "suppress",
+   "note": "Bring the low end into line before raising everything; raising the main lifts the boom with it.",
+   "when_any_active": [
+    "sub-too-heavy",
+    "boomy-room-mode",
+    "lowmid-buildup"
+   ],
+   "suppress": [
     "too-quiet-for-moment"
    ]
   },

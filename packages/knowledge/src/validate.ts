@@ -229,7 +229,10 @@ export function validateCombination(raw: unknown, problemIds: readonly string[])
   if (!isText(raw["note"])) errors.push(`${id}: note is required`);
   switch (raw["kind"]) {
     case "suppress":
-      known(raw["when_active"], "when_active");
+      if (raw["when_any_active"] !== undefined) {
+        if (raw["when_active"] !== undefined) errors.push(`${id}: use when_active or when_any_active, not both`);
+        known(raw["when_any_active"], "when_any_active");
+      } else known(raw["when_active"], "when_active");
       known(raw["suppress"], "suppress");
       break;
     case "merge_cause":
@@ -239,8 +242,12 @@ export function validateCombination(raw: unknown, problemIds: readonly string[])
     case "no_raise_while":
       known(raw["while_any_active"], "while_any_active");
       break;
+    case "no_raise_after_ring":
+      known(raw["after_clears"], "after_clears");
+      if (!isNumber(raw["for_s"]) || raw["for_s"] <= 0 || raw["for_s"] > 300) errors.push(`${id}: for_s must be between 1 and 300`);
+      break;
     default:
-      errors.push(`${id}: kind must be suppress, merge_cause or no_raise_while`);
+      errors.push(`${id}: kind must be suppress, merge_cause, no_raise_while or no_raise_after_ring`);
   }
   return errors;
 }

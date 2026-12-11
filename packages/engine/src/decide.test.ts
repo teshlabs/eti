@@ -527,3 +527,47 @@ describe("how long a check waits", () => {
     expect(run(d, 22, 12, () => swinging(2)).cards[0]?.state).toBe("helped");
   });
 });
+
+describe("combinations that keep advice from contradicting itself", () => {
+  const quiet = { "level.too_quiet_for_moment": true };
+
+  it("brings the low end into line before raising everything", () => {
+    const d = createDecider();
+    // Too quiet and boomy together: raising the main would lift the boom, so only the boom is raised.
+    const state = run(d, 0, 14, () => sit({ "zone.boom.dev_db": 6 }, quiet));
+    expect(state.cards[0]?.problemId).toBe("sub-too-heavy");
+    expect(state.cards.some((c) => c.problemId === "too-quiet-for-moment")).toBe(false);
+    // Once the low end is fine, the quiet room is raised.
+    const later = run(d, 14, 14, () => sit({ "zone.boom.dev_db": 0 }, quiet));
+    expect(later.cards.some((c) => c.problemId === "too-quiet-for-moment")).toBe(true);
+  });
+
+  it("for half a minute after a ring clears, does not raise the main or the channel that rang", () => {
+    const quietProblem = PROBLEMS.find((p) => p.id === "too-quiet-for-moment") as Problem;
+    const raiseRang: Problem = { ...(JSON.parse(JSON.stringify(quietProblem)) as Problem), id: "raise-the-mic", fixes: { "whole-room-quiet": [{ control: "channel.fader", channel_of: "likely_mic", action: "up", amount_db: 2 }] } };
+    const raiseKeys: Problem = { ...(JSON.parse(JSON.stringify(quietProblem)) as Problem), id: "raise-the-keys", fixes: { "whole-room-quiet": [{ control: "channel.fader", channel_of: "keys", action: "up", amount_db: 2 }] } };
+    const ids = (cards: Array<{ problemId: string }>) => cards.map((c) => c.problemId);
+    const ring = () => sit({ "feedback.risk": 1, "feedback.freq_hz": 2500 }, { "feedback.ringing": true });
+
+    // The same fake clock for each: ring for 10 s, clear, then the room is quiet for the next 50 s.
+    const play = (problems: Problem[]) => {
+      const d = createDecider({ problems: [PROBLEMS.find((p) => p.id === "feedback-active") as Problem, ...problems], mutedSeconds: 1 });
+      const seen: Array<{ t: number; ids: string[] }> = [];
+      run(d, 0, 10, ring);
+      for (let t = 10; t < 60; t++) seen.push({ t, ids: ids(d.update({ timeSeconds: t, situation: sit({}, quiet), context: context(), confidence: 0.9, momentConfirmed: true }).cards) });
+      return seen;
+    };
+
+    for (const problem of [quietProblem, raiseRang]) {
+      const seen = play([problem]);
+      const first = seen.find((s) => s.ids.includes(problem.id));
+      // The last ringing second was 9, so nothing is raised before 39; it is offered soon after, so the rule does not hold it back for good.
+      expect(first, problem.id).toBeDefined();
+      expect(first?.t, problem.id).toBeGreaterThanOrEqual(39);
+      expect(first?.t, problem.id).toBeLessThan(45);
+    }
+    // Another channel is not the one that rang, so turning it up is fine at once.
+    const keys = play([raiseKeys]).find((s) => s.ids.includes("raise-the-keys"));
+    expect(keys?.t).toBeLessThan(25);
+  });
+});

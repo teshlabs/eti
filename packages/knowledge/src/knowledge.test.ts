@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PROFILES, getProfile } from "@eti/mixers";
 import { readBankSource, serialiseBank } from "../scripts/bank-source";
-import { COMBINATIONS, FAMILIES, FLAGS, MAX_CHECK_WINDOW_SECONDS, METRICS, PROBLEMS, RAISING_ACTIONS, buildAdvice, checkFix, evaluate, getProblem, matchProblem, pickCause, severityOf, validateProblem, type ChannelInfo, type MixContext, type Problem, type Situation } from "./index";
+import { COMBINATIONS, FAMILIES, FLAGS, MAX_CHECK_WINDOW_SECONDS, METRICS, PROBLEMS, RAISING_ACTIONS, buildAdvice, checkFix, evaluate, getProblem, matchProblem, pickCause, severityOf, validateCombination, validateProblem, type ChannelInfo, type MixContext, type Problem, type Situation } from "./index";
 
 const CHANNELS: ChannelInfo[] = [
   { n: 1, role: "main-voice", name: "Main voice" },
@@ -356,5 +356,19 @@ describe("the sentence builder", () => {
           }
     }
     expect(built).toBeGreaterThan(500);
+  });
+});
+
+describe("the combination validator", () => {
+  const ids = PROBLEMS.map((p) => p.id);
+  it("accepts the rules in the bank", () => {
+    for (const c of COMBINATIONS) expect(validateCombination(c, ids), c.id).toEqual([]);
+  });
+  it("checks the any-of and after-a-ring rules", () => {
+    expect(validateCombination({ id: "x", kind: "suppress", note: "n", when_any_active: ["sub-too-heavy"], suppress: ["too-quiet-for-moment"] }, ids)).toEqual([]);
+    expect(validateCombination({ id: "x", kind: "suppress", note: "n", when_active: ["sub-too-heavy"], when_any_active: ["sub-too-heavy"], suppress: ["too-quiet-for-moment"] }, ids).join()).toMatch(/not both/);
+    expect(validateCombination({ id: "x", kind: "no_raise_after_ring", note: "n", after_clears: ["feedback-active"], for_s: 30 }, ids)).toEqual([]);
+    expect(validateCombination({ id: "x", kind: "no_raise_after_ring", note: "n", after_clears: ["feedback-active"], for_s: 0 }, ids).join()).toMatch(/for_s/);
+    expect(validateCombination({ id: "x", kind: "no_raise_after_ring", note: "n", after_clears: ["nonsense"], for_s: 30 }, ids).join()).toMatch(/not a problem/);
   });
 });

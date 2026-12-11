@@ -6,6 +6,7 @@ import {
   RAISING_ACTIONS,
   buildAdvice,
   checkFix,
+  resolveChannel,
   matchProblem,
   pickCause,
   severityOf,
@@ -220,6 +221,8 @@ export function createDecider(options: DeciderOptions = {}): Decider {
   const mutedFor = options.mutedSeconds ?? 300;
   const measurable = (options.problems ?? PROBLEMS).filter((p) => p.measurable);
 
+  // Each feedback problem's last active time and the input numbers its fixes touch, kept for the no-raise-after-ring rule.
+  let rang = new Map<string, { last: number; channels: Set<number> }>();
   let heldSince = new Map<string, number>();
   // Fixes that did nothing or made it worse, so the next one is tried. Key: problem, cause, fix index.
   let tried = new Map<string, number>();
@@ -334,6 +337,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
 
     // Which problems are happening.
     const active: Array<{ problem: Problem; causeId: string }> = [];
+    const holding = new Set<string>();
     const trustedEnough = confidenceIn >= 0.5;
     for (const problem of measurable) {
       const match = matchProblem(problem, situation);
@@ -341,6 +345,9 @@ export function createDecider(options: DeciderOptions = {}): Decider {
         heldSince.delete(problem.id);
         continue;
       }
+      // Counted for the low-end-before-louder rule from the first second it holds, not once it has lasted: a quiet room must not
+      // be offered a raise in the seconds before the boom that goes with it has been confirmed, only to be taken back.
+      if ((mutedUntil.get(problem.id) ?? 0) <= timeSeconds) holding.add(problem.id);
       const since = heldSince.get(problem.id) ?? timeSeconds;
       heldSince.set(problem.id, since);
       // A moment still being guessed is less certain; feedback does not depend on the moment.
@@ -356,13 +363,44 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     const dropped = new Set<string>();
     let noRaise = false;
     for (const rule of COMBINATIONS) {
-      if (rule.kind === "suppress" && (rule.when_active ?? []).every((id) => activeIds.has(id))) for (const id of rule.suppress ?? []) dropped.add(id);
+      if (rule.kind === "suppress") {
+        const holds = rule.when_any_active ? rule.when_any_active.some((id) => holding.has(id)) : (rule.when_active ?? []).every((id) => activeIds.has(id));
+        if (holds) for (const id of rule.suppress ?? []) dropped.add(id);
+      }
       if (rule.kind === "no_raise_while" && (rule.while_any_active ?? []).some((id) => activeIds.has(id))) noRaise = true;
       if (rule.kind === "merge_cause") {
         const both = (rule.problems ?? []).filter((id) => active.find((a) => a.problem.id === id)?.causeId === rule.cause);
         for (const id of both.slice(1)) dropped.add(id);
       }
     }
+
+    // Remember what rang, so a ring that has just cleared cannot be answered by turning that input or the main back up.
+    for (const rule of COMBINATIONS) {
+      if (rule.kind !== "no_raise_after_ring") continue;
+      for (const a of active) {
+        if (!(rule.after_clears ?? []).includes(a.problem.id)) continue;
+        const channels = new Set<number>();
+        for (const fix of a.problem.fixes[a.causeId] ?? []) {
+          const ch = fix.channel_of === undefined ? null : resolveChannel(fix.channel_of, context);
+          if (ch) channels.add(ch.n);
+        }
+        rang.set(a.problem.id, { last: timeSeconds, channels });
+      }
+    }
+    const refusedAfterRing = (fix: Fix): boolean => {
+      if (!(RAISING_ACTIONS as readonly string[]).includes(fix.action)) return false;
+      for (const rule of COMBINATIONS) {
+        if (rule.kind !== "no_raise_after_ring") continue;
+        for (const id of rule.after_clears ?? []) {
+          const seen = rang.get(id);
+          if (!seen || timeSeconds - seen.last >= (rule.for_s ?? 0)) continue;
+          if (fix.control === "main.fader") return true;
+          const ch = fix.channel_of === undefined ? null : resolveChannel(fix.channel_of, context);
+          if (fix.control.startsWith("channel.") && ch !== null && seen.channels.has(ch.n)) return true;
+        }
+      }
+      return false;
+    };
 
     // Choose a fix for each remaining problem and score it.
     noKnob = [];
@@ -379,6 +417,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
         const triedAt = tried.get(`${problem.id}:${causeId}:${i}`);
         if (triedAt !== undefined && timeSeconds - triedAt < TRIED_FOR_SECONDS) continue;
         if (noRaise && (RAISING_ACTIONS as readonly string[]).includes(fix.action)) continue;
+        if (refusedAfterRing(fix)) continue;
         const check = checkFix(fix, context);
         if (!check.available) {
           if (check.reason?.startsWith("No knob")) outOfReach = true;
@@ -566,6 +605,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     state: () => last,
     reset() {
       heldSince = new Map();
+      rang = new Map();
       tried = new Map();
       knownMoment = null;
       mutedUntil = new Map();
