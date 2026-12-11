@@ -1,4 +1,4 @@
-import type { AnalysisFrame, BalanceGroup, BalanceReading, Card, DecisionState } from "@eti/engine";
+import type { AnalysisFrame, BalanceGroup, BalanceReading, Card, ClarityReading, DecisionState } from "@eti/engine";
 import { MOMENT_LOUDNESS, loudnessForMoment } from "@eti/engine";
 import { spoken } from "@eti/knowledge";
 import type { Moment } from "@eti/ml";
@@ -93,12 +93,14 @@ export function answerFor(input: AnswerInput): Answer {
 export type TileState = "right" | "off" | "waiting";
 
 export interface Tile {
-  id: "loud" | "voice" | "band" | "low";
+  id: "loud" | "voice" | "band" | "low" | "words";
   name: string;
   word: string;
   state: TileState;
   /** A thin bar with a shaded right zone, 0 to 100, when something was measured. */
   bar: { level: number; zoneLeft: number; zoneWidth: number } | null;
+  /** Only the words tile: the index and the ratio behind the word, for Show numbers. */
+  engineer?: string;
 }
 
 const VOICE_BURIED = new Set(["lead-vocal-buried", "keys-covering-vocals", "pastor-speech-unclear", "backing-overpowering-lead", "choir-unclear", "crowd-noise-covering-speech"]);
@@ -118,6 +120,16 @@ export interface TilesInput {
   toleranceDb: number;
   /** Whether the band has been taught in the line check, and the latest balance reading. Missing means not taught. */
   balance?: { taught: boolean; reading: BalanceReading | null };
+  /** Whether the room check was done, and the latest reading. The words tile is added only while someone is speaking. */
+  clarity?: { hasRoom: boolean; reading: ClarityReading | null };
+}
+
+/** The words tile: Clear, Mostly clear or Hard to follow, or an honest request for the room check. */
+export function wordsTile(input: NonNullable<TilesInput["clarity"]>, silent: boolean): Tile {
+  if (!input.hasRoom) return { id: "words", name: "Can people hear the words?", word: "Do the room check to see this.", state: "waiting", bar: null };
+  if (silent || !input.reading) return { id: "words", name: "Can people hear the words?", word: "Listening", state: "waiting", bar: null };
+  const r = input.reading;
+  return { id: "words", name: "Can people hear the words?", word: r.word, state: r.word === "Clear" ? "right" : "off", bar: null, engineer: `STI ${r.sti.toFixed(2)}, speech ${r.snrDb.toFixed(1)} dB over the pauses` };
 }
 
 const GROUP_WORD: Record<BalanceGroup, string> = {
@@ -150,7 +162,7 @@ export function balanceWord(balance: TilesInput["balance"]): { word: string; sta
 }
 
 export function tilesFor(input: TilesInput): Tile[] {
-  const { frame, decision, level, moment, boom, toleranceDb, balance } = input;
+  const { frame, decision, level, moment, boom, toleranceDb, balance, clarity } = input;
   const open = decision.cards.filter((c) => c.state === "todo" || c.state === "checking");
 
   let loud: Tile;
@@ -194,7 +206,9 @@ export function tilesFor(input: TilesInput): Tile[] {
         state: boom.status === "good" ? "right" : "off",
         bar: { level: clamp(50 + boom.deviationDb * 4), zoneLeft: 50 - toleranceDb * 4, zoneWidth: toleranceDb * 8 },
       };
-  return [loud, voice, band, low];
+  const tiles = [loud, voice, band, low];
+  if (moment === "speaking" && clarity) tiles.push(wordsTile(clarity, !frame || silent));
+  return tiles;
 }
 
 /** The line under the feedback watch: calm, or the pitch it is watching or ringing at. */

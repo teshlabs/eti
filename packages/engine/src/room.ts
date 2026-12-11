@@ -24,6 +24,8 @@ export interface RoomSummary {
   brightnessDb: number;
   reliable: boolean;
   passesHeard: number;
+  /** Echo time in each octave, 125 Hz to 4 kHz. Missing in rooms saved before the clarity tile; the speech-range figure is used then. */
+  rt60ByOctave?: Array<{ centreHz: number; rt60Seconds: number | null }>;
   /** Full response, kept so later phases can tell where a problem sits against the room. */
   centres: number[];
   levelsDb: number[];
@@ -69,6 +71,7 @@ export function summariseRoom(m: RoomMeasurement): RoomSummary {
     brightnessDb: mean(inRange(centres, levelsDb, 4000, 10000)) - mean(inRange(centres, levelsDb, 250, 2000)),
     reliable: m.reliable,
     passesHeard: m.passesHeard,
+    rt60ByOctave: m.rt60ByOctave.map((o) => ({ centreHz: o.centreHz, rt60Seconds: o.rt60Seconds === null ? null : Math.round(o.rt60Seconds * 100) / 100 })),
     centres,
     levelsDb,
   };
