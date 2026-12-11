@@ -36,6 +36,7 @@
     setup,
     setupName,
     balance = null,
+    balanceAdvice = false,
     onBalanceLearned,
     showNumbers,
     onShowNumbers,
@@ -65,6 +66,7 @@
     setupName: string;
     /** What the band sounds like in this room, from the line check. Null: the band tile says Not sure. */
     balance?: BalanceTemplates | null;
+    balanceAdvice?: boolean;
     onBalanceLearned?: (templates: BalanceTemplates) => void;
     /** One switch for the whole phone; numbers stay behind it. */
     showNumbers: boolean;
@@ -109,7 +111,7 @@
   // The frame as the engine judges it: thumps with no voice are the phone being handled, which the signal alone does not show.
   let extraIssues = $state.raw<GuardIssue[]>([]);
   let learning = $state.raw<LearnTopic | null>(null);
-  const clarityTracker = createClarityTracker();
+  const clarityTracker = createClarityTracker(advisor.floor);
   let clarity = $state.raw<ClarityReading | null>(null);
 
   $effect(() => {
@@ -127,11 +129,21 @@
       dose += doseFraction(spl, dt);
       shownDose = dose;
     }
-    // The words tile reads the speech level and the pauses between phrases while someone is speaking.
-    clarity = clarityTracker.update(frame.timeSeconds, frame.level.aSlowDbfs, moment?.moment === "speaking" && !frame.guard.issues.includes("silent"), room?.summary ?? null, (instruments ?? []).some((i) => i.present === true && i.id !== "speech" && i.id !== "singing"));
-    decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer, mainWord, balance });
+    // The advisor goes first: its gate feeds the ambient floor that the words measure reads.
+    decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer, mainWord, balance, balanceAdvice });
     programPresent = advisor.program().programPresent;
     extraIssues = advisor.extraGuardIssues();
+    // The words tile reads the speech level and the pauses between phrases while someone is speaking.
+    clarity = clarityTracker.update({
+      timeSeconds: frame.timeSeconds,
+      leqFramesDbfs: frame.leqFramesDbfs,
+      bandCentres: frame.speechBands.centres,
+      bandLevelsDb: frame.speechBands.levelsDb,
+      speaking: moment?.moment === "speaking" && !frame.guard.issues.includes("silent"),
+      excluded: frame.guard.issues.includes("clipping") || frame.guard.issues.includes("handling"),
+      room: room?.summary ?? null,
+      bandPlaying: (instruments ?? []).some((i) => i.present === true && i.id !== "speech" && i.id !== "singing"),
+    });
     log?.push({
       t: frame.timeSeconds,
       splA: spl,

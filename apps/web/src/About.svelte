@@ -5,6 +5,8 @@
   let {
     version,
     developerMode,
+    balanceAdvice,
+    onBalanceAdvice,
     showNumbers,
     onShowNumbers,
     onEnableDeveloper,
@@ -21,6 +23,8 @@
   }: {
     version: string;
     developerMode: boolean;
+    balanceAdvice: boolean;
+    onBalanceAdvice: (on: boolean) => void;
     showNumbers: boolean;
     onShowNumbers: (on: boolean) => void;
     onEnableDeveloper: () => void;
@@ -107,6 +111,9 @@
     <div class="card">
       <h2>Developer mode is on</h2>
       <p class="dim small">Shows tools for testing, such as recording a service. Ordinary users do not need it.</p>
+      <h2>Balance advice</h2>
+      <p class="dim small">Lets the taught balance of the band drive advice. Off by default: it is not accurate enough yet, so Etí says Not sure about balance.</p>
+      <label class="switch-row"><input type="checkbox" checked={balanceAdvice} onchange={(e) => onBalanceAdvice(e.currentTarget.checked)} /> Use balance for advice</label>
       <h2>Speed test</h2>
       <p class="dim small">Times the measuring engine on 10 seconds of noise. The audio thread must stay under 30% of real time.</p>
       <button class="secondary" onclick={speedTest} disabled={testing}>{testing ? "Running" : "Run speed test"}</button>
@@ -114,6 +121,10 @@
       <button class="secondary" onclick={onDisableDeveloper}>Turn developer mode off</button>
     </div>
   {/if}
+  <div class="card">
+    <h2>What Etí cannot hear yet</h2>
+    <p class="dim small">How loud each instrument is against the others (balance) is not reliable enough yet, so Etí says Not sure about it instead of guessing. Level, tone, feedback and clarity are measured from the room.</p>
+  </div>
   <p class="dim small">Etí by Tesh Labs</p>
 </section>
 

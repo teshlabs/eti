@@ -19,6 +19,7 @@ function frame(t: number, over: Partial<AnalysisFrame> = {}, bandOver?: (fc: num
     leqFramesDbfs: [],
     leqA: { oneMinute: -30, tenMinute: -30, sixtyMinute: -30 } as unknown as AnalysisFrame["leqA"],
     bands: { centres, levelsDb: flatBands(bandOver) },
+    speechBands: { centres: [], levelsDb: [] },
     lowEnd: { subDb: -40, sustainedDb: -45, peakDb: -35, punchDb: 8, kickCount: 0, coveredSeconds: 3 },
     sibilance: { sibilanceDb: -50, voiceDb: -40, ratioDb: -10 },
     feedback: { timeSeconds: t, status: "clear", tones: [] },

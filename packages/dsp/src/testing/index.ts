@@ -7,3 +7,5 @@ export type {
   DecayingImpulseSpec,
   FeedbackToneSpec,
 } from "./signals";
+export { addInto, atLevel, bass, inRoom, keys, kick, voice } from "./instruments";
+export type { KeysPatch, Take } from "./instruments";

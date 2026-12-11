@@ -1,12 +1,12 @@
 import {
   createBandAnalyser,
   createCascade,
-  createWeightingFilter,
   highpassSection,
   createFeedbackDetector,
   createLeqMeter,
   createLoudnessMeter,
   createLowEndMeter,
+  createWeightingFilter,
   createSibilanceMeter,
   createWeightedLevelMeter,
   type FeedbackReport,
@@ -41,6 +41,8 @@ export interface AnalysisFrame {
   leqA: LeqLevels;
   /** One-third-octave levels. `centres` never changes, so a consumer can keep the first copy. */
   bands: { centres: number[]; levelsDb: number[] };
+  /** Third-octave levels from a short 85 ms window with almost no smoothing, from 100 Hz: fast enough to see a pause between phrases. For the clarity measure only. */
+  speechBands: { centres: number[]; levelsDb: number[] };
   lowEnd: LowEndReading;
   sibilance: SibilanceReading;
   /** The latest verdict, raised to ringing if it rang at any point since the last frame, so a short ring is never missed between two frames. */
@@ -79,6 +81,9 @@ export function createAnalysisPipeline(options: { sampleRate: number }): Analysi
   const { sampleRate } = options;
   if (!(sampleRate >= 24000)) throw new RangeError("sampleRate must be at least 24000");
 
+  // About 85 ms of sound whatever the sample rate, rounded up to a power of two for the FFT.
+  const speechFft = 2 ** Math.ceil(Math.log2(sampleRate * 0.085));
+
   function build() {
     return {
       guard: createListenGuard(sampleRate),
@@ -97,6 +102,15 @@ export function createAnalysisPipeline(options: { sampleRate: number }): Analysi
         maxHz: Math.min(16000, sampleRate / 2 / 1.13),
         smoothingSeconds: 1,
       }),
+      speechBands: createBandAnalyser({
+        sampleRate,
+        fftSize: speechFft,
+        hopSize: Math.min(speechFft, Math.round(sampleRate * 0.05)),
+        perOctave: 3,
+        minHz: 100,
+        maxHz: Math.min(10000, sampleRate / 2 / 1.13),
+        smoothingSeconds: 0.05,
+      }),
       aFilter: createWeightingFilter("A", sampleRate),
       lowEnd: createLowEndMeter(sampleRate),
       sibilance: createSibilanceMeter(sampleRate),
@@ -113,7 +127,6 @@ export function createAnalysisPipeline(options: { sampleRate: number }): Analysi
   let lastGuard: GuardReport = { confidence: 1, issues: [], levelDbfs: Number.NEGATIVE_INFINITY };
   let lastFeedback: FeedbackReport = { timeSeconds: 0, status: "clear", tones: [] };
   let ringingSinceFrame: FeedbackReport | null = null;
-
   let filtered = new Float32Array(2048);
   const blockSamples = Math.round(sampleRate * 0.1);
   let blockSum = 0;
@@ -150,6 +163,7 @@ export function createAnalysisPipeline(options: { sampleRate: number }): Analysi
         }
       }
       m.bands.push(block);
+      m.speechBands.push(block);
       m.lowEnd.push(block);
       m.sibilance.push(block);
       for (const report of m.feedback.push(block)) {
@@ -169,6 +183,7 @@ export function createAnalysisPipeline(options: { sampleRate: number }): Analysi
         leqFramesDbfs: pendingBlocks.splice(0),
         leqA: m.leq.levels(),
         bands: { centres: m.bands.bands.map((b) => b.centre), levelsDb: Array.from(m.bands.levelsDb) },
+        speechBands: { centres: m.speechBands.bands.map((b) => b.centre), levelsDb: Array.from(m.speechBands.levelsDb) },
         lowEnd: m.lowEnd.reading(),
         sibilance: m.sibilance.reading(),
         feedback,

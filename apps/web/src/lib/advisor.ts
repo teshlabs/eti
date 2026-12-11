@@ -1,4 +1,4 @@
-import { BALANCE_GROUPS, createBalanceTracker, createDecider, createProgramGate, createSituationBuilder, dominantRole, heardGroups, voiceHeard, type GuardIssue, type ProgramGateState, type BalanceGroup, type BalanceReading, type BalanceTemplates, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider } from "@eti/engine";
+import { BALANCE_GROUPS, createBalanceTracker, createDecider, createProgramGate, createSituationBuilder, dominantRole, heardGroups, voiceHeard, type AmbientFloor, type GuardIssue, type ProgramGateState, type BalanceGroup, type BalanceReading, type BalanceTemplates, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider } from "@eti/engine";
 import { canonicalRole, ROLE_GROUPS, type MixContext } from "@eti/knowledge";
 import { profileFor, type MixerRecord } from "./mixer-setup";
 import type { RoomRecord } from "./room-store";
@@ -21,6 +21,11 @@ export interface AdvisorInput {
   mainWord?: string;
   /** What the band sounds like in this room, taught in the line check. Null or missing: balance says Not sure. */
   balance?: BalanceTemplates | null;
+  /**
+   * Whether the balance estimate may drive advice. Off by default: the estimator has not met its accuracy target yet, so
+   * with this off every balance metric is null and no card or channel name comes from it.
+   */
+  balanceAdvice?: boolean;
 }
 
 export interface AdvisorOptions {
@@ -56,6 +61,8 @@ export interface Advisor {
   balanceReading(): BalanceReading | null;
   /** Whether there is a service to judge: false is "Nothing playing", with the raw readings still shown as room noise. */
   program(): ProgramGateState;
+  /** The ambient floor the gate keeps, shared with the clarity measure so quiet means the same thing to both. */
+  floor: AmbientFloor;
   /** Guard issues the engine adds to the signal's own: thumps with no voice are the phone being handled. */
   extraGuardIssues(): GuardIssue[];
   reset(): void;
@@ -127,12 +134,13 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
       // The decision layer counts in seconds; a faster feed would only make every wait shorter than it says.
       if (t - lastTime < 1) return decider.state();
       lastTime = t;
-      const context = mixContext(input.mixer, input.moment, input.instruments, input.mainWord, reading?.trusted && reading.dominant ? reading.dominant.group : null, reading?.trusted ? trustedGroups(reading) : []);
+      const usable = input.balanceAdvice === true ? reading : null;
+      const context = mixContext(input.mixer, input.moment, input.instruments, input.mainWord, usable?.trusted && usable.dominant ? usable.dominant.group : null, usable?.trusted ? trustedGroups(usable) : []);
       const situation = builder.update({
         frame: input.frame,
         moment: input.moment?.moment ?? null,
         instruments: input.instruments,
-        balance: reading,
+        balance: usable,
         // The recogniser's speech rhythm is not passed on yet, so the speech-clarity rule that needs it stays quiet.
         speechModulation: null,
         offsetDb: input.offsetDb,
@@ -170,6 +178,7 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
     skip: (id, t) => decider.skip(id, t),
     state: () => decider.state(),
     balanceReading: () => reading,
+    floor: gate.floor,
     program: () => gate.state(),
     extraGuardIssues: () => extraIssues,
     reset() {

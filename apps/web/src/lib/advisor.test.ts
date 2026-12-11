@@ -20,6 +20,7 @@ function frame(t: number, boomExtra = 0, confidence = 0.9, levelDb = -30): Analy
     loudness: { momentaryLufs: -20, shortTermLufs: -20 },
     level: { zSlowDbfs: -30, aSlowDbfs: -30, cSlowDbfs: -28 },
     leqFramesDbfs: blocks(levelDb),
+    speechBands: { centres: [], levelsDb: [] },
     leqA: { oneMinute: -30, tenMinute: -30, sixtyMinute: -30 } as unknown as AnalysisFrame["leqA"],
     bands: { centres, levelsDb: centres.map((fc) => -30 + baseLevel(fc) + (fc < 160 ? boomExtra : 0)) },
     lowEnd: { subDb: -40, sustainedDb: -45, peakDb: -35, punchDb: 8, kickCount: 0, coveredSeconds: 3 },
