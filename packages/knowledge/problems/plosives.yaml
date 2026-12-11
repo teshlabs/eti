@@ -16,7 +16,7 @@ causes:
     label: P and B sounds are puffing into the mic
 fixes:
   p-sounds-thump:
-    - { control: channel.lowcut, channel_of: pastor, action: turn_on }
+    - { control: channel.lowcut, channel_of: main-voice, action: turn_on }
     - { control: physical.mic_technique, action: ask, hint: "Ask the speaker to hold the mic slightly below the mouth, pointing up." }
 avoid:
   - { control: channel.eq, action: boost, below_hz: 150 }

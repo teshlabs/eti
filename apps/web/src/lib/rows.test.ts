@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AnalysisFrame, InstrumentState } from "@eti/engine";
-import { defaultSetup, withCount } from "./setup";
+import { defaultInputs, withCount, withTypicalBand } from "./setup";
 import { liveRows } from "./rows";
 import { ALL_MOMENTS_COVERED, loudnessSentence } from "./moments";
 
@@ -17,13 +17,14 @@ function frameWithBoom(boomBoostDb: number, kicks = 0, punchDb = 0): AnalysisFra
 }
 
 describe("live rows", () => {
-  const setup = defaultSetup();
+  const setup = withCount(withCount(withCount(withCount(withTypicalBand(defaultInputs()), "subwoofers", 1), "organ", 1), "electric-guitar", 1), "talking-drum", 1);
 
   it("shows only what Setup counted", () => {
-    const rows = liveRows({ setup: withCount(withCount(setup, "organ", 0), "guitar", 0), instruments: null, frame: null });
+    const rows = liveRows({ setup: withCount(withCount(setup, "organ", 0), "electric-guitar", 0), instruments: null, frame: null });
     const names = rows.flatMap((g) => g.rows.map((r) => r.name));
     expect(names).not.toContain("Guitar");
-    expect(names).toContain("Pastor mic");
+    expect(names).not.toContain("Organ");
+    expect(names).toContain("Main voice");
     expect(names).toContain("Subwoofers");
   });
 
@@ -45,7 +46,7 @@ describe("live rows", () => {
     const find = (id: string) => rows.flatMap((g) => g.rows).find((r) => r.id === id);
     expect(find("keys")?.state).toBe("Not playing");
     expect(find("kit")?.state).toBe("Not sure");
-    expect(find("pastor")?.state).toBe("Not sure");
+    expect(find("main-voice")?.state).toBe("Not sure");
   });
 
   it("never claims to hear the talking drum", () => {
@@ -54,8 +55,8 @@ describe("live rows", () => {
     expect(row?.note).toMatch(/cannot pick out/);
   });
 
-  it("puts the backing vocal count in the name", () => {
-    expect(liveRows({ setup, instruments: null, frame: null }).flatMap((g) => g.rows).find((r) => r.id === "backing")?.name).toBe("Backing vocals (4)");
+  it("puts the backing voice count in the name", () => {
+    expect(liveRows({ setup, instruments: null, frame: null }).flatMap((g) => g.rows).find((r) => r.id === "backing")?.name).toBe("Backing voices (2)");
   });
 });
 

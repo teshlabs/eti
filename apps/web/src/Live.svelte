@@ -2,9 +2,10 @@
   import { loudnessForMoment, type AnalysisFrame, type InstrumentState, type MomentState } from "@eti/engine";
   import type { Moment } from "@eti/ml";
   import type { RecognitionStatus } from "./lib/recognition";
-  import { MOMENT_BUTTONS, loudnessSentence, momentLabel } from "./lib/moments";
+  import { loudnessSentence, momentButtons, momentLabel } from "./lib/moments";
+  import type { VenueType } from "./lib/venue";
   import { liveRows } from "./lib/rows";
-  import type { SetupRecord } from "./lib/setup";
+  import type { InputsRecord } from "./lib/setup";
   import {
     confidenceWord,
     doseFraction,
@@ -30,6 +31,8 @@
     frame,
     offsetDb,
     setup,
+    venue,
+    mainWord,
     mixer,
     room,
     moment,
@@ -49,7 +52,11 @@
   }: {
     frame: AnalysisFrame | null;
     offsetDb: number | null;
-    setup: SetupRecord;
+    setup: InputsRecord;
+    /** What kind of place this is, which changes the words for the moments. */
+    venue: VenueType;
+    /** What this place calls the main speakers. */
+    mainWord: string;
     mixer: MixerRecord;
     room: RoomRecord | null;
     moment: MomentState | null;
@@ -98,7 +105,7 @@
       dose += doseFraction(spl, dt);
       shownDose = dose;
     }
-    decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer });
+    decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer, mainWord });
     log?.push({
       t: frame.timeSeconds,
       splA: spl,
@@ -146,7 +153,7 @@
   // Until recognition has a moment, the plain hearing-safety words apply; after that the words are about the moment.
   const word = $derived.by(() => {
     if (level === null) return null;
-    if (moment?.moment) return loudnessSentence(loudnessForMoment(moment.moment, level), moment.moment);
+    if (moment?.moment) return loudnessSentence(loudnessForMoment(moment.moment, level), moment.moment, venue);
     return loudnessWord(level);
   });
   const levelVerdict = $derived(level === null ? null : loudnessForMoment(moment?.moment ?? null, level));
@@ -210,13 +217,13 @@
       <span class="small dim">{momentNote}</span>
     </div>
     <div class="moment-grid">
-      {#each MOMENT_BUTTONS as b (b.id)}
+      {#each momentButtons(venue) as b (b.id)}
         <button type="button" class="moment" aria-pressed={moment?.moment === b.id} onclick={() => onPickMoment(b.id)}>{b.label}</button>
       {/each}
     </div>
     {#if moment?.status === "manual"}
       <button type="button" class="textbtn" onclick={onAutoMoment}>
-        Go back to automatic{moment.automatic ? ` (Etí hears ${momentLabel(moment.automatic).toLowerCase()})` : ""}
+        Go back to automatic{moment.automatic ? ` (Etí hears ${momentLabel(moment.automatic, venue).toLowerCase()})` : ""}
       </button>
     {/if}
   </section>

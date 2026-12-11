@@ -103,7 +103,7 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
   const log = createServiceLog(Date.UTC(2026, 11, 6, 9, 0));
   const profile = getProfile("behringer-xr18");
   if (!profile) throw new Error("profile missing");
-  const channels = ["pastor", "lead", "backing", "keys", "kit", "bass", "guitar"].map((role, i) => ({ n: i + 1, role, name: role }));
+  const channels = ["main-voice", "backing", "keys", "snare", "bass", "electric-guitar"].map((role, i) => ({ n: i + 1, role, name: role }));
 
   // The level of the reference noise reads 80 dB, so a scene at X dB is the reference scaled by (X - 80) dB.
   const referenceDb = 80;

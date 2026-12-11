@@ -1,70 +1,67 @@
+import { ALL_ITEMS, MAX_COUNT, SPEAKER_IDS, TYPICAL_BAND, UNSPLIT_DRUMS, itemById, type Connection } from "./inputs";
+
 /**
- * Step 1 of setup: what the church has. Every count can be changed; the starting
- * numbers are a typical Lagos church band so most volunteers only adjust a few.
+ * Step 1 of setup: what the church has. People add only what they have, so a new setup holds
+ * the one Main voice and nothing else. The "Typical church band" quick fill is a shortcut, not
+ * a default.
  */
 
-export interface SetupItem {
-  id: string;
-  name: string;
-}
+export { MAX_COUNT };
 
-export interface SetupGroup {
-  title: string;
-  items: SetupItem[];
-  /** Speakers are counted apart from inputs, so the two totals can be checked against the mixer. */
-  speakers?: boolean;
-}
-
-export const SETUP_GROUPS: readonly SetupGroup[] = [
-  { title: "Voices", items: [{ id: "pastor", name: "Pastor mic" }, { id: "lead", name: "Lead vocal mic" }, { id: "backing", name: "Backing vocal mics" }, { id: "choir", name: "Choir mics" }] },
-  { title: "Drums and percussion", items: [{ id: "kit", name: "Drum kit" }, { id: "talking", name: "Talking drum" }, { id: "perc", name: "Congas / percussion" }] },
-  { title: "Keys", items: [{ id: "keys", name: "Keyboard" }, { id: "organ", name: "Organ" }, { id: "piano", name: "Piano" }] },
-  { title: "Strings and horns", items: [{ id: "bass", name: "Bass guitar" }, { id: "guitar", name: "Guitar" }, { id: "violin", name: "Violin" }, { id: "horns", name: "Sax / trumpet" }] },
-  { title: "Speakers", speakers: true, items: [{ id: "tops", name: "Main speakers" }, { id: "subs", name: "Subwoofers" }, { id: "monitors", name: "Stage monitors" }] },
-];
-
-export const MAX_COUNT = 24;
-
-export const DEFAULT_CHURCH_NAME = "My church";
-
-export interface SetupRecord {
-  /** What the Home screen calls the place: "Main hall", "Lagos branch". */
-  churchName: string;
+export interface InputsRecord {
+  /** Count per catalogue item id. Items at zero are simply absent. */
   counts: Record<string, number>;
-  /** Things the volunteer added that are not in the list. They count as inputs. */
+  /** For items that can be plugged in or miked: the answer, once given. It changes the advice. */
+  connections: Record<string, Connection>;
+  /** Things the volunteer added that are not in the catalogue. They count as inputs. */
   extras: Array<{ id: string; name: string; count: number }>;
   updatedAt: number;
 }
 
-export const DEFAULT_COUNTS: Readonly<Record<string, number>> = {
-  pastor: 1, lead: 1, backing: 4, choir: 0,
-  kit: 1, talking: 1, perc: 0,
-  keys: 1, organ: 0, piano: 0,
-  bass: 1, guitar: 1, violin: 0, horns: 0,
-  tops: 2, subs: 1, monitors: 2,
-};
-
-export function defaultSetup(now = Date.now()): SetupRecord {
-  return { churchName: DEFAULT_CHURCH_NAME, counts: { ...DEFAULT_COUNTS }, extras: [], updatedAt: now };
+export function defaultInputs(now = Date.now()): InputsRecord {
+  return { counts: { "main-voice": 1 }, connections: {}, extras: [], updatedAt: now };
 }
 
 function clamp(n: number): number {
   return Math.max(0, Math.min(MAX_COUNT, Math.round(n)));
 }
 
-export function withCount(record: SetupRecord, id: string, count: number): SetupRecord {
+export function withCount(record: InputsRecord, id: string, count: number): InputsRecord {
   if (record.extras.some((e) => e.id === id)) {
     return { ...record, extras: record.extras.map((e) => (e.id === id ? { ...e, count: clamp(count) } : e)) };
   }
-  return { ...record, counts: { ...record.counts, [id]: clamp(count) } };
+  // The main voice is exactly one input: it can be taken away but never counted past one.
+  const limit = itemById(id)?.single ? 1 : MAX_COUNT;
+  const next = Math.min(clamp(count), limit);
+  const counts = { ...record.counts };
+  if (next === 0) delete counts[id];
+  else counts[id] = next;
+  const connections = { ...record.connections };
+  if (next === 0) delete connections[id];
+  return { ...record, counts, connections };
 }
 
-export function countOf(record: SetupRecord, id: string): number {
+export function countOf(record: InputsRecord, id: string): number {
   return record.counts[id] ?? record.extras.find((e) => e.id === id)?.count ?? 0;
 }
 
+/** True when the church has at least one input from any of these items. */
+export function hasAny(record: InputsRecord, ids: readonly string[]): boolean {
+  return ids.some((id) => countOf(record, id) > 0);
+}
+
+/** Add one more of an item (the first tap on its add button). */
+export function withAdded(record: InputsRecord, id: string): InputsRecord {
+  return withCount(record, id, countOf(record, id) + 1);
+}
+
+export function withConnection(record: InputsRecord, id: string, connection: Connection): InputsRecord {
+  if (!itemById(id)?.connectable || countOf(record, id) === 0) return record;
+  return { ...record, connections: { ...record.connections, [id]: connection } };
+}
+
 /** Add a named extra input. Blank names and repeats are ignored; a repeat just adds one more. */
-export function withExtra(record: SetupRecord, rawName: string): SetupRecord {
+export function withExtra(record: InputsRecord, rawName: string): InputsRecord {
   const name = rawName.trim().replace(/\s+/g, " ").slice(0, 30);
   if (name === "") return record;
   const existing = record.extras.find((e) => e.name.toLowerCase() === name.toLowerCase());
@@ -73,9 +70,17 @@ export function withExtra(record: SetupRecord, rawName: string): SetupRecord {
   return { ...record, extras: [...record.extras, { id, name, count: 1 }] };
 }
 
-const SPEAKER_IDS = new Set(SETUP_GROUPS.filter((g) => g.speakers).flatMap((g) => g.items.map((i) => i.id)));
+/** The "Typical church band" quick fill. It replaces the counts, keeping any answers already given about DI or miked. */
+export function withTypicalBand(record: InputsRecord): InputsRecord {
+  const counts: Record<string, number> = { ...TYPICAL_BAND };
+  // Speakers are not part of a band; keep what was already counted.
+  for (const id of SPEAKER_IDS) if (record.counts[id]) counts[id] = record.counts[id] as number;
+  const connections: Record<string, Connection> = {};
+  for (const [id, c] of Object.entries(record.connections)) if (counts[id]) connections[id] = c;
+  return { ...record, counts, connections, extras: record.extras };
+}
 
-export function setupTotals(record: SetupRecord): { inputs: number; speakers: number } {
+export function inputTotals(record: InputsRecord): { inputs: number; speakers: number } {
   let inputs = 0;
   let speakers = 0;
   for (const [id, count] of Object.entries(record.counts)) {
@@ -86,32 +91,40 @@ export function setupTotals(record: SetupRecord): { inputs: number; speakers: nu
   return { inputs, speakers };
 }
 
-/** A line for the Home screen: "11 inputs · 2 tops, 1 sub". */
-export function setupSummary(record: SetupRecord): string {
-  const { inputs } = setupTotals(record);
-  const tops = countOf(record, "tops");
-  const subs = countOf(record, "subs");
-  const speakerBits = [tops > 0 ? `${tops} ${tops === 1 ? "top" : "tops"}` : "", subs > 0 ? `${subs} ${subs === 1 ? "sub" : "subs"}` : ""].filter(Boolean);
+/** A line for Home: "11 inputs · 2 main speakers, 1 sub". */
+export function inputSummary(record: InputsRecord, mainWord = "Main"): string {
+  const { inputs } = inputTotals(record);
+  const tops = countOf(record, "main-speakers");
+  const subs = countOf(record, "subwoofers");
+  const speakerBits = [tops > 0 ? `${tops} ${mainWord.toLowerCase() === "main" ? (tops === 1 ? "main speaker" : "main speakers") : `${mainWord} ${tops === 1 ? "speaker" : "speakers"}`}` : "", subs > 0 ? `${subs} ${subs === 1 ? "sub" : "subs"}` : ""].filter(Boolean);
   return [`${inputs} ${inputs === 1 ? "input" : "inputs"}`, speakerBits.join(", ")].filter(Boolean).join(" · ");
 }
 
-/** Checks the loaded value is something this version can use; older or damaged records fall back to the default. */
-export function sanitiseSetup(value: unknown): SetupRecord {
-  const base = defaultSetup(0);
-  if (typeof value !== "object" || value === null) return { ...base, updatedAt: Date.now() };
-  const v = value as Partial<SetupRecord>;
-  const counts: Record<string, number> = { ...DEFAULT_COUNTS };
+/** The drum inputs that came from the old single "Drum kit" and are still unsplit. Setup asks the volunteer to name the mics. */
+export function drumsNeedSplit(record: InputsRecord): boolean {
+  return countOf(record, UNSPLIT_DRUMS.id) > 0;
+}
+
+/** Checks the loaded value is something this version can use; damaged records fall back to the default. */
+export function sanitiseInputs(value: unknown): InputsRecord {
+  if (typeof value !== "object" || value === null) return defaultInputs();
+  const v = value as Partial<InputsRecord>;
+  const counts: Record<string, number> = {};
   if (v.counts && typeof v.counts === "object") {
-    for (const id of Object.keys(DEFAULT_COUNTS)) {
-      const n = (v.counts as Record<string, unknown>)[id];
-      if (typeof n === "number" && Number.isFinite(n)) counts[id] = clamp(n);
+    for (const item of [...ALL_ITEMS, UNSPLIT_DRUMS]) {
+      const n = (v.counts as Record<string, unknown>)[item.id];
+      if (typeof n === "number" && Number.isFinite(n)) {
+        const c = Math.min(clamp(n), item.single ? 1 : MAX_COUNT);
+        if (c > 0) counts[item.id] = c;
+      }
     }
+  }
+  const connections: Record<string, Connection> = {};
+  if (v.connections && typeof v.connections === "object") {
+    for (const [id, c] of Object.entries(v.connections)) if ((c === "di" || c === "miked") && itemById(id)?.connectable && counts[id]) connections[id] = c;
   }
   const extras = Array.isArray(v.extras)
     ? v.extras.filter((e) => e && typeof e.id === "string" && typeof e.name === "string" && typeof e.count === "number").map((e) => ({ id: e.id, name: e.name.slice(0, 30), count: clamp(e.count) }))
     : [];
-  const name = typeof v.churchName === "string" ? v.churchName.trim().replace(/\s+/g, " ").slice(0, 40) : "";
-  return { churchName: name === "" ? DEFAULT_CHURCH_NAME : name, counts, extras, updatedAt: typeof v.updatedAt === "number" ? v.updatedAt : Date.now() };
+  return { counts, connections, extras, updatedAt: typeof v.updatedAt === "number" ? v.updatedAt : Date.now() };
 }
-
-export const SETUP_KEY = "setup";

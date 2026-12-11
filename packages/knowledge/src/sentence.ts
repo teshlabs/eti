@@ -1,6 +1,7 @@
 import { eqKnobHour, eqKnobTurn, pickEqBand, type MixerProfile } from "@eti/mixers";
 import type { Moment } from "@eti/ml";
 import { dbPhrase, faderFeel, hzPhrase, turnFeel, verb } from "./phrases";
+import { BAND_GROUPS, roleMatches } from "./roles";
 import type { ChannelRole, Fix, Problem } from "./types";
 
 /**
@@ -35,23 +36,18 @@ export interface MixContext {
   channels: readonly ChannelInfo[];
   gear: Gear;
   moment: Moment | null;
+  /** What this church calls the main speakers: Main, House, FOH or PA. Default Main. */
+  mainWord?: string;
   /** Role of the most prominent instrument right now, if the engine knows. */
   dominantRole?: string | null;
 }
 
-const BAND_ROLES = ["keys", "organ", "piano", "guitar", "violin", "horns", "bass", "perc", "talking", "kit"];
-
 /** The channel a role stands for, or null when this church has none. */
 export function resolveChannel(role: ChannelRole, ctx: MixContext): ChannelInfo | null {
-  const first = (r: string): ChannelInfo | null => ctx.channels.find((c) => c.role === r) ?? null;
+  const first = (r: string): ChannelInfo | null => ctx.channels.find((c) => roleMatches(c.role, r)) ?? null;
   if (role === "likely_mic") {
-    const m = ctx.moment;
-    const order =
-      m === "speaking" || m === "prayer"
-        ? ["pastor", "lead", "choir", "backing"]
-        : m === "choir"
-          ? ["choir", "lead", "pastor", "backing"]
-          : ["lead", "pastor", "choir", "backing"];
+    // The main voice leads except in a choir moment, where the choir is the voice to watch.
+    const order = ctx.moment === "choir" ? ["choir", "main-voice", "backing"] : ["main-voice", "choir", "backing"];
     for (const r of order) {
       const c = first(r);
       if (c) return c;
@@ -63,7 +59,7 @@ export function resolveChannel(role: ChannelRole, ctx: MixContext): ChannelInfo 
       const c = first(ctx.dominantRole);
       if (c) return c;
     }
-    for (const r of BAND_ROLES) {
+    for (const r of BAND_GROUPS) {
       const c = first(r);
       if (c) return c;
     }
@@ -283,7 +279,9 @@ function compose(fix: Fix, channel: ChannelInfo | null, amountDb: number | null,
     }
     case "main.fader": {
       // Profiles name the mains in their own words ("main faders", "Main LR"); add "fader" only when it is not already there.
-      const name = /fader/i.test(profile.mains.name) ? profile.mains.name : `${profile.mains.name} fader`;
+      const board = /fader/i.test(profile.mains.name) ? profile.mains.name : `${profile.mains.name} fader`;
+      // The church's own word comes first, with the board's name beside it so the control can still be found.
+      const name = ctx.mainWord && ctx.mainWord !== "Main" ? `${ctx.mainWord} (${board})` : board;
       return { instruction: `${v} the ${name} ${amt}.`, steps: [`Find the ${name}.`, `${v} it ${amt}.`], notes };
     }
     case "main.geq": {

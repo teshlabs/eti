@@ -4,7 +4,7 @@ import { createAdvisor } from "./advisor";
 import { fixHeadline, fixViews } from "./fixes";
 import { learnFromCard, learnFromRow } from "./learn";
 import { defaultMixer, profileFor, type MixerRecord } from "./mixer-setup";
-import { defaultSetup } from "./setup";
+import { defaultInputs, withCount } from "./setup";
 import type { MeterRow } from "./rows";
 
 const centres = Array.from({ length: 25 }, (_, i) => Math.round(50 * Math.pow(2, i / 3)));
@@ -27,8 +27,8 @@ function frame(t: number, boomExtra = 0, confidence = 0.9): AnalysisFrame {
 const speech: MomentState = { moment: "speaking", status: "confirmed", shares: {} as MomentState["shares"], heldSeconds: 30, automatic: null };
 
 function mixerWithSubs(): MixerRecord {
-  const setup = { ...defaultSetup(), counts: { ...defaultSetup().counts, subs: 2, pastor: 1 } };
-  return { ...defaultMixer(setup), gear: { geq: true, subAux: true, comp: false } };
+  const inputs = withCount(defaultInputs(), "subwoofers", 2);
+  return { ...defaultMixer(inputs), gear: { geq: true, subAux: true, comp: false } };
 }
 
 function run(advisor = createAdvisor(), seconds = 15, boom = 9, confidence = 0.9, mixer = mixerWithSubs()) {

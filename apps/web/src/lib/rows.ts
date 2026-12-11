@@ -1,6 +1,6 @@
 import type { AnalysisFrame, InstrumentState } from "@eti/engine";
 import type { Instrument } from "@eti/ml";
-import { countOf, type SetupRecord } from "./setup";
+import { countOf, hasAny, type InputsRecord } from "./setup";
 import { TOLERANCE_DB, kickWord, toneView } from "./tone";
 
 /**
@@ -30,46 +30,46 @@ export interface RowGroup {
 interface RowDef {
   id: string;
   name: string;
-  /** What Etí listens for to tell whether it is playing. */
-  hears: Instrument;
+  /** The catalogue items that put this row on screen. */
+  items: readonly string[];
+  /** What Etí listens for to tell whether it is playing. Any one of these counts. */
+  hears: readonly Instrument[];
 }
 
 const clamp = (n: number, lo = 0, hi = 100): number => Math.max(lo, Math.min(hi, n));
 
 const VOICES: RowDef[] = [
-  { id: "pastor", name: "Pastor mic", hears: "speech" },
-  { id: "lead", name: "Lead vocal", hears: "singing" },
-  { id: "backing", name: "Backing vocals", hears: "singing" },
-  { id: "choir", name: "Choir", hears: "choir" },
+  { id: "main-voice", name: "Main voice", items: ["main-voice"], hears: ["speech", "singing"] },
+  { id: "backing", name: "Backing voices", items: ["backing-voices"], hears: ["singing"] },
+  { id: "choir", name: "Choir", items: ["choir"], hears: ["choir"] },
 ];
 const BAND: RowDef[] = [
-  { id: "keys", name: "Keyboard", hears: "keys" },
-  { id: "organ", name: "Organ", hears: "organ" },
-  { id: "piano", name: "Piano", hears: "piano" },
-  { id: "kit", name: "Drum kit", hears: "kit" },
-  { id: "talking", name: "Talking drum", hears: "talking" },
-  { id: "perc", name: "Percussion", hears: "perc" },
-  { id: "guitar", name: "Guitar", hears: "guitar" },
-  { id: "violin", name: "Violin", hears: "violin" },
-  { id: "horns", name: "Sax and trumpet", hears: "horns" },
+  { id: "keys", name: "Keyboard or piano", items: ["keys"], hears: ["keys", "piano"] },
+  { id: "organ", name: "Organ", items: ["organ"], hears: ["organ"] },
+  { id: "kit", name: "Drums", items: ["kick", "snare", "hihat", "toms", "overheads", "drums-unsplit"], hears: ["kit"] },
+  { id: "talking", name: "Talking drum", items: ["talking-drum"], hears: ["talking"] },
+  { id: "perc", name: "Percussion", items: ["congas", "djembe", "shekere"], hears: ["perc"] },
+  { id: "guitar", name: "Guitar", items: ["electric-guitar", "acoustic-guitar"], hears: ["guitar"] },
+  { id: "violin", name: "Violin and cello", items: ["violin", "cello"], hears: ["violin"] },
+  { id: "horns", name: "Brass and wind", items: ["trumpet", "saxophone", "trombone", "flute"], hears: ["horns"] },
 ];
 
 function presence(def: RowDef, instruments: readonly InstrumentState[] | null): MeterRow {
-  const found = instruments?.find((i) => i.id === def.hears);
+  const found = def.hears.map((h) => instruments?.find((i) => i.id === h)).filter((i): i is InstrumentState => i !== undefined);
   const base = { id: def.id, name: def.name, bar: null };
-  if (def.hears === "talking") return { ...base, state: "Not sure", note: "Etí cannot pick out a talking drum yet." };
-  if (!found || found.present === null) return { ...base, state: "Not sure", note: "Etí is not listening for this yet." };
-  if (found.present === false) return { ...base, state: "Not playing", note: null };
-  return { ...base, state: "Not sure", note: "Playing. Etí cannot tell how loud it is on its own yet." };
+  if (def.hears.length === 1 && def.hears[0] === "talking") return { ...base, state: "Not sure", note: "Etí cannot pick out a talking drum yet." };
+  if (found.length === 0 || found.every((i) => i.present === null)) return { ...base, state: "Not sure", note: "Etí is not listening for this yet." };
+  if (found.some((i) => i.present === true)) return { ...base, state: "Not sure", note: "Playing. Etí cannot tell how loud it is on its own yet." };
+  return { ...base, state: "Not playing", note: null };
 }
 
-export function liveRows(input: { setup: SetupRecord; instruments: readonly InstrumentState[] | null; frame: AnalysisFrame | null }): RowGroup[] {
+export function liveRows(input: { setup: InputsRecord; instruments: readonly InstrumentState[] | null; frame: AnalysisFrame | null }): RowGroup[] {
   const { setup, instruments, frame } = input;
   const has = (id: string): boolean => countOf(setup, id) > 0;
   const named = (def: RowDef): MeterRow => {
     const row = presence(def, instruments);
-    // Backing vocals are counted in Setup, so the number goes in the name.
-    return def.id === "backing" ? { ...row, name: `Backing vocals (${countOf(setup, "backing")})` } : row;
+    // Backing voices are counted in Setup, so the number goes in the name.
+    return def.id === "backing" ? { ...row, name: `Backing voices (${countOf(setup, "backing-voices")})` } : row;
   };
 
   const tone = frame ? toneView(frame.bands.centres, frame.bands.levelsDb) : null;
@@ -77,7 +77,7 @@ export function liveRows(input: { setup: SetupRecord; instruments: readonly Inst
   const rows: RowGroup[] = [];
 
   const low: MeterRow[] = [];
-  if (has("subs")) {
+  if (has("subwoofers")) {
     if (boom === null) low.push({ id: "subs", name: "Subwoofers", state: "Not sure", bar: null, note: "Waiting for sound." });
     else {
       // Centre the good zone on the target and give it the same width as the tolerance, so the bar reads like the design.
@@ -91,7 +91,7 @@ export function liveRows(input: { setup: SetupRecord; instruments: readonly Inst
       });
     }
   }
-  if (has("kit")) {
+  if (hasAny(setup, ["kick", "drums-unsplit"])) {
     const kit = instruments?.find((i) => i.id === "kit");
     if (frame && frame.lowEnd.kickCount > 0) {
       const word = kickWord(frame.lowEnd.punchDb, frame.lowEnd.kickCount);
@@ -105,13 +105,13 @@ export function liveRows(input: { setup: SetupRecord; instruments: readonly Inst
     } else if (kit?.present === false) low.push({ id: "kick", name: "Kick drum", state: "Not playing", bar: null, note: null });
     else low.push({ id: "kick", name: "Kick drum", state: "Not sure", bar: null, note: "No kick hits heard yet." });
   }
-  if (has("bass")) low.push(presence({ id: "bass", name: "Bass guitar", hears: "bass" }, instruments));
+  if (has("bass-guitar")) low.push(presence({ id: "bass", name: "Bass guitar", items: ["bass-guitar"], hears: ["bass"] }, instruments));
   if (low.length > 0) rows.push({ title: "Low end", rows: low });
 
-  const voices = VOICES.filter((d) => has(d.id)).map(named);
+  const voices = VOICES.filter((d) => hasAny(setup, d.items)).map(named);
   if (voices.length > 0) rows.push({ title: "Voices", rows: voices });
 
-  const band = BAND.filter((d) => has(d.id)).map(named);
+  const band = BAND.filter((d) => hasAny(setup, d.items)).map(named);
   if (band.length > 0) rows.push({ title: "Band", rows: band });
   return rows;
 }

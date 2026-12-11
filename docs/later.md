@@ -6,7 +6,8 @@ says so.
 - Two-phone mode: a listener phone in the seats, a viewer phone at the desk.
 - Controlling digital mixers over the network (advice only in version 1).
 - Yoruba and Pidgin interface.
-- Accounts, multi-church dashboards, payments.
+- Accounts, multi-church dashboards, payments. Accounts would also sync saved setups across phones: a setup is already one self-contained record with a stable id, createdAt and updatedAt, with its services pointing back by setupId.
+- Studio mode: near-field monitors, no audience position, and wording for a room with no audience.
 - Optional low-cost external measurement mic.
 - Per-instrument level on the Live screen (Too quiet or Too loud for keys, guitar and so on). Phase 3 only says whether an instrument is playing, because the level of one instrument inside a mix cannot be measured from one phone in the seats. Needs either a trained level head or the optional mixer connection.
 - The "Can people hear the words?" tile.

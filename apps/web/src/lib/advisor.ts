@@ -17,6 +17,8 @@ export interface AdvisorInput {
   doseFraction: number;
   room: RoomRecord | null;
   mixer: MixerRecord;
+  /** What this church calls the main speakers. */
+  mainWord?: string;
 }
 
 export interface Advisor {
@@ -29,13 +31,14 @@ export interface Advisor {
   reset(): void;
 }
 
-export function mixContext(mixer: MixerRecord, moment: MomentState | null, instruments: readonly InstrumentState[] | null): MixContext {
+export function mixContext(mixer: MixerRecord, moment: MomentState | null, instruments: readonly InstrumentState[] | null, mainWord?: string): MixContext {
   return {
     profile: profileFor(mixer),
     channels: mixer.channels,
     gear: mixer.gear,
     moment: moment?.moment ?? null,
     dominantRole: dominantRole(instruments),
+    ...(mainWord ? { mainWord } : {}),
   };
 }
 
@@ -49,7 +52,7 @@ export function createAdvisor(decider: Decider = createDecider()): Advisor {
       // The decision layer counts in seconds; a faster feed would only make every wait shorter than it says.
       if (t - lastTime < 1) return decider.state();
       lastTime = t;
-      const context = mixContext(input.mixer, input.moment, input.instruments);
+      const context = mixContext(input.mixer, input.moment, input.instruments, input.mainWord);
       const situation = builder.update({
         frame: input.frame,
         moment: input.moment?.moment ?? null,

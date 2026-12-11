@@ -16,7 +16,7 @@ causes:
     label: A voice has a honk around 1 kHz
 fixes:
   honk-in-voice:
-    - { control: channel.eq, channel_of: lead, action: cut, freq_hz: 1000, amount_db: 3 }
+    - { control: channel.eq, channel_of: main-voice, action: cut, freq_hz: 1000, amount_db: 3 }
 avoid:
   - { control: channel.eq, action: boost, above_hz: 700 }
 verify:

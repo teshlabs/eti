@@ -6,8 +6,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -66,8 +65,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -128,8 +126,7 @@
   "moment": "praise",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -192,8 +189,7 @@
   "moment": "praise",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -256,8 +252,7 @@
   "moment": "worship",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -319,8 +314,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -383,8 +377,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -446,8 +439,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -508,8 +500,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -570,8 +561,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -634,8 +624,7 @@
   "moment": "praise",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -698,8 +687,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -760,8 +748,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -822,8 +809,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -884,8 +870,7 @@
   "moment": "praise",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -948,8 +933,7 @@
   "moment": "praise",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -1013,8 +997,7 @@
   "moment": "praise",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -1079,8 +1062,7 @@
   "moment": "worship",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -1144,8 +1126,7 @@
   "moment": "choir",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "choir",
    "keys",
    "kit"
@@ -1206,8 +1187,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -1271,8 +1251,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -1335,8 +1314,7 @@
   "moment": "speaking",
   "mixer": "yamaha-mg",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -1399,8 +1377,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -1463,8 +1440,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -1528,8 +1504,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -1593,8 +1568,7 @@
   "moment": "praise",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -1658,8 +1632,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -1720,8 +1693,7 @@
   "moment": "prayer",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -1782,8 +1754,7 @@
   "moment": "praise",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -1846,8 +1817,7 @@
   "moment": "praise",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -1911,8 +1881,7 @@
   "moment": "praise",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -1975,8 +1944,7 @@
   "moment": "praise",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -2040,8 +2008,7 @@
   "moment": "worship",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -2106,8 +2073,7 @@
   "moment": "worship",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "organ",
    "kit"
   ],
@@ -2167,8 +2133,7 @@
   "moment": "praise",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -2231,8 +2196,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -2294,8 +2258,7 @@
   "moment": "praise",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -2357,8 +2320,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -2420,8 +2382,7 @@
   "moment": "prayer",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -2485,8 +2446,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -2549,8 +2509,7 @@
   "moment": "praise",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -2613,8 +2572,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -2677,8 +2635,7 @@
   "moment": "praise",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -2741,8 +2698,7 @@
   "moment": "worship",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -2804,8 +2760,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -2868,8 +2823,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -2928,12 +2882,11 @@
  {
   "id": "e47",
   "title": "Sermon, the listening is not clear",
-  "plain": "The phone is being handled, so Et\u00ed cannot trust what it hears.",
+  "plain": "The phone is being handled, so Etí cannot trust what it hears.",
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -2992,8 +2945,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -3054,8 +3006,7 @@
   "moment": "speaking",
   "mixer": "yamaha-mg",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -3116,8 +3067,7 @@
   "moment": "speaking",
   "mixer": "yamaha-mg",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -3180,8 +3130,7 @@
   "moment": "praise",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -3242,8 +3191,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -3302,8 +3250,7 @@
   "moment": "praise",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -3366,8 +3313,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -3428,8 +3374,7 @@
   "moment": "worship",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -3491,8 +3436,7 @@
   "moment": "speaking",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",
@@ -3556,8 +3500,7 @@
   "moment": "offering",
   "mixer": "behringer-xr18",
   "channels": [
-   "pastor",
-   "lead",
+   "main-voice",
    "backing",
    "keys",
    "kit",

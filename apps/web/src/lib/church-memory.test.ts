@@ -96,3 +96,36 @@ describe("the service in progress", () => {
     expect(await loadSession(db, 1)).toBeNull();
   });
 });
+
+describe("services belong to a setup", () => {
+  it("lists and carries forward only the services of the setup asked for", async () => {
+    const db = await dbp;
+    const a = service(1000);
+    const b = service(2000, 76, 2500);
+    await saveService(db, a.snapshot, a.report, "s-main");
+    await saveService(db, b.snapshot, b.report, "s-youth");
+    expect((await listServices(db, "s-main")).map((x) => x.id)).toEqual([1000]);
+    expect((await listServices(db, "s-youth")).map((x) => x.id)).toEqual([2000]);
+    expect((await lastSunday(db, "s-main"))?.startedAt).toBe(1000);
+    expect(await lastSunday(db, "s-none")).toBeNull();
+  });
+
+  it("keeps the history limit for each setup separately", async () => {
+    const db = await dbp;
+    for (let i = 0; i < KEEP_SERVICES + 3; i++) {
+      const s = service(10_000 + i);
+      await saveService(db, s.snapshot, s.report, "s-busy");
+    }
+    const quiet = service(5);
+    await saveService(db, quiet.snapshot, quiet.report, "s-quiet");
+    expect(await listServices(db, "s-busy")).toHaveLength(KEEP_SERVICES);
+    expect(await listServices(db, "s-quiet")).toHaveLength(1);
+  });
+
+  it("remembers which setup a running service belongs to", async () => {
+    const db = await dbp;
+    const s = service(100);
+    await saveSession(db, s.snapshot, 1000, "s-main");
+    expect((await loadSession(db, 1500))?.setupId).toBe("s-main");
+  });
+});

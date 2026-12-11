@@ -26,12 +26,12 @@ causes:
 fixes:
   echo-smears:
     - { control: main.fader, action: down, amount_db: 2 }
-    - { control: channel.eq, channel_of: pastor, action: boost, freq_hz: 3000, amount_db: 2 }
+    - { control: channel.eq, channel_of: main-voice, action: boost, freq_hz: 3000, amount_db: 2 }
   mud-covers:
-    - { control: channel.eq, channel_of: pastor, action: cut, freq_hz: 300, amount_db: 3 }
-    - { control: channel.lowcut, channel_of: pastor, action: turn_on }
+    - { control: channel.eq, channel_of: main-voice, action: cut, freq_hz: 300, amount_db: 3 }
+    - { control: channel.lowcut, channel_of: main-voice, action: turn_on }
   lacks-clarity:
-    - { control: channel.eq, channel_of: pastor, action: boost, freq_hz: 3000, amount_db: 2 }
+    - { control: channel.eq, channel_of: main-voice, action: boost, freq_hz: 3000, amount_db: 2 }
     - { control: physical.mic_technique, action: ask, hint: "Ask the pastor to hold the mic a hand's width from the mouth." }
 avoid:
   - { control: channel.fader, action: up }

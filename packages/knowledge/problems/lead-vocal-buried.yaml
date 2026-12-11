@@ -22,8 +22,8 @@ fixes:
   band-too-loud:
     - { control: channel.fader, channel_of: dominant_instrument, action: down, amount_db: 3 }
   vocal-low:
-    - { control: channel.fader, channel_of: lead, action: up, amount_db: 2 }
-    - { control: channel.eq, channel_of: lead, action: boost, freq_hz: 3000, amount_db: 2 }
+    - { control: channel.fader, channel_of: main-voice, action: up, amount_db: 2 }
+    - { control: channel.eq, channel_of: main-voice, action: boost, freq_hz: 3000, amount_db: 2 }
 avoid:
   - { control: channel.fader, action: up, }
 verify:
