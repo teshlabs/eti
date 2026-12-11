@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "behringer-xr18",
   "brand": "Behringer",
   "model": "XR18",
@@ -7,12 +7,14 @@
     "XR18",
     "X18",
     "XR16",
-    "XR12",
-    "X32 Rack"
+    "XR12"
   ],
+  "family": "Behringer XR series",
+  "group": "behringer-midas",
   "kind": "digital",
-  "summary": "Digital mixer. Tips will use channel numbers and its 4-band EQ.",
+  "summary": "Digital mixer controlled from a phone or tablet. Low cut and a four-band EQ on every input.",
   "verified": false,
+  "app": "X AIR Edit or Mixing Station",
   "channels": {
     "count": 16
   },
@@ -27,7 +29,13 @@
     "minHz": 20,
     "maxHz": 400
   },
-  "eq": {
+  "vocabulary": {
+    "mainOutput": "Main LR",
+    "lowCut": "Low cut",
+    "gain": "Gain",
+    "aux": "Bus"
+  },
+  "channelEq": {
     "bands": [
       {
         "id": "low",
@@ -46,7 +54,7 @@
       },
       {
         "id": "lomid",
-        "name": "Low mid",
+        "name": "LoMid",
         "shape": "bell",
         "frequency": {
           "mode": "sweep",
@@ -61,7 +69,7 @@
       },
       {
         "id": "himid",
-        "name": "High mid",
+        "name": "HiMid",
         "shape": "bell",
         "frequency": {
           "mode": "sweep",
@@ -155,11 +163,18 @@
   "knobs": {
     "style": "digital"
   },
-  "graphicEq": {
-    "onMixer": true,
+  "mainEq": {
+    "type": "geq-or-peq",
     "bands": 31,
-    "where": "on each bus and on Main LR"
+    "where": "on each bus and on Main LR (6-band parametric or 31-band graphic)",
+    "feedbackAssistant": false
   },
   "stepLimitDb": 3,
-  "notes": "Edit the mixer from X Air Edit on a tablet or laptop, or from the app on a phone."
+  "specSource": [
+    "https://www.zzounds.com/item--BEHXR18"
+  ],
+  "todo": [
+    "Confirm the bus and main EQ band counts for the XR12 and XR16."
+  ],
+  "notes": ""
 }

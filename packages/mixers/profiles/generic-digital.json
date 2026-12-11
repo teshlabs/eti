@@ -1,14 +1,17 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "generic-digital",
   "brand": "Not sure",
   "model": "Generic digital",
   "models": [
     "Digital mixer"
   ],
+  "family": "Digital mixer",
+  "group": "others",
   "kind": "digital",
-  "summary": "General tips for a digital mixer. They will use channel numbers and dB.",
-  "verified": true,
+  "summary": "Digital mixer with a screen or an app.",
+  "verified": false,
+  "app": "the mixer app",
   "channels": {
     "count": 16
   },
@@ -23,7 +26,13 @@
     "minHz": 20,
     "maxHz": 400
   },
-  "eq": {
+  "vocabulary": {
+    "mainOutput": "Main LR",
+    "lowCut": "Low cut",
+    "gain": "Gain",
+    "aux": "Bus"
+  },
+  "channelEq": {
     "bands": [
       {
         "id": "low",
@@ -42,7 +51,7 @@
       },
       {
         "id": "lomid",
-        "name": "Low mid",
+        "name": "LoMid",
         "shape": "bell",
         "frequency": {
           "mode": "sweep",
@@ -57,7 +66,7 @@
       },
       {
         "id": "himid",
-        "name": "High mid",
+        "name": "HiMid",
         "shape": "bell",
         "frequency": {
           "mode": "sweep",
@@ -121,11 +130,16 @@
   "knobs": {
     "style": "digital"
   },
-  "graphicEq": {
-    "onMixer": true,
+  "mainEq": {
+    "type": "geq",
     "bands": 31,
-    "where": "on the main output"
+    "where": "on the main output",
+    "feedbackAssistant": false
   },
   "stepLimitDb": 3,
+  "specSource": [],
+  "todo": [
+    "Generic stand-in until the real mixer is named."
+  ],
   "notes": ""
 }

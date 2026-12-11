@@ -1,17 +1,19 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "behringer-xenyx",
   "brand": "Behringer",
   "model": "Xenyx",
   "models": [
+    "Xenyx 802",
+    "Xenyx 1002",
     "Xenyx 1202",
-    "Xenyx 1204",
-    "Xenyx QX1204USB",
-    "Xenyx QX1622USB",
-    "Xenyx X1832USB"
+    "Xenyx 1204USB",
+    "X1204USB"
   ],
+  "family": "Behringer Xenyx",
+  "group": "analog",
   "kind": "analog",
-  "summary": "Analog mixer. Tips will use knobs and clock positions. The mid knob is fixed at 2.5 kHz.",
+  "summary": "Analog mixer with HIGH, MID and LOW knobs.",
   "verified": false,
   "channels": {
     "count": 12
@@ -26,7 +28,13 @@
     "type": "switch",
     "hz": 75
   },
-  "eq": {
+  "vocabulary": {
+    "mainOutput": "main faders",
+    "lowCut": "low cut switch",
+    "gain": "GAIN knob",
+    "aux": "AUX knob"
+  },
+  "channelEq": {
     "bands": [
       {
         "id": "low",
@@ -97,11 +105,18 @@
     "style": "clock",
     "spanDegrees": 270
   },
-  "graphicEq": {
-    "onMixer": false,
+  "mainEq": {
+    "type": "none",
     "bands": 0,
-    "where": ""
+    "where": "",
+    "feedbackAssistant": false
   },
   "stepLimitDb": 3,
-  "notes": "Some larger Xenyx models have a sweepable mid; this profile assumes the common fixed one."
+  "specSource": [
+    "https://www.zzounds.com/item--BEHX1204USB"
+  ],
+  "todo": [
+    "Confirm the low and high corners on the printed spec."
+  ],
+  "notes": ""
 }

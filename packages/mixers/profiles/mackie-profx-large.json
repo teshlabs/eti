@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 2,
+  "id": "mackie-profx-large",
+  "brand": "Mackie",
+  "model": "ProFX large",
+  "models": [
+    "ProFX16",
+    "ProFX22",
+    "ProFX30",
+    "ProFX16v3",
+    "ProFX22v3",
+    "ProFX30v3"
+  ],
+  "family": "Mackie ProFX large",
+  "group": "analog",
+  "kind": "analog",
+  "summary": "Larger Mackie ProFX. The MID knob sweeps in pitch.",
+  "verified": false,
+  "channels": {
+    "count": 16
+  },
+  "gain": {
+    "name": "GAIN",
+    "minDb": 0,
+    "maxDb": 60
+  },
+  "lowCut": {
+    "available": true,
+    "type": "switch",
+    "hz": 75
+  },
+  "vocabulary": {
+    "mainOutput": "main faders",
+    "lowCut": "low cut switch",
+    "gain": "GAIN knob",
+    "aux": "AUX knob"
+  },
+  "channelEq": {
+    "bands": [
+      {
+        "id": "low",
+        "name": "LOW",
+        "shape": "shelf-low",
+        "frequency": {
+          "mode": "fixed",
+          "hz": 80
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      },
+      {
+        "id": "mid",
+        "name": "MID",
+        "shape": "bell",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 100,
+          "maxHz": 8000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      },
+      {
+        "id": "high",
+        "name": "HIGH",
+        "shape": "shelf-high",
+        "frequency": {
+          "mode": "fixed",
+          "hz": 12000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      }
+    ]
+  },
+  "fader": {
+    "name": "channel fader",
+    "minDb": -80,
+    "maxDb": 10,
+    "unityDb": 0
+  },
+  "sends": [
+    {
+      "id": "aux1",
+      "name": "Aux 1",
+      "kind": "aux"
+    },
+    {
+      "id": "aux2",
+      "name": "Aux 2 / FX",
+      "kind": "fx"
+    }
+  ],
+  "mains": {
+    "name": "main faders"
+  },
+  "knobs": {
+    "style": "clock",
+    "spanDegrees": 270
+  },
+  "mainEq": {
+    "type": "geq",
+    "bands": 7,
+    "where": "on the main mix",
+    "feedbackAssistant": false
+  },
+  "stepLimitDb": 3,
+  "specSource": [
+    "https://www.manualowl.com/m/Mackie/ProFX16v2/Manual/153453",
+    "https://www.manualowl.com/m/Mackie/ProFX12v2/Manual/153449"
+  ],
+  "todo": [
+    "Confirm which ProFX sizes have the swept MID."
+  ],
+  "notes": ""
+}

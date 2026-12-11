@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 2,
+  "id": "behringer-flow8",
+  "brand": "Behringer",
+  "model": "FLOW 8",
+  "models": [
+    "FLOW 8"
+  ],
+  "family": "Behringer FLOW 8",
+  "group": "behringer-midas",
+  "kind": "digital",
+  "summary": "Small digital mixer run from the FLOW Mix app. Four-band EQ and a compressor on each channel.",
+  "verified": false,
+  "app": "FLOW Mix",
+  "channels": {
+    "count": 8
+  },
+  "gain": {
+    "name": "Gain",
+    "minDb": -10,
+    "maxDb": 50
+  },
+  "lowCut": {
+    "available": true,
+    "type": "sweep",
+    "minHz": 20,
+    "maxHz": 400
+  },
+  "vocabulary": {
+    "mainOutput": "Main LR",
+    "lowCut": "Low cut",
+    "gain": "Gain",
+    "aux": "Bus"
+  },
+  "channelEq": {
+    "bands": [
+      {
+        "id": "low",
+        "name": "Low",
+        "shape": "shelf-low",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      },
+      {
+        "id": "lomid",
+        "name": "LoMid",
+        "shape": "bell",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "himid",
+        "name": "HiMid",
+        "shape": "bell",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": true
+      },
+      {
+        "id": "high",
+        "name": "High",
+        "shape": "shelf-high",
+        "frequency": {
+          "mode": "sweep",
+          "minHz": 20,
+          "maxHz": 20000
+        },
+        "gainRangeDb": [
+          -15,
+          15
+        ],
+        "hasQ": false
+      }
+    ]
+  },
+  "fader": {
+    "name": "channel fader",
+    "minDb": -90,
+    "maxDb": 10,
+    "unityDb": 0
+  },
+  "sends": [
+    {
+      "id": "mon1",
+      "name": "Monitor 1",
+      "kind": "bus"
+    },
+    {
+      "id": "mon2",
+      "name": "Monitor 2",
+      "kind": "bus"
+    },
+    {
+      "id": "fx",
+      "name": "FX",
+      "kind": "fx"
+    }
+  ],
+  "mains": {
+    "name": "Main LR"
+  },
+  "knobs": {
+    "style": "digital"
+  },
+  "mainEq": {
+    "type": "peq",
+    "bands": 9,
+    "where": "on the main and monitor buses (9-band parametric plus a limiter)",
+    "feedbackAssistant": false
+  },
+  "stepLimitDb": 3,
+  "specSource": [
+    "https://www.behringer.com/product.html?modelCode=P0CQK"
+  ],
+  "todo": [
+    "Confirm the EQ band frequencies and the low cut."
+  ],
+  "notes": ""
+}

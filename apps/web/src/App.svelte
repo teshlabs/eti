@@ -47,7 +47,7 @@
   import Mixer from "./Mixer.svelte";
   import Soundcheck from "./Soundcheck.svelte";
   import { defaultInputs, inputSummary } from "./lib/setup";
-  import { defaultMixer, profileFor, reconcileChannels, type MixerRecord } from "./lib/mixer-setup";
+  import { defaultMixer, mixerLine as mixerLineOf, profileFor, reconcileChannels, type MixerRecord } from "./lib/mixer-setup";
   import { roomStatus, type RoomRecord } from "./lib/room-store";
 
   type Screen = "idle" | "asking" | "live" | "failed";
@@ -602,7 +602,7 @@
         onRenameSetup={renameCurrent}
         onCopySetup={copySetup}
         onDeleteSetup={(id) => void removeSetup(id)}
-        mixerLine={mixer.brand === "Not sure" ? "Mixer not named" : `${mixer.brand} ${mixer.model}`}
+        mixerLine={mixerLineOf(mixer)}
         setupLine={current ? inputSummary(current.inputs, current.mainWord) : ""}
         {setupSaved}
         roomLine={roomStatus(room)}

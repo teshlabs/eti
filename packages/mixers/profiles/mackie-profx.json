@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "mackie-profx",
   "brand": "Mackie",
   "model": "ProFX",
@@ -8,14 +8,15 @@
     "ProFX8",
     "ProFX10",
     "ProFX12",
-    "ProFX16",
-    "ProFX22"
+    "ProFX12v3"
   ],
+  "family": "Mackie ProFX small",
+  "group": "analog",
   "kind": "analog",
-  "summary": "Analog mixer. Tips will use knobs and clock positions on the HI, MID and LO EQ.",
+  "summary": "Analog mixer with HI, MID and LOW knobs and a 7-band graphic EQ on the main mix.",
   "verified": false,
   "channels": {
-    "count": 16
+    "count": 12
   },
   "gain": {
     "name": "GAIN",
@@ -27,11 +28,17 @@
     "type": "switch",
     "hz": 75
   },
-  "eq": {
+  "vocabulary": {
+    "mainOutput": "main faders",
+    "lowCut": "low cut switch",
+    "gain": "GAIN knob",
+    "aux": "AUX knob"
+  },
+  "channelEq": {
     "bands": [
       {
         "id": "low",
-        "name": "LO",
+        "name": "LOW",
         "shape": "shelf-low",
         "frequency": {
           "mode": "fixed",
@@ -59,7 +66,7 @@
       },
       {
         "id": "high",
-        "name": "HI",
+        "name": "HIGH",
         "shape": "shelf-high",
         "frequency": {
           "mode": "fixed",
@@ -87,8 +94,8 @@
     },
     {
       "id": "aux2",
-      "name": "Aux 2",
-      "kind": "aux"
+      "name": "Aux 2 / FX",
+      "kind": "fx"
     }
   ],
   "mains": {
@@ -98,11 +105,19 @@
     "style": "clock",
     "spanDegrees": 270
   },
-  "graphicEq": {
-    "onMixer": true,
+  "mainEq": {
+    "type": "geq",
     "bands": 7,
-    "where": "on the main mix"
+    "where": "on the main mix",
+    "feedbackAssistant": false
   },
   "stepLimitDb": 3,
+  "specSource": [
+    "https://www.manualowl.com/m/Mackie/ProFX16v2/Manual/153453",
+    "https://www.manualowl.com/m/Mackie/ProFX12v2/Manual/153449"
+  ],
+  "todo": [
+    "Confirm the low cut corner on each model."
+  ],
   "notes": ""
 }

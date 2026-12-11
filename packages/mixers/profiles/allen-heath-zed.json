@@ -1,16 +1,21 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "allen-heath-zed",
   "brand": "Allen & Heath",
   "model": "ZED",
   "models": [
-    "ZED-10FX",
+    "ZED-10",
     "ZED-12FX",
     "ZED-14",
-    "ZED-18"
+    "ZED-16FX",
+    "ZED-18",
+    "ZED-22FX",
+    "ZED-24"
   ],
+  "family": "Allen & Heath ZED",
+  "group": "analog",
   "kind": "analog",
-  "summary": "Analog mixer. Tips will use knobs and clock positions. The mid knob can be swept to the pitch we name.",
+  "summary": "Analog mixer with a swept mid knob.",
   "verified": false,
   "channels": {
     "count": 14
@@ -25,11 +30,17 @@
     "type": "switch",
     "hz": 80
   },
-  "eq": {
+  "vocabulary": {
+    "mainOutput": "main faders",
+    "lowCut": "low cut switch",
+    "gain": "GAIN knob",
+    "aux": "AUX knob"
+  },
+  "channelEq": {
     "bands": [
       {
         "id": "low",
-        "name": "LF",
+        "name": "LOW",
         "shape": "shelf-low",
         "frequency": {
           "mode": "fixed",
@@ -43,7 +54,7 @@
       },
       {
         "id": "mid",
-        "name": "MF",
+        "name": "MID",
         "shape": "bell",
         "frequency": {
           "mode": "sweep",
@@ -58,7 +69,7 @@
       },
       {
         "id": "high",
-        "name": "HF",
+        "name": "HIGH",
         "shape": "shelf-high",
         "frequency": {
           "mode": "fixed",
@@ -102,11 +113,16 @@
     "style": "clock",
     "spanDegrees": 270
   },
-  "graphicEq": {
-    "onMixer": false,
+  "mainEq": {
+    "type": "none",
     "bands": 0,
-    "where": ""
+    "where": "",
+    "feedbackAssistant": false
   },
   "stepLimitDb": 3,
+  "specSource": [],
+  "todo": [
+    "Confirm the EQ frequencies on the printed spec."
+  ],
   "notes": ""
 }

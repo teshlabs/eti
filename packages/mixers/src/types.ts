@@ -7,6 +7,10 @@
 
 export type MixerKind = "analog" | "digital";
 
+export type MixerGroup = "analog" | "behringer-midas" | "allen-heath" | "yamaha" | "others";
+
+export type MainEqType = "none" | "geq" | "peq" | "geq-or-peq";
+
 export type FrequencySpec = { mode: "fixed"; hz: number } | { mode: "sweep"; minHz: number; maxHz: number };
 
 export interface EqBand {
@@ -27,13 +31,19 @@ export interface SendBus {
 }
 
 export interface MixerProfile {
-  schemaVersion: 1;
+  schemaVersion: 2;
   id: string;
   brand: string;
   model: string;
   /** Model names offered as suggestions on the Mixer screen. */
   models: string[];
+  /** The family name shown on the Mixer screen, one family per profile. */
+  family: string;
+  /** The row the family is listed under on the Mixer screen. */
+  group: MixerGroup;
   kind: MixerKind;
+  /** The control app for a digital desk, in the words a volunteer would say. */
+  app?: string;
   /** One plain line shown under the model field. */
   summary: string;
   /** True only after someone has checked the controls against the real mixer. */
@@ -41,13 +51,22 @@ export interface MixerProfile {
   channels: { count: number };
   gain: { name: string; minDb: number; maxDb: number };
   lowCut: { available: boolean; type: "switch" | "sweep"; hz?: number; minHz?: number; maxHz?: number };
-  eq: { bands: EqBand[] };
+  /** The words printed on this desk, so a sentence can use them. */
+  vocabulary: { mainOutput: string; lowCut: string; gain: string; aux: string };
+  channelEq: { bands: EqBand[] };
+  /** Wherever the desk offers one-knob shortcuts, as on the Yamaha TF, DM3 and MG. */
+  oneKnob?: { eq?: { name: string; options: string[] }; comp?: { name: string } };
   fader: { name: string; minDb: number; maxDb: number; unityDb: number };
   sends: SendBus[];
   mains: { name: string };
   /** Analog knobs are described by clock position; digital desks by numbers on a screen. */
   knobs: { style: "digital" | "clock"; spanDegrees?: number };
-  graphicEq: { onMixer: boolean; bands: number; where: string };
+  /** What the desk can do about the room on the main outputs. */
+  mainEq: { type: MainEqType; bands: number; where: string; feedbackAssistant: boolean };
+  /** Where the figures came from. Empty when the profile is a stand-in. */
+  specSource: string[];
+  /** Figures still to confirm against the real mixer. Shown in the PR, never hidden. */
+  todo: string[];
   /** Largest move the engine may advise in one step, in dB. */
   stepLimitDb: number;
   notes: string;

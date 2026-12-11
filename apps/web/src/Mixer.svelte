@@ -1,12 +1,18 @@
 <script lang="ts">
-  import { BRAND_CHOICES, profileFor, type MixerRecord } from "./lib/mixer-setup";
-  import { profilesForBrand } from "@eti/mixers";
+  import { GROUPS, familiesInGroup, getProfile, type MixerGroup, type OtherAnswers } from "@eti/mixers";
+  import { profileFor, withFamily, withOther, type MixerRecord } from "./lib/mixer-setup";
 
   let { value, onChange, onNext, onBack }: { value: MixerRecord; onChange: (next: MixerRecord) => void; onNext: () => void; onBack: () => void } = $props();
 
   const profile = $derived(profileFor(value));
-  const models = $derived(value.brand === "Not sure" ? [] : profilesForBrand(value.brand).flatMap((p) => p.models));
+  // The row opens on the group of the saved family, so a returning volunteer sees their own mixer first.
+  let group = $state<MixerGroup | null>(null);
+  const openGroup = $derived(group ?? profile.group);
+  const families = $derived(familiesInGroup(openGroup));
+  let asking = $state(false);
   let editing = $state<number | null>(null);
+
+  const otherAnswers = $derived<OtherAnswers>(value.other ?? { kind: "analog", toneKnobs: 3, midSweeps: false, graphicEq: false });
 
   const GEAR: Array<{ id: "geq" | "subAux" | "comp"; label: string }> = [
     { id: "geq", label: "Graphic EQ on the main speakers" },
@@ -14,10 +20,14 @@
     { id: "comp", label: "Outboard compressor" },
   ];
 
-  function pickBrand(brand: string): void {
-    // A new brand starts on its own first model; the volunteer types the exact one if it differs.
-    const first = brand === "Not sure" ? "" : (profilesForBrand(brand)[0]?.models[0] ?? "");
-    onChange({ ...value, brand, model: first });
+  function pickFamily(id: string): void {
+    const next = getProfile(id);
+    if (next) onChange(withFamily(value, next));
+    asking = false;
+  }
+
+  function setOther(patch: Partial<OtherAnswers>): void {
+    onChange(withOther(value, { ...otherAnswers, ...patch }));
   }
 
   function rename(n: number, name: string): void {
@@ -37,32 +47,65 @@
   </div>
 
   <section class="block">
-    <h2 class="h3">Brand</h2>
+    <h2 class="h3">Kind of mixer</h2>
     <div class="chip-row">
-      {#each BRAND_CHOICES as brand (brand)}
-        <button class="choice" aria-pressed={brand === value.brand} onclick={() => pickBrand(brand)}>{brand}</button>
+      {#each GROUPS as g (g.id)}
+        <button class="choice" aria-pressed={g.id === openGroup} onclick={() => { group = g.id; asking = false; }}>{g.label}</button>
       {/each}
     </div>
   </section>
 
-  {#if value.brand === "Not sure"}
-    <section class="block">
-      <h2 class="h3">Is it digital?</h2>
+  <section class="block">
+    <h2 class="h3">Which one?</h2>
+    <div class="families">
+      {#each families as f (f.id)}
+        <button class="family" aria-pressed={!value.other && f.id === profile.id} onclick={() => pickFamily(f.id)}>
+          <span class="fname">{f.family}</span>
+          <span class="fmodels small dim">{f.models.join(", ")}</span>
+        </button>
+      {/each}
+      {#if openGroup === "others" || openGroup === "analog"}
+        <button class="family" aria-pressed={asking || value.other !== undefined} onclick={() => { asking = true; if (!value.other) onChange(withOther(value, { ...otherAnswers, kind: openGroup === "others" ? "digital" : "analog" })); }}>
+          <span class="fname">Other or not sure</span>
+          <span class="fmodels small dim">Answer four questions instead</span>
+        </button>
+      {/if}
+    </div>
+  </section>
+
+  {#if asking || value.other}
+    <section class="block" aria-label="Describe your mixer">
+      <h2 class="h3">Does it have knobs, or a phone or tablet app?</h2>
       <div class="chip-row">
-        <button class="choice" aria-pressed={value.genericKind === "analog"} onclick={() => onChange({ ...value, genericKind: "analog" })}>Knobs and faders only</button>
-        <button class="choice" aria-pressed={value.genericKind === "digital"} onclick={() => onChange({ ...value, genericKind: "digital" })}>Has a screen or app</button>
+        <button class="choice" aria-pressed={otherAnswers.kind === "analog"} onclick={() => setOther({ kind: "analog" })}>Knobs and faders</button>
+        <button class="choice" aria-pressed={otherAnswers.kind === "digital"} onclick={() => setOther({ kind: "digital" })}>A screen or app</button>
+      </div>
+      {#if otherAnswers.kind === "analog"}
+        <h2 class="h3">How many tone knobs on a channel?</h2>
+        <div class="chip-row">
+          {#each [2, 3, 4] as n (n)}
+            <button class="choice" aria-pressed={otherAnswers.toneKnobs === n} onclick={() => setOther({ toneKnobs: n as 2 | 3 | 4 })}>{n}</button>
+          {/each}
+        </div>
+        {#if otherAnswers.toneKnobs >= 3}
+          <h2 class="h3">Does a mid knob change pitch as well as level?</h2>
+          <div class="chip-row">
+            <button class="choice" aria-pressed={otherAnswers.midSweeps} onclick={() => setOther({ midSweeps: true })}>Yes, it has a FREQ knob</button>
+            <button class="choice" aria-pressed={!otherAnswers.midSweeps} onclick={() => setOther({ midSweeps: false })}>No or not sure</button>
+          </div>
+        {/if}
+      {/if}
+      <h2 class="h3">Is there a graphic EQ on the main speakers?</h2>
+      <div class="chip-row">
+        <button class="choice" aria-pressed={otherAnswers.graphicEq} onclick={() => setOther({ graphicEq: true })}>Yes</button>
+        <button class="choice" aria-pressed={!otherAnswers.graphicEq} onclick={() => setOther({ graphicEq: false })}>No or not sure</button>
       </div>
     </section>
-  {:else}
-    <section class="block">
-      <label class="h3" for="model">Model</label>
-      <input id="model" class="field" list="models" bind:value={() => value.model, (m) => onChange({ ...value, model: m })} autocomplete="off" />
-      <datalist id="models">
-        {#each models as m (m)}<option value={m}></option>{/each}
-      </datalist>
-    </section>
   {/if}
-  <p class="small dim summary">{profile.summary}{profile.verified ? "" : " Based on the maker's manual, not yet checked on the mixer."}</p>
+
+  <p class="small dim summary">
+    {profile.summary}{profile.app ? ` Controlled with ${profile.app}.` : ""}{profile.verified ? "" : " Based on the maker's manual where it could be read, not yet checked on the mixer."}
+  </p>
 
   <section class="section">
     <h2 class="h3 gear-title">Around the mixer</h2>
@@ -118,6 +161,34 @@
 </section>
 
 <style>
+  .families {
+    display: flex;
+    flex-direction: column;
+  }
+  .family {
+    min-height: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px 0 8px 12px;
+    background: transparent;
+    border: 0;
+    border-left: 3px solid var(--border);
+    border-bottom: 1px solid var(--rule);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .family[aria-pressed="true"] {
+    border-left-color: var(--accent);
+  }
+  .fname {
+    font-size: 16px;
+    line-height: 22px;
+  }
   .block {
     display: flex;
     flex-direction: column;

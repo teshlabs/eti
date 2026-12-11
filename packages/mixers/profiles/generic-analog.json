@@ -1,14 +1,16 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "generic-analog",
   "brand": "Not sure",
   "model": "Generic analog",
   "models": [
     "Analog mixer"
   ],
+  "family": "Analog mixer",
+  "group": "analog",
   "kind": "analog",
-  "summary": "General tips for an analog mixer. They will name knobs by what they usually do.",
-  "verified": true,
+  "summary": "Typical analog mixer with HIGH, MID and LOW knobs.",
+  "verified": false,
   "channels": {
     "count": 12
   },
@@ -22,7 +24,13 @@
     "type": "switch",
     "hz": 80
   },
-  "eq": {
+  "vocabulary": {
+    "mainOutput": "main faders",
+    "lowCut": "low cut switch",
+    "gain": "GAIN knob",
+    "aux": "AUX knob"
+  },
+  "channelEq": {
     "bands": [
       {
         "id": "low",
@@ -93,11 +101,16 @@
     "style": "clock",
     "spanDegrees": 270
   },
-  "graphicEq": {
-    "onMixer": false,
+  "mainEq": {
+    "type": "none",
     "bands": 0,
-    "where": ""
+    "where": "",
+    "feedbackAssistant": false
   },
   "stepLimitDb": 3,
+  "specSource": [],
+  "todo": [
+    "Generic stand-in until the real mixer is named."
+  ],
   "notes": ""
 }

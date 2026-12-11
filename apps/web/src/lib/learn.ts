@@ -46,7 +46,7 @@ export function learnFromCard(card: Card, profile: MixerProfile): LearnTopic {
     means: words?.means ?? card.advice.reason,
     matters: words?.matters ?? card.advice.reason,
     where: {
-      heading: profile.id.startsWith("generic") ? "On your mixer" : `On your ${profile.brand} ${profile.model}`,
+      heading: profile.id.startsWith("generic") || profile.id.startsWith("other") ? "On your mixer" : `On your ${profile.brand} ${profile.model}`,
       control: controlKind(card.advice.fix.control),
       steps: card.advice.steps,
       highlight: card.advice.channel?.name ?? "",

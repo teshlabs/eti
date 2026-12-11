@@ -286,7 +286,9 @@ function compose(fix: Fix, channel: ChannelInfo | null, amountDb: number | null,
     }
     case "main.geq": {
       const hz = fix.freq_hz as number;
-      const where = profile.graphicEq.onMixer ? "on the mixer" : profile.graphicEq.where;
+      const eq = profile.mainEq;
+      // A desk with no graphic EQ of its own sends the main mix through a separate box, which the volunteer has to find.
+      const where = eq.type === "none" ? "the separate box between the mixer and the speakers" : eq.where || "on the mixer";
       return {
         instruction: `${v} the ${hzPhrase(hz)} slider on the graphic EQ ${amt}.`,
         steps: [`Find the graphic EQ (${where}).`, `Find the slider marked ${hzPhrase(hz)}.`, `${v} it ${amt}.`],
