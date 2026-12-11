@@ -22,3 +22,4 @@ apps/android/android/local.properties
 # Python caches: any test run rewrites them.
 __pycache__/
 *.pyc
+dist-fixtures/
