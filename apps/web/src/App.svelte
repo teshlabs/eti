@@ -49,7 +49,7 @@
   import Teach from "./Teach.svelte";
   import { defaultInputs, inputSummary } from "./lib/setup";
   import { readShowNumbers, writeShowNumbers } from "./lib/show-numbers";
-  import { defaultMixer, mixerLine as mixerLineOf, profileFor, reconcileChannels, type MixerRecord } from "./lib/mixer-setup";
+  import { defaultMixer, fitFeeds, mixerLine as mixerLineOf, profileFor, reconcileChannels, stageMonitorCount, type MixerRecord } from "./lib/mixer-setup";
   import { roomStatus, type RoomRecord } from "./lib/room-store";
 
   type Screen = "idle" | "asking" | "live" | "failed";
@@ -143,7 +143,7 @@
 
   // Going from step 1 to step 2 brings the channel list in line with the inputs, keeping renames.
   function toMixer(): void {
-    if (current) changeMixer({ ...current.mixer, channels: reconcileChannels(current.mixer.channels, current.inputs) });
+    if (current) changeMixer({ ...current.mixer, channels: reconcileChannels(current.mixer.channels, current.inputs), monitorFeeds: fitFeeds(current.mixer.monitorFeeds, stageMonitorCount(current.inputs), profileFor(current.mixer)) });
     view = "mixer";
   }
 

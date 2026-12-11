@@ -213,6 +213,54 @@ describe("the sentence builder", () => {
     });
   });
 
+  describe("monitor sends and the sub", () => {
+    const send = { control: "channel.monitor_send" as const, channel_of: "main-voice" as const, action: "down" as const, amount_db: 3 };
+    const monitorProblem = getProblem("monitor-feedback") as Problem;
+
+    it("a monitor send is available on every family that has an aux or a bus, once Setup counts a stage monitor", () => {
+      for (const p of PROFILES) {
+        const check = checkFix(send, { ...ctxFor(p.id), stageMonitors: 1 });
+        expect(check.available, p.id).toBe(true);
+      }
+    });
+    it("a setup with no stage monitors never gets a monitor-send fix, on any family", () => {
+      for (const p of PROFILES) {
+        expect(checkFix(send, { ...ctxFor(p.id), stageMonitors: 0 }).available, p.id).toBe(false);
+        expect(checkFix(send, ctxFor(p.id)).available, `${p.id} unset`).toBe(false);
+      }
+    });
+    it("never counts an effects send as a monitor send", () => {
+      const fxOnly = JSON.parse(JSON.stringify(getProfile("behringer-xr18"))) as NonNullable<ReturnType<typeof getProfile>>;
+      fxOnly.sends = fxOnly.sends.filter((x) => x.kind === "fx");
+      expect(checkFix(send, { ...ctxFor("behringer-xr18"), profile: fxOnly, stageMonitors: 2 }).available).toBe(false);
+    });
+    it("says where the send is, using the monitor named on the Mixer screen", () => {
+      const xr = { ...ctxFor("behringer-xr18"), stageMonitors: 1, monitorFeeds: [{ monitor: "Monitor 1", send: "bus1" }] };
+      expect(buildAdvice(monitorProblem, "monitor-send-high", send, xr).where).toBe("Channel 1, Main voice: the send to Bus 1 (Monitor 1).");
+      const mg = { ...ctxFor("yamaha-mg"), stageMonitors: 1, monitorFeeds: [{ monitor: "Monitor 1", send: "aux1" }] };
+      expect(buildAdvice(monitorProblem, "monitor-send-high", send, mg).where).toBe("Channel 1, Main voice: the AUX 1 knob (the monitor send).");
+      const none = { ...ctxFor("behringer-xr18"), stageMonitors: 1 };
+      expect(buildAdvice(monitorProblem, "monitor-send-high", send, none).where).toBe("Channel 1, Main voice: the send to the stage monitor.");
+    });
+    it("the sub's level is where the volunteer said it is fed from", () => {
+      const sub = { control: "sub.level" as const, action: "down" as const, amount_db: 3 };
+      const problem = getProblem("sub-too-heavy") as Problem;
+      const base = ctxFor("behringer-xr18");
+      expect(buildAdvice(problem, "sub-level", sub, { ...base, subFeed: { kind: "bus", send: "bus6" } }).where).toBe("Bus 6 (Sub): the fader.");
+      expect(buildAdvice(problem, "sub-level", sub, { ...base, subFeed: { kind: "own-knob" } }).where).toBe("The level knob on the sub itself.");
+      expect(buildAdvice(problem, "sub-level", sub, { ...base, subFeed: { kind: "main" } }).where).toBe("Your sub has no separate level; use the graphic EQ low bands.");
+      expect(buildAdvice(problem, "sub-level", sub, base).where).not.toMatch(/send or bus/);
+    });
+    it("a sub run from the main output has no level of its own, so the next fix is used", () => {
+      const problem = getProblem("sub-too-heavy") as Problem;
+      const ctx = { ...ctxFor("behringer-xr18"), subFeed: { kind: "main" as const } };
+      expect(checkFix({ control: "sub.level", action: "down", amount_db: 3 }, ctx).available).toBe(false);
+      const fixes = problem.fixes["sub-level"] as NonNullable<Problem["fixes"][string]>;
+      const first = fixes.find((f) => checkFix(f, ctx).available);
+      expect(first?.control).not.toBe("sub.level");
+    });
+  });
+
   it("clamps the amount to the mixer's step limit and says it did", () => {
     const strong = { control: "channel.fader" as const, channel_of: "main-voice" as const, action: "down" as const, amount_db: 10 };
     const profile = getProfile("behringer-xr18")!;

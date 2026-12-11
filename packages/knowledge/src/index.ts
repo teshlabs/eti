@@ -4,7 +4,7 @@ export { COMBINATIONS, PROBLEMS, getProblem } from "./bank";
 export { evaluate, matchProblem, pickCause, severityOf } from "./evaluate";
 export type { Match, Situation } from "./evaluate";
 export { actsOnVoiceClarity, buildAdvice, checkFix, resolveChannel } from "./sentence";
-export type { Advice, ChannelInfo, FixCheck, Gear, MixContext } from "./sentence";
+export type { Advice, ChannelInfo, FixCheck, Gear, MixContext, MonitorFeed, SubFeed } from "./sentence";
 export { VERBS, pick, spoken } from "./phrases";
 export { MAX_AMOUNT_DB, validateCombination, validateCondition, validateProblem } from "./validate";
 export { concernOf, priorityTier, relevance } from "./relevance";

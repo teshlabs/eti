@@ -167,7 +167,7 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
           mixerKind: profile.kind,
           gearGeq: true,
         });
-        decision = decider.update({ timeSeconds: now, situation, context: { profile, channels, gear: { geq: true, subAux: true, comp: false }, moment: scene.moment }, confidence: frame.guard.confidence, momentConfirmed: true });
+        decision = decider.update({ timeSeconds: now, situation, context: { profile, channels, gear: { geq: true, subAux: true, comp: false }, stageMonitors: 2, moment: scene.moment }, confidence: frame.guard.confidence, momentConfirmed: true });
         const front = decision.cards.find((c) => c.state === "todo");
         if (front && !shownKeys.has(`${front.problemId}|${front.advice.instruction}`)) {
           shownKeys.add(`${front.problemId}|${front.advice.instruction}`);

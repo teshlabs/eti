@@ -4,6 +4,7 @@
  */
 
 import { hasLegacyRows, legacyToSetup } from "./legacy-setup";
+import { sanitiseSetupRow } from "./setups";
 
 export const DB_NAME = "eti";
 
@@ -60,6 +61,19 @@ const MIGRATIONS: Migration[] = [
       if (!c) return;
       const row = c.value as { balance?: unknown };
       if (row.balance === undefined) c.update({ ...row, balance: null });
+      c.continue();
+    };
+  },
+  // 7: which send feeds each stage monitor, and where the sub is fed from. Every saved setup gets one
+  // feed per stage monitor it counts (the desk's first free aux or bus) and no sub feed until the
+  // volunteer says. Done by the same repair that reads every setup row, so a damaged row is mended too.
+  (_db, tx) => {
+    const cursor = tx.objectStore("setups").openCursor();
+    cursor.onsuccess = () => {
+      const c = cursor.result;
+      if (!c) return;
+      const repaired = sanitiseSetupRow(c.value);
+      if (repaired) c.update(repaired);
       c.continue();
     };
   },

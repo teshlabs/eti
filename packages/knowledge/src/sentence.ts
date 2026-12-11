@@ -1,4 +1,4 @@
-import { eqKnobHour, pickEqBand, type EqBand, type MixerProfile } from "@eti/mixers";
+import { eqKnobHour, monitorSends, pickEqBand, type EqBand, type MixerProfile } from "@eti/mixers";
 import type { Moment } from "@eti/ml";
 import { amountWord, hzPhrase, knobAmount, mainName, nearestThirdOctave, regionWord, spoken } from "./phrases";
 import { BAND_GROUPS, roleMatches } from "./roles";
@@ -24,7 +24,20 @@ export interface Gear {
   comp: boolean;
 }
 
+/** Where the sub gets its sound, as the volunteer said it on the Mixer screen. */
+export type SubFeed = { kind: "bus"; send: string } | { kind: "main" } | { kind: "own-knob" };
+
+/** Which send feeds which stage monitor. */
+export interface MonitorFeed {
+  monitor: string;
+  send: string;
+}
+
 export interface MixContext {
+  /** Stage monitors counted in Setup. With none, no advice touches a monitor send. */
+  stageMonitors?: number;
+  monitorFeeds?: readonly MonitorFeed[];
+  subFeed?: SubFeed | undefined;
   /**
    * True only when the church has said every EQ knob is at its flat middle position. Unknown
    * (the default) means advice is given as a turn from wherever the knob is now, because a knob
@@ -119,10 +132,16 @@ export function checkFix(fix: Fix, ctx: MixContext): FixCheck {
     case "channel.gate":
       return profile.kind === "digital" ? { available: true, fixability: 0.8 } : { available: false, fixability: 0, reason: "No gate on this mixer" };
     case "channel.monitor_send":
-      return profile.sends.some((s) => s.kind === "aux") ? { available: true, fixability: 0.9 } : { available: false, fixability: 0, reason: "No aux send on this mixer" };
+      // A send is only a monitor send if there is a stage monitor for it to feed, and an aux or a bus (never an effects send) to feed it from.
+      if ((ctx.stageMonitors ?? 0) < 1) return { available: false, fixability: 0, reason: "No stage monitor in your setup" };
+      return monitorSends(profile).length > 0 ? { available: true, fixability: 0.9 } : { available: false, fixability: 0, reason: "No aux or bus send on this mixer" };
     case "main.geq":
       return ctx.gear.geq ? { available: true, fixability: 0.9 } : { available: false, fixability: 0, reason: "No graphic EQ on the speakers" };
     case "sub.level":
+      // A sub run from the main output has no level of its own; the next fix (the graphic EQ low bands) is used instead.
+      if (ctx.subFeed?.kind === "main") return { available: false, fixability: 0, reason: "Your sub has no separate level" };
+      if (ctx.subFeed?.kind === "bus") return { available: true, fixability: 1 };
+      if (ctx.subFeed?.kind === "own-knob") return { available: true, fixability: 0.8 };
       return { available: true, fixability: profile.kind === "digital" || ctx.gear.subAux ? 1 : 0.8 };
     case "physical.mic_position":
     case "physical.mic_technique":
@@ -323,23 +342,42 @@ function compose(fix: Fix, channel: ChannelInfo | null, amountDb: number | null,
     case "channel.gate":
       return { instruction: `Switch on the gate on ${thing}.`, where: `${place}: dynamics, gate.`, numbers: null, steps: [`Find ${place}.`, `Open its dynamics or gate section.`, `Switch on the gate.`], notes };
     case "channel.monitor_send": {
-      const aux = profile.sends.find((s) => s.kind === "aux")?.name ?? "the monitor send";
+      // The first stage monitor named on the Mixer screen. Without that, say only that it is the send to the stage monitor.
+      const feed = ctx.monitorFeeds?.[0];
+      const send = feed === undefined ? undefined : profile.sends.find((x) => x.id === feed.send);
+      const sendName = send?.name ?? null;
+      const knob = sendName === null ? "the send to the stage monitor" : analog ? `the ${sendName.toUpperCase()} knob (the monitor send)` : `the send to ${sendName} (${feed?.monitor})`;
+      if ((ctx.monitorFeeds?.length ?? 0) > 1) notes.push("You have more than one stage monitor. Start with the one that rings.");
       return {
         instruction: withAmt(down ? `Turn down the stage monitor for ${thing}` : `Bring up the stage monitor for ${thing}`),
-        where: `${place}: the ${aux} send.`,
-        numbers: amountDb === null ? null : `${signed(down ? -amountDb : amountDb)} on ${aux}`,
-        steps: [`Find ${place}.`, `Find its ${aux} send, the one that feeds the stage monitors.`, `${down ? "Turn it down" : "Turn it up"}: ${amt}.`],
+        where: `${place}: ${knob}.`,
+        numbers: amountDb === null ? null : `${signed(down ? -amountDb : amountDb)} on ${sendName ?? "the monitor send"}`,
+        steps: [`Find ${place}.`, `Find ${knob}, the one that feeds the stage monitors.`, `${down ? "Turn it down" : "Turn it up"}: ${amt}.`],
         notes,
       };
     }
     case "sub.level": {
-      const onMixer = profile.kind === "digital" || ctx.gear.subAux;
+      const feed = ctx.subFeed;
+      const send = feed?.kind === "bus" ? profile.sends.find((x) => x.id === feed.send) : undefined;
+      const onMixer = feed === undefined ? profile.kind === "digital" || ctx.gear.subAux : feed.kind === "bus";
       const turn = !onMixer && amountDb !== null ? knobAmount(amountWord(amountDb), dir) : amt;
+      const where =
+        feed?.kind === "main"
+          ? "Your sub has no separate level; use the graphic EQ low bands."
+          : feed?.kind === "bus"
+            ? analog
+              ? `${send?.name.toUpperCase() ?? "AUX"} master knob (the sub).`
+              : `${send?.name ?? "The sub bus"} (Sub): the fader.`
+            : feed?.kind === "own-knob"
+              ? "The level knob on the sub itself."
+              : onMixer
+                ? "The fader or knob that sets the sub's level."
+                : "The level knob on the sub's own amplifier.";
       return {
         instruction: onMixer ? `${down ? "Reduce" : "Bring up"} the sub ${turn}.` : `${down ? "Reduce" : "Bring up"} the sub on its own amplifier, ${turn}.`,
-        where: onMixer ? `The send or bus that feeds the sub.` : `The level knob on the sub's own amplifier.`,
+        where,
         numbers: amountDb === null || !onMixer ? null : `${signed(down ? -amountDb : amountDb)} on the sub level`,
-        steps: onMixer ? [`Find the send or bus that feeds the sub.`, `${down ? "Turn it down" : "Turn it up"}: ${turn}.`] : [`Go to the sub's amplifier, usually beside the sub.`, `${down ? "Turn" : "Turn"} its level knob ${dir}: ${turn}.`],
+        steps: onMixer ? [`Find the sub's level. ${where}`, `${down ? "Turn it down" : "Turn it up"}: ${turn}.`] : [`Go to the sub's amplifier, usually beside the sub.`, `Turn its level knob ${dir}: ${turn}.`],
         notes,
       };
     }

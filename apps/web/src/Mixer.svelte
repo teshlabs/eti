@@ -1,6 +1,7 @@
 <script lang="ts">
   import { GROUPS, familiesInGroup, getProfile, type MixerGroup, type OtherAnswers } from "@eti/mixers";
-  import { profileFor, withFamily, withOther, type MixerRecord } from "./lib/mixer-setup";
+  import { monitorSends } from "@eti/mixers";
+  import { profileFor, withFamily, withOther, type MixerRecord, type SubFeed } from "./lib/mixer-setup";
 
   let { value, onChange, onNext, onBack }: { value: MixerRecord; onChange: (next: MixerRecord) => void; onNext: () => void; onBack: () => void } = $props();
 
@@ -28,6 +29,19 @@
 
   function setOther(patch: Partial<OtherAnswers>): void {
     onChange(withOther(value, { ...otherAnswers, ...patch }));
+  }
+
+  const sends = $derived(monitorSends(profile));
+  const subKind = $derived(value.subFeed?.kind ?? null);
+
+  function feedTo(monitor: string, send: string): void {
+    onChange({ ...value, monitorFeeds: value.monitorFeeds.map((f) => (f.monitor === monitor ? { ...f, send } : f)) });
+  }
+
+  function subTo(kind: SubFeed["kind"], send?: string): void {
+    const first = sends[sends.length - 1];
+    const next: SubFeed = kind === "bus" ? { kind: "bus", send: send ?? (value.subFeed?.kind === "bus" ? value.subFeed.send : (first?.id ?? "")) } : { kind };
+    onChange({ ...value, subFeed: next });
   }
 
   function rename(n: number, name: string): void {
@@ -122,6 +136,33 @@
         ><span class="knob"></span></button>
       </div>
     {/each}
+
+    {#if value.monitorFeeds.length > 0}
+      <h3 class="h3 feed-title">Which {profile.kind === "digital" ? "bus" : "aux"} feeds each stage monitor?</h3>
+      {#each value.monitorFeeds as feed (feed.monitor)}
+        <label class="gear">
+          <span>{feed.monitor}</span>
+          <select value={feed.send} onchange={(e) => feedTo(feed.monitor, e.currentTarget.value)}>
+            {#each sends as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
+          </select>
+        </label>
+      {/each}
+    {/if}
+
+    <h3 class="h3 feed-title">Where does the sub get its sound?</h3>
+    <div class="chip-row">
+      <button class="choice" aria-pressed={subKind === "bus"} onclick={() => subTo("bus")} disabled={sends.length === 0}>Its own {profile.kind === "digital" ? "bus" : "aux"}</button>
+      <button class="choice" aria-pressed={subKind === "main"} onclick={() => subTo("main")}>The main output</button>
+      <button class="choice" aria-pressed={subKind === "own-knob"} onclick={() => subTo("own-knob")}>A level knob on the sub itself</button>
+    </div>
+    {#if value.subFeed?.kind === "bus"}
+      <label class="gear">
+        <span>Which one</span>
+        <select value={value.subFeed.send} onchange={(e) => subTo("bus", e.currentTarget.value)}>
+          {#each sends as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
+        </select>
+      </label>
+    {/if}
   </section>
 
   <section class="section">
@@ -197,6 +238,20 @@
   .summary {
     margin: -8px 0 0;
     font-size: 14px;
+  }
+  .feed-title {
+    margin: 14px 0 6px;
+  }
+  select {
+    min-height: 44px;
+    max-width: 55%;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    padding: 0 10px;
   }
   .gear-title {
     margin-bottom: 6px;

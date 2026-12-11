@@ -68,7 +68,7 @@ export function contextOf(request: BrainRequest): MixContext {
   const profile = getProfile(request.mixer.profileId);
   if (!profile) throw new Error("Unknown mixer profile");
   const channels: ChannelInfo[] = request.mixer.channels.map((c) => ({ n: c.n, role: c.role, name: c.role }));
-  return { profile, channels, gear: request.mixer.gear, moment: request.moment };
+  return { profile, channels, gear: request.mixer.gear, moment: request.moment, stageMonitors: request.mixer.stageMonitors ?? 0 };
 }
 
 export function ground(request: BrainRequest, proposed: readonly ModelRecommendation[]): { accepted: GroundedRecommendation[]; dropped: Dropped[] } {

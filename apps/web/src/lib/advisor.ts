@@ -57,6 +57,9 @@ export function mixContext(mixer: MixerRecord, moment: MomentState | null, instr
     profile: profileFor(mixer),
     channels: mixer.channels,
     gear: mixer.gear,
+    stageMonitors: mixer.monitorFeeds.length,
+    monitorFeeds: mixer.monitorFeeds,
+    subFeed: mixer.subFeed,
     moment: moment?.moment ?? null,
     // The taught balance names the loud input exactly; the recogniser's class scores are the fallback.
     dominantRole: loudest ?? dominantRole(instruments),
