@@ -115,7 +115,7 @@ const isVoiceRole = (role: string): boolean => roleMatches(role, "main-voice") |
  * The 1 to 4 kHz range carries the consonants that make words understood. A band acts there when
  * it is a sweep set into that range, a fixed bell inside it, a high shelf whose corner is below
  * 4 kHz, or a low shelf whose corner is above 1 kHz. A cut meant for a pitch below 1 kHz must never
- * land there on a voice, whatever the profile data says: it would take the words out of the sermon.
+ * land there on a voice, whatever the profile data says: it would take the words out of a talk.
  */
 export function actsOnVoiceClarity(band: EqBand, hz: number): boolean {
   if (hz >= 1000) return false;
