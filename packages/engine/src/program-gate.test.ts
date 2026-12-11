@@ -16,10 +16,15 @@ function feed(gate: ProgramGate, t0: number, seconds: number, over: Partial<Para
   return state;
 }
 
-/** A gate that has heard a quiet room for 20 seconds, so it has a floor of -70. */
+/**
+ * A gate that has heard a quiet room for 20 seconds, so it has a floor of -70. A real room moves a little, which is
+ * what lets the floor tell a quiet stretch from a level that never changed: one frame in ten sits at -70, the rest at -62.
+ */
 function roomGate(): ProgramGate {
   const g = createProgramGate();
-  feed(g, 0, 20, { db: -70, moment: "silence-crowd", instruments: none });
+  for (let i = 0; i < 200; i++) {
+    g.update({ timeSeconds: (i + 1) * 0.1, leqFramesDbfs: [i % 10 === 0 ? -70 : -62], excluded: false, moment: "silence-crowd", momentConfirmed: true, instruments: none });
+  }
   return g;
 }
 
@@ -97,5 +102,55 @@ describe("program gate", () => {
     const g = roomGate();
     feed(g, 20, 20, { db: -30, excluded: true, moment: "silence-crowd", instruments: none });
     expect(g.state().floorDbfs).toBe(-70);
+  });
+
+  describe("starting in the middle of a loud service", () => {
+    const sure = (score: number): InstrumentState[] => [{ id: "singing", score, present: true }];
+
+    it("opens on the recogniser alone when no floor is known: confident for 2 seconds", () => {
+      const g = createProgramGate();
+      expect(feed(g, 0, 1.5, { db: -20, instruments: sure(0.7) }).programPresent).toBe(false);
+      const g2 = createProgramGate();
+      const s = feed(g2, 0, 2.5, { db: -20, instruments: sure(0.7) });
+      expect(s.programPresent).toBe(true);
+      expect(s.reason).toBe("recogniser-only");
+    });
+
+    it("does not open on a recogniser that is under 0.6 sure", () => {
+      const g = createProgramGate();
+      expect(feed(g, 0, 10, { db: -20, instruments: sure(0.5) }).programPresent).toBe(false);
+    });
+
+    it("stays closed without a recogniser: nothing else can say it is music", () => {
+      const g = createProgramGate();
+      expect(feed(g, 0, 20, { db: -20, instruments: null }).programPresent).toBe(false);
+    });
+
+    it("treats a level that never moved as no quiet seen, however long it goes on", () => {
+      const g = createProgramGate();
+      feed(g, 0, 30, { db: -20, instruments: sure(0.7) });
+      expect(g.floor.quietSeen()).toBe(false);
+      expect(g.state().floorDbfs).toBeNull();
+    });
+
+    it("uses the soundcheck silence when there is one, and then judges the level as usual", () => {
+      const g = createProgramGate();
+      g.floor.seed(-70);
+      // Loud worship: far over the seeded floor, so the normal conditions open it.
+      expect(feed(g, 0, 3, { db: -30 }).reason).toBe("present");
+      // A level near the floor is not music, whatever the recogniser says.
+      const g2 = createProgramGate();
+      g2.floor.seed(-70);
+      expect(feed(g2, 0, 6, { db: -66 }).programPresent).toBe(false);
+    });
+
+    it("closes after 5 seconds without the recogniser, and every timer then starts again", () => {
+      const g = createProgramGate();
+      feed(g, 0, 3, { db: -20, instruments: sure(0.7) });
+      expect(g.state().programPresent).toBe(true);
+      const s = feed(g, 3, 6, { db: -20, instruments: none });
+      expect(s.programPresent).toBe(false);
+      expect(s.closings).toBe(1);
+    });
   });
 });

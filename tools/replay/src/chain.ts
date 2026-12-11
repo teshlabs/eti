@@ -27,6 +27,8 @@ export interface ChainOptions {
   /** What the instrument tracker says at this time, or null when recognition is not running. */
   instruments: (t: number) => InstrumentState[] | null;
   offsetDb?: number;
+  /** The silence level from the soundcheck, A-weighted dBFS, when there is one. It seeds the ambient floor. */
+  silenceDbfs?: number;
   /**
    * False runs the engine as it was before the gate: every reading is a verdict and every channel
    * can be named. Only for the test that proves the quiet room is a real trap.
@@ -61,6 +63,7 @@ export function runChain(options: ChainOptions): ChainRun {
   const channels = ["main-voice", "backing", "keys", "snare", "bass", "electric-guitar"].map((role, i) => ({ n: i + 1, role, name: role }));
   const pipeline = createAnalysisPipeline({ sampleRate: sr });
   const gate = createProgramGate();
+  if (options.silenceDbfs !== undefined) gate.floor.seed(options.silenceDbfs);
   const builder = createSituationBuilder();
   const decider = createDecider();
   const block = Math.round(sr * 0.1);

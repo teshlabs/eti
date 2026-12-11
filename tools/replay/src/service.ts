@@ -127,10 +127,17 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
     const quiet = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
     const room = balancedBed(seconds, NOISE_RMS_AT_REFERENCE * Math.pow(10, ((script.roomDb ?? 45) - 80) / 20), 99);
     const step = Math.round(SAMPLE_RATE * FRAME_SECONDS);
+    const levels: number[] = [];
     for (let at = 0; at + step <= room.length; at += step) {
       quiet.push(room.subarray(at, at + step));
-      gate.floor.push(quiet.frame().leqFramesDbfs, false);
+      const frames = quiet.frame().leqFramesDbfs;
+      gate.floor.push(frames, false);
+      levels.push(...frames);
     }
+    // The soundcheck saves the silence level of the room, and the app seeds the floor with it, so a service that
+    // starts loud (or restarts) still knows how quiet this room is. Here it is the 5th percentile of the empty room.
+    const sorted = levels.filter(Number.isFinite).sort((a, b) => a - b);
+    if (sorted.length > 0) gate.floor.seed(sorted[Math.floor(sorted.length * 0.05)] as number);
   };
   prime();
   let restarted = false;
@@ -174,6 +181,7 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
         decider = createDecider();
         // A restart forgets the floor too; it is found again from what the room does next.
         gate = createProgramGate();
+        prime();
         decision = decider.state();
         log.restarted();
       }

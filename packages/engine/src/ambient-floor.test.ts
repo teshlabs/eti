@@ -47,4 +47,30 @@ describe("ambient floor", () => {
     f.reset();
     expect(f.floorDbfs()).toBeNull();
   });
+
+  it("is not a floor when the room never got quiet: a steady loud level is no quiet stretch", () => {
+    const f = createAmbientFloor();
+    f.push([...frames(500, -20), ...frames(500, -22)], false);
+    expect(f.quietSeen()).toBe(false);
+    expect(f.floorIsQuiet()).toBe(false);
+  });
+
+  it("sees a quiet stretch when the 5th percentile is more than 6 dB under the median", () => {
+    const f = createAmbientFloor();
+    f.push([...frames(100, -80), ...frames(900, -50)], false);
+    expect(f.quietSeen()).toBe(true);
+    expect(f.floorDbfs()).toBe(-80);
+  });
+
+  it("falls back to the soundcheck silence while the room has shown none, and a quiet stretch of its own wins", () => {
+    const f = createAmbientFloor();
+    f.seed(-72);
+    expect(f.floorIsQuiet()).toBe(true);
+    expect(f.floorDbfs()).toBe(-72);
+    f.push([...frames(500, -20), ...frames(500, -22)], false);
+    expect(f.floorDbfs()).toBe(-72);
+    f.push(frames(200, -80), false);
+    f.push(frames(900, -20), false);
+    expect(f.floorDbfs()).toBe(-80);
+  });
 });

@@ -16,6 +16,11 @@ import type { InstrumentState } from "./instrument-tracker";
  * open it and one long note's decay does not close it. Everything the decision layer was timing
  * starts again when it closes.
  *
+ * When the floor is not known (Etí started inside a loud service, so the room never showed a quiet stretch and no
+ * soundcheck silence was saved), the level condition cannot be judged. The gate then opens on the recogniser alone:
+ * speech, singing or an instrument heard with a score of at least 0.6, for 2 seconds. Without a recogniser it stays
+ * closed in that case, because nothing else can say that music is playing.
+ *
  * Feedback does not wait for it. A ring is loud and dangerous in an empty room too.
  */
 
@@ -26,7 +31,10 @@ const LEVEL_FRAMES = 30;
 /** A 3 second level needs at least this many 100 ms frames behind it. */
 const MIN_LEVEL_FRAMES = 10;
 
-export type GateReason = "present" | "no-floor" | "moment" | "level" | "nothing-heard";
+/** The recogniser must be at least this sure when it is the only evidence. */
+export const RECOGNISER_ONLY_SCORE = 0.6;
+
+export type GateReason = "present" | "no-floor" | "moment" | "level" | "nothing-heard" | "recogniser-only";
 
 export interface ProgramGateInput {
   /** End of the audio of this frame, in seconds. */
@@ -85,16 +93,21 @@ export function createProgramGate(floor: AmbientFloor = createAmbientFloor()): P
       floor.push(input.leqFramesDbfs, input.excluded);
       for (const db of input.leqFramesDbfs) if (Number.isFinite(db)) recent.push(db);
       if (recent.length > LEVEL_FRAMES) recent = recent.slice(recent.length - LEVEL_FRAMES);
-      const floorDbfs = floor.floorDbfs();
+      // A floor that is only the level of the service is not a floor: the level condition needs a real measure of quiet.
+      const floorDbfs = floor.floorIsQuiet() ? floor.floorDbfs() : null;
       const level3sDbfs = recent.length >= MIN_LEVEL_FRAMES ? energyMean(recent) : null;
       const overFloorDb = floorDbfs !== null && level3sDbfs !== null ? level3sDbfs - floorDbfs : null;
 
       let reason: GateReason = "present";
-      if (floorDbfs === null || overFloorDb === null) reason = "no-floor";
+      if (floorDbfs === null) {
+        // Floor unknown: the recogniser alone, and only when it is confident.
+        const sure = input.instruments?.some((i) => i.present === true && i.score >= RECOGNISER_ONLY_SCORE) ?? false;
+        reason = sure ? "recogniser-only" : "no-floor";
+      } else if (overFloorDb === null) reason = "no-floor";
       else if (!input.momentConfirmed || input.moment === null || input.moment === "silence-crowd") reason = "moment";
       else if (overFloorDb < OVER_FLOOR_DB) reason = "level";
       else if (input.instruments !== null && !somethingHeard(input.instruments)) reason = "nothing-heard";
-      const ok = reason === "present";
+      const ok = reason === "present" || reason === "recogniser-only";
 
       const t = input.timeSeconds;
       if (ok) {
@@ -110,7 +123,7 @@ export function createProgramGate(floor: AmbientFloor = createAmbientFloor()): P
         }
       }
       // While open but inside the 5 s of grace the gate stays open, and the reason says what is slipping.
-      last = { programPresent: present, reason: present && !ok ? reason : ok ? "present" : reason, floorDbfs, level3sDbfs, overFloorDb, closings };
+      last = { programPresent: present, reason, floorDbfs, level3sDbfs, overFloorDb, closings };
       return last;
     },
     state: () => last,
