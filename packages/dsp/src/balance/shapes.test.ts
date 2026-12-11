@@ -39,7 +39,6 @@ function source(name: Name, seconds: number, seed: number, patch: "piano" | "pad
 }
 
 const rmsOf = (x: Float32Array): number => testing.rms(x);
-const dbOf = (x: number): number => 20 * Math.log10(x);
 const pink = (seconds: number, seed: number, db: number): Float32Array => testing.atLevel(testing.pinkNoise({ sampleRate: SR, durationSeconds: seconds, rms: 1, seed }), db);
 
 interface Taught {
@@ -127,7 +126,6 @@ const ENV = (globalThis as { process?: { env: Record<string, string | undefined>
 // estimator achieves today, because balance advice stays off until the strict run passes (see docs/progress.md).
 const STRICT = ENV["ETI_STRICT"] !== undefined;
 const TRIALS = Number(ENV["ETI_TRIALS"] ?? (STRICT ? 20 : 6));
-const fraction = (flags: boolean[]): number => (flags.length === 0 ? 0 : flags.filter(Boolean).length / flags.length);
 
 /** The acceptance from Daniel: only estimates marked trusted are scored. */
 const LIMITS: Record<Name, { median: number; coverage: number }> = {
