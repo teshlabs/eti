@@ -23,7 +23,7 @@ function card(problemId: string, state: Card["state"], instruction = "Reduce key
     problemId,
     title: "x",
     advice: { problemId, causeId: "c", fix: { control: "channel.fader", action: "down" }, amountDb: 3, limited: false, channel: { n: 3, role: "keys", name: channelName }, symptom: "x", instruction, where: "Channel 3, Keyboard: the fader.", numbers: "-3 dB on the fader", reason: "The keys are covering the voice.", sentence: "", notes: [], steps: [] },
-    severity: 2, confidence: 0.8, fixability: 1, score: 1, state, before: null, after: null, undo: null, doneAt: null,
+    severity: 2, confidence: 0.8, fixability: 1, score: 1, state, before: null, after: null, undo: null, doneAt: null, windowSeconds: null,
   };
 }
 
@@ -71,7 +71,12 @@ describe("the one answer", () => {
 
   it("shows a quiet listening line while a change is checked, then the result in words", () => {
     const checking = answerFor({ frame: frame(), decision: decision([card("x", "checking")], "checking"), level: 82, moment: "worship" });
-    expect(checking.note).toBe("Listening for the change");
+    expect(checking.note).toBe("Listening for the change.");
+    // A long check says so, rounded to 5 s.
+    const long = { ...card("x", "checking"), windowSeconds: 18 };
+    expect(answerFor({ frame: frame(), decision: decision([long], "checking"), level: 82, moment: "worship" }).note).toBe("Listening for the change. This one takes about 20 seconds.");
+    const edge = { ...card("x", "checking"), windowSeconds: 10 };
+    expect(answerFor({ frame: frame(), decision: decision([edge], "checking"), level: 82, moment: "worship" }).note).toBe("Listening for the change.");
     expect(checking.canDoIt).toBe(false);
     const words: Array<[Card["state"], string]> = [["helped", "That helped."], ["no-change", "No change."], ["worse", "That made it worse. Put it back."], ["unclear", "Couldn't tell. The music changed."]];
     for (const [state, text] of words) expect(answerFor({ frame: frame(), decision: decision([card("x", state)]), level: 82, moment: "worship" }).text).toBe(text);

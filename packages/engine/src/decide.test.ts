@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getProfile } from "@eti/mixers";
-import { PROBLEMS, type ChannelInfo, type MixContext, type Problem, type Situation } from "@eti/knowledge";
-import { NO_KNOB_NOTE, createDecider, type DecideInput, type Decider } from "./decide";
+import { MAX_CHECK_WINDOW_SECONDS, METRICS, PROBLEMS, type ChannelInfo, type MixContext, type Problem, type Situation } from "@eti/knowledge";
+import { NO_KNOB_NOTE, checkWindow, createDecider, type DecideInput, type Decider } from "./decide";
 
 const CHANNELS: ChannelInfo[] = [
   { n: 1, role: "pastor", name: "Pastor mic" },
@@ -491,5 +491,39 @@ describe("speed after a change", () => {
     const ring = { "feedback.risk": 1, "feedback.freq_hz": 2500 };
     const state = run(d, 12, 1, () => sit({ "zone.boom.dev_db": 6, ...ring }, { "feedback.ringing": true }));
     expect(state.cards.find((c) => c.state === "todo")?.problemId).toBe("feedback-active");
+  });
+});
+
+describe("how long a check waits", () => {
+  it("is never shorter than the metric takes to settle plus a second, and never over the cap", () => {
+    for (const p of PROBLEMS) {
+      for (const settle of [6, 8]) {
+        const window = checkWindow(settle, p.verify.metric);
+        expect(window, `${p.id} (${p.verify.metric}) after a ${settle} s settle`).toBeGreaterThanOrEqual(Math.min(MAX_CHECK_WINDOW_SECONDS, (METRICS[p.verify.metric]?.integrationSeconds ?? 0) + 1));
+        expect(window).toBeGreaterThanOrEqual(settle);
+        expect(window).toBeLessThanOrEqual(MAX_CHECK_WINDOW_SECONDS);
+      }
+    }
+  });
+
+  it("keeps the settle time for fast metrics and stretches for the twenty-second ones", () => {
+    expect(checkWindow(6, "level.dbfs")).toBe(6);
+    expect(checkWindow(8, "zone.boom.dev_db")).toBe(8);
+    expect(checkWindow(6, "level.swing_db")).toBe(18);
+    expect(checkWindow(8, "level.peak_jump_db")).toBe(21);
+    expect(checkWindow(6, "lowend.thump_count")).toBe(28);
+  });
+
+  it("holds the verdict on a swing check until the window has run, and reads only the last seconds of it", () => {
+    const d = createDecider();
+    const swinging = (swing: number) => sit({ "level.swing_db": swing }, {}, { moment: "speaking", instruments: { speech: true } });
+    run(d, 0, 14, () => swinging(14));
+    const card = d.state().cards[0]!;
+    expect(PROBLEMS.find((p) => p.id === card.problemId)?.verify.metric).toBe("level.swing_db");
+    d.didIt(14);
+    // Calmer at once, but a 20 second meter would still be mid-move: it must not be judged at the 6 second mark.
+    expect(run(d, 14, 8, () => swinging(2)).cards[0]?.state).toBe("checking");
+    expect(d.state().cards[0]?.windowSeconds).toBe(18);
+    expect(run(d, 22, 12, () => swinging(2)).cards[0]?.state).toBe("helped");
   });
 });

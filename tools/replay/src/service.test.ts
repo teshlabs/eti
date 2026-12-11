@@ -106,3 +106,26 @@ describe("one loud moment is not a problem", () => {
     expect(stays.advice[0]?.problemId).toBe("sub-too-heavy");
   }, 120_000);
 });
+
+describe("a fix is judged once the meter has caught up", () => {
+  it("says That helped after the main is turned down 3 dB for the ears, though the day's dose only grows", () => {
+    // The dose can never drop within a service, so it cannot show a fix; the overall level stands in.
+    const run = runService({ volunteerDelaySeconds: 5, startDose: 0.7, levelAfterFixDb: -3, scenes: [{ seconds: 90, moment: "praise", db: 84 }] }, offset);
+    expect(run.advice[0]?.problemId).toBe("ear-exposure-high");
+    expect(run.report.fixes).toHaveLength(1);
+    expect(run.report.fixes[0]?.result).toBe("Helped");
+  }, 120_000);
+
+  it("waits about twenty seconds before judging a compressor on a swinging speaker", () => {
+    const run = runService({ volunteerDelaySeconds: 5, swingAfterFix: 1, scenes: [{ seconds: 120, moment: "speaking", db: 76, swingDb: 7, speech: true }] }, offset);
+    expect(run.advice[0]?.problemId).toBe("speech-level-swinging");
+    const fix = run.report.fixes[0];
+    expect(fix?.result).toBe("Helped");
+    const checked = run.finalDecision.log.find((e) => e.kind === "result");
+    expect(checked).toBeTruthy();
+    // From the tap to the verdict: the swing is read over twenty seconds, so a shorter wait would judge a half-moved number.
+    const waited = (checked?.timeSeconds ?? 0) - (run.didItAt ?? 0);
+    expect(waited).toBeGreaterThanOrEqual(18);
+    expect(waited).toBeLessThanOrEqual(22);
+  }, 120_000);
+});

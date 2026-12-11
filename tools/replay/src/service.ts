@@ -35,6 +35,10 @@ export interface Scene {
   ringHz?: number;
   /** A short loud burst of low sound, like a drum fill or one big note: seconds in, how long, and how far above the bed. */
   burst?: { at: number; seconds: number; boomDb: number };
+  /** The level rises and falls this many dB either side, once every ten seconds and smoothly (a faster or stepped swing reads as kick hits in the bass meter), like a speaker who comes close to the mic and pulls away. */
+  swingDb?: number;
+  /** A voice is speaking, as the recogniser would say. */
+  speech?: boolean;
 }
 
 export interface ServiceScript {
@@ -45,6 +49,12 @@ export interface ServiceScript {
   boomAfterFix?: number | null;
   /** Seconds of audio at which the engine is restarted, as after a crash: new meters, new advice, the same service log. */
   restartAt?: number;
+  /** Share of the day's hearing limit already used when the service starts. */
+  startDose?: number;
+  /** After the volunteer's change, every later scene is this many dB quieter, as when the main is turned down. */
+  levelAfterFixDb?: number;
+  /** After the volunteer's change the swing of every later scene becomes this many dB (null for none), as when a compressor is switched on. */
+  swingAfterFix?: number | null;
 }
 
 export interface ServiceRun {
@@ -53,12 +63,15 @@ export interface ServiceRun {
   /** Every card the decision layer showed, in order, with when. */
   advice: Array<{ t: number; problemId: string; instruction: string }>;
   finalDecision: DecisionState;
+  /** Seconds of audio when the scripted volunteer tapped "I did it", or null if they never did. */
+  didItAt: number | null;
   audioSeconds: number;
   elapsedSeconds: number;
 }
 
 const SAMPLE_RATE = 24000;
 const FRAME_SECONDS = 0.1;
+const SWING_PERIOD_SECONDS = 10;
 const NOISE_RMS_AT_REFERENCE = 0.05;
 
 function doseFraction(splA: number, seconds: number): number {
@@ -115,7 +128,7 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
   let didItAt: number | null = null;
   const advice: ServiceRun["advice"] = [];
   const shownKeys = new Set<string>();
-  let dose = 0;
+  let dose = script.startDose ?? 0;
   let t = 0;
   const frameSamples = Math.round(SAMPLE_RATE * FRAME_SECONDS);
 
@@ -143,6 +156,12 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
       audioT += FRAME_SECONDS;
       const block = bed.slice(start, start + frameSamples);
       const sceneT = start / SAMPLE_RATE;
+      const swing = fixed && script.swingAfterFix !== undefined ? (script.swingAfterFix ?? 0) : (scene.swingDb ?? 0);
+      const moveDb = Math.sin((2 * Math.PI * sceneT) / SWING_PERIOD_SECONDS) * swing + (fixed ? (script.levelAfterFixDb ?? 0) : 0);
+      if (moveDb !== 0) {
+        const g = Math.pow(10, moveDb / 20);
+        for (let i = 0; i < block.length; i++) block[i] = (block[i] ?? 0) * g;
+      }
       const inBurst = scene.burst !== undefined && sceneT >= scene.burst.at && sceneT < scene.burst.at + scene.burst.seconds;
       const burstPeak = inBurst ? NOISE_RMS_AT_REFERENCE * gainFor(scene.db) * Math.pow(10, (scene.burst?.boomDb ?? 0) / 20) * Math.SQRT2 : 0;
       if (burstPeak > 0) for (let i = 0; i < block.length; i++) block[i] = (block[i] ?? 0) + burstPeak * (hum[start + i] ?? 0);
@@ -159,7 +178,7 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
         const situation = builder.update({
           frame,
           moment: scene.moment,
-          instruments: null,
+          instruments: scene.speech ? [{ id: "speech", score: 1, present: true }] : null,
           speechModulation: null,
           offsetDb,
           doseFraction: dose,
@@ -195,7 +214,7 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
   }
 
   const snapshot = log.snapshot();
-  return { snapshot, report: buildReport(snapshot), advice, finalDecision: decision, audioSeconds: audioT, elapsedSeconds: (performance.now() - started) / 1000 };
+  return { snapshot, report: buildReport(snapshot), advice, finalDecision: decision, didItAt, audioSeconds: audioT, elapsedSeconds: (performance.now() - started) / 1000 };
 }
 
 /** A typical Sunday, shortened: worship with a boomy sub and a loud stretch, speaking with two rings. */

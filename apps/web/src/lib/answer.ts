@@ -52,8 +52,12 @@ export interface AnswerInput {
   /** dB(A) SPL, or null without calibration. */
   level: number | null;
   moment: Moment | null;
-  /** Seconds the check takes, to say how long the listening line lasts. */
-  checkSeconds?: number;
+}
+
+/** Long checks say so, so a volunteer is not left wondering whether Etí has stopped. Rounded to 5 s because the real wait varies. */
+export function listeningNote(windowSeconds: number | null): string {
+  if (windowSeconds === null || windowSeconds <= 10) return "Listening for the change.";
+  return `Listening for the change. This one takes about ${Math.round(windowSeconds / 5) * 5} seconds.`;
 }
 
 export function answerFor(input: AnswerInput): Answer {
@@ -76,7 +80,7 @@ export function answerFor(input: AnswerInput): Answer {
   if (front) {
     if (front.state === "todo") return { ...base, kind: "fix", act: true, text: front.advice.instruction, where: front.advice.where, canDoIt: true, card: front };
     if (front.state === "checking") {
-      return { ...base, kind: "checking", text: front.advice.instruction, note: "Listening for the change", card: front };
+      return { ...base, kind: "checking", text: front.advice.instruction, note: listeningNote(front.windowSeconds), card: front };
     }
     const result = RESULT_WORDS[front.state];
     if (result) return { ...base, kind: "result", act: front.state === "worse", text: result, card: front };

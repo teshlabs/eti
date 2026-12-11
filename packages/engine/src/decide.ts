@@ -1,5 +1,7 @@
 import {
   COMBINATIONS,
+  MAX_CHECK_WINDOW_SECONDS,
+  METRICS,
   PROBLEMS,
   RAISING_ACTIONS,
   buildAdvice,
@@ -50,6 +52,8 @@ export interface Card {
   undo: Advice | null;
   /** When the volunteer tapped "I did it", in engine seconds. */
   doneAt: number | null;
+  /** While checking: how long the listening lasts, from the tap, in seconds. Null otherwise. */
+  windowSeconds: number | null;
 }
 
 export interface DecisionState {
@@ -139,6 +143,15 @@ const WORSE_FRACTION = 0.3;
 const TRIED_FOR_SECONDS = 15 * 60;
 /** The overall level moving this much while a fix is being checked means the music changed, not the fix. */
 const LEVEL_MOVE_DB = 4;
+/**
+ * How long to listen after the tap: the settle time for the move, or one second longer than the
+ * metric takes to settle, whichever is longer, and never more than the longest check allows.
+ */
+export function checkWindow(settleSeconds: number, metric: string): number {
+  const integration = METRICS[metric]?.integrationSeconds ?? 0;
+  return Math.min(MAX_CHECK_WINDOW_SECONDS, Math.max(settleSeconds, integration + 1));
+}
+
 /** Seconds of history averaged for a before or after reading. */
 const READING_SECONDS = 5;
 /** Volunteers change the mixer first and tap afterwards; this much of the lead-up to the tap is not trusted as "before". */
@@ -255,7 +268,8 @@ export function createDecider(options: DeciderOptions = {}): Decider {
 
   function result(f: InFlight): Card {
     const { verify } = f.problem;
-    const after = reading(verify.metric, f.endsAt);
+    // Only the last few seconds of the window, and never anything from before the tap: those still hold the old sound.
+    const after = reading(verify.metric, f.endsAt, Math.max(f.startedAt + 1, f.endsAt - READING_SECONDS));
     const before = f.before;
     let kind: "helped" | "no-change" | "worse" | "unclear" = "no-change";
     if (before !== null && after !== null) {
@@ -404,6 +418,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
         after: null,
         undo: null,
         doneAt: null,
+        windowSeconds: null,
         meta: { problem, fix: chosen.fix, causeKey: causeId, fixIndex: chosen.index },
         tier: priorityTier(problem),
         relevance: rel,
@@ -431,7 +446,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     const pool = restricted ? candidates.filter((c) => c.meta.problem.family === "feedback") : candidates;
     const offered = !trustedEnough ? [] : pool.slice(0, queueSize);
     queue = offered.map((c) => {
-      const card: Card = { problemId: c.problemId, title: c.title, advice: c.advice, severity: c.severity, confidence: c.confidence, fixability: c.fixability, score: c.score, state: c.state, before: c.before, after: c.after, undo: c.undo, doneAt: c.doneAt };
+      const card: Card = { problemId: c.problemId, title: c.title, advice: c.advice, severity: c.severity, confidence: c.confidence, fixability: c.fixability, score: c.score, state: c.state, before: c.before, after: c.after, undo: c.undo, doneAt: c.doneAt, windowSeconds: c.windowSeconds };
       return card;
     });
     queueMeta = new Map(offered.map((c) => [c.problemId, c.meta]));
@@ -506,10 +521,12 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       const { verify } = meta.problem;
       // Big moves are slower to be heard, so they get the longer settle. The check and the settle are one window.
       const big = (meta.fix.amount_db ?? 0) >= BIG_MOVE_DB || meta.fix.control === "channel.fader" || meta.fix.control === "main.fader" || meta.fix.control === "sub.level";
-      const window = big ? bigMove : smallMove;
+      const settle = big ? bigMove : smallMove;
+      // The check waits for the meter to catch up with the change, or the after reading would be a half-moved number.
+      const window = checkWindow(settle, verify.metric);
       const before = beforeReading(verify.metric, timeSeconds);
       flight = {
-        card: { ...card, state: "checking", doneAt: timeSeconds, before },
+        card: { ...card, state: "checking", doneAt: timeSeconds, windowSeconds: window, before },
         problem: meta.problem,
         fix: meta.fix,
         causeKey: meta.causeKey,
