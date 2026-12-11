@@ -1,5 +1,7 @@
 import {
   createBandAnalyser,
+  createCascade,
+  highpassSection,
   createFeedbackDetector,
   createLeqMeter,
   createLoudnessMeter,
@@ -56,6 +58,17 @@ const BAND_HOP_SECONDS = 0.05;
 const FEEDBACK_FFT = 8192;
 const FEEDBACK_HOP_SECONDS = 0.02;
 
+/**
+ * Everything the meters see has first lost DC and anything under 20 Hz. A phone mic and its
+ * converter carry a small DC offset, breathing and handling make sub-20 Hz bumps, and none of it
+ * is sound anyone hears; left in, it reads as bass and corrupts the lowest bands. Fourth-order
+ * Butterworth (two sections, Q 0.5412 and 1.3066), so the passband is flat to within 0.1 dB from
+ * 50 Hz up and the cut is steep below 20 Hz. The listen guard is the one reader of the raw
+ * signal, because handling is exactly what it looks for under 25 Hz.
+ */
+export const HIGHPASS_HZ = 20;
+const HIGHPASS_QS = [0.5411961, 1.3065630] as const;
+
 export function createAnalysisPipeline(options: { sampleRate: number }): AnalysisPipeline {
   const { sampleRate } = options;
   if (!(sampleRate >= 24000)) throw new RangeError("sampleRate must be at least 24000");
@@ -63,6 +76,7 @@ export function createAnalysisPipeline(options: { sampleRate: number }): Analysi
   function build() {
     return {
       guard: createListenGuard(sampleRate),
+      highpass: createCascade(HIGHPASS_QS.map((q) => highpassSection(HIGHPASS_HZ, sampleRate, q))),
       loudness: createLoudnessMeter(sampleRate),
       zSlow: createWeightedLevelMeter({ sampleRate, weighting: "Z", timeConstantSeconds: 1 }),
       aSlow: createWeightedLevelMeter({ sampleRate, weighting: "A", timeConstantSeconds: 1 }),
@@ -93,11 +107,16 @@ export function createAnalysisPipeline(options: { sampleRate: number }): Analysi
   let lastFeedback: FeedbackReport = { timeSeconds: 0, status: "clear", tones: [] };
   let ringingSinceFrame: FeedbackReport | null = null;
 
+  let filtered = new Float32Array(2048);
+
   return {
     sampleRate,
-    push(block) {
-      samples += block.length;
-      lastGuard = m.guard.process(block);
+    push(raw) {
+      samples += raw.length;
+      lastGuard = m.guard.process(raw);
+      if (filtered.length < raw.length) filtered = new Float32Array(raw.length);
+      const block = filtered.subarray(0, raw.length);
+      m.highpass.process(raw, block);
       m.loudness.push(block);
       m.zSlow.push(block);
       m.aSlow.push(block);
