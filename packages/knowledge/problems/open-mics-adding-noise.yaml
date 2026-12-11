@@ -20,10 +20,10 @@ fixes:
 avoid:
   - { control: channel.fader, action: up }
 verify:
-  metric: noise.floor_db
+  metric: level.dbfs
   expect: drop
-  by: 3
-  window_s: 20
+  by: 2
+  note: "Which open mic adds noise cannot be heard from one phone. The overall level stands in, since muting or lowering an open mic lowers it."
 words:
   symptom: "Open mics add noise"
   why: "Every open mic adds a little room noise and the total grows."

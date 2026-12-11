@@ -24,7 +24,6 @@ verify:
   metric: lowend.thump_count
   expect: drop
   by: 2
-  window_s: 20
 words:
   symptom: "The mic is popping"
   why: "Breath or wind is hitting the mic and making low thumps."

@@ -26,7 +26,6 @@ verify:
   metric: level.over_moment_db
   expect: drop
   by: 2
-  window_s: 15
 words:
   symptom: "The room is too loud"
   why: "The level is above what suits this part of the service."

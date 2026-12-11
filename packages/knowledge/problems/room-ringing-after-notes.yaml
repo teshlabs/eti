@@ -31,7 +31,6 @@ verify:
   metric: feedback.tail_s
   expect: drop
   by: 0.2
-  window_s: 15
 words:
   symptom: "A note rings on after the music stops"
   why: "A tone hangs in the room, close to feedback."

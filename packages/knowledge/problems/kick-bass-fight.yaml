@@ -25,7 +25,6 @@ verify:
   metric: lowend.sustained_over_punch_db
   expect: drop
   by: 1.5
-  window_s: 15
 words:
   symptom: "Kick and bass are fighting"
   why: "The bass and the kick fill the same low range."

@@ -26,7 +26,6 @@ verify:
   metric: lowend.kick_punch_db
   expect: rise
   by: 2
-  window_s: 15
 words:
   symptom: "The kick has no punch"
   why: "The kick is soft against the bass, so the beat feels weak."

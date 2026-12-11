@@ -21,10 +21,10 @@ fixes:
 avoid:
   - { control: channel.eq, action: boost, below_hz: 100 }
 verify:
-  metric: lowend.rumble_db
+  metric: zone.boom.dev_db
   expect: drop
   by: 3
-  window_s: 15
+  note: "Energy under 40 Hz is not measured. The 50 to 160 Hz zone stands in, because a low cut that tames rumble also takes weight out of it."
 words:
   symptom: "There is a low rumble"
   why: "Very deep noise from the stage is reaching the speakers."

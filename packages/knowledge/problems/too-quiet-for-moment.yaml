@@ -25,7 +25,6 @@ verify:
   metric: level.under_moment_db
   expect: drop
   by: 2
-  window_s: 15
 words:
   symptom: "The room is too quiet"
   why: "The level is too low for this part of the service."

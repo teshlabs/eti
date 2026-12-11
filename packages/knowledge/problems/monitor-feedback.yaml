@@ -31,7 +31,6 @@ verify:
   metric: feedback.risk
   expect: drop
   by: 0.3
-  window_s: 10
 words:
   symptom: "A stage monitor may be feeding back"
   why: "The monitor feeds a mic's own sound back into it."

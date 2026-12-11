@@ -24,7 +24,6 @@ verify:
   metric: lowend.thump_count
   expect: drop
   by: 2
-  window_s: 20
 words:
   symptom: "P and B sounds are popping"
   why: "Puffs of breath hit the mic and make low thumps."

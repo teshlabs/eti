@@ -1,5 +1,5 @@
 import { INSTRUMENTS, MOMENTS } from "@eti/ml";
-import { isKnownFlag, isKnownMetric } from "./metrics";
+import { isKnownFlag, isKnownMetric, MAX_CHECK_WINDOW_SECONDS, METRICS } from "./metrics";
 import { ACTIONS, CHANNEL_ROLES, CONTROLS, FAMILIES, RAISING_ACTIONS, type ActionId, type Combination, type Condition, type ControlId, type Problem } from "./types";
 
 /**
@@ -162,9 +162,17 @@ export function validateProblem(raw: unknown): string[] {
   if (!isObject(verify)) err("verify is required");
   else {
     if (!isText(verify["metric"]) || !isKnownMetric(verify["metric"])) err(`verify.metric ${JSON.stringify(verify["metric"])} is not a known metric`);
+    if (isText(verify["metric"]) && isKnownMetric(verify["metric"])) {
+      // A fix is judged once the meter has caught up. A metric nothing can drive has no such time, and a very slow one would pass the longest wait.
+      const seconds = METRICS[verify["metric"]]?.integrationSeconds;
+      if (seconds === null || seconds === undefined) err(`verify.metric ${verify["metric"]} has no measured integrationSeconds, so a fix cannot be checked with it; name a quicker stand-in and say why in verify.note`);
+      else if (seconds + 1 > MAX_CHECK_WINDOW_SECONDS) err(`verify.metric ${verify["metric"]} takes ${seconds} s to settle, more than the ${MAX_CHECK_WINDOW_SECONDS - 1} s a check can wait`);
+    }
     if (verify["expect"] !== "drop" && verify["expect"] !== "rise") err("verify.expect must be drop or rise");
     if (!isNumber(verify["by"]) || verify["by"] <= 0) err("verify.by must be a positive number");
-    if (!isNumber(verify["window_s"]) || verify["window_s"] < 5 || verify["window_s"] > 120) err("verify.window_s must be between 5 and 120");
+    if (verify["note"] !== undefined && !isText(verify["note"])) err("verify.note must be text");
+    // The wait is worked out from the metric (decide.ts), so a window written here would only disagree with it.
+    if (verify["window_s"] !== undefined) err("verify.window_s is gone: the check window comes from the metric's integrationSeconds");
   }
 
   const words = p["words"];

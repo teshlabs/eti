@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PROFILES, getProfile } from "@eti/mixers";
 import { readBankSource, serialiseBank } from "../scripts/bank-source";
-import { COMBINATIONS, FAMILIES, FLAGS, METRICS, PROBLEMS, RAISING_ACTIONS, buildAdvice, checkFix, evaluate, getProblem, matchProblem, pickCause, severityOf, validateProblem, type ChannelInfo, type MixContext, type Problem, type Situation } from "./index";
+import { COMBINATIONS, FAMILIES, FLAGS, MAX_CHECK_WINDOW_SECONDS, METRICS, PROBLEMS, RAISING_ACTIONS, buildAdvice, checkFix, evaluate, getProblem, matchProblem, pickCause, severityOf, validateProblem, type ChannelInfo, type MixContext, type Problem, type Situation } from "./index";
 
 const CHANNELS: ChannelInfo[] = [
   { n: 1, role: "main-voice", name: "Main voice" },
@@ -88,6 +88,21 @@ describe("the validator", () => {
     const c = structuredClone(getProblem("feedback-active") as Problem);
     (c.fixes["open-mic-near-speaker"] as unknown[]).push({ control: "channel.fader", channel_of: "main-voice", action: "up", amount_db: 2 });
     expect(validateProblem(c).join("\n")).toMatch(/must not raise/);
+  });
+  it("refuses a verify metric that nothing can drive, or one too slow to wait for, and a leftover window_s", () => {
+    const a = good();
+    a.verify.metric = "lowend.rumble_db";
+    expect(validateProblem(a).join("\n")).toMatch(/no measured integrationSeconds/);
+    const b = good();
+    (b.verify as unknown as { window_s: number }).window_s = 15;
+    expect(validateProblem(b).join("\n")).toMatch(/window_s is gone/);
+  });
+  it("gives every problem a verify metric with a measured settling time that fits the longest check", () => {
+    for (const p of PROBLEMS) {
+      const seconds = METRICS[p.verify.metric]?.integrationSeconds;
+      expect(seconds, `${p.id} verifies with ${p.verify.metric}`).not.toBeNull();
+      expect(seconds as number, p.id).toBeLessThan(MAX_CHECK_WINDOW_SECONDS);
+    }
   });
   it("catches a control that cannot do the action, a missing amount and an oversize amount", () => {
     const a = good();

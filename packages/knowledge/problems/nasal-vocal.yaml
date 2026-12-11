@@ -25,7 +25,6 @@ verify:
   metric: tone.nasal_db
   expect: drop
   by: 2
-  window_s: 15
 words:
   symptom: "A voice sounds nasal"
   why: "A honk around 1 kHz makes the voice sound pinched."

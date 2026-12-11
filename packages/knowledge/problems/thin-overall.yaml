@@ -24,7 +24,6 @@ verify:
   metric: zone.warmth.dev_db
   expect: rise
   by: 1.5
-  window_s: 15
 words:
   symptom: "The sound is thin"
   why: "The low and low-middle sound is weak, so everything sounds small."

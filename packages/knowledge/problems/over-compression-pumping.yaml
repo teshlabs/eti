@@ -19,10 +19,10 @@ fixes:
 avoid:
   - { control: channel.compressor, action: turn_on }
 verify:
-  metric: level.pumping_db
+  metric: level.swing_db
   expect: drop
   by: 2
-  window_s: 20
+  note: "Pumping cannot be told from the music moving. The swing of the level over 20 seconds stands in: gentler compression narrows it."
 words:
   symptom: "The sound is pumping"
   why: "A compressor is squashing the sound so it breathes in and out."

@@ -24,7 +24,6 @@ verify:
   metric: level.spl_a
   expect: drop
   by: 1
-  window_s: 10
 words:
   symptom: "A voice is distorting"
   why: "The voice is too strong going in, so it crackles."

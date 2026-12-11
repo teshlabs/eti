@@ -22,7 +22,6 @@ verify:
   metric: level.spl_a
   expect: rise
   by: 1
-  window_s: 20
 words:
   symptom: "The two sides sound different"
   why: "One speaker is louder than the other."

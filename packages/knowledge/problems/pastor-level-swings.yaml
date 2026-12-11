@@ -31,7 +31,6 @@ verify:
   metric: level.swing_db
   expect: drop
   by: 3
-  window_s: 30
 words:
   symptom: "The pastor goes from quiet to loud"
   why: "The speaking level jumps, so some words are lost."

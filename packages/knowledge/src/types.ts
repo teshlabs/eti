@@ -114,7 +114,8 @@ export interface Verify {
   expect: "drop" | "rise";
   /** How far the metric should move, in the metric's own unit. */
   by: number;
-  window_s: number;
+  /** Why this metric stands in for the real one, when the real one cannot be driven or settles too slowly to check a fix. */
+  note?: string;
 }
 
 export interface Words {

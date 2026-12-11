@@ -26,7 +26,6 @@ verify:
   metric: zone.boom.dev_db
   expect: rise
   by: 2
-  window_s: 15
 words:
   symptom: "The bass feels thin"
   why: "There is little deep bass, so the music lacks weight."

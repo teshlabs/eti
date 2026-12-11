@@ -57,7 +57,7 @@ verify:
   metric: band_excess
   band: [200, 450]
   expect_drop_db: 1.5
-  window_s: 15
+  note: optional, why a quicker metric stands in
 # Plain-language pieces for the sentence builder.
 words:
   symptom: "The sound is muddy"

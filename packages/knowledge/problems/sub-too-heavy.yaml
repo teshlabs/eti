@@ -31,7 +31,6 @@ verify:
   metric: zone.boom.dev_db
   expect: drop
   by: 2
-  window_s: 15
 words:
   symptom: "The sub is too heavy"
   why: "Too much deep bass covers the words and tires people's ears."

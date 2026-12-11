@@ -18,10 +18,10 @@ fixes:
 avoid:
   - { control: main.fader, action: up }
 verify:
-  metric: level.dose_fraction
+  metric: level.dbfs
   expect: drop
-  by: 0.02
-  window_s: 60
+  by: 2
+  note: "The day's dose only builds up, so it cannot show a fix. The overall level, which is quick, stands in: 2 dB down is a clear step towards a lower dose."
 words:
   symptom: "People's ears have had a lot"
   why: "The room has been loud long enough to use up the day."

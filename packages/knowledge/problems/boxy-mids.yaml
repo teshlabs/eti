@@ -31,7 +31,6 @@ verify:
   metric: zone.body.dev_db
   expect: drop
   by: 1.5
-  window_s: 15
 words:
   symptom: "The sound is boxy"
   why: "Too much around 500 Hz makes the sound hollow."

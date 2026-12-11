@@ -22,7 +22,6 @@ verify:
   metric: balance.guitar_off_db
   expect: rise
   by: 2
-  window_s: 15
 words:
   symptom: "The guitar or violin is lost"
   why: "The instrument is too quiet to be heard."

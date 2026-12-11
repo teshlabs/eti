@@ -32,7 +32,6 @@ verify:
   metric: zone.warmth.dev_db
   expect: drop
   by: 1.5
-  window_s: 15
 words:
   symptom: "The choir sounds unclear"
   why: "The choir mics pick up mud, so the words blur."

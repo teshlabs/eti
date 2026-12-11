@@ -21,7 +21,6 @@ verify:
   metric: balance.talking_off_db
   expect: rise
   by: 2
-  window_s: 15
 words:
   symptom: "The talking drum is lost"
   why: "The talking drum is so soft it adds nothing to the music."

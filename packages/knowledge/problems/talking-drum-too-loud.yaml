@@ -21,7 +21,6 @@ verify:
   metric: balance.talking_off_db
   expect: drop
   by: 2
-  window_s: 15
 words:
   symptom: "The talking drum is too loud"
   why: "The talking drum is louder than the singing and the other instruments."
