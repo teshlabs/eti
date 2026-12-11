@@ -46,13 +46,14 @@
   import Setup from "./Setup.svelte";
   import Mixer from "./Mixer.svelte";
   import Soundcheck from "./Soundcheck.svelte";
+  import Teach from "./Teach.svelte";
   import { defaultInputs, inputSummary } from "./lib/setup";
   import { readShowNumbers, writeShowNumbers } from "./lib/show-numbers";
   import { defaultMixer, mixerLine as mixerLineOf, profileFor, reconcileChannels, type MixerRecord } from "./lib/mixer-setup";
   import { roomStatus, type RoomRecord } from "./lib/room-store";
 
   type Screen = "idle" | "asking" | "live" | "failed";
-  type View = "main" | "about" | "calibrate" | "setup" | "mixer" | "soundcheck" | "label" | "report";
+  type View = "main" | "about" | "calibrate" | "setup" | "mixer" | "soundcheck" | "teach" | "label" | "report";
 
   let screen = $state<Screen>("idle");
   let report = $state<CaptureReport | null>(null);
@@ -565,7 +566,18 @@
         view = "main";
         void start();
       }}
+      onTeach={() => (view = "teach")}
       onBack={() => (view = "mixer")}
+    />
+  {:else if view === "teach" && mixer && current}
+    <Teach
+      {mixer}
+      saved={current.balance}
+      onDone={(templates) => {
+        commit({ ...(current as SavedSetup), balance: templates });
+        view = "main";
+      }}
+      onBack={() => (view = "main")}
     />
   {:else if view === "label" && developerMode}
     <Labelling onBack={() => (view = "main")} />
@@ -635,6 +647,8 @@
         offsetDb={calibration?.offsetDb ?? null}
         setup={setup ?? defaultInputs()}
         setupName={current?.name ?? "My church"}
+        balance={current?.balance ?? null}
+        onBalanceLearned={(templates) => current && commit({ ...current, balance: templates })}
         {showNumbers}
         onShowNumbers={setShowNumbers}
         venue={current?.venue ?? "church"}

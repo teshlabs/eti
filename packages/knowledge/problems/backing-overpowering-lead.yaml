@@ -2,12 +2,11 @@ id: backing-overpowering-lead
 name: Backing vocals overpower the lead
 family: voices
 status: draft-needs-daniel-review
-measurable: false
-unmeasured_reason: "One phone in the seats cannot separate the backing singers from the lead singer."
+measurable: true
 detect:
   all:
     - { instrument: singing, present: true }
-    - { metric: band.vocal_cover_db, gt: 3 }
+    - { metric: balance.backing_off_db, gt: 2 }
   confidence_min: 0.6
 severity:
   base: 2
@@ -20,7 +19,7 @@ fixes:
 avoid:
   - { control: channel.fader, action: up }
 verify:
-  metric: band.vocal_cover_db
+  metric: balance.backing_off_db
   expect: drop
   by: 2
   window_s: 15

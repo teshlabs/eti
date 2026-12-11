@@ -13,11 +13,14 @@
     saved,
     onResult,
     onStartListening,
+    onTeach,
     onBack,
   }: {
     saved: RoomRecord | null;
     onResult: (record: RoomRecord) => void;
     onStartListening: () => void;
+    /** Open "Teach Etí your band", which learns what each part sounds like in this room. */
+    onTeach: () => void;
     onBack: () => void;
   } = $props();
 
@@ -189,6 +192,15 @@
   {:else if record && roomStatus(record) === "Room check skipped"}
     <p class="dim">The room check was skipped. Etí will learn the room during the service, with less accuracy at first.</p>
   {/if}
+
+  <section class="panel">
+    <div class="line">
+      <h2 class="h2 part">3. Teach Etí your band</h2>
+      <span class="state dim">Optional</span>
+    </div>
+    <p class="dim">Each part plays alone for a few seconds. Then Etí can say which part is too loud or too quiet. Without it, the band tile says Not sure.</p>
+    <button class="btn outline" onclick={onTeach}>Teach Etí your band</button>
+  </section>
 
   <div class="actions">
     <button class="btn accent" onclick={onStartListening}>Start listening</button>

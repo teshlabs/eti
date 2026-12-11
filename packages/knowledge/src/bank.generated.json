@@ -1621,8 +1621,7 @@
    "name": "Backing vocals overpower the lead",
    "family": "voices",
    "status": "draft-needs-daniel-review",
-   "measurable": false,
-   "unmeasured_reason": "One phone in the seats cannot separate the backing singers from the lead singer.",
+   "measurable": true,
    "detect": {
     "all": [
      {
@@ -1630,8 +1629,8 @@
       "present": true
      },
      {
-      "metric": "band.vocal_cover_db",
-      "gt": 3
+      "metric": "balance.backing_off_db",
+      "gt": 2
      }
     ],
     "confidence_min": 0.6
@@ -1662,7 +1661,7 @@
     }
    ],
    "verify": {
-    "metric": "band.vocal_cover_db",
+    "metric": "balance.backing_off_db",
     "expect": "drop",
     "by": 2,
     "window_s": 15
@@ -2441,8 +2440,7 @@
    "name": "Guitar or violin is lost",
    "family": "balance",
    "status": "draft-needs-daniel-review",
-   "measurable": false,
-   "unmeasured_reason": "The level of one instrument inside the mix cannot be measured from one phone in the seats.",
+   "measurable": true,
    "detect": {
     "all": [
      {
@@ -2458,8 +2456,16 @@
       ]
      },
      {
-      "metric": "balance.dominance_db",
-      "lt": -6
+      "any": [
+       {
+        "metric": "balance.guitar_off_db",
+        "lt": -3
+       },
+       {
+        "metric": "balance.violin_off_db",
+        "lt": -3
+       }
+      ]
      }
     ],
     "confidence_min": 0.6
@@ -2490,7 +2496,7 @@
     }
    ],
    "verify": {
-    "metric": "balance.dominance_db",
+    "metric": "balance.guitar_off_db",
     "expect": "rise",
     "by": 2,
     "window_s": 15
@@ -2508,13 +2514,12 @@
    "name": "One instrument dominates",
    "family": "balance",
    "status": "draft-needs-daniel-review",
-   "measurable": false,
-   "unmeasured_reason": "The level of one instrument inside the mix cannot be measured from one phone in the seats.",
+   "measurable": true,
    "detect": {
     "all": [
      {
       "metric": "balance.dominance_db",
-      "gt": 6
+      "gt": 2
      }
     ],
     "confidence_min": 0.6
@@ -2728,17 +2733,12 @@
    "name": "The talking drum is too loud",
    "family": "balance",
    "status": "draft-needs-daniel-review",
-   "measurable": false,
-   "unmeasured_reason": "Etí cannot pick out a talking drum yet. YAMNet has no class for it and its level in the mix cannot be measured.",
+   "measurable": true,
    "detect": {
     "all": [
      {
-      "instrument": "talking",
-      "present": true
-     },
-     {
-      "metric": "balance.dominance_db",
-      "gt": 6
+      "metric": "balance.talking_off_db",
+      "gt": 2
      }
     ],
     "confidence_min": 0.6
@@ -2769,7 +2769,7 @@
     }
    ],
    "verify": {
-    "metric": "balance.dominance_db",
+    "metric": "balance.talking_off_db",
     "expect": "drop",
     "by": 2,
     "window_s": 15
@@ -2787,17 +2787,12 @@
    "name": "The talking drum is too soft",
    "family": "balance",
    "status": "draft-needs-daniel-review",
-   "measurable": false,
-   "unmeasured_reason": "Etí cannot pick out a talking drum yet. YAMNet has no class for it and its level in the mix cannot be measured.",
+   "measurable": true,
    "detect": {
     "all": [
      {
-      "instrument": "talking",
-      "present": true
-     },
-     {
-      "metric": "balance.dominance_db",
-      "lt": -6
+      "metric": "balance.talking_off_db",
+      "lt": -3
      }
     ],
     "confidence_min": 0.6
@@ -2828,7 +2823,7 @@
     }
    ],
    "verify": {
-    "metric": "balance.dominance_db",
+    "metric": "balance.talking_off_db",
     "expect": "rise",
     "by": 2,
     "window_s": 15

@@ -1,3 +1,4 @@
+import type { BalanceTemplates } from "@eti/engine";
 import type { CalibrationRecord } from "./calibration";
 import { defaultMixer, mixerLine, sanitiseMixer, type MixerRecord } from "./mixer-setup";
 import type { RoomRecord } from "./room-store";
@@ -27,6 +28,8 @@ export interface Setup {
   room: RoomRecord | null;
   /** The level offset for the phone in this place. Null until calibrated. */
   calibration: CalibrationRecord | null;
+  /** What the band sounds like through this PA in this room, taught in the line check. Null until taught. */
+  balance: BalanceTemplates | null;
 }
 
 export const DEFAULT_SETUP_NAME = "My church";
@@ -60,6 +63,7 @@ export function newSetup(name = DEFAULT_SETUP_NAME, now = Date.now(), over: Part
     mixer: defaultMixer(inputs, now),
     room: null,
     calibration: over.calibration ?? null,
+    balance: null,
   };
 }
 
@@ -71,6 +75,8 @@ export function duplicateSetup(source: Setup, existing: readonly Setup[], now = 
   copy.createdAt = now;
   copy.updatedAt = now;
   copy.configured = true;
+  // Templates are the sound of one PA in one room; a copy is usually for another, so it is taught again.
+  copy.balance = null;
   return copy;
 }
 
@@ -108,6 +114,7 @@ export function sanitiseSetupRow(value: unknown, now = Date.now()): Setup | null
     mixer: sanitiseMixer(v.mixer, inputs),
     room: v.room && typeof v.room === "object" ? (v.room as RoomRecord) : null,
     calibration: v.calibration && typeof v.calibration === "object" && typeof (v.calibration as CalibrationRecord).offsetDb === "number" ? (v.calibration as CalibrationRecord) : null,
+    balance: sanitiseBalance(v.balance),
   };
 }
 
@@ -119,4 +126,16 @@ export function setupLine(setup: Setup): string {
 
 export function sortSetups(list: readonly Setup[]): Setup[] {
   return [...list].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+}
+
+/** Saved templates are kept only when every part is a finite number and the band counts agree; otherwise the band is taught again. */
+export function sanitiseBalance(value: unknown): BalanceTemplates | null {
+  if (typeof value !== "object" || value === null) return null;
+  const v = value as Partial<BalanceTemplates>;
+  if (v.version !== 1 || !Array.isArray(v.noisePower) || !Array.isArray(v.inputs)) return null;
+  const finite = (a: unknown): a is number[] => Array.isArray(a) && a.length > 0 && a.every((n) => typeof n === "number" && Number.isFinite(n));
+  if (!finite(v.noisePower)) return null;
+  const bands = v.noisePower.length;
+  const inputs = v.inputs.filter((i) => i && typeof i.group === "string" && finite(i.template) && i.template.length === bands && typeof i.learnedAt === "number" && typeof i.refinedBy === "number");
+  return inputs.length === 0 ? null : { version: 1, noisePower: v.noisePower, inputs };
 }

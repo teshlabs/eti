@@ -58,3 +58,5 @@ export {
   soundcheckSweep,
 } from "./room/measure";
 export type { MeasureOptions, RoomMeasurement } from "./room/measure";
+export { bandPower, estimateBalance, learnTemplate, normalise, powerToLevelDb, refineTemplate, solveWeights } from "./balance/nmf";
+export type { BalanceEstimate, SolveOptions, SolveResult, TemplateOptions } from "./balance/nmf";

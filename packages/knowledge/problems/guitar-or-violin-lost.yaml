@@ -2,12 +2,11 @@ id: guitar-or-violin-lost
 name: Guitar or violin is lost
 family: balance
 status: draft-needs-daniel-review
-measurable: false
-unmeasured_reason: "The level of one instrument inside the mix cannot be measured from one phone in the seats."
+measurable: true
 detect:
   all:
     - { any: [{ instrument: guitar, present: true }, { instrument: violin, present: true }] }
-    - { metric: balance.dominance_db, lt: -6 }
+    - { any: [{ metric: balance.guitar_off_db, lt: -3 }, { metric: balance.violin_off_db, lt: -3 }] }
   confidence_min: 0.6
 severity:
   base: 1
@@ -20,7 +19,7 @@ fixes:
 avoid:
   - { control: channel.fader, action: down }
 verify:
-  metric: balance.dominance_db
+  metric: balance.guitar_off_db
   expect: rise
   by: 2
   window_s: 15

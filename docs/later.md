@@ -29,6 +29,15 @@ phone and a church PA, so redesign it around that:
   the audio output, so the volunteer needs to stop that app before the file will play.
   Write the plain-words fix once it is reproduced on the phone.
 
+## Hearing the balance: after PR 6
+
+- A learned balance head. A small network that reads the same spectrum and predicts each input's level directly, trained on multitrack stem datasets mixed at random gains. Check each dataset's licence for training and for shipping the weights before using it; MUSDB18 and similar sets are restricted to research use in places, and church music is not well covered by any of them. Needs recordings from Daniel's church with the stems.
+- Benchmark EfficientAT MobileNet against YAMNet on the S21 FE for recognition accuracy and time per frame, since a better recogniser also helps the balance gate.
+- Learning the templates from the service itself, with no teaching step, by finding moments when one input plays alone.
+- Teaching on the Home screen as a one-tap "Teach again" for when the band changes.
+- Field check: teach a real band, then raise one fader by 6 dB; the estimate for that part should move by about 6 dB within 2 dB.
+- Field check: the balance estimate with a full congregation singing.
+
 ## Field checks pending
 
 Nothing here has been checked on a real phone or in a real church. Do not mark a line as

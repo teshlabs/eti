@@ -2,12 +2,10 @@ id: talking-drum-too-soft
 name: The talking drum is too soft
 family: balance
 status: draft-needs-daniel-review
-measurable: false
-unmeasured_reason: "Etí cannot pick out a talking drum yet. YAMNet has no class for it and its level in the mix cannot be measured."
+measurable: true
 detect:
   all:
-    - { instrument: talking, present: true }
-    - { metric: balance.dominance_db, lt: -6 }
+    - { metric: balance.talking_off_db, lt: -3 }
   confidence_min: 0.6
 severity:
   base: 1
@@ -20,7 +18,7 @@ fixes:
 avoid:
   - { control: channel.fader, action: down }
 verify:
-  metric: balance.dominance_db
+  metric: balance.talking_off_db
   expect: rise
   by: 2
   window_s: 15

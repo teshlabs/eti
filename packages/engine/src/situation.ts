@@ -3,7 +3,8 @@ import type { Situation } from "@eti/knowledge";
 import type { AnalysisFrame } from "./pipeline";
 import type { InstrumentState } from "./instrument-tracker";
 import type { RoomSummary } from "./room";
-import { loudnessForMoment, MOMENT_LOUDNESS } from "./targets";
+import type { BalanceReading } from "./balance";
+import { BALANCE_GROUPS, loudnessForMoment, MOMENT_LOUDNESS } from "./targets";
 import { toneView } from "./tone";
 
 /**
@@ -17,6 +18,8 @@ export interface SituationInput {
   frame: AnalysisFrame;
   moment: Moment | null;
   instruments: readonly InstrumentState[] | null;
+  /** The hearing-balance estimate, or null when no band has been taught or it is not yet ready. */
+  balance?: BalanceReading | null;
   /** From the recogniser's rhythm tracker, 0 to 1, or null when recognition is off. */
   speechModulation: number | null;
   /** The phone's calibration offset, or null when it has not been calibrated. */
@@ -190,8 +193,12 @@ export function createSituationBuilder(): SituationBuilder {
       metrics["room.ring_risk_hz"] = input.room?.ringRisks[0]?.hz ?? null;
 
       // Balance
-      // The level of one instrument inside the mix is not measured. Not available.
-      metrics["balance.dominance_db"] = null;
+      // Measured only against templates taught in the line check, and only when the estimate is trusted.
+      // Each value is dB outside the allowed range for this moment: positive is too loud, negative is lost.
+      const bal = input.balance && input.balance.trusted ? input.balance : null;
+      metrics["balance.confidence"] = input.balance?.confidence ?? null;
+      metrics["balance.dominance_db"] = bal ? (bal.dominant?.overDb ?? 0) : null;
+      for (const g of BALANCE_GROUPS) metrics[`balance.${g}_off_db`] = bal ? (bal.offDb[g] ?? null) : null;
       const present = (id: Instrument): boolean => input.instruments?.find((i) => i.id === id)?.present === true;
       const keysPlaying = present("keys") || present("piano") || present("organ");
       const voicePlaying = present("singing") || present("speech");

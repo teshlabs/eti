@@ -168,6 +168,7 @@ channel map; before and after verification (Helped, No change, Worse with undo);
 - Comments explain why. Decisions recorded in `docs/decisions/`.
 - No secrets in the repo or app.
 - Accessibility: real controls, 4.5:1 contrast, 44 px targets, large-text safe.
+- Balance budget: one balance update (a 5 second window, 25 bands, up to 8 inputs, 60 iterations) must take under 5% of real time on the phone; the DSP test holds it at 5 ms for a once-a-second update.
 
 ## 12. Phases and gates
 

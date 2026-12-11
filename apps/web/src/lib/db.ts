@@ -51,6 +51,18 @@ const MIGRATIONS: Migration[] = [
       };
     };
   },
+  // 6: the band's learned sound. Every saved setup gets an empty `balance` until the band is taught
+  // in the line check; nothing else changes.
+  (_db, tx) => {
+    const cursor = tx.objectStore("setups").openCursor();
+    cursor.onsuccess = () => {
+      const c = cursor.result;
+      if (!c) return;
+      const row = c.value as { balance?: unknown };
+      if (row.balance === undefined) c.update({ ...row, balance: null });
+      c.continue();
+    };
+  },
 ];
 
 export function openDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {

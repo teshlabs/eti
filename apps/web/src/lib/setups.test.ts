@@ -4,7 +4,7 @@ import { DB_NAME } from "./db";
 import { openDb } from "./db";
 import { legacyInputs, legacyToSetup } from "./legacy-setup";
 import { deleteSetupRow, listSetups, loadSetups, saveSetupRow, setCurrentSetupId } from "./setup-store";
-import { duplicateSetup, newSetup, renameSetup, sanitiseSetupRow, setupLine, uniqueName } from "./setups";
+import { duplicateSetup, newSetup, renameSetup, sanitiseBalance, sanitiseSetupRow, setupLine, uniqueName } from "./setups";
 import { countOf, drumsNeedSplit, inputTotals, withAdded, withConnection, withCount, withExtra, withTypicalBand, defaultInputs } from "./setup";
 import { channelsFromInputs } from "./mixer-setup";
 
@@ -146,7 +146,7 @@ describe("keeping several setups", () => {
   it("holds nothing outside itself, so it can be synced as one piece", () => {
     const s = newSetup("Branch", 1);
     expect(JSON.parse(JSON.stringify(s))).toEqual(s);
-    expect(Object.keys(s).sort()).toEqual(["calibration", "configured", "createdAt", "id", "inputs", "mainWord", "mixer", "name", "room", "updatedAt", "venue"]);
+    expect(Object.keys(s).sort()).toEqual(["balance", "calibration", "configured", "createdAt", "id", "inputs", "mainWord", "mixer", "name", "room", "updatedAt", "venue"]);
   });
 
   it("renames, keeping the old name when the new one is blank", () => {
@@ -219,5 +219,52 @@ describe("the input catalogue", () => {
     let s = newSetup("Main church", 1, { mainWord: "House" });
     s = { ...s, inputs: withCount(withCount(defaultInputs(), "main-speakers", 2), "subwoofers", 1) };
     expect(setupLine(s)).toContain("2 House speakers, 1 sub");
+  });
+});
+
+describe("the band's learned sound", () => {
+  const TAUGHT = { version: 1 as const, noisePower: [1e-6, 1e-6, 1e-6], inputs: [{ group: "keys" as const, template: [0.2, 0.5, 0.3], learnedAt: 4, refinedBy: 2 }] };
+
+  it("adds an empty balance to a setup saved before it existed (migration 6)", async () => {
+    const factory = new IDBFactory();
+    // The database exactly as version 5 left it: a setup row with no balance field.
+    await new Promise<void>((resolve, reject) => {
+      const request = factory.open(DB_NAME, 5);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        db.createObjectStore("sessions", { keyPath: "id" });
+        db.createObjectStore("chunks", { keyPath: ["sessionId", "index"] });
+        db.createObjectStore("settings", { keyPath: "key" });
+        db.createObjectStore("labels", { keyPath: ["sessionId", "segment"] });
+        db.createObjectStore("services", { keyPath: "id" });
+        const store = db.createObjectStore("setups", { keyPath: "id" });
+        const old: Record<string, unknown> = { ...newSetup("Old", 7) };
+        delete old.balance;
+        store.put(old);
+      };
+      request.onsuccess = () => {
+        request.result.close();
+        resolve();
+      };
+      request.onerror = () => reject(request.error);
+    });
+    const db = await openDb(factory);
+    const rows = await listSetups(db);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.balance).toBeNull();
+    db.close();
+  });
+
+  it("keeps good templates and drops broken ones", () => {
+    expect(sanitiseBalance(TAUGHT)).toEqual(TAUGHT);
+    expect(sanitiseBalance({ ...TAUGHT, inputs: [{ ...TAUGHT.inputs[0], template: [1, 2] }] })).toBeNull();
+    expect(sanitiseBalance({ ...TAUGHT, noisePower: [NaN] })).toBeNull();
+    expect(sanitiseBalance("nope")).toBeNull();
+  });
+
+  it("a copy of a setup is taught again, because the room is different", () => {
+    const source = { ...newSetup("A", 1), balance: TAUGHT };
+    expect(duplicateSetup(source, [source], 2).balance).toBeNull();
+    expect(sanitiseSetupRow({ ...source }, 3)?.balance).toEqual(TAUGHT);
   });
 });
