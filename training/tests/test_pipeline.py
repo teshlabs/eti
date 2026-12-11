@@ -124,7 +124,7 @@ def clusters(n_classes, per_class, dim, rng, spread=1.0):
 
 class HeadTests(unittest.TestCase):
     def test_label_sets_match_the_app(self):
-        self.assertEqual(len(labels.MOMENTS), 9)
+        self.assertEqual(len(labels.MOMENTS), 8)
         self.assertEqual(len(labels.INSTRUMENTS), 13)
         # The app lists these in packages/ml/src/interim.ts; the order is the contract.
         here = os.path.dirname(__file__)
@@ -186,9 +186,17 @@ class DatasetTests(unittest.TestCase):
     def test_refuses_a_clip_without_consent(self):
         from eti_training import dataset
 
-        path = self.table("path,church,moment,instruments,consent\na.wav,c1,sermon,speech,\n")
+        path = self.table("path,church,moment,instruments,consent\na.wav,c1,speaking,speech,\n")
         with self.assertRaises(ValueError):
             dataset.read_table(path)
+
+    def test_old_tables_with_sermon_and_announcements_read_as_speaking(self):
+        from eti_training import dataset
+
+        rows = dataset.read_table(
+            self.table("path,church,moment,instruments,consent\na.wav,c1,sermon,speech,yes\nb.wav,c1,announcements,speech,yes\n")
+        )
+        self.assertEqual([r["moment"] for r in rows], ["speaking", "speaking"])
 
     def test_refuses_unknown_labels(self):
         from eti_training import dataset
@@ -196,7 +204,7 @@ class DatasetTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             dataset.read_table(self.table("path,church,moment,instruments,consent\na.wav,c1,dancing,speech,yes\n"))
         with self.assertRaises(ValueError):
-            dataset.read_table(self.table("path,church,moment,instruments,consent\na.wav,c1,sermon,kazoo,yes\n"))
+            dataset.read_table(self.table("path,church,moment,instruments,consent\na.wav,c1,speaking,kazoo,yes\n"))
 
     def test_builds_one_row_per_patch_with_labels_and_augmented_copies(self):
         from eti_training import dataset

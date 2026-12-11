@@ -63,6 +63,14 @@ describe("label store", () => {
     expect(await store.get("s1", 0)).toBeNull();
     expect(await store.all()).toHaveLength(2);
   });
+  it("opens labels saved before the rework as speaking", async () => {
+    // Written as the old page wrote them, then read through the store.
+    await store.put(label({ segment: 0, moment: "sermon" as LabelRecord["moment"] }));
+    await store.put(label({ segment: 1, moment: "announcements" as LabelRecord["moment"] }));
+    expect((await store.get("s1", 0))?.moment).toBe("speaking");
+    expect((await store.forSession("s1")).map((l) => l.moment)).toEqual(["speaking", "speaking"]);
+    expect((await store.all()).every((l) => l.moment === "speaking")).toBe(true);
+  });
   it("replaces a label for the same segment", async () => {
     await store.put(label());
     await store.put(label({ moment: "worship" }));
