@@ -198,7 +198,7 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
   return { snapshot, report: buildReport(snapshot), advice, finalDecision: decision, audioSeconds: audioT, elapsedSeconds: (performance.now() - started) / 1000 };
 }
 
-/** A typical Sunday, shortened: worship with a boomy sub and a loud stretch, a sermon with two rings, notices. */
+/** A typical Sunday, shortened: worship with a boomy sub and a loud stretch, speaking with two rings. */
 export const SUNDAY: ServiceScript = {
   volunteerDelaySeconds: 5,
   boomAfterFix: -40,

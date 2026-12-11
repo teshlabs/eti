@@ -889,7 +889,7 @@
     "symptom": "The sub is too heavy",
     "why": "Too much deep bass covers the words and tires people's ears.",
     "means": "The deep bass from the subs is louder than the rest of the sound. In the seats it feels like a boom under everything.",
-    "matters": "Too much bass covers the words and tires people's ears. During a sermon, words come first.",
+    "matters": "Too much bass covers the words and tires people's ears. While someone is speaking, words come first.",
     "careful": "Small moves, one at a time. If the music starts to sound thin, bring it back up a little. The app will tell you."
    }
   },
@@ -1195,7 +1195,7 @@
     "symptom": "The sound is dull",
     "why": "The highs are missing, so words lose their edge.",
     "means": "The sound is dark and muffled. S sounds disappear and cymbals are barely there.",
-    "matters": "Words are harder to understand when the highs are missing, which hurts most in a sermon.",
+    "matters": "Words are harder to understand when the highs are missing, which hurts most when someone is speaking.",
     "careful": "Boost a little and stay far from the feedback point. If it starts to ring, back off."
    }
   },
@@ -1418,7 +1418,7 @@
     "symptom": "The sound is muddy",
     "why": "Too much low-middle sound covers the words and blurs the band.",
     "means": "Low-mids are the 160 to 400 Hz range: the body of keys, guitars and voices. Too much of it sounds like a blanket over everything.",
-    "matters": "Mud makes words hard to follow, which matters most in a sermon or a prayer.",
+    "matters": "Mud makes words hard to follow, which matters most when someone is speaking or praying.",
     "careful": "Cut a little and listen. Cutting too much makes the sound thin and cold."
    }
   },
@@ -3326,7 +3326,7 @@
     "symptom": "The room is too quiet",
     "why": "The level is too low for this part of the service.",
     "means": "People at the back have to strain, and the music lacks energy.",
-    "matters": "Praise needs energy and a sermon needs to be heard clearly. A quiet room fails both.",
+    "matters": "Praise needs energy and speaking needs to be heard clearly. A quiet room fails both.",
     "careful": "Bring the main level up a little at a time and listen for feedback."
    }
   },
@@ -3659,7 +3659,7 @@
     "symptom": "The room echoes too much",
     "why": "Sound bounces round the room and arrives late, which smears the words.",
     "means": "After each word the room keeps talking for a moment, so the sentences run together.",
-    "matters": "Echo is the main reason people leave a sermon unable to say what was said.",
+    "matters": "Echo is the main reason people leave a talk unable to say what was said.",
     "careful": "Louder makes echo worse. Aim the speakers at the people, not the walls, and keep the pastor close to the mic."
    }
   },
