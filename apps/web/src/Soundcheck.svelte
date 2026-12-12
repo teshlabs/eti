@@ -122,7 +122,7 @@
     <svg width="100%" viewBox="0 0 318 120" role="img" aria-label="Stand in the middle seats, two thirds of the way back, phone at head height">
       <rect x="1" y="1" width="316" height="118" rx="8" fill="none" stroke="#3d3d37" />
       <rect x="99" y="8" width="120" height="16" rx="3" fill="#2c2c28" />
-      <text x="159" y="20" text-anchor="middle" fill="#b4b1a9" font-size="10" font-family="Familjen Grotesk, Arial">Stage</text>
+      <text x="159" y="20" text-anchor="middle" fill="#b4b1a9" font-size="10" font-family="Inter, Arial">Stage</text>
       <rect x="20" y="10" width="18" height="18" rx="2" fill="#4a4a44" />
       <rect x="280" y="10" width="18" height="18" rx="2" fill="#4a4a44" />
       <g fill="#2c2c28">

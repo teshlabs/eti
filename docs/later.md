@@ -164,3 +164,7 @@ None of these has been run on a phone. The APK builds in CI; nothing below has b
 ## Done: the program gate lockout
 
 A service that starts in loud worship no longer leaves the gate shut: with no known floor the gate opens on a confident recogniser (score 0.6 or more, 2 s), and the soundcheck silence level seeds the floor. Still open: a phone with no recogniser and no soundcheck silence stays closed in a room that never got quiet, because nothing can then say that music is playing. The 6 dB quiet gap and 0.6 score are provisional.
+
+## From design v2, foundations
+
+- Android navigation bar colour: the Capacitor status bar plugin only colours the status bar. Following the theme on the navigation bar needs a small native plugin in apps/android; it is not built yet (needs Daniel's decision, see PR 1).
