@@ -3,8 +3,26 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0e0e0c" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#151412" />
+    <meta name="color-scheme" content="dark light" />
+    <script>
+      // Runs before anything paints so the saved theme is on screen from the first frame. The colours
+      // repeat src/theme/tokens.ts; theme.test.ts fails if they differ.
+      (function () {
+        try {
+          var base = { Bone: "#151412", Paper: "#f3eee4", Linen: "#eee9dd", Mono: "#0a0a0a" };
+          var saved = localStorage.getItem("eti.theme");
+          var theme = base[saved] ? saved : saved === "follow" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "Bone" : "Paper") : "Bone";
+          var root = document.documentElement;
+          root.setAttribute("data-theme", theme);
+          root.style.backgroundColor = base[theme];
+          root.style.colorScheme = theme === "Bone" || theme === "Mono" ? "dark" : "light";
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", base[theme]);
+        } catch (e) {
+          document.documentElement.setAttribute("data-theme", "Bone");
+        }
+      })();
+    </script>
     <title>Etí</title>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />

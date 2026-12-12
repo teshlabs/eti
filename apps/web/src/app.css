@@ -1,29 +1,51 @@
+@import "./theme/theme.css";
+
 @font-face {
-  font-family: "Familjen Grotesk";
+  font-family: "Inter";
   font-weight: 400;
   font-style: normal;
   font-display: swap;
-  src: url("./fonts/familjen-grotesk-latin-400-normal.woff2") format("woff2");
+  src: url("./fonts/inter-latin-400-normal.woff2") format("woff2");
 }
 @font-face {
-  font-family: "Familjen Grotesk";
+  font-family: "Inter";
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url("./fonts/inter-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
   font-weight: 600;
   font-style: normal;
   font-display: swap;
-  src: url("./fonts/familjen-grotesk-latin-600-normal.woff2") format("woff2");
+  src: url("./fonts/inter-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("./fonts/inter-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  src: url("./fonts/inter-latin-800-normal.woff2") format("woff2");
 }
 
+/* The screens that are not restyled yet still read these older names; they now follow the theme.
+   --text and --dim are the theme tokens themselves. */
 :root {
-  --bg: #0e0e0c;
-  --panel: #1a1a17;
-  --text: #ecebe6;
-  --dim: #b4b1a9;
-  --rule: #2c2c28;
-  --border: #3d3d37;
-  --border-strong: #4a4a44;
+  --bg: var(--base);
+  --panel: color-mix(in srgb, var(--text) 6%, var(--base));
+  --rule: var(--track);
+  --border: var(--zone);
+  --border-strong: var(--zone);
   /* Only for something that needs action. */
-  --accent: #ff5a1f;
-  color-scheme: dark;
+  --accent: var(--acc);
 }
 
 * {
@@ -35,7 +57,8 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: "Familjen Grotesk", Arial, sans-serif;
+  font-family: Inter, "SF Pro Display", system-ui, sans-serif;
+  letter-spacing: -0.01em;
   font-size: 16px;
   line-height: 22px;
   /* Tabular figures everywhere, so numbers never jitter as they change. */

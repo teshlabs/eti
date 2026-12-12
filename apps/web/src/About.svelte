@@ -1,5 +1,6 @@
 <script lang="ts">
   import { createTapCounter, tapHint } from "./lib/developer-mode";
+  import Appearance from "./Appearance.svelte";
   import { describeSpeed, runSpeedTest } from "./lib/speed-test";
 
   let {
@@ -75,6 +76,7 @@
     Etí listens to the room from where the congregation sits and tells the person at the mixer what to change. Sound
     stays on this phone.
   </p>
+  <Appearance />
   <button class="row" onclick={tapVersion} aria-label="Version {version}">
     <span class="dim">Version</span>
     <span>{version}</span>
