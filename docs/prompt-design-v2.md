@@ -5,9 +5,23 @@ Paste everything below the line into a new Claude Code session on teshlabs/eti.
 ---
 
 Daniel has approved a full redesign of the Etí app. It is the current work: build it
-now. It changes the look and feel only. Do not change the engine, DSP, knowledge bank,
-advice logic, audio paths or what the app says, except where a word in the design
-differs from today's wording.
+now.
+
+Only the front end changes. This is a user interface redesign and nothing else:
+- Every function and every feature stays exactly as it works today. Same behaviour,
+  same results, same flows, same settings, same data, same timing.
+- Do not touch packages/dsp, packages/engine, packages/knowledge, packages/mixers,
+  packages/ml, workers/brain, tools/replay or training/. Do not change the audio
+  capture, the workers and worklets, the stores, the database, the reports or any
+  logic in apps/web/src/lib, beyond the smallest glue a new screen needs to read the
+  same data. If a screen seems to need new logic, stop and ask Daniel.
+- Nothing is removed. Every screen, button, option and piece of information the app
+  has today is still there after the redesign, in the new look. If the design has no
+  place for something that exists today, ask Daniel where it goes; do not drop it.
+- What the app says stays the same, except where a word in the design differs from
+  today's wording.
+- All existing tests must still pass unchanged. If one fails, the redesign broke
+  something: fix the redesign, not the test.
 
 Read these first, completely, before writing any code:
 - CLAUDE.md

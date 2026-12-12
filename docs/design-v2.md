@@ -5,6 +5,10 @@ docs/design/. Where they disagree, this file wins. The goal is an app that
 feels native, calm and quick: one answer at a time, read at a glance, with
 "Show numbers" kept for engineers.
 
+Scope: this is a front-end change only. Every function and feature keeps working
+exactly as it does today; only the user interface changes. See the prompt in
+docs/prompt-design-v2.md for the full rule.
+
 ## 1. What is the truth
 
 Three things together define the design. Build to all three, exactly.
