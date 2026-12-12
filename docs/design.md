@@ -1,3 +1,6 @@
+> Replaced by docs/design-v2.md on 12 Dec 2026. Kept for history; where the two
+> disagree, design v2 wins.
+
 # Etí screen design
 
 The approved screens live in `docs/design/` as HTML design files, one per screen. They

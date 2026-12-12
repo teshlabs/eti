@@ -6,7 +6,7 @@ one step at a time, then checks it worked.
 
 Read docs/plan.md before any work. It is the source of truth for scope,
 architecture, phases and exit criteria. docs/problem-bank.md describes the
-knowledge bank. docs/design.md and docs/design/ hold the approved screens.
+knowledge bank. docs/design-v2.md and docs/design/v2/ hold the approved screens.
 
 ## Rules
 - Work only on the current phase in docs/plan.md. If something belongs to a
@@ -23,8 +23,9 @@ knowledge bank. docs/design.md and docs/design/ hold the approved screens.
 - No emojis anywhere: code, comments, commits, PRs, UI.
 - No secrets in the repo or the app. Keys live in Cloudflare Worker secrets.
 - Audio never leaves the device in the shipping app.
-- UI follows the approved Etí design (dark lab look, Familjen Grotesk, plain
-  words, 44 px touch targets, 4.5:1 contrast).
+- UI follows the approved Etí design v2 in docs/design-v2.md (four themes,
+  Graphite and bone default, Inter, quiet glass, plain words, 44 px touch
+  targets, 4.5:1 contrast). Its reference pictures are the truth.
 - Performance budgets in docs/plan.md section 11 are tests, not wishes.
 - Commits are authored as Daniel Omotesho
   <250134637+danielomoteshohacks@users.noreply.github.com>, with plain

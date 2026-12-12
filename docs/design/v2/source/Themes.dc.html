@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Etí themes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.g{background:linear-gradient(180deg,var(--g1),var(--g2));backdrop-filter:blur(18px) saturate(120%);-webkit-backdrop-filter:blur(18px) saturate(120%);border:1px solid var(--gb);box-shadow:inset 0 1px 0 var(--gh),0 6px 18px var(--gs)}
+.cap{border-radius:999px}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+@keyframes blobA{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,40px) scale(1.12)}}
+@keyframes blobB{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-40px,-30px) scale(1.08)}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+@keyframes ring{0%{transform:scale(.9);opacity:.55}100%{transform:scale(1.35);opacity:0}}
+@keyframes slide{0%,15%{transform:translateY(-28px)}60%,100%{transform:translateY(0)}}
+@keyframes fill{from{width:0}to{width:100%}}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.bA{animation:blobA 14s ease-in-out infinite}.bB{animation:blobB 17s ease-in-out infinite}
+.br{animation:breathe 3.4s ease-in-out infinite}.rg{animation:ring 3.4s ease-out infinite}.rg2{animation:ring 3.4s ease-out 1.7s infinite}
+.fast .rg,.fast .rg2{animation-duration:1.1s}.fast .br{animation-duration:1.1s}
+.sl{animation:slide 2.4s cubic-bezier(.4,0,.2,1) infinite}.fl{animation:fill 7s linear forwards}.rs{animation:rise .4s cubic-bezier(.2,.8,.2,1) both}
+button,a{transition:transform .15s cubic-bezier(.2,.8,.2,1)}button:active,a:active{transform:scale(.96)}
+</style>
+</helmet>
+<div style="width:1200px;height:844px;box-sizing:border-box;background:#e7e8f2;color:#12131f;font-family:Inter,system-ui,sans-serif;padding:36px 40px;display:flex;flex-direction:column;gap:24px;letter-spacing:-.01em">
+<div style="display:flex;flex-direction:column;gap:6px"><h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:-.035em">Four themes</h1>
+<p style="margin:0;font-size:15px;color:#4c4f68">Same words and layout in every theme. Graphite and bone is the default; Paper and ink takes over when the phone is in light mode, if you let Etí follow the phone.</p></div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px">
+<sc-for list="{{themes}}" as="th" hint-placeholder-count="4"><div style="display:flex;flex-direction:column;gap:12px">
+<div style="width:254px;height:550px;overflow:hidden;border-radius:34px;box-shadow:0 18px 40px rgba(18,19,31,.22)"><div style="width:390px;height:844px;transform:scale(.6513);transform-origin:0 0">
+<dc-import name="Main" theme="{{th.name}}" hint-size="390px,844px"></dc-import></div></div>
+<span style="font-size:17px;font-weight:700">{{th.label}}</span><p style="margin:0;font-size:13px;color:#4c4f68">{{th.note}}</p></div></sc-for></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return { themes: [
+    { name:'Bone', label:'Graphite and bone', note:'Default. Warm charcoal and soft cream, easy on the eyes in a dim hall.' },
+    { name:'Paper', label:'Paper and ink', note:'Cream and black ink, for bright halls and daytime.' },
+    { name:'Linen', label:'Linen and olive', note:'Off-white and deep olive. Calm and natural.' },
+    { name:'Mono', label:'Studio mono', note:'Black and white only, like pro studio gear.' } ] }; }
+}
+</script>
+</body>
+</html>
