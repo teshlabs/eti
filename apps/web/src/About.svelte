@@ -2,6 +2,7 @@
   import { createTapCounter, tapHint } from "./lib/developer-mode";
   import Appearance from "./Appearance.svelte";
   import { describeSpeed, runSpeedTest } from "./lib/speed-test";
+  import { GlassButton } from "./ui";
 
   let {
     version,
@@ -69,48 +70,55 @@
   }
 </script>
 
-<section class="stack">
-  <button class="back" onclick={onBack}>Back</button>
-  <h1>About Etí</h1>
-  <p class="dim">
-    Etí listens to the room from where the congregation sits and tells the person at the mixer what to change. Sound
-    stays on this phone.
-  </p>
+<section class="screen k-screen stack">
+  <header class="topbar">
+    <GlassButton size="icon" label="Back" onclick={onBack}>
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+    </GlassButton>
+    <span class="spacer" aria-hidden="true"></span>
+  </header>
+  <section class="head">
+    <h1 class="title">About Etí</h1>
+    <p class="lede dim">
+      Etí listens to the room from where the congregation sits and tells the person at the mixer what to change. Sound
+      stays on this phone.
+    </p>
+  </section>
   <Appearance />
-  <button class="row" onclick={tapVersion} aria-label="Version {version}">
+  <button type="button" class="g row" onclick={tapVersion} aria-label="Version {version}">
     <span class="dim">Version</span>
     <span>{version}</span>
   </button>
   {#if hint}<p class="dim small" aria-live="polite">{hint}</p>{/if}
-  <button class="row" role="switch" aria-checked={showNumbers} onclick={() => onShowNumbers(!showNumbers)}>
+  <button type="button" class="g row" role="switch" aria-checked={showNumbers} onclick={() => onShowNumbers(!showNumbers)}>
     <span>Show numbers</span>
-    <span class="dim">{showNumbers ? "On" : "Off"}</span>
+    <span class:on={showNumbers}>{showNumbers ? "On" : "Off"}</span>
   </button>
-  <button class="row" onclick={onCalibrate}>
+  <button type="button" class="g row" onclick={onCalibrate}>
     <span>Calibrate level readings</span>
     <span class="dim">{calibrated ? "Done" : "Not done"}</span>
   </button>
-  <div class="card">
+  <div class="g card">
     <h2>Help improve Etí</h2>
     <p class="dim small">
       Off unless you turn it on. When it is on, Etí keeps a few numbers about each service on this phone: the day, how
       long it ran, how much of it was in the good range, how many rings, and how many fixes helped. It never keeps
       sound, names, notes or where you are. Nothing is sent anywhere; you choose whether to share the numbers.
     </p>
-    <button class="secondary" role="switch" aria-checked={usageOn} onclick={() => onUsageToggle(!usageOn)}>
-      {usageOn ? "On. Tap to turn off" : "Off. Tap to turn on"}
-    </button>
+    <GlassButton size="fix" onclick={() => onUsageToggle(!usageOn)}>
+      <span role="switch" aria-checked={usageOn}>{usageOn ? "On. Tap to turn off" : "Off. Tap to turn on"}</span>
+    </GlassButton>
     {#if usageOn}
       <p class="dim small">{usageCount === 0 ? "Nothing kept yet." : `${usageCount} ${usageCount === 1 ? "service" : "services"} kept.`}</p>
       {#if usageCount > 0}
-        <button class="secondary" onclick={onUsageShare}>Share the numbers</button>
-        <button class="secondary" onclick={onUsageDelete}>Delete the numbers</button>
+        <GlassButton size="fix" onclick={onUsageShare}>Share the numbers</GlassButton>
+        <GlassButton size="fix" onclick={onUsageDelete}>Delete the numbers</GlassButton>
       {/if}
     {/if}
     {#if usageMessage}<p aria-live="polite">{usageMessage}</p>{/if}
   </div>
   {#if developerMode}
-    <div class="card">
+    <div class="g card">
       <h2>Developer mode is on</h2>
       <p class="dim small">Shows tools for testing, such as recording a service. Ordinary users do not need it.</p>
       <h2>Balance advice</h2>
@@ -118,30 +126,25 @@
       <label class="switch-row"><input type="checkbox" checked={balanceAdvice} onchange={(e) => onBalanceAdvice(e.currentTarget.checked)} /> Use balance for advice</label>
       <h2>Speed test</h2>
       <p class="dim small">Times the measuring engine on 10 seconds of noise. The audio thread must stay under 30% of real time.</p>
-      <button class="secondary" onclick={speedTest} disabled={testing}>{testing ? "Running" : "Run speed test"}</button>
+      <GlassButton size="fix" onclick={speedTest} disabled={testing}>{testing ? "Running" : "Run speed test"}</GlassButton>
       {#if speed}<p aria-live="polite">{speed}</p>{/if}
-      <button class="secondary" onclick={onDisableDeveloper}>Turn developer mode off</button>
+      <GlassButton size="fix" onclick={onDisableDeveloper}>Turn developer mode off</GlassButton>
     </div>
   {/if}
-  <div class="card">
+  <div class="g card">
     <h2>What Etí cannot hear yet</h2>
     <p class="dim small">How loud each instrument is against the others (balance) is not reliable enough yet, so Etí says Not sure about it instead of guessing. Level, tone, feedback and clarity are measured from the room.</p>
   </div>
-  <p class="dim small">Etí by Tesh Labs</p>
+  <p class="dim small center">Etí by Tesh Labs</p>
 </section>
 
 <style>
   .stack {
-    display: flex;
-    flex-direction: column;
     gap: 14px;
   }
-  h1 {
-    margin: 0;
-    font-size: 34px;
-    letter-spacing: -0.01em;
-    line-height: 38px;
-    font-weight: 600;
+  .spacer {
+    width: 44px;
+    height: 44px;
   }
   h2 {
     margin: 0;
@@ -151,47 +154,43 @@
   p {
     margin: 0;
   }
-  .dim {
-    color: var(--dim);
-  }
   .small {
     font-size: 13px;
     line-height: 18px;
   }
-  button {
-    font: inherit;
-    cursor: pointer;
-    min-height: 48px;
-    color: var(--text);
-  }
-  .back {
-    align-self: flex-start;
-    background: transparent;
-    border: 0;
-    padding: 0 4px;
-    font-weight: 600;
+  .center {
+    text-align: center;
   }
   .row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: var(--panel);
-    border: 0;
-    border-radius: 14px;
-    padding: 0 16px;
+    border-radius: 24px;
+    min-height: 60px;
+    padding: 0 18px;
+    font: inherit;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .row span.on {
+    color: var(--acc);
+    font-weight: 600;
   }
   .card {
-    background: var(--panel);
-    border-radius: 14px;
-    padding: 16px;
+    border-radius: 24px;
+    padding: 16px 18px;
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
-  .secondary {
-    border: 1.5px solid var(--border-strong);
-    background: transparent;
-    border-radius: 14px;
-    font-weight: 600;
+  .card :global(button) {
+    width: 100%;
+  }
+  .switch-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
   }
 </style>
+

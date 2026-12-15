@@ -620,12 +620,6 @@
 
 <Shell {tab} pushKey={view} back={navBack} {showTabs} onTab={selectTab}>
 <main>
-  {#if view !== "report" && view !== "main" && view !== "setup"}
-    <header>
-      <span class="brand">Tesh Labs</span>
-    </header>
-  {/if}
-
   {#if view === "setup" && current}
     <Setup value={current as SavedSetup} onChange={changeSetup} onNext={toMixer} onBack={() => goTab("live", "main")} />
   {:else if view === "mixer" && mixer}
@@ -828,35 +822,6 @@
     gap: 18px;
     min-height: 100dvh;
   }
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 44px;
-  }
-  button.link {
-    min-height: 44px;
-    min-width: 44px;
-    background: transparent;
-    border: 0;
-    color: var(--text);
-    padding: 0;
-    font-weight: 400;
-    text-decoration: underline;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-end;
-  }
-  .brand {
-    font-weight: 600;
-    font-size: 17px;
-  }
-  h1 {
-    margin: 0;
-    font-size: 28px;
-    line-height: 32px;
-    font-weight: 600;
-  }
   h2 {
     margin: 0;
     font-size: 16px;
@@ -864,11 +829,6 @@
   }
   p {
     margin: 0;
-  }
-  .intro {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
   }
   .dim {
     color: var(--dim);
@@ -909,10 +869,6 @@
   .title {
     font-size: 18px;
     font-weight: 600;
-  }
-  .sub {
-    font-size: 13px;
-    line-height: 18px;
   }
   .card {
     background: var(--panel);
@@ -960,13 +916,7 @@
     margin: 0;
     text-align: right;
   }
-  .warn,
-  .notice {
+  .warn {
     color: var(--accent);
-  }
-  .notice {
-    border: 1px solid var(--accent);
-    border-radius: 14px;
-    padding: 12px 16px;
   }
 </style>

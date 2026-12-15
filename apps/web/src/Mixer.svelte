@@ -2,6 +2,7 @@
   import { GROUPS, familiesInGroup, getProfile, type MixerGroup, type OtherAnswers } from "@eti/mixers";
   import { monitorSends } from "@eti/mixers";
   import { profileFor, withFamily, withOther, type MixerRecord, type SubFeed } from "./lib/mixer-setup";
+  import { GlassButton, PrimaryButton, StepDots } from "./ui";
 
   let { value, onChange, onNext, onBack }: { value: MixerRecord; onChange: (next: MixerRecord) => void; onNext: () => void; onBack: () => void } = $props();
 
@@ -49,11 +50,14 @@
   }
 </script>
 
-<section class="screen">
-  <div class="topbar">
-    <button class="linkbtn" onclick={onBack}>Back</button>
-    <span class="topbar-note">Step 2 of 3</span>
-  </div>
+<section class="screen k-screen">
+  <header class="topbar">
+    <GlassButton size="icon" label="Back" onclick={onBack}>
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+    </GlassButton>
+    <StepDots step={2} />
+    <span class="spacer" aria-hidden="true"></span>
+  </header>
 
   <div class="head">
     <h1 class="title">Your mixer</h1>
@@ -198,7 +202,7 @@
     {/if}
   </section>
 
-  <button class="btn accent next" onclick={onNext}>Next: soundcheck</button>
+  <PrimaryButton size="fix" onclick={onNext}>Next: soundcheck</PrimaryButton>
 </section>
 
 <style>
@@ -216,15 +220,15 @@
     padding: 8px 0 8px 12px;
     background: transparent;
     border: 0;
-    border-left: 3px solid var(--border);
-    border-bottom: 1px solid var(--rule);
+    border-left: 3px solid var(--zone);
+    border-bottom: 1px solid var(--track);
     color: var(--text);
     font: inherit;
     text-align: left;
     cursor: pointer;
   }
   .family[aria-pressed="true"] {
-    border-left-color: var(--accent);
+    border-left-color: var(--acc);
   }
   .fname {
     font-size: 16px;
@@ -246,8 +250,8 @@
     min-height: 44px;
     max-width: 55%;
     border-radius: 12px;
-    border: 1.5px solid var(--border-strong);
-    background: var(--bg);
+    border: 1.5px solid var(--zone);
+    background: var(--base);
     color: var(--text);
     font: inherit;
     font-size: 15px;
@@ -283,10 +287,10 @@
     width: 52px;
     height: 32px;
     border-radius: 999px;
-    background: var(--border);
+    background: var(--track);
   }
   .switch.on::before {
-    background: var(--accent);
+    background: var(--acc);
   }
   .knob {
     position: absolute;
@@ -295,7 +299,7 @@
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: var(--bg);
+    background: var(--base);
   }
   .switch.on .knob {
     left: 24px;
@@ -311,7 +315,7 @@
     grid-template-columns: 44px minmax(0, 1fr);
     align-items: center;
     min-height: 44px;
-    border-bottom: 1px solid var(--rule);
+    border-bottom: 1px solid var(--track);
   }
   .num {
     font-size: 14px;
@@ -339,7 +343,8 @@
     min-height: 40px;
     margin: 2px 0;
   }
-  .next {
-    margin-top: 8px;
+  .spacer {
+    width: 44px;
+    height: 44px;
   }
 </style>

@@ -4,6 +4,7 @@
   import { startCapture, FAILURE_MESSAGES, classifyFailure, type LiveCapture } from "./lib/capture";
   import type { MixerRecord } from "./lib/mixer-setup";
   import { teachSteps, type TeachStep } from "./lib/teach";
+  import { GlassButton, PrimaryButton, StepDots } from "./ui";
 
   let {
     mixer,
@@ -75,11 +76,14 @@
   });
 </script>
 
-<section class="screen">
-  <div class="topbar">
-    <button class="linkbtn" onclick={onBack}>Back</button>
-    <span class="topbar-note">{finished ? "Done" : `Step ${at + 1} of ${steps.length}`}</span>
-  </div>
+<section class="screen k-screen">
+  <header class="topbar">
+    <GlassButton size="icon" label="Back" onclick={onBack}>
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+    </GlassButton>
+    {#if finished}<span class="small dim">Done</span>{:else}<StepDots step={at + 1} total={steps.length} />{/if}
+    <span class="spacer" aria-hidden="true"></span>
+  </header>
 
   <div class="head">
     <h1 class="title">Teach Etí your band</h1>
@@ -94,27 +98,44 @@
     <section class="panel">
       <h2 class="h2">{step.title}</h2>
       <p>{step.ask}</p>
-      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(fraction * 100)} aria-label="Listening progress">
-        <div class="barfill" style:width="{fraction * 100}%"></div>
+      <div class="bar cap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(fraction * 100)} aria-label="Listening progress">
+        <div class="barfill cap" style:width="{fraction * 100}%"></div>
       </div>
       {#if problem}<p class="notice" role="alert">{problem}</p>{/if}
-      <button class="btn accent" onclick={record} disabled={running}>{running ? "Listening" : "Start"}</button>
+      <PrimaryButton size="fix" onclick={record} disabled={running}>{running ? "Listening" : "Start"}</PrimaryButton>
       {#if step.optional}
-        <button class="btn outline" onclick={skip} disabled={running}>Skip this one</button>
+        <GlassButton size="fix" onclick={skip} disabled={running}>Skip this one</GlassButton>
       {/if}
     </section>
   {:else}
     <section class="panel">
       <h2 class="h2">All done</h2>
       <p>Etí heard {taught.length} {taught.length === 1 ? "part" : "parts"}. Anything you skipped, it will say Not sure about.</p>
-      <button class="btn accent" onclick={save} disabled={taught.length === 0}>Save</button>
+      <PrimaryButton size="fix" onclick={save} disabled={taught.length === 0}>Save</PrimaryButton>
     </section>
   {/if}
 </section>
 
 <style>
-  .panel { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line, #3d3d37); border-radius: 10px; }
-  .bar { height: 8px; border-radius: 4px; background: #2c2c28; overflow: hidden; }
-  .barfill { height: 100%; background: #ff5a1f; transition: width 0.1s linear; }
-  .btn { min-height: 44px; }
+  .spacer {
+    width: 44px;
+    height: 44px;
+  }
+  .panel {
+    gap: 12px;
+  }
+  .bar {
+    height: 8px;
+    background: var(--track);
+    overflow: hidden;
+  }
+  .barfill {
+    height: 100%;
+    background: var(--acc);
+    transition: width 0.1s linear;
+  }
+  p {
+    margin: 0;
+  }
 </style>
+

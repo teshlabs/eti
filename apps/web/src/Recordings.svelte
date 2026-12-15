@@ -13,6 +13,7 @@
     type RecordingStore,
     type SessionRecord,
   } from "./lib/recordings";
+  import { GlassButton } from "./ui";
 
   let { capture }: { capture: LiveCapture | null } = $props();
 
@@ -115,12 +116,12 @@
 </script>
 
 {#if capture && capture.context}
-  <section class="card">
+  <section class="panel">
     <h2>Record this session</h2>
     {#if active}
       <p class="status">Recording {labelText(active.session.label).toLowerCase()}</p>
       <p class="dim small">{formatDuration(seconds)} so far, about {formatSize(seconds * capture.sampleRate)}. Keep this screen open and the phone awake.</p>
-      <button class="secondary" onclick={stopRecording}>Stop recording</button>
+      <GlassButton size="fix" onclick={stopRecording}>Stop recording</GlassButton>
     {:else}
       <label class="field">
         <span class="dim small">What is this?</span>
@@ -130,14 +131,14 @@
           {/each}
         </select>
       </label>
-      <button class="secondary" onclick={start} disabled={!store}>Start recording</button>
+      <GlassButton size="fix" onclick={start} disabled={!store}>Start recording</GlassButton>
       <p class="dim small">Saved on this phone only. Nothing is sent anywhere.</p>
     {/if}
   </section>
 {/if}
 
 {#if sessions.length > 0}
-  <section class="card">
+  <section class="panel">
     <h2>Recordings on this phone</h2>
     {#each sessions as session (session.id)}
       {@const plans = planParts(session.samples, session.sampleRate)}
@@ -150,12 +151,12 @@
           <p class="dim small">Still recording.</p>
         {:else}
           {#each plans as plan, index (plan.part)}
-            <button class="secondary" onclick={() => download(session, index)}>
+            <GlassButton size="fix" onclick={() => download(session, index)}>
               Save {plans.length > 1 ? `part ${plan.part} of ${plan.parts}` : "file"}
               ({formatSize(plan.endSample - plan.startSample)})
-            </button>
+            </GlassButton>
           {/each}
-          <button class="quiet" onclick={() => remove(session)}>
+          <button type="button" class="textlink" onclick={() => remove(session)}>
             {confirmDelete === session.id ? "Tap again to delete" : "Delete from this phone"}
           </button>
         {/if}
@@ -168,14 +169,6 @@
 {#if message}<p class="notice" role="alert">{message}</p>{/if}
 
 <style>
-  .card {
-    background: var(--panel);
-    border-radius: 14px;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
   h2 {
     margin: 0;
     font-size: 16px;
@@ -183,9 +176,6 @@
   }
   p {
     margin: 0;
-  }
-  .dim {
-    color: var(--dim);
   }
   .small {
     font-size: 13px;
@@ -202,7 +192,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    border-top: 1px solid var(--rule);
+    border-top: 1px solid var(--track);
     padding-top: 12px;
   }
   .field {
@@ -213,38 +203,10 @@
   select {
     min-height: 48px;
     border-radius: 12px;
-    border: 1.5px solid var(--border);
-    background: var(--bg);
+    border: 1.5px solid var(--zone);
+    background: var(--base);
     color: var(--text);
     font: inherit;
     padding: 0 12px;
-  }
-  button {
-    min-height: 48px;
-    border-radius: 14px;
-    padding: 0 18px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  button.secondary {
-    border: 1.5px solid var(--border-strong);
-    background: transparent;
-    color: var(--text);
-  }
-  button.quiet {
-    border: 0;
-    background: transparent;
-    color: var(--dim);
-    font-weight: 400;
-  }
-  button:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
-  .notice {
-    color: var(--accent);
-    border: 1px solid var(--accent);
-    border-radius: 14px;
-    padding: 12px 16px;
   }
 </style>

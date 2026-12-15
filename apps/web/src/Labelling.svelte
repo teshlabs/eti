@@ -6,6 +6,7 @@
   import { formatDuration } from "./lib/format-recording";
   import { SEGMENT_SECONDS, clipName, createLabelStore, exportProblem, labelsToCsv, segmentCount, segmentPlan, type LabelRecord, type LabelStore } from "./lib/labels";
   import { createRecordingStore, type RecordingStore, type SessionRecord } from "./lib/recordings";
+  import { GlassButton, PrimaryButton } from "./ui";
 
   let { onBack }: { onBack: () => void } = $props();
 
@@ -122,11 +123,14 @@
   const doneHere = $derived(saved.some((l) => l.segment === segment));
 </script>
 
-<section class="screen">
-  <div class="topbar">
-    <button class="linkbtn" onclick={session ? () => (session = null) : onBack}>Back</button>
-    <span class="topbar-note">Developer mode</span>
-  </div>
+<section class="screen k-screen">
+  <header class="topbar">
+    <GlassButton size="icon" label="Back" onclick={session ? () => (session = null) : onBack}>
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+    </GlassButton>
+    <span class="small dim">Developer mode</span>
+    <span class="spacer" aria-hidden="true"></span>
+  </header>
 
   {#if !session}
     <div class="head">
@@ -137,12 +141,12 @@
       <p class="dim">No recordings on this phone yet. Record a service with Developer mode on, then come back.</p>
     {/if}
     {#each sessions as s (s.id)}
-      <button class="btn outline" onclick={() => open(s)}>
+      <GlassButton size="fix" onclick={() => open(s)}>
         {new Date(s.startedAt).toLocaleString()} · {formatDuration(s.samples / s.sampleRate)}
-      </button>
+      </GlassButton>
     {/each}
     {#if sessions.length > 0}
-      <button class="btn dashed" onclick={exportTable}>Save the table of labelled clips</button>
+      <GlassButton size="fix" onclick={exportTable}>Save the table of labelled clips</GlassButton>
     {/if}
   {:else}
     <div class="head">
@@ -177,19 +181,23 @@
       <label class="field"><span class="label">Consent reference</span><input bind:value={consent} autocomplete="off" /></label>
     </section>
 
-    <button class="btn accent" disabled={moment === null} onclick={() => save(true)}>Save and next clip</button>
+    <PrimaryButton size="fix" disabled={moment === null} onclick={() => save(true)}>Save and next clip</PrimaryButton>
     <div class="pair">
-      <button class="btn outline" disabled={segment === 0} onclick={() => go(segment - 1)}>Previous</button>
-      <button class="btn outline" disabled={segment + 1 >= total} onclick={() => go(segment + 1)}>Skip</button>
+      <GlassButton size="fix" disabled={segment === 0} onclick={() => go(segment - 1)}>Previous</GlassButton>
+      <GlassButton size="fix" disabled={segment + 1 >= total} onclick={() => go(segment + 1)}>Skip</GlassButton>
     </div>
-    <button class="btn dashed" onclick={saveClip}>Save this clip as a WAV file</button>
-    <button class="btn dashed" onclick={exportTable}>Save the table of labelled clips</button>
+    <GlassButton size="fix" onclick={saveClip}>Save this clip as a WAV file</GlassButton>
+    <GlassButton size="fix" onclick={exportTable}>Save the table of labelled clips</GlassButton>
   {/if}
 
   {#if message}<p class="notice" role="status">{message}</p>{/if}
 </section>
 
 <style>
+  .spacer {
+    width: 44px;
+    height: 44px;
+  }
   .player {
     width: 100%;
   }

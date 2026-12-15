@@ -2,6 +2,7 @@
   import { momentWord, type VenueType } from "./lib/venue";
   import { formatClock, formatDuration, type ServiceReport } from "@eti/engine";
   import { browserDownload, savePdf, shareReport } from "./lib/report-share";
+  import { GlassButton, PrimaryButton } from "./ui";
 
   let { report, churchName, venue = "church", onDone }: { report: ServiceReport; churchName: string; venue?: VenueType; onDone: () => void } = $props();
   const segLabel = (s: ServiceReport["segments"][number]): string => (s.moment ? momentWord(s.moment, venue) : s.label);
@@ -27,7 +28,7 @@
     return { path, bands, loudest, strip, lo, hi };
   });
 
-  const resultColour = (r: string): string => (r === "Helped" ? "#6fd08c" : r === "Worse" ? "#ff5a1f" : "var(--dim)");
+  const resultColour = (r: string): string => (r === "Helped" ? "#6fd08c" : r === "Worse" ? "var(--acc)" : "var(--dim)");
 
   async function send(): Promise<void> {
     const result = await shareReport(report, churchName, { navigator, download: browserDownload });
@@ -39,21 +40,21 @@
   }
 </script>
 
-<section class="report">
-  <div class="top">
-    <button class="done" onclick={onDone}>Done</button>
+<section class="screen k-screen report">
+  <header class="topbar">
+    <GlassButton size="pill" onclick={onDone}>Done</GlassButton>
     <span class="dim">{date} · {formatDuration(report.durationSeconds)}</span>
-  </div>
-
-  <header>
-    <span class="kicker">Service report</span>
-    <h1>{report.headline}</h1>
-    <p class="dim">{report.summary}</p>
   </header>
+
+  <section class="head">
+    <span class="kicker">Service report</span>
+    <h1 class="title">{report.headline}</h1>
+    <p class="dim">{report.summary}</p>
+  </section>
 
   <section class="stats">
     {#each report.stats as s (s.label)}
-      <div class="stat">
+      <div class="g stat">
         <span class="value">{s.value}</span>
         <span class="label">{s.label}</span>
       </div>
@@ -61,17 +62,17 @@
   </section>
 
   <section class="block">
-    <div class="head">
+    <div class="head2">
       <h2>How loud, all service</h2>
       {#if chart}<span class="small dim">Band = good range</span>{/if}
     </div>
     {#if chart}
       <svg width="100%" viewBox="0 0 350 110" role="img" aria-label={report.loudestSentence}>
-        {#each chart.bands as b, i (i)}<rect x={b.x} y={b.y} width={b.w} height={b.h} fill="#22221f" />{/each}
-        <path d={chart.path} fill="none" stroke="#ecebe6" stroke-width="2" />
-        {#if chart.loudest}<circle cx={chart.loudest.x} cy={chart.loudest.y} r="5" fill="none" stroke="#ff5a1f" stroke-width="2" />{/if}
-        <line x1="0" y1="96" x2="350" y2="96" stroke="#3d3d37" />
-        {#each chart.strip as s, i (i)}<rect x={s.x} y="100" width={s.w} height="8" fill={s.dark ? "#4a4a44" : "#2c2c28"} />{/each}
+        {#each chart.bands as b, i (i)}<rect x={b.x} y={b.y} width={b.w} height={b.h} fill="var(--track)" />{/each}
+        <path d={chart.path} fill="none" stroke="var(--text)" stroke-width="2" />
+        {#if chart.loudest}<circle cx={chart.loudest.x} cy={chart.loudest.y} r="5" fill="none" stroke="var(--acc)" stroke-width="2" />{/if}
+        <line x1="0" y1="96" x2="350" y2="96" stroke="var(--zone)" />
+        {#each chart.strip as s, i (i)}<rect x={s.x} y="100" width={s.w} height="8" fill={s.dark ? "var(--dim)" : "var(--track)"} />{/each}
       </svg>
       <div class="legend">
         {#each report.segments as s, i (i)}<span style:flex={Math.max(1, Math.round(s.to - s.from))}>{segLabel(s)}</span>{/each}
@@ -94,7 +95,7 @@
     {/each}
   </section>
 
-  <section class="next">
+  <section class="g next">
     <h2>For next Sunday</h2>
     {#if report.nextSunday.length === 0}
       <p class="dim">Nothing to plan for.</p>
@@ -112,51 +113,20 @@
   </section>
 
   <div class="actions">
-    <button class="send" onclick={send}>Send to head of media</button>
-    <button class="pdf" onclick={pdf}>Save as PDF</button>
+    <PrimaryButton size="fix" onclick={send}>Send to head of media</PrimaryButton>
+    <GlassButton size="fix" onclick={pdf}>Save as PDF</GlassButton>
     {#if sendNote}<p class="small dim" role="status">{sendNote}</p>{/if}
   </div>
 </section>
 
 <style>
   .report {
-    display: flex;
-    flex-direction: column;
     gap: 18px;
-  }
-  .top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 44px;
-    font-size: 15px;
-  }
-  .done {
-    min-height: 44px;
-    min-width: 44px;
-    background: transparent;
-    border: 0;
-    padding: 0;
-    color: var(--text);
-    font: inherit;
-    cursor: pointer;
-  }
-  header {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
   }
   .kicker {
     font-size: 13px;
     font-weight: 600;
     color: var(--dim);
-  }
-  h1 {
-    margin: 0;
-    font-size: 34px;
-    letter-spacing: -0.01em;
-    line-height: 38px;
-    font-weight: 600;
   }
   h2 {
     margin: 0;
@@ -168,9 +138,6 @@
     font-size: 15px;
     line-height: 20px;
   }
-  .dim {
-    color: var(--dim);
-  }
   .small {
     font-size: 13px;
   }
@@ -180,8 +147,7 @@
     gap: 10px;
   }
   .stat {
-    background: var(--panel);
-    border-radius: 14px;
+    border-radius: 20px;
     padding: 14px;
     display: flex;
     flex-direction: column;
@@ -201,10 +167,10 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    border-top: 1px solid #2c2c28;
+    border-top: 1px solid var(--track);
     padding-top: 14px;
   }
-  .head {
+  .head2 {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
@@ -226,7 +192,7 @@
     gap: 8px;
     align-items: baseline;
     padding: 10px 0;
-    border-bottom: 1px solid #2c2c28;
+    border-bottom: 1px solid var(--track);
     font-size: 15px;
     line-height: 20px;
   }
@@ -239,8 +205,7 @@
     font-weight: 600;
   }
   .next {
-    background: var(--panel);
-    border-radius: 14px;
+    border-radius: 24px;
     padding: 16px;
     display: flex;
     flex-direction: column;
@@ -259,7 +224,7 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    border-top: 1px solid #2c2c28;
+    border-top: 1px solid var(--track);
     padding-top: 14px;
   }
   .actions {
@@ -267,30 +232,9 @@
     flex-direction: column;
     gap: 8px;
   }
-  .send {
-    min-height: 52px;
-    border-radius: 12px;
-    border: 0;
-    background: var(--accent);
-    color: #0e0e0c;
-    font: inherit;
-    font-size: 17px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .pdf {
-    min-height: 48px;
-    border-radius: 12px;
-    border: 1.5px solid #4a4a44;
-    background: none;
-    color: var(--text);
-    font: inherit;
-    font-size: 15px;
-    cursor: pointer;
-  }
   @media print {
     .actions,
-    .done {
+    .topbar :global(button) {
       display: none;
     }
   }
