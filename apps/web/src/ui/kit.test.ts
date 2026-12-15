@@ -74,6 +74,16 @@ describe("Chip", () => {
     expect(fixed.querySelector("button")).toBeNull();
     expect(fixed.textContent).toContain("pastor and lead");
   });
+  it("only offers a minus once there is a count and a handler for it", () => {
+    const off = render(Chip as never, { name: "Kick", count: 0, onminus: vi.fn() });
+    expect(off.querySelector(".minus")).toBeNull();
+    const onNoHandler = render(Chip as never, { name: "Kick", count: 1 });
+    expect(onNoHandler.querySelector(".minus")).toBeNull();
+    const onminus = vi.fn();
+    const on = render(Chip as never, { name: "Kick", count: 1, onminus });
+    (on.querySelector(".minus") as HTMLButtonElement).click();
+    expect(onminus).toHaveBeenCalledOnce();
+  });
 });
 
 describe("StepDots", () => {

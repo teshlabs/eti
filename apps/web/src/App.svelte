@@ -613,12 +613,14 @@
   }
 
   // The tab bar only shows at each tab's own top screen; a pushed detail screen hides it.
-  const showTabs = $derived(view === "main" || view === "setup" || view === "learn" || view === "reports");
+  // Setup is a pushed, step-by-step wizard (its own back chevron, step dots, and a fixed
+  // bottom bar of its own), not a tab's resting root, so the floating tab bar stays hidden there.
+  const showTabs = $derived(view === "main" || view === "learn" || view === "reports");
 </script>
 
 <Shell {tab} pushKey={view} back={navBack} {showTabs} onTab={selectTab}>
 <main>
-  {#if view !== "report" && view !== "main"}
+  {#if view !== "report" && view !== "main" && view !== "setup"}
     <header>
       <span class="brand">Tesh Labs</span>
     </header>
@@ -713,7 +715,6 @@
         hasRoom={room !== null}
         asking={screen === "asking"}
         failure={screen === "failed" ? failure : ""}
-        {services}
         {lastNotes}
         resumable={resumable !== null}
         batteryLow={environment.battery !== null && !environment.battery.charging && environment.battery.level <= 0.15}
@@ -722,7 +723,6 @@
         onResume={() => void start(resumable)}
         onFinishLeftover={() => void finishLeftover()}
         onSetup={() => goTab("setup", "setup")}
-        onOpenReport={(id) => void openPast(id, "home")}
         onAbout={() => { go("about"); void refreshUsage(); }}
       />
     {/if}
