@@ -1,0 +1,189 @@
+/*
+ * The kit's shared styles: the glass, the motion and the reduced-motion rules, all in one place.
+ * Colours come from the theme tokens. The few values below that do not change with the theme
+ * (highlights, shades, the brand mark) are named here once so no component carries a colour literal.
+ */
+:root {
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --orb-hi: rgba(255, 255, 255, 0.28);
+  --orb-hi-clear: rgba(255, 255, 255, 0);
+  --orb-shade: rgba(0, 0, 0, 0.18);
+  --lift-sm: rgba(0, 0, 0, 0.2);
+  --lift: rgba(0, 0, 0, 0.25);
+  --brand-tile: #0e0e0c;
+  --brand-mark: #ecebe6;
+}
+
+.g {
+  /* The pictures are drawn with the browser defaults: links and blocks add their border to their size, buttons do not. */
+  box-sizing: content-box;
+  background: linear-gradient(180deg, var(--g1), var(--g2));
+  backdrop-filter: blur(18px) saturate(120%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  border: 1px solid var(--gb);
+  box-shadow:
+    inset 0 1px 0 var(--gh),
+    0 6px 18px var(--gs);
+}
+button.g {
+  box-sizing: border-box;
+}
+/* Blur is costly; inside a scrolling list it falls back to the solid colour. */
+.g.flat {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--g1);
+}
+.cap {
+  border-radius: 999px;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+@keyframes blobA {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(30px, 40px) scale(1.12);
+  }
+}
+@keyframes blobB {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-40px, -30px) scale(1.08);
+  }
+}
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+@keyframes ring {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+@keyframes slide {
+  0%,
+  15% {
+    transform: translateY(-28px);
+  }
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+}
+/* The source fills a width; this does the same with a transform so it stays on the compositor. */
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.k-bA {
+  animation: blobA 14s ease-in-out infinite;
+}
+.k-bB {
+  animation: blobB 17s ease-in-out infinite;
+}
+.k-br {
+  animation: breathe 3.4s ease-in-out infinite;
+}
+.k-rg {
+  animation: ring 3.4s ease-out infinite;
+}
+.k-rg2 {
+  animation: ring 3.4s ease-out 1.7s infinite;
+}
+.k-fast .k-rg,
+.k-fast .k-rg2,
+.k-fast .k-br {
+  animation-duration: 1.1s;
+}
+.k-sl {
+  animation: slide 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.k-fl {
+  transform-origin: left;
+  animation: fill linear forwards;
+}
+.k-rs {
+  animation: rise 0.4s var(--ease-out) both;
+}
+
+/* Press: any button or link. */
+button,
+a {
+  transition: transform 0.15s var(--ease-out);
+}
+button:active,
+a:active {
+  transform: scale(0.96);
+}
+
+/* Animations stop while the app is hidden, so nothing runs in the background. */
+:root[data-hidden] *,
+:root[data-hidden] *::before,
+:root[data-hidden] *::after {
+  animation-play-state: paused !important;
+}
+
+/* Reduced motion, for everything in the kit: no drift, rings, breathing or fader slide; fades only. */
+@media (prefers-reduced-motion: reduce) {
+  .k-bA,
+  .k-bB,
+  .k-br,
+  .k-sl {
+    animation: none;
+  }
+  .k-rg,
+  .k-rg2 {
+    animation: none;
+    opacity: 0;
+  }
+  .k-rs {
+    animation-name: fade-in;
+    animation-duration: 0.15s;
+  }
+  button:active,
+  a:active {
+    transform: none;
+  }
+  .k-ease {
+    transition-duration: 0.15s !important;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}

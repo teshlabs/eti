@@ -67,11 +67,6 @@
   button:active {
     transform: scale(0.96);
   }
-  .g {
-    background: linear-gradient(180deg, var(--g1), var(--g2));
-    border: 1px solid var(--gb);
-    box-shadow: inset 0 1px 0 var(--gh), 0 6px 18px var(--gs);
-  }
   .follow {
     display: flex;
     flex-direction: column;
