@@ -132,9 +132,21 @@ describe("no colour literals in the kit", () => {
 });
 
 describe("glass survives the CSS build", () => {
-  it("builds for browsers that support the unprefixed backdrop-filter, so the minifier keeps it", () => {
-    // Chrome ignores -webkit-backdrop-filter; a minifier targeting an older Safari drops the unprefixed one.
-    const config = readFileSync(join(__dirname, "../../vite.config.ts"), "utf8");
-    expect(config).toMatch(/cssTarget:\s*\["chrome\d+"/);
+  it("declares the prefixed backdrop-filter before the standard one, so the minifier keeps the one Chrome reads", () => {
+    const css = readFileSync(join(__dirname, "kit.css"), "utf8");
+    for (const block of css.match(/\{[^}]*backdrop-filter[^}]*\}/g) ?? []) {
+      expect(block.indexOf("-webkit-backdrop-filter")).toBeLessThan(block.search(/[^-]backdrop-filter/));
+    }
+    expect(css).toContain("backdrop-filter: blur(18px) saturate(120%)");
+  });
+});
+
+describe("screen root", () => {
+  it("turns off tabular figures for ordinary text and fixes the line height, as the pictures need", () => {
+    // Tabular figures on all text widen Inter's spaces; 'normal' line height rounds per platform and drifts the layout.
+    const css = readFileSync(join(__dirname, "kit.css"), "utf8");
+    const root = css.match(/\.k-screen \{([^}]*)\}/)?.[1] ?? "";
+    expect(root).toContain("font-variant-numeric: normal");
+    expect(root).toContain("line-height: 1.21");
   });
 });

@@ -14,12 +14,29 @@
   --brand-mark: #ecebe6;
 }
 
+.k-screen {
+  color: var(--text);
+  font-family: Inter, "SF Pro Display", system-ui, sans-serif;
+  font-size: 16px;
+  /* Inter's own line height (ascent plus descent, 1.21 em) unrounded. 'normal' rounds ascent and descent to whole pixels
+     per platform, which moves every line of a screen by up to a pixel and drifts the layout from the pictures. */
+  line-height: 1.21;
+  letter-spacing: -0.01em;
+  /* Only live numbers (the .num class) use tabular figures. Turned on for all text it changes Inter's word spacing. */
+  font-variant-numeric: normal;
+}
+
+.k-screen button {
+  line-height: 1.21;
+}
+
 .g {
   /* The pictures are drawn with the browser defaults: links and blocks add their border to their size, buttons do not. */
   box-sizing: content-box;
   background: linear-gradient(180deg, var(--g1), var(--g2));
-  backdrop-filter: blur(18px) saturate(120%);
+  /* The prefixed one must come first. The CSS minifier keeps only the last of a pair and Chrome ignores the prefixed one. */
   -webkit-backdrop-filter: blur(18px) saturate(120%);
+  backdrop-filter: blur(18px) saturate(120%);
   border: 1px solid var(--gb);
   box-shadow:
     inset 0 1px 0 var(--gh),
@@ -30,8 +47,8 @@ button.g {
 }
 /* Blur is costly; inside a scrolling list it falls back to the solid colour. */
 .g.flat {
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   background: var(--g1);
 }
 .cap {

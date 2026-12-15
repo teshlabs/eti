@@ -45,7 +45,7 @@
   const waiting = ["Loud", "Voice", "Band", "Low end"];
 </script>
 
-<div class="sheet" data-theme={theme}>
+<div class="sheet k-screen" data-theme={theme}>
   <Aura strong={screen === "LiveFeedback"} />
 
   {#if screen === "Main"}
@@ -125,14 +125,9 @@
     height: 844px;
     box-sizing: border-box;
     background: var(--base);
-    color: var(--text);
-    font-family: Inter, "SF Pro Display", system-ui, sans-serif;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    letter-spacing: -0.01em;
-    font-size: 16px;
-    line-height: normal;
   }
   h1 {
     margin: 0;

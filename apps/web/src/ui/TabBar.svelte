@@ -40,6 +40,8 @@
     align-items: center;
     gap: 3px;
     padding: 7px 0;
+    /* A link in the pictures: its padding is outside the 44 px minimum. */
+    box-sizing: content-box;
     min-height: 44px;
     border: 0;
     border-radius: 22px;
