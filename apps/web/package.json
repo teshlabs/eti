@@ -12,6 +12,7 @@
     "build:fixtures": "vite build --config vite.fixtures.config.ts"
   },
   "dependencies": {
+    "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.3.8",
     "@capacitor/status-bar": "^8.0.4",
     "@eti/dsp": "^0.0.0",

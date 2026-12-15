@@ -1,14 +1,18 @@
 <script lang="ts">
   import type { LearnTopic } from "./lib/learn";
 
-  let { topic, onBack }: { topic: LearnTopic; onBack: () => void } = $props();
+  let {
+    topic,
+    onBack,
+    backLabel = "Back to live",
+  }: { topic: LearnTopic; onBack: () => void; backLabel?: string } = $props();
 
   const accent = $derived(topic.active ? "#ff5a1f" : "#b4b1a9");
 </script>
 
 <section class="learn">
   <div class="top">
-    <button class="back" onclick={onBack}>Back to live</button>
+    <button class="back" onclick={onBack}>{backLabel}</button>
   </div>
 
   <header>

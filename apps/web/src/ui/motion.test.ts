@@ -1,6 +1,22 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
-import { MS, cubicBezier, countAt, countUp, easeOut, leave, nextChipCount, rise, watchVisibility, wordIn, wordOut } from "./motion";
+import {
+  MS,
+  cubicBezier,
+  countAt,
+  countUp,
+  easeOut,
+  leave,
+  nextChipCount,
+  pushEnter,
+  pushLeave,
+  rise,
+  tabEnter,
+  tabLeave,
+  watchVisibility,
+  wordIn,
+  wordOut,
+} from "./motion";
 
 describe("cubicBezier", () => {
   it("starts at 0, ends at 1 and never goes backwards", () => {
@@ -86,6 +102,52 @@ describe("chip count", () => {
     expect(nextChipCount(0)).toBe(1);
     expect(nextChipCount(7)).toBe(8);
     expect(nextChipCount(8)).toBe(0);
+  });
+});
+
+describe("tab change: cross-fade with an 8 px rise", () => {
+  const node = document.createElement("div");
+  it("fades in over .24 s while rising 8 px, and fades out over .24 s in place", () => {
+    const enter = tabEnter(node, { reduced: false });
+    expect(enter.duration).toBe(240);
+    expect(enter.css(0, 1)).toBe("opacity: 0; transform: translateY(8px)");
+    expect(enter.css(1, 0)).toBe("opacity: 1; transform: translateY(0px)");
+    const leaveT = tabLeave(node, { reduced: false });
+    expect(leaveT.duration).toBe(240);
+    expect(leaveT.css(0.5, 0.5)).toBe("opacity: 0.5");
+  });
+  it("with reduced motion, both are a fade of at most 240 ms and never move", () => {
+    for (const make of [tabEnter, tabLeave]) {
+      const t = make(node, { reduced: true });
+      expect(t.duration).toBeLessThanOrEqual(240);
+      expect(t.css(0.5, 0.5)).not.toContain("transform");
+    }
+  });
+});
+
+describe("push: a screen slides in from the side over .32 s", () => {
+  const node = document.createElement("div");
+  it("enters from the right (28 percent) going forward, from the left going back", () => {
+    const forward = pushEnter(node, { reduced: false });
+    expect(forward.duration).toBe(MS.push);
+    expect(forward.css(0, 1)).toBe("opacity: 0; transform: translateX(28%)");
+    expect(forward.css(1, 0)).toBe("opacity: 1; transform: translateX(0%)");
+    const back = pushEnter(node, { back: true, reduced: false });
+    expect(back.css(0, 1)).toBe("opacity: 0; transform: translateX(-28%)");
+  });
+  it("the outgoing screen leaves the opposite way it would have entered", () => {
+    const forward = pushLeave(node, { reduced: false });
+    expect(forward.css(1, 0)).toBe("opacity: 1; transform: translateX(0%)");
+    expect(forward.css(0, 1)).toBe("opacity: 0; transform: translateX(-28%)");
+    const back = pushLeave(node, { back: true, reduced: false });
+    expect(back.css(0, 1)).toBe("opacity: 0; transform: translateX(28%)");
+  });
+  it("with reduced motion it is a plain fade of at most 240 ms", () => {
+    for (const make of [pushEnter, pushLeave]) {
+      const t = make(node, { reduced: true });
+      expect(t.duration).toBeLessThanOrEqual(240);
+      expect(t.css(0.5, 0.5)).not.toContain("transform");
+    }
   });
 });
 

@@ -1,10 +1,14 @@
 <script lang="ts">
-  /** The two slow blobs behind everything. Strong grows both by 1.35 and lifts the second (the feedback screen). */
-  let { strong = false }: { strong?: boolean } = $props();
+  /**
+   * The two slow blobs behind everything. Strong grows both by 1.35 and lifts the second (the
+   * feedback screen). `fixed` is how Shell mounts the one shared aura: pinned to the viewport so it
+   * stays full bleed behind the centred column on a wide screen, instead of following a screen's own box.
+   */
+  let { strong = false, fixed = false }: { strong?: boolean; fixed?: boolean } = $props();
 </script>
 
 <!-- Growing is a transform on a wrapper, so the drift animation on the inner blob keeps its own transform. -->
-<div class="aura" aria-hidden="true">
+<div class="aura" class:fixed aria-hidden="true">
   <div class="a" class:strong><div class="k-bA blob" style="background: radial-gradient(circle, var(--blobA), transparent 68%)"></div></div>
   <div class="b" class:strong><div class="k-bB blob" style="background: radial-gradient(circle, var(--blobB), transparent 70%)"></div></div>
 </div>
@@ -15,6 +19,9 @@
     inset: 0;
     overflow: hidden;
     pointer-events: none;
+  }
+  .aura.fixed {
+    position: fixed;
   }
   .a,
   .b {

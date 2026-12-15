@@ -1,3 +1,4 @@
+export { auraState } from "./aura-state.svelte";
 export { default as Aura } from "./Aura.svelte";
 export { default as Chip } from "./Chip.svelte";
 export { default as CountUp } from "./CountUp.svelte";
@@ -7,6 +8,7 @@ export { default as Meter } from "./Meter.svelte";
 export { default as Orb } from "./Orb.svelte";
 export { default as Pill } from "./Pill.svelte";
 export { default as PrimaryButton } from "./PrimaryButton.svelte";
+export { default as Shell } from "./Shell.svelte";
 export { default as Progress } from "./Progress.svelte";
 export { default as StepDots } from "./StepDots.svelte";
 export { default as TabBar } from "./TabBar.svelte";
