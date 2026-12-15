@@ -4,6 +4,7 @@ import "./app.css";
 import type { AnalysisFrame } from "@eti/engine";
 import { buildOtherProfile, getProfile } from "@eti/mixers";
 import About from "./About.svelte";
+import KitSheet from "./ui/KitSheet.svelte";
 import Home from "./Home.svelte";
 import Live from "./Live.svelte";
 import Mixer from "./Mixer.svelte";
@@ -137,4 +138,15 @@ for (const [name, dev] of [["about", false], ["about-developer", true]] as const
   section(name, dev ? "About: developer mode" : "About", (t) =>
     mount(About, { target: t, props: { version: "0.1.0", developerMode: dev, balanceAdvice: false, onBalanceAdvice: noop, showNumbers: true, onShowNumbers: noop, onEnableDeveloper: noop, onDisableDeveloper: noop, onCalibrate: noop, calibrated: false, usageOn: false, usageCount: 0, usageMessage: "", onUsageToggle: noop, onUsageShare: noop, onUsageDelete: noop, onBack: noop } }),
   );
+}
+
+// The design kit assembled into the pictured screens, in every theme, to hold against docs/design/v2/reference.
+for (const theme of ["Bone", "Paper", "Linen", "Mono"]) {
+  for (const screen of ["Main", "LiveFix", "LiveFeedback", "Setup"] as const) {
+    const wrap = document.createElement("section");
+    wrap.className = "fixture kit";
+    wrap.dataset["name"] = `kit-${theme}-${screen}`;
+    root.append(wrap);
+    mount(KitSheet, { target: wrap, props: { screen, theme } });
+  }
 }

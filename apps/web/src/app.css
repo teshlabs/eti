@@ -1,4 +1,5 @@
 @import "./theme/theme.css";
+@import "./ui/kit.css";
 
 @font-face {
   font-family: "Inter";
