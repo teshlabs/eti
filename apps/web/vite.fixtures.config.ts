@@ -10,5 +10,5 @@ export default defineConfig({
   plugins: [svelte()],
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   publicDir: false,
-  build: { target: "es2022", cssTarget: ["chrome111", "safari16"], outDir: "dist-fixtures", emptyOutDir: true, rollupOptions: { input: "fixtures.html" } },
+  build: { target: "es2022", outDir: "dist-fixtures", emptyOutDir: true, rollupOptions: { input: "fixtures.html" } },
 });
