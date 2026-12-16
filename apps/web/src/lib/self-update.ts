@@ -12,6 +12,14 @@ export interface UpdateManifest {
   url: string;
   checksum: string;
   minNativeVersion: string;
+  /** Every file in the bundle with its sha256, for a per-file download that reuses unchanged files. */
+  files?: UpdateFile[];
+}
+
+export interface UpdateFile {
+  file_name: string;
+  file_hash: string;
+  download_url: string;
 }
 
 export interface BundleInfo {
@@ -28,7 +36,7 @@ export interface CurrentBundleResult {
 /** The slice of @capgo/capacitor-updater's API this module drives. */
 export interface UpdaterLike {
   current(): Promise<CurrentBundleResult>;
-  download(options: { url: string; version: string; checksum: string }): Promise<BundleInfo>;
+  download(options: { url: string; version: string; checksum?: string; manifest?: UpdateFile[] }): Promise<BundleInfo>;
   next(options: { id: string }): Promise<BundleInfo>;
 }
 
@@ -82,10 +90,21 @@ function isTrustedManifestUrl(url: string, trustedOrigin: string): boolean {
   }
 }
 
+function isFileList(value: unknown): value is UpdateFile[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((f) => {
+      const e = f as Record<string, unknown> | null;
+      return typeof e === "object" && e !== null && typeof e["file_name"] === "string" && typeof e["file_hash"] === "string" && typeof e["download_url"] === "string";
+    })
+  );
+}
+
 function isManifest(value: unknown): value is UpdateManifest {
   if (typeof value !== "object" || value === null) return false;
   const v = value as Record<string, unknown>;
-  return typeof v["version"] === "string" && typeof v["url"] === "string" && typeof v["checksum"] === "string" && typeof v["minNativeVersion"] === "string";
+  return typeof v["version"] === "string" && typeof v["url"] === "string" && typeof v["checksum"] === "string" && typeof v["minNativeVersion"] === "string" && (v["files"] === undefined || isFileList(v["files"]));
 }
 
 export async function checkForUpdate(options: {
@@ -114,6 +133,8 @@ export async function checkForUpdate(options: {
   }
 
   if (!isTrustedManifestUrl(manifest.url, trustedOrigin)) return { outcome: "untrusted-origin" };
+  // Every per-file URL gets the same origin check as the zip: a manifest cannot point elsewhere.
+  if (manifest.files?.some((f) => !isTrustedManifestUrl(f.download_url, trustedOrigin))) return { outcome: "untrusted-origin" };
 
   const { bundle, native } = await updater.current();
   if (!isNewerVersion(manifest.version, bundle.version)) return { outcome: "up-to-date", version: bundle.version };
@@ -124,7 +145,13 @@ export async function checkForUpdate(options: {
 
   let downloaded: BundleInfo;
   try {
-    downloaded = await updater.download({ url: manifest.url, version: manifest.version, checksum: manifest.checksum });
+    // With a file list, the updater fetches only files it does not already have; each file is
+    // verified against its own hash. Without one, the whole zip is fetched and checked as before.
+    downloaded = await updater.download(
+      manifest.files
+        ? { url: manifest.url, version: manifest.version, manifest: manifest.files }
+        : { url: manifest.url, version: manifest.version, checksum: manifest.checksum },
+    );
   } catch (error) {
     // A checksum mismatch or any other download problem: the plugin itself discards the bad
     // bundle and the app keeps running the one it had. Nothing more to undo here.

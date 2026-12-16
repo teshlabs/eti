@@ -151,4 +151,30 @@ describe("checkForUpdate", () => {
     expect(updater.download).toHaveBeenCalledWith({ url: `${ORIGIN}/updates/202601020000-bbbbbbb.zip`, version: "202601020000-bbbbbbb", checksum: "abc" });
     expect(updater.next).toHaveBeenCalledWith({ id: "new-bundle" });
   });
+
+  const files = [
+    { file_name: "index.html", file_hash: "h1", download_url: `${ORIGIN}/index.html` },
+    { file_name: "models/yamnet.onnx", file_hash: "h2", download_url: `${ORIGIN}/models/yamnet.onnx` },
+  ];
+  const withFiles = (list: unknown) => ({ version: "202601020000-bbbbbbb", url: `${ORIGIN}/updates/x.zip`, checksum: "abc", minNativeVersion: "1.0.0", files: list });
+
+  it("passes the per-file list so unchanged files are reused, not fetched", async () => {
+    const updater = fakeUpdater();
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest: fakeFetch(withFiles(files)), updater });
+    expect(result.outcome).toBe("update-queued");
+    expect(updater.download).toHaveBeenCalledWith({ url: `${ORIGIN}/updates/x.zip`, version: "202601020000-bbbbbbb", manifest: files });
+  });
+
+  it("refuses a file list that points off the trusted origin", async () => {
+    const bad = [{ ...files[0], download_url: "https://evil.example/index.html" }];
+    const updater = fakeUpdater();
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest: fakeFetch(withFiles(bad)), updater });
+    expect(result).toEqual({ outcome: "untrusted-origin" });
+    expect(updater.download).not.toHaveBeenCalled();
+  });
+
+  it("rejects a malformed file list as an unexpected manifest", async () => {
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest: fakeFetch(withFiles([{ file_name: 1 }])), updater: fakeUpdater() });
+    expect(result.outcome).toBe("check-failed");
+  });
 });
