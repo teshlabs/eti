@@ -69,6 +69,9 @@
   }
   .pushpane {
     min-height: 100dvh;
+    /* The one place the status bar's height is applied, so every screen clears it, edge to edge. */
+    padding-top: env(safe-area-inset-top, 0px);
+    box-sizing: border-box;
   }
   /* Reserves room at the foot of a tab's own top screen so its content can scroll clear of the
      floating bar, since that screen's own layout does not know the bar is there. */

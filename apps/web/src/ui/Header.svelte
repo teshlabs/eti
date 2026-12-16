@@ -22,7 +22,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: calc(16px + env(safe-area-inset-top, 0px)) 18px 8px;
+    padding: 16px 18px 8px;
   }
   .who {
     display: flex;

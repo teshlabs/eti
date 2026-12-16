@@ -194,7 +194,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-top: calc(16px + env(safe-area-inset-top, 0px));
+    padding-top: 16px;
   }
   .mark {
     width: 30px;

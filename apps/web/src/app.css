@@ -1,5 +1,6 @@
 @import "./theme/theme.css";
 @import "./ui/kit.css";
+@import "./native-feel.css";
 
 @font-face {
   font-family: "Inter";
