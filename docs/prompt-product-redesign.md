@@ -68,9 +68,12 @@ already does; none of it is to be rebuilt.
   kit, percussion, bass, guitar, violin, horns, talking drum) and the
   moment in the service (worship, preaching, quiet and so on). Show the
   volunteer, at a glance and live, what Etí hears playing right now, and
-  read the list of instruments from @eti/ml instead of hard-coding thirteen:
-  a separate piece of work (docs/prompt-instrument-recognition.md) will add
-  and split groups, such as brass and saxophone. When
+  read the instruments from @eti/ml instead of hard-coding a list: a
+  parallel session (docs/prompt-instrument-recognition.md, coordinated by
+  docs/prompt-master.md) is growing it into a church instrument hierarchy
+  of families, instruments and parts (drums, kit, hi-hat), each reported
+  at the depth its confidence supports. Design for dozens of instruments
+  and for a line that reads "Drums" one moment and "Hi-hat" the next. When
   the recogniser is unsure, the design says so honestly instead of
   pretending; certainty is never invented by the interface.
 - **It works in real time.** The screen keeps up with the room. Live state
