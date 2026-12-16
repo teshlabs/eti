@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "../lib/haptics";
   import CountUp from "./CountUp.svelte";
 
   /**
@@ -15,13 +16,13 @@
   <span class="cap chip on">{name}{#if detail}<span class="detail">{detail}</span>{/if}</span>
 {:else}
 <span class="group">
-  <button class="cap chip" class:g={!on} class:on aria-label={label} {onclick}>
+  <button class="cap chip" class:g={!on} class:on aria-label={label} onclick={() => { tick(); onclick?.(); }}>
     {name}
     {#if detail}<span class="detail">{detail}</span>{/if}
     {#if on}{#key count}<span class="cap num badge"><CountUp value={count} /></span>{/key}{/if}
   </button>
   {#if on && onminus}
-    <button type="button" class="cap minus" onclick={onminus} aria-label="One fewer {name}">&minus;</button>
+    <button type="button" class="cap minus" onclick={() => { tick(); onminus?.(); }} aria-label="One fewer {name}">&minus;</button>
   {/if}
 </span>
 {/if}

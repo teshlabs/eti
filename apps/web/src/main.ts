@@ -4,12 +4,15 @@ import { CapacitorUpdater } from "@capgo/capacitor-updater";
 import "./app.css";
 import App from "./App.svelte";
 import { bootWithRollback } from "./lib/boot-guard";
+import { installToggleHaptics } from "./lib/haptics";
 import { setupServiceWorker } from "./lib/service-worker";
 import { themeStore } from "./theme";
 import { watchVisibility } from "./ui/motion";
 
 // The saved theme is applied before the first screen, so nothing flashes in the wrong colours.
 themeStore();
+// Every switch in the app answers a press with a light haptic, wired once here.
+installToggleHaptics(document);
 // Animations pause while the app is hidden.
 watchVisibility();
 
