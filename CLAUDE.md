@@ -23,7 +23,8 @@ knowledge bank. docs/design-v2.md and docs/design/v2/ hold the approved screens.
 - No emojis anywhere: code, comments, commits, PRs, UI.
 - No secrets in the repo or the app. Keys live in Cloudflare Worker secrets.
 - Audio never leaves the device in the shipping app.
-- UI follows the approved Etí design v2 in docs/design-v2.md (four themes,
+- UI follows Etí design v3 in docs/design-v3.md; screens not yet redrawn keep the approved
+  design v2 pictures in docs/design/v2 (four themes,
   Graphite and bone default, Inter, quiet glass, plain words, 44 px touch
   targets, 4.5:1 contrast). Its reference pictures are the truth.
 - Performance budgets in docs/plan.md section 11 are tests, not wishes.
