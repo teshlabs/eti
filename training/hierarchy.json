@@ -1,0 +1,570 @@
+[
+ {
+  "id": "voices",
+  "family": "voices",
+  "depth": "family",
+  "parent": null,
+  "label": "Voices",
+  "reach": "family"
+ },
+ {
+  "id": "lead-vocal",
+  "family": "voices",
+  "depth": "instrument",
+  "parent": "voices",
+  "label": "Lead vocal",
+  "reach": "instrument"
+ },
+ {
+  "id": "backing-vocals",
+  "family": "voices",
+  "depth": "instrument",
+  "parent": "voices",
+  "label": "Backing vocals",
+  "reach": "instrument"
+ },
+ {
+  "id": "choir",
+  "family": "voices",
+  "depth": "instrument",
+  "parent": "voices",
+  "label": "Choir",
+  "reach": "instrument"
+ },
+ {
+  "id": "congregation-singing",
+  "family": "voices",
+  "depth": "instrument",
+  "parent": "voices",
+  "label": "Congregation singing",
+  "reach": "instrument"
+ },
+ {
+  "id": "speech",
+  "family": "voices",
+  "depth": "instrument",
+  "parent": "voices",
+  "label": "Speech",
+  "reach": "instrument"
+ },
+ {
+  "id": "preaching",
+  "family": "voices",
+  "depth": "part",
+  "parent": "speech",
+  "label": "Preaching",
+  "reach": "part"
+ },
+ {
+  "id": "announcements",
+  "family": "voices",
+  "depth": "part",
+  "parent": "speech",
+  "label": "Announcements",
+  "reach": "part"
+ },
+ {
+  "id": "prayer-speech",
+  "family": "voices",
+  "depth": "part",
+  "parent": "speech",
+  "label": "Prayer",
+  "reach": "part"
+ },
+ {
+  "id": "keys",
+  "family": "keys",
+  "depth": "family",
+  "parent": null,
+  "label": "Keys",
+  "reach": "family"
+ },
+ {
+  "id": "acoustic-piano",
+  "family": "keys",
+  "depth": "instrument",
+  "parent": "keys",
+  "label": "Piano",
+  "reach": "instrument"
+ },
+ {
+  "id": "electric-piano",
+  "family": "keys",
+  "depth": "instrument",
+  "parent": "keys",
+  "label": "Electric piano",
+  "reach": "instrument"
+ },
+ {
+  "id": "organ",
+  "family": "keys",
+  "depth": "instrument",
+  "parent": "keys",
+  "label": "Organ",
+  "reach": "instrument"
+ },
+ {
+  "id": "pipe-organ",
+  "family": "keys",
+  "depth": "part",
+  "parent": "organ",
+  "label": "Pipe organ",
+  "reach": "part"
+ },
+ {
+  "id": "drawbar-organ",
+  "family": "keys",
+  "depth": "part",
+  "parent": "organ",
+  "label": "Drawbar organ",
+  "reach": "part"
+ },
+ {
+  "id": "synth-pad",
+  "family": "keys",
+  "depth": "instrument",
+  "parent": "keys",
+  "label": "Synth pad and strings",
+  "reach": "instrument"
+ },
+ {
+  "id": "synth-lead",
+  "family": "keys",
+  "depth": "instrument",
+  "parent": "keys",
+  "label": "Synth lead",
+  "reach": "instrument"
+ },
+ {
+  "id": "guitars",
+  "family": "guitars",
+  "depth": "family",
+  "parent": null,
+  "label": "Guitars",
+  "reach": "family"
+ },
+ {
+  "id": "acoustic-guitar",
+  "family": "guitars",
+  "depth": "instrument",
+  "parent": "guitars",
+  "label": "Acoustic guitar",
+  "reach": "instrument"
+ },
+ {
+  "id": "electric-guitar",
+  "family": "guitars",
+  "depth": "instrument",
+  "parent": "guitars",
+  "label": "Electric guitar",
+  "reach": "instrument"
+ },
+ {
+  "id": "guitar-rhythm",
+  "family": "guitars",
+  "depth": "part",
+  "parent": "electric-guitar",
+  "label": "Rhythm guitar",
+  "reach": "part"
+ },
+ {
+  "id": "guitar-lead",
+  "family": "guitars",
+  "depth": "part",
+  "parent": "electric-guitar",
+  "label": "Lead guitar",
+  "reach": "part"
+ },
+ {
+  "id": "bass",
+  "family": "bass",
+  "depth": "family",
+  "parent": null,
+  "label": "Bass",
+  "reach": "family"
+ },
+ {
+  "id": "electric-bass",
+  "family": "bass",
+  "depth": "instrument",
+  "parent": "bass",
+  "label": "Bass guitar",
+  "reach": "instrument"
+ },
+ {
+  "id": "synth-bass",
+  "family": "bass",
+  "depth": "instrument",
+  "parent": "bass",
+  "label": "Synth or keyboard bass",
+  "reach": "instrument"
+ },
+ {
+  "id": "drums",
+  "family": "drums",
+  "depth": "family",
+  "parent": null,
+  "label": "Drums",
+  "reach": "family"
+ },
+ {
+  "id": "kit",
+  "family": "drums",
+  "depth": "instrument",
+  "parent": "drums",
+  "label": "Drum kit",
+  "reach": "instrument"
+ },
+ {
+  "id": "kick",
+  "family": "drums",
+  "depth": "part",
+  "parent": "kit",
+  "label": "Kick",
+  "reach": "part"
+ },
+ {
+  "id": "snare",
+  "family": "drums",
+  "depth": "part",
+  "parent": "kit",
+  "label": "Snare",
+  "reach": "part"
+ },
+ {
+  "id": "hi-hat",
+  "family": "drums",
+  "depth": "part",
+  "parent": "kit",
+  "label": "Hi-hat",
+  "reach": "part"
+ },
+ {
+  "id": "toms",
+  "family": "drums",
+  "depth": "part",
+  "parent": "kit",
+  "label": "Toms",
+  "reach": "part"
+ },
+ {
+  "id": "cymbals",
+  "family": "drums",
+  "depth": "part",
+  "parent": "kit",
+  "label": "Cymbals",
+  "reach": "part"
+ },
+ {
+  "id": "crash",
+  "family": "drums",
+  "depth": "part",
+  "parent": "kit",
+  "label": "Crash",
+  "reach": "part"
+ },
+ {
+  "id": "ride",
+  "family": "drums",
+  "depth": "part",
+  "parent": "kit",
+  "label": "Ride",
+  "reach": "part"
+ },
+ {
+  "id": "electronic-kit",
+  "family": "drums",
+  "depth": "instrument",
+  "parent": "drums",
+  "label": "Electronic kit and drum machine",
+  "reach": "instrument"
+ },
+ {
+  "id": "percussion",
+  "family": "percussion",
+  "depth": "family",
+  "parent": null,
+  "label": "Percussion",
+  "reach": "family"
+ },
+ {
+  "id": "congas",
+  "family": "percussion",
+  "depth": "instrument",
+  "parent": "percussion",
+  "label": "Congas",
+  "reach": "instrument"
+ },
+ {
+  "id": "bongos",
+  "family": "percussion",
+  "depth": "instrument",
+  "parent": "percussion",
+  "label": "Bongos",
+  "reach": "instrument"
+ },
+ {
+  "id": "djembe",
+  "family": "percussion",
+  "depth": "instrument",
+  "parent": "percussion",
+  "label": "Djembe",
+  "reach": "instrument"
+ },
+ {
+  "id": "cajon",
+  "family": "percussion",
+  "depth": "instrument",
+  "parent": "percussion",
+  "label": "Cajon",
+  "reach": "instrument"
+ },
+ {
+  "id": "tambourine",
+  "family": "percussion",
+  "depth": "instrument",
+  "parent": "percussion",
+  "label": "Tambourine",
+  "reach": "instrument"
+ },
+ {
+  "id": "shaker",
+  "family": "percussion",
+  "depth": "instrument",
+  "parent": "percussion",
+  "label": "Shaker",
+  "reach": "instrument"
+ },
+ {
+  "id": "shekere",
+  "family": "percussion",
+  "depth": "instrument",
+  "parent": "percussion",
+  "label": "Shekere",
+  "reach": "instrument"
+ },
+ {
+  "id": "maracas",
+  "family": "percussion",
+  "depth": "instrument",
+  "parent": "percussion",
+  "label": "Maracas",
+  "reach": "instrument"
+ },
+ {
+  "id": "agogo-cowbell",
+  "family": "percussion",
+  "depth": "instrument",
+  "parent": "percussion",
+  "label": "Agogo and cowbell",
+  "reach": "instrument"
+ },
+ {
+  "id": "gong",
+  "family": "percussion",
+  "depth": "instrument",
+  "parent": "percussion",
+  "label": "Gong",
+  "reach": "instrument"
+ },
+ {
+  "id": "talking-drum",
+  "family": "percussion",
+  "depth": "instrument",
+  "parent": "percussion",
+  "label": "Talking drum",
+  "reach": "instrument"
+ },
+ {
+  "id": "dundun",
+  "family": "percussion",
+  "depth": "part",
+  "parent": "talking-drum",
+  "label": "Dundun",
+  "reach": "part"
+ },
+ {
+  "id": "gangan",
+  "family": "percussion",
+  "depth": "part",
+  "parent": "talking-drum",
+  "label": "Gangan",
+  "reach": "part"
+ },
+ {
+  "id": "hand-drum",
+  "family": "percussion",
+  "depth": "instrument",
+  "parent": "percussion",
+  "label": "Other hand drums",
+  "reach": "instrument"
+ },
+ {
+  "id": "horns",
+  "family": "horns",
+  "depth": "family",
+  "parent": null,
+  "label": "Horns",
+  "reach": "family"
+ },
+ {
+  "id": "trumpet",
+  "family": "horns",
+  "depth": "instrument",
+  "parent": "horns",
+  "label": "Trumpet",
+  "reach": "instrument"
+ },
+ {
+  "id": "trombone",
+  "family": "horns",
+  "depth": "instrument",
+  "parent": "horns",
+  "label": "Trombone",
+  "reach": "instrument"
+ },
+ {
+  "id": "saxophone",
+  "family": "horns",
+  "depth": "instrument",
+  "parent": "horns",
+  "label": "Saxophone",
+  "reach": "instrument"
+ },
+ {
+  "id": "alto-sax",
+  "family": "horns",
+  "depth": "part",
+  "parent": "saxophone",
+  "label": "Alto saxophone",
+  "reach": "part"
+ },
+ {
+  "id": "tenor-sax",
+  "family": "horns",
+  "depth": "part",
+  "parent": "saxophone",
+  "label": "Tenor saxophone",
+  "reach": "part"
+ },
+ {
+  "id": "flugelhorn",
+  "family": "horns",
+  "depth": "instrument",
+  "parent": "horns",
+  "label": "Flugelhorn",
+  "reach": "instrument"
+ },
+ {
+  "id": "woodwind",
+  "family": "woodwind",
+  "depth": "family",
+  "parent": null,
+  "label": "Woodwind",
+  "reach": "family"
+ },
+ {
+  "id": "flute",
+  "family": "woodwind",
+  "depth": "instrument",
+  "parent": "woodwind",
+  "label": "Flute",
+  "reach": "instrument"
+ },
+ {
+  "id": "clarinet",
+  "family": "woodwind",
+  "depth": "instrument",
+  "parent": "woodwind",
+  "label": "Clarinet",
+  "reach": "instrument"
+ },
+ {
+  "id": "strings",
+  "family": "strings",
+  "depth": "family",
+  "parent": null,
+  "label": "Strings",
+  "reach": "family"
+ },
+ {
+  "id": "violin",
+  "family": "strings",
+  "depth": "instrument",
+  "parent": "strings",
+  "label": "Violin",
+  "reach": "instrument"
+ },
+ {
+  "id": "viola",
+  "family": "strings",
+  "depth": "instrument",
+  "parent": "strings",
+  "label": "Viola",
+  "reach": "instrument"
+ },
+ {
+  "id": "cello",
+  "family": "strings",
+  "depth": "instrument",
+  "parent": "strings",
+  "label": "Cello",
+  "reach": "instrument"
+ },
+ {
+  "id": "double-bass",
+  "family": "strings",
+  "depth": "instrument",
+  "parent": "strings",
+  "label": "Double bass",
+  "reach": "instrument"
+ },
+ {
+  "id": "other",
+  "family": "other",
+  "depth": "family",
+  "parent": null,
+  "label": "Other",
+  "reach": "family"
+ },
+ {
+  "id": "harmonica",
+  "family": "other",
+  "depth": "instrument",
+  "parent": "other",
+  "label": "Harmonica",
+  "reach": "instrument"
+ },
+ {
+  "id": "accordion",
+  "family": "other",
+  "depth": "instrument",
+  "parent": "other",
+  "label": "Accordion",
+  "reach": "instrument"
+ },
+ {
+  "id": "playback",
+  "family": "other",
+  "depth": "instrument",
+  "parent": "other",
+  "label": "Playback and backing tracks",
+  "reach": "instrument"
+ },
+ {
+  "id": "clapping",
+  "family": "other",
+  "depth": "instrument",
+  "parent": "other",
+  "label": "Congregation clapping",
+  "reach": "instrument"
+ },
+ {
+  "id": "crowd",
+  "family": "other",
+  "depth": "instrument",
+  "parent": "other",
+  "label": "Crowd",
+  "reach": "instrument"
+ }
+]
