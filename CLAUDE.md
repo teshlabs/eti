@@ -23,10 +23,11 @@ knowledge bank. docs/design-v3.md and docs/design/v4/ hold the design and its co
 - No emojis anywhere: code, comments, commits, PRs, UI.
 - No secrets in the repo or the app. Keys live in Cloudflare Worker secrets.
 - Audio never leaves the device in the shipping app.
-- UI follows Etí design v3 in docs/design-v3.md: two themes (Dark default, Light), Inter 400/600/700
-  on a six-step type scale, 8 px grid, one accent that means "act on this", plain words, 44 px touch
-  targets, 4.5:1 contrast. The contact sheets in docs/design/v4/contact-sheets are the reference
-  pictures; the component library is apps/web/src/ui.
+- UI follows Etí design v3 in docs/design-v3.md, direction Console from round 3: two themes (Dark
+  default, Light), Archivo 400/600/700 for words and IBM Plex Mono for readings on a six-step type
+  scale, 8 px grid, one orange accent that means only "act on this", plain words, 44 px touch targets,
+  4.5:1 contrast. The contact sheets in docs/design/v5/contact-sheets are the reference pictures; the
+  component library is apps/web/src/ui.
 - Performance budgets in docs/plan.md section 11 are tests, not wishes.
 - Commits are authored as Daniel Omotesho
   <250134637+danielomoteshohacks@users.noreply.github.com>, with plain
