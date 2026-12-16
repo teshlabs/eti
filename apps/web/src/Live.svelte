@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pushOverlay } from "./lib/back-stack";
   import { loudnessForMoment, type AnalysisFrame, type GuardIssue, type InstrumentState, type MomentState } from "@eti/engine";
   import type { Moment } from "@eti/ml";
   import type { RecognitionStatus } from "./lib/recognition";
@@ -234,6 +235,8 @@
   const numbers = $derived(frame ? numberLines(frame, offsetDb) : []);
   const bandRows = $derived(frame ? bandLines(frame.bands.centres, frame.bands.levelsDb) : []);
   let sheetOpen = $state(false);
+  // While the moment sheet is up, back closes it before anything else.
+  $effect(() => (sheetOpen ? pushOverlay(() => (sheetOpen = false)) : undefined));
   let openTile = $state<Tile["id"] | null>(null);
   let noKnobOpen = $state(false);
 

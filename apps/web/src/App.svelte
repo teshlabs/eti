@@ -17,6 +17,7 @@
   import ReportsList from "./ReportsList.svelte";
   import Learn from "./Learn.svelte";
   import type { LearnTopic } from "./lib/learn";
+  import { closeTopOverlay, overlayCount, resolveBack } from "./lib/back-stack";
   import { backStepFor, type View } from "./lib/navigation";
   import { browserDownload } from "./lib/report-share";
   import { capturePath, clearUsage, loadUsage, recordUsage, setUsageEnabled, shareUsage, usageEnabled, type CapturePath } from "./lib/usage-log";
@@ -115,15 +116,17 @@
     catalogTopic = topic;
     go("learnTopic");
   }
-  /** What the hardware back button (and the Android back gesture) does: the same step each screen's
-      own back control already takes. Returns false at a tab's own top, so the caller can fall back to
-      the platform's default (minimising or closing the app). */
-  function hardwareBack(): boolean {
-    const step = backStepFor(view, reportOrigin);
-    if (!step) return false;
-    if (step.tab) goTab(step.tab, step.view);
-    else goBack(step.view);
-    return true;
+  /** What the hardware back button (and the Android back gesture) does, in order: close an open sheet
+      or dialog, pop a pushed screen, return a non-Live tab to the first tab. Only at the first tab's
+      root does it minimise, never exit, so listening carries on in the foreground service. */
+  function hardwareBack(): void {
+    const action = resolveBack({ overlays: overlayCount(), view, tab, reportOrigin });
+    if (action.kind === "overlay") closeTopOverlay();
+    else if (action.kind === "step") {
+      if (action.step.tab) goTab(action.step.tab, action.step.view);
+      else goBack(action.step.view);
+    } else if (action.kind === "first-tab") goTab("live", "main");
+    else void CapacitorApp.minimizeApp();
   }
   // Every place Etí listens in is a saved setup; the current one is what Live, Soundcheck and Report use.
   let setups = $state<SavedSetup[]>([]);
@@ -336,11 +339,8 @@
     },
   );
   let stopBackButton: (() => void) | undefined;
-  // Android's back gesture and the hardware back button both fire this. At a tab's own top there is
-  // nothing left for the app to undo, so the platform's own default (minimise, or close) takes over.
-  void CapacitorApp.addListener("backButton", () => {
-    if (!hardwareBack()) void CapacitorApp.exitApp();
-  }).then((h) => (stopBackButton = () => h.remove()));
+  // Android's back gesture and the hardware back button both fire this.
+  void CapacitorApp.addListener("backButton", hardwareBack).then((h) => (stopBackButton = () => h.remove()));
 
   onDestroy(() => {
     stopEnvironment?.();
