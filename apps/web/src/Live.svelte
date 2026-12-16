@@ -1,6 +1,6 @@
 <script lang="ts">
   import { loudnessForMoment, type AnalysisFrame, type GuardIssue, type InstrumentState, type MomentState } from "@eti/engine";
-  import type { Moment } from "@eti/ml";
+  import { frameFromReadings, type Moment } from "@eti/ml";
   import type { RecognitionStatus } from "./lib/recognition";
   import { loudnessSentence, momentButtons, momentLabel } from "./lib/moments";
   import type { VenueType } from "./lib/venue";
@@ -29,7 +29,7 @@
   import type { RoomRecord } from "./lib/room-store";
   import { advicePaused, liveNotices, splitNotices, type DecisionState, type ServiceLog, type WatchdogState } from "@eti/engine";
   import type { EnvironmentState } from "./lib/environment";
-  import { Header, GlassButton, Orb, Pill, PrimaryButton, Progress } from "./ui";
+  import { Header, GlassButton, Hearing, Orb, Pill, PrimaryButton, Progress } from "./ui";
   import Sheet from "./ui/Sheet.svelte";
   import { forFixResult, light as hapticDidIt, medium as hapticFeedback } from "./lib/haptics";
 
@@ -208,6 +208,7 @@
   const confidence = $derived(frame ? confidenceWord(frame.guard.confidence) : null);
 
   const tone = $derived(frame ? toneView(frame.bands.centres, frame.bands.levelsDb) : null);
+  const heard = $derived(instruments ? frameFromReadings(frame?.timeSeconds ?? 0, instruments) : null);
   const groups = $derived(liveRows({ setup, instruments, frame, programPresent }));
   const momentNote = $derived(
     moment === null || moment.moment === null
@@ -333,6 +334,8 @@
   {#if split.notes.filter((n) => n.id !== "offline").length > 0}
     <p class="small dim notes">{split.notes.filter((n) => n.id !== "offline").map((n) => n.title).join(" · ")}</p>
   {/if}
+
+  <Hearing frame={heard} />
 
   <section class="tiles" class:wait={waiting !== null} aria-label="How it sounds">
     {#each tiles as tile (tile.id)}

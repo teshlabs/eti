@@ -28,3 +28,14 @@ because a bundle that offers sign-in cannot work without the plugin.
 
 Not verifiable here: this container has no Android SDK, so the Java and XML above are compiled only by
 the Android workflow in CI. Check that build before relying on it.
+
+Added by the product redesign (web only this round):
+- Google sign-in on Android: the Android build cannot use the web button. It needs
+  `@capgo/capacitor-social-login`, an OAuth client ID of type Android (package `com.teshlabs.eti` and the
+  signing key's SHA-1, see android-signing.md) plus the web client ID as the server client ID, and a call
+  in apps/web/src/lib/accounts/google-button.ts to use the plugin when `Capacitor.isNativePlatform()`.
+  The web code already returns an ID token to `AccountService.signInGoogle`, so only the token source changes.
+- System bars for the new screens: Gate and Profile read the same theme tokens, so the bars follow
+  automatically; the welcome screen should ask EtiBars for the page colour on first paint.
+- Secure storage: accounts live in IndexedDB. Android's WebView storage is private to the app, but when
+  the database arrives the session token should move to Android secure storage.

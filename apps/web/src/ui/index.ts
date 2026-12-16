@@ -3,6 +3,7 @@ export { default as Aura } from "./Aura.svelte";
 export { default as Chip } from "./Chip.svelte";
 export { default as CountUp } from "./CountUp.svelte";
 export { default as GlassButton } from "./GlassButton.svelte";
+export { default as Hearing } from "./Hearing.svelte";
 export { default as Header } from "./Header.svelte";
 export { default as Meter } from "./Meter.svelte";
 export { default as Orb } from "./Orb.svelte";
