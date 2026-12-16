@@ -155,6 +155,7 @@ for (const [name, dev] of [["about", false], ["about-developer", true]] as const
         onUsageDelete: noop,
         isNative: false,
         updateVersion: "builtin",
+        nativeVersion: "0.0.0-debug.1",
         updateChecked: "Never",
         updateMessage: "",
         updateChecking: false,

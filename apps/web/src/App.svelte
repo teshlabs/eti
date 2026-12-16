@@ -535,12 +535,14 @@
   let updateBundleVersion = $state("builtin");
   let updateLastChecked = $state<string | null>(Capacitor.isNativePlatform() ? readLastChecked(localStorage) : null);
   let updateMessage = $state("");
+  let updateNativeVersion = $state("");
   let updateChecking = $state(false);
 
   async function refreshUpdateInfo(): Promise<void> {
     if (!Capacitor.isNativePlatform()) return;
-    const { bundle } = await CapacitorUpdater.current();
+    const { bundle, native } = await CapacitorUpdater.current();
     updateBundleVersion = bundle.version;
+    updateNativeVersion = native;
   }
 
   /** Checked once when the app opens, and again from About's "Check now"; never on a timer, and
@@ -727,6 +729,7 @@
       onUsageDelete={() => void deleteUsage()}
       isNative={Capacitor.isNativePlatform()}
       updateVersion={updateBundleVersion}
+      nativeVersion={updateNativeVersion}
       updateChecked={describeLastChecked(updateLastChecked, new Date())}
       {updateMessage}
       {updateChecking}

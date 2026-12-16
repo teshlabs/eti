@@ -23,6 +23,7 @@
     onUsageDelete,
     isNative,
     updateVersion,
+    nativeVersion,
     updateChecked,
     updateMessage,
     updateChecking,
@@ -47,6 +48,7 @@
     onUsageDelete: () => void;
     isNative: boolean;
     updateVersion: string;
+    nativeVersion: string;
     updateChecked: string;
     updateMessage: string;
     updateChecking: boolean;
@@ -108,6 +110,10 @@
       <div class="row nobg">
         <span class="dim">Bundle</span>
         <span>{updateVersion}</span>
+      </div>
+      <div class="row nobg">
+        <span class="dim">App</span>
+        <span>{nativeVersion || "Unknown"}</span>
       </div>
       <div class="row nobg">
         <span class="dim">Last checked</span>
