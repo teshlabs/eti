@@ -77,6 +77,17 @@ const MIGRATIONS: Migration[] = [
       c.continue();
     };
   },
+  // 8: accounts, venues and the setups inside them. New stores only; the old `setups` store is left
+  // alone, and the app brings its rows into a venue when the person first opens the new version.
+  (db) => {
+    const accounts = db.createObjectStore("accounts", { keyPath: "id" });
+    accounts.createIndex("email", "email", { unique: true });
+    const venues = db.createObjectStore("venues", { keyPath: "id" });
+    venues.createIndex("ownerId", "ownerId");
+    const venueSetups = db.createObjectStore("venueSetups", { keyPath: "id" });
+    venueSetups.createIndex("venueId", "venueId");
+    db.createObjectStore("accountMeta", { keyPath: "key" });
+  },
 ];
 
 export function openDb(factory: IDBFactory = indexedDB): Promise<IDBDatabase> {
