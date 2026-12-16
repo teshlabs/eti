@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import pixelmatch from "pixelmatch";
@@ -96,8 +96,14 @@ for (const theme of THEMES) {
       const diffPixels = pixelmatch(expected.data, actual.data, diff.data, actual.width, actual.height, { threshold: 0.1 });
       const fraction = diffPixels / (actual.width * actual.height);
 
-      await test.info().attach(`${name}-actual.png`, { body: PNG.sync.write(actual), contentType: "image/png" });
-      await test.info().attach(`${name}-diff.png`, { body: PNG.sync.write(diff), contentType: "image/png" });
+      // Written to disk (not just an in-memory body) so a failure's screenshots survive as real
+      // files under test-results, where the CI job's artifact upload step can find them.
+      const actualPath = test.info().outputPath(`${name}-actual.png`);
+      const diffPath = test.info().outputPath(`${name}-diff.png`);
+      writeFileSync(actualPath, PNG.sync.write(actual));
+      writeFileSync(diffPath, PNG.sync.write(diff));
+      await test.info().attach(`${name}-actual.png`, { path: actualPath, contentType: "image/png" });
+      await test.info().attach(`${name}-diff.png`, { path: diffPath, contentType: "image/png" });
 
       expect(fraction, `${name}: ${(fraction * 100).toFixed(2)}% of pixels differ`).toBeLessThanOrEqual(THRESHOLD);
     });
