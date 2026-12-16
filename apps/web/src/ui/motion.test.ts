@@ -6,6 +6,12 @@ import {
   countAt,
   countUp,
   easeOut,
+  firstLoadDelay,
+  markListShown,
+  resetStagger,
+  sheetDrop,
+  sheetRise,
+  staggerDelay,
   leave,
   nextChipCount,
   pushEnter,
@@ -105,49 +111,75 @@ describe("chip count", () => {
   });
 });
 
-describe("tab change: cross-fade with an 8 px rise", () => {
+describe("tab change: a spring cross-fade with an 8 px rise", () => {
   const node = document.createElement("div");
-  it("fades in over .24 s while rising 8 px, and fades out over .24 s in place", () => {
+  it("fades in while rising 8 px, and fades out in place, both on the spring's own duration", () => {
     const enter = tabEnter(node, { reduced: false });
-    expect(enter.duration).toBe(240);
+    expect(enter.duration).toBeGreaterThan(100);
+    expect(enter.duration).toBeLessThan(500);
     expect(enter.css(0, 1)).toBe("opacity: 0; transform: translateY(8px)");
     expect(enter.css(1, 0)).toBe("opacity: 1; transform: translateY(0px)");
-    const leaveT = tabLeave(node, { reduced: false });
-    expect(leaveT.duration).toBe(240);
-    expect(leaveT.css(0.5, 0.5)).toBe("opacity: 0.5");
+    expect(tabLeave(node, { reduced: false }).css(0.5, 0.5)).toBe("opacity: 0.5");
   });
-  it("with reduced motion, both are a fade of at most 240 ms and never move", () => {
+  it("with reduced motion, both are a fade of at most 150 ms and never move", () => {
     for (const make of [tabEnter, tabLeave]) {
       const t = make(node, { reduced: true });
-      expect(t.duration).toBeLessThanOrEqual(240);
+      expect(t.duration).toBeLessThanOrEqual(150);
       expect(t.css(0.5, 0.5)).not.toContain("transform");
     }
   });
 });
 
-describe("push: a screen slides in from the side over .32 s", () => {
+describe("push: the new screen covers the old one, which moves less (parallax)", () => {
   const node = document.createElement("div");
-  it("enters from the right (28 percent) going forward, from the left going back", () => {
-    const forward = pushEnter(node, { reduced: false });
-    expect(forward.duration).toBe(MS.push);
-    expect(forward.css(0, 1)).toBe("opacity: 0; transform: translateX(28%)");
-    expect(forward.css(1, 0)).toBe("opacity: 1; transform: translateX(0%)");
-    const back = pushEnter(node, { back: true, reduced: false });
-    expect(back.css(0, 1)).toBe("opacity: 0; transform: translateX(-28%)");
+  it("forward: the new screen enters from the full width, the old one goes 28 percent left and dims", () => {
+    expect(pushEnter(node, { reduced: false }).css(0, 1)).toBe("opacity: 1; transform: translateX(100%)");
+    expect(pushEnter(node, { reduced: false }).css(1, 0)).toBe("opacity: 1; transform: translateX(0%)");
+    const old = pushLeave(node, { reduced: false });
+    expect(old.css(1, 0)).toBe("opacity: 1; transform: translateX(0%)");
+    expect(old.css(0, 1)).toBe("opacity: 0.55; transform: translateX(-28%)");
   });
-  it("the outgoing screen leaves the opposite way it would have entered", () => {
-    const forward = pushLeave(node, { reduced: false });
-    expect(forward.css(1, 0)).toBe("opacity: 1; transform: translateX(0%)");
-    expect(forward.css(0, 1)).toBe("opacity: 0; transform: translateX(-28%)");
-    const back = pushLeave(node, { back: true, reduced: false });
-    expect(back.css(0, 1)).toBe("opacity: 0; transform: translateX(28%)");
+  it("back: the top screen leaves to the right, the one beneath returns from 28 percent left", () => {
+    expect(pushLeave(node, { back: true, reduced: false }).css(0, 1)).toBe("opacity: 1; transform: translateX(100%); z-index: 2");
+    expect(pushEnter(node, { back: true, reduced: false }).css(0, 1)).toBe("opacity: 0.55; transform: translateX(-28%)");
   });
-  it("with reduced motion it is a plain fade of at most 240 ms", () => {
+  it("runs on the spring, which settles quickly and never overshoots", () => {
+    const t = pushEnter(node, { reduced: false });
+    expect(t.duration).toBeLessThan(500);
+    for (let i = 0; i <= 20; i++) expect(t.easing(i / 20)).toBeLessThanOrEqual(1.001);
+  });
+  it("with reduced motion it is a plain fade of at most 150 ms", () => {
     for (const make of [pushEnter, pushLeave]) {
       const t = make(node, { reduced: true });
-      expect(t.duration).toBeLessThanOrEqual(240);
+      expect(t.duration).toBeLessThanOrEqual(150);
       expect(t.css(0.5, 0.5)).not.toContain("transform");
     }
+  });
+});
+
+describe("sheets", () => {
+  const node = document.createElement("div");
+  it("rise from the bottom edge and drop back; reduced motion only fades", () => {
+    expect(sheetRise(node, { reduced: false }).css(0, 1)).toContain("translateY(100%)");
+    expect(sheetRise(node, { reduced: false }).css(1, 0)).toContain("translateY(0%)");
+    expect(sheetDrop(node, { reduced: false }).css(0, 1)).toContain("translateY(100%)");
+    expect(sheetRise(node, { reduced: true }).css(0.5, 0.5)).not.toContain("transform");
+  });
+});
+
+describe("list stagger", () => {
+  it("delays each row a little more, up to a cap", () => {
+    expect(staggerDelay(0)).toBe(0);
+    expect(staggerDelay(3)).toBe(120);
+    expect(staggerDelay(100)).toBe(320);
+  });
+  it("plays only the first time a list appears, and not at all with reduced motion", () => {
+    resetStagger();
+    expect(firstLoadDelay("reports", 2, false)).toBe(80);
+    markListShown("reports");
+    expect(firstLoadDelay("reports", 2, false)).toBe(0);
+    resetStagger();
+    expect(firstLoadDelay("reports", 2, true)).toBe(0);
   });
 });
 
@@ -164,5 +196,21 @@ describe("pausing while hidden", () => {
     hidden = false;
     listener();
     expect(document.documentElement.dataset["hidden"]).toBeUndefined();
+  });
+});
+
+describe("compositor only", () => {
+  it("every transition writes only opacity, transform and z-index", () => {
+    const node = document.createElement("div");
+    const all = [rise, leave, tabEnter, tabLeave, pushEnter, pushLeave, sheetRise, sheetDrop, wordIn, wordOut];
+    for (const make of all) {
+      for (const reduced of [false, true]) {
+        const t = make(node, { reduced });
+        for (const x of [0, 0.3, 1]) {
+          const props = t.css(x, 1 - x).split(";").map((p) => p.split(":")[0]!.trim()).filter(Boolean);
+          for (const p of props) expect(["opacity", "transform", "z-index"]).toContain(p);
+        }
+      }
+    }
   });
 });

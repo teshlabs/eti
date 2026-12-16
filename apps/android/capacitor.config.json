@@ -1,13 +1,18 @@
 {
   "appId": "com.teshlabs.eti",
-  "appName": "Etí",
+  "appName": "Et\u00ed",
   "webDir": "../web/dist",
-  "android": { "allowMixedContent": false },
-  "server": { "androidScheme": "https" },
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  },
   "plugins": {
     "CapacitorUpdater": {
       "autoUpdate": "off",
       "appReadyTimeout": 10000
     }
-  }
+  },
+  "backgroundColor": "#151412"
 }
