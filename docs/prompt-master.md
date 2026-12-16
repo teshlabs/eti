@@ -7,36 +7,34 @@ volunteer the one thing to change on the mixer in plain words, before a
 problem like feedback or ringing hurts, then checks the change worked. It
 assists; it never takes over. Churches first, then event halls and studios.
 
-This master prompt runs as two Claude Code sessions at the same time. They
-touch different code, so they never collide.
+This is the only prompt to paste. One Claude Code session carries out
+everything below, in this order, without stopping to ask between parts, until
+all of it is done. The two documents it points to are part of this prompt;
+read them in full and treat every line in them as an instruction.
 
-## Session A: the product (design, accounts, every screen)
+## Order of work
 
-Carry out docs/prompt-product-redesign.md in full. It owns apps/web's
-screens, components, styles, accounts, venues, setups and flows. It must not
-change packages/dsp, packages/engine, packages/knowledge, packages/mixers,
-packages/ml, training/ or the listening pipeline files listed in it.
+1. **The instrument contract.** From docs/prompt-instrument-recognition.md,
+   do section 1 only: define the church instrument hierarchy (family,
+   instrument, part) in packages/ml, and what is reported for each frame
+   (what is playing, at what depth, with what confidence, or "not sure"),
+   with types, a fixture and tests. Keep today's recogniser working behind
+   it. Everything after this builds on it.
+2. **The product.** Carry out docs/prompt-product-redesign.md in full: the
+   redesign of every screen, accounts, venues and setups, sign-in, and the
+   proof that it works every time. Build every instrument display against
+   the contract from step 1, never a fixed list.
+3. **Hearing every instrument.** Carry out the rest of
+   docs/prompt-instrument-recognition.md (sections 2 to 8): measure, the
+   synthetic church, the fixes, the trained head, signal physics and
+   line-check fingerprints, depth that follows the evidence, and the honest
+   accuracy figure.
+4. **Report back** once, at the end, with everything both documents ask for.
 
-## Session B: hearing every instrument
+If something blocks one part (a host to allow, a key to create), say exactly
+what Daniel must do, then carry on with the rest rather than stopping.
 
-Carry out docs/prompt-instrument-recognition.md in full. It owns packages/ml,
-the engine's instrument tracker, new signal features in packages/dsp, and
-training/. It must not change screens, apart from what the instrument list
-itself feeds.
-
-## The contract between them
-
-- packages/ml exports the church instrument hierarchy (family, instrument,
-  part) and, for each frame, what is playing, at what depth, with what
-  confidence, or "not sure". Session B defines it first, in its first commit,
-  with types and a fixture, before anything else.
-- Session A builds Live and every instrument display against that contract
-  and those fixtures, never against a hard-coded list. Until B's first commit
-  lands, A builds against today's list through a small adapter, so neither
-  waits on the other.
-- Whichever session merges second rebases and re-runs every test.
-
-## Rules for both
+## Rules for all of it
 
 - Every function that works today keeps working. Existing tests keep
   passing, apart from layout tests that Session A deliberately replaces.
