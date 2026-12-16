@@ -1,0 +1,64 @@
+<script lang="ts">
+  import { FAMILY_WORDS, instrumentNode, type FamilyId, type InstrumentFrame } from "@eti/ml";
+
+  /**
+   * What Etí hears playing, read from the instrument contract and never from a fixed list. Each entry
+   * is shown at the depth its confidence supports, so the same chip can read "Drums", then "Drum kit",
+   * then "Hi-hat". Families heard too faintly to name are shown as "Not sure", never promoted to a guess.
+   * The strip keeps its height whatever it holds, so nothing below it moves when the room changes.
+   */
+  let { frame }: { frame: InstrumentFrame | null } = $props();
+
+  const label = (id: string): string => instrumentNode(id)?.label ?? id;
+  const unsure = (f: FamilyId): string => `${FAMILY_WORDS[f]}: not sure`;
+  const empty = $derived(frame !== null && !frame.unknown && frame.playing.length === 0 && frame.unsure.length === 0);
+</script>
+
+<section class="hearing" aria-label="What Etí hears playing" aria-live="polite">
+  <span class="small dim lead">Hearing</span>
+  <ul>
+    {#if frame === null || frame.unknown}
+      <li class="dim">Still learning the room</li>
+    {:else if empty}
+      <li class="dim">Nothing playing yet</li>
+    {:else}
+      {#each frame.playing as d (d.id)}
+        <li class="chip" data-depth={d.depth}>{label(d.id)}</li>
+      {/each}
+      {#each frame.unsure as f (f)}
+        <li class="chip unsure">{unsure(f)}</li>
+      {/each}
+    {/if}
+  </ul>
+</section>
+
+<style>
+  .hearing {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 72px;
+    padding: 0 4px;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid var(--line, currentColor);
+  }
+  /* Not sure is outlined and quieter: it must never look like a claim. */
+  .unsure {
+    font-weight: 400;
+    border-style: dashed;
+    opacity: 0.8;
+  }
+</style>

@@ -168,3 +168,12 @@ A service that starts in loud worship no longer leaves the gate shut: with no kn
 ## From design v2, foundations
 
 - Android navigation bar colour: the Capacitor status bar plugin only colours the status bar. Following the theme on the navigation bar needs a small native plugin in apps/android; it is not built yet (needs Daniel's decision, see PR 1).
+
+## From the master-prompt round
+
+- Redraw every existing screen under design v3 and build the shared component library (docs/design-v3.md, "Decided, not yet built").
+- Contact sheets of every screen and state in four themes at 360 and 412 px, checked by design-check.
+- Motion tests (animations finish, interruptions settle, reduced motion swaps to fades) for the new screens.
+- A full Live session end-to-end test through a fix and its check.
+- Server verification of Google ID tokens, password reset by email, and sync, with the database (docs/accounts-and-venues.md).
+- Etí Church Bench and everything that depends on it (docs/instrument-recognition.md, "Not done").

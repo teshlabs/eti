@@ -26,3 +26,5 @@ dist-fixtures/
 # Playwright's own run artifacts, never the tests or the reference pictures they check against.
 apps/web/test-results/
 apps/web/playwright-report/
+dist-e2e
+apps/web/test-results/

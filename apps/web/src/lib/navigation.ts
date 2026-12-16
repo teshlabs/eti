@@ -12,7 +12,8 @@ export type View =
   | "report"
   | "learn"
   | "learnTopic"
-  | "reports";
+  | "reports"
+  | "profile";
 
 export interface BackStep {
   /** Set only when the step also changes which tab is lit (crossing from one tab's content into another's). */
@@ -40,6 +41,8 @@ export function backStepFor(view: View, reportOrigin: "home" | "reports"): BackS
     case "calibrate":
       return { view: "about" };
     case "about":
+      return { view: "main" };
+    case "profile":
       return { view: "main" };
     case "learnTopic":
       return { view: "learn" };
