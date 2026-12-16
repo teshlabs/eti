@@ -168,9 +168,9 @@
     gap: var(--s1);
   }
   .pillbtn.on {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--onAccent);
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--base);
   }
   .connect {
     display: flex;

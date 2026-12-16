@@ -30,7 +30,16 @@ describe("Hearing", () => {
     ] });
     expect(text).toContain("Drums");
     expect(text).toContain("Hi-hat");
-    expect(text).toContain("Horns: not sure");
+    expect(text).toContain("Not sure yet: Horns");
+  });
+  it("puts the surest first and says how sure in a number, not by colour alone", () => {
+    const text = show({ timeSeconds: 1, unknown: false, unsure: [], playing: [
+      { id: "drums", depth: "family", confidence: 0.6, levelDb: null, calibrated: true },
+      { id: "hi-hat", depth: "part", confidence: 0.9, levelDb: null, calibrated: true },
+    ] });
+    expect(text.indexOf("Hi-hat")).toBeLessThan(text.indexOf("Drums"));
+    expect(text).toContain("90%");
+    expect(text).toContain("60%");
   });
   it("says nothing is playing rather than showing a blank", () => {
     expect(show({ timeSeconds: 1, unknown: false, unsure: [], playing: [] })).toContain("Nothing playing yet");

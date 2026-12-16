@@ -24,7 +24,7 @@
       color 0.24s var(--ease-out),
       font-weight 0.24s var(--ease-out);
   }
-  /* The attention rule: a reading that is off turns the accent and goes from 600 to 700. */
+  /* The attention rule: a reading that is off turns the warning colour and goes from 600 to 700. */
   .word.attention {
     font-weight: 700;
     color: var(--warn);

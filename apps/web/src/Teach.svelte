@@ -121,7 +121,7 @@
   }
   .barfill {
     height: 100%;
-    background: var(--accent);
+    background: var(--text);
     transform-origin: left;
     transition: transform 0.1s linear;
   }

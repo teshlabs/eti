@@ -202,7 +202,7 @@
     display: grid; gap: 2px; text-align: left; min-height: 56px; padding: var(--s3) var(--s4);
     border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); color: var(--text);
   }
-  .family[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .family[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
   .toggles { padding: 0 var(--s4); }
   .selrow { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 48px; padding: var(--s2) var(--s4); }
   select {
@@ -218,7 +218,7 @@
     background: transparent; border: 0; color: var(--text); font: inherit; text-align: left;
   }
   .edit {
-    flex: 1; min-height: 44px; border-radius: var(--r-sm); border: 1px solid var(--accent); background: var(--raised);
+    flex: 1; min-height: 44px; border-radius: var(--r-sm); border: 1px solid var(--text); background: var(--raised);
     color: var(--text); font: inherit; padding: 0 var(--s3);
   }
   .pad { padding: var(--s4) 0; }

@@ -6,10 +6,10 @@ import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
 
 /**
- * Design v3 contact sheets: every screen and state, in both themes, at 360 and 412 px wide. Each
+ * Design contact sheets (round 3, direction Console): every screen and state, in both themes, at 360 and 412 px wide. Each
  * fixture is photographed, checked (nothing wider than the phone, every control at least 44 px), and
  * laid out on one sheet per theme and width. The sheet is compared with the one committed in
- * docs/design/v4/contact-sheets; the sheet is the reference picture. Set UPDATE_CONTACT=1 to write
+ * docs/design/v5/contact-sheets; the sheet is the reference picture. Set UPDATE_CONTACT=1 to write
  * new ones after a change that was meant.
  */
 
@@ -20,7 +20,7 @@ const COLUMNS = 6;
 const CELL_MAX_HEIGHT = 900;
 const GAP = 12;
 const here = dirname(fileURLToPath(import.meta.url));
-const OUT = resolve(here, "../../../docs/design/v4/contact-sheets");
+const OUT = resolve(here, "../../../docs/design/v5/contact-sheets");
 
 async function freeze(page: Page): Promise<void> {
   await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }" });

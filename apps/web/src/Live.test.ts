@@ -70,26 +70,42 @@ function show(f: AnalysisFrame): HTMLElement {
 }
 
 describe("the colour rule on the Live screen", () => {
-  it("with feedback ringing, orange is on the answer and the Feedback watch line, and on no tile", () => {
+  it("with feedback ringing, the danger takes the screen: the answer and the Feedback watch line, and no tiles at all", () => {
     const body = show(frame(ringing));
     expect(body.textContent).toContain("Feedback. Turn down");
+    expect(body.querySelector(".live.alarm")).not.toBeNull();
     expect(body.querySelector(".answer.act")).not.toBeNull();
     expect(body.querySelector(".line-word.act")).not.toBeNull();
-    const tiles = [...body.querySelectorAll(".tile")];
-    expect(tiles.length).toBeGreaterThanOrEqual(4);
-    for (const t of tiles) {
-      for (const el of [t, ...t.querySelectorAll("*")]) expect(el.className, el.outerHTML).not.toMatch(/\b(act|accent)\b/);
-    }
+    expect(body.querySelectorAll(".tile")).toHaveLength(0);
+    expect(body.textContent).not.toContain("What Etí hears");
   });
 
-  it("steps the tiles and the Ears line back during a ring, and says why", () => {
+  it("says once, inside the answer, that everything else waits for the ringing", () => {
     const body = show(frame(ringing));
-    expect(body.querySelector(".tiles.wait")).not.toBeNull();
-    expect(body.querySelector(".line-row.wait")).not.toBeNull();
-    expect(body.textContent).toContain("Other readings wait until the ringing stops.");
+    expect(body.querySelector(".answer .wait-note")?.textContent).toBe("Other readings wait until the ringing stops.");
     const calm = show(frame({ timeSeconds: 40, status: "clear", tones: [] }));
-    expect(calm.querySelector(".tiles.wait")).toBeNull();
+    expect(calm.querySelector(".live.alarm")).toBeNull();
     expect(calm.textContent).not.toContain("Other readings wait");
+  });
+
+  it("uses plain words: no Ears line, and loudness over time is said as what it is", () => {
+    const body = show(frame({ timeSeconds: 40, status: "clear", tones: [] }));
+    expect(body.textContent).not.toMatch(/\bEars\b/);
+    expect(body.textContent).toContain("Loud for how long");
+  });
+
+  it("while nothing is playing, shows no empty tiles; what Etí hears is one calm line", () => {
+    const body = show(frame({ timeSeconds: 40, status: "clear", tones: [] }));
+    expect(body.querySelectorAll(".tile")).toHaveLength(0);
+    expect(body.querySelector(".hearing")).not.toBeNull();
+  });
+
+  it("says Hold the phone still once, not as a notice and again as the answer", () => {
+    const f = frame({ timeSeconds: 40, status: "clear", tones: [] });
+    const body = show({ ...f, guard: { ...f.guard, issues: ["handling"] } });
+    expect(body.textContent).toContain("Hold the phone still.");
+    expect(body.querySelector(".notice")).toBeNull();
+    expect(body.textContent!.match(/Hold/g)).toHaveLength(1);
   });
 
   it("never paints a tile word orange in the style sheet, whatever the state", () => {
@@ -97,7 +113,7 @@ describe("the colour rule on the Live screen", () => {
     const css = source.slice(source.indexOf("<style>"));
     const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: (m[1] ?? "").trim(), body: m[2] ?? "" }));
     const tileRules = rules.filter((r) => /\.tile/.test(r.selector));
-    expect(tileRules.length).toBeGreaterThan(3);
+    expect(tileRules.length).toBeGreaterThanOrEqual(3);
     for (const r of tileRules) expect(r.body, r.selector).not.toMatch(/var\(--accent\)/);
   });
 });

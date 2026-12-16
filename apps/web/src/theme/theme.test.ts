@@ -84,6 +84,8 @@ describe("contrast, checked in both themes", () => {
     });
     it(`${key}: text on the accent and on the soft tints is at least 4.5:1`, () => {
       expect(contrast(t.onAccent, t.accent)).toBeGreaterThanOrEqual(4.5);
+      // The danger button is solid, with the page colour as its words.
+      expect(contrast(t.base, t.danger), "base on danger").toBeGreaterThanOrEqual(4.5);
       for (const [text, tint] of [["accent", "accentSoft"], ["good", "goodSoft"], ["warn", "warnSoft"], ["danger", "dangerSoft"]] as [TokenName, TokenName][]) {
         for (const surface of surfaces) expect(contrast(t[text], over(t[tint], t[surface])), `${text} on ${tint} on ${surface}`).toBeGreaterThanOrEqual(4.5);
       }
@@ -309,4 +311,25 @@ describe("no-flash script in index.html", () => {
     expect(run("follow", true).documentElement.dataset["theme"]).toBe("Dark");
     expect(run("follow", false).documentElement.dataset["theme"]).toBe("Light");
   });
+});
+
+describe("the accent", () => {
+  // Round 3 retired the stock blue: the one colour that means "act now" must not read as a default link or a streaming app.
+  function hue(hex: string): number {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    if (max === min) return 0;
+    const d = max - min;
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return (h * 60 + 360) % 360;
+  }
+  for (const key of THEME_KEYS as readonly ThemeKey[]) {
+    it(`${key}: is not blue and is told apart from danger by hue`, () => {
+      const a = hue(TOKENS[key].accent);
+      expect(a < 180 || a > 270, `accent hue ${a}`).toBe(true);
+      const gap = Math.abs(a - hue(TOKENS[key].danger));
+      expect(Math.min(gap, 360 - gap), "accent and danger hues").toBeGreaterThanOrEqual(15);
+    });
+  }
 });

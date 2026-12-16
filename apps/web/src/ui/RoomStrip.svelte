@@ -28,18 +28,18 @@
 </div>
 
 <style>
+  /* A cell on a meter bridge: no box, a rule on top that thickens and turns to warning when it needs attention. */
   .rs {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    padding: var(--s3) var(--s4) var(--s4);
+    border-top: 1px solid var(--line);
+    padding: var(--s3) 0 var(--s2);
     display: flex;
     flex-direction: column;
     gap: var(--s2);
     min-width: 0;
   }
   .rs.off {
-    border-color: var(--warn);
+    border-top: 2px solid var(--warn);
+    padding-top: calc(var(--s3) - 1px);
   }
   .word {
     display: flex;
@@ -91,7 +91,7 @@
     height: 18px;
     margin-left: -2px;
     border-radius: 2px;
-    background: var(--accent);
+    background: var(--text);
     box-shadow: 0 0 0 2px var(--surface);
   }
   .off .mark {

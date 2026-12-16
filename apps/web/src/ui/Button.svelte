@@ -99,9 +99,10 @@
     color: var(--text);
     font-weight: 600;
   }
+  /* Danger is solid: it is only used when the danger is the one thing on the screen (feedback, a delete). */
   .danger {
-    background: transparent;
-    color: var(--danger);
+    background: var(--danger);
+    color: var(--base);
     border-color: var(--danger);
   }
   .btn:disabled {

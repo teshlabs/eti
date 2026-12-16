@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Banner, Button, Dialog, Icon, IconButton, ListGroup, ListRow, Mark, SectionHeader, TextField } from "./ui";
+  import { Banner, Button, Dialog, Icon, IconButton, ListGroup, ListRow, Sheet, TextField } from "./ui";
   import { setupLine as lineOf, uniqueName, type Setup } from "./lib/setups";
 
   let {
@@ -62,10 +62,15 @@
 
   const current = $derived(setups.find((s) => s.id === currentId) ?? setups[0]);
   const churchName = $derived(current?.name ?? "My church");
+  // Venue first: the place is what a volunteer recognises; the setup is which arrangement of it.
+  const heading = $derived(venueName || churchName);
+  const subline = $derived(setupSaved ? [venueName ? churchName : "", mixerLine].filter(Boolean).join(" · ") : "Tell Etí what you have and learn the room. It takes about five minutes.");
+  let switcher = $state(false);
   let mode = $state<"none" | "add" | "rename" | "delete">("none");
   let nameDraft = $state("");
 
   function begin(next: "add" | "rename" | "delete"): void {
+    if (next === "delete") switcher = false;
     mode = next;
     nameDraft = next === "rename" ? (current?.name ?? "") : next === "add" ? uniqueName("New setup", setups) : "";
   }
@@ -73,26 +78,35 @@
     if (mode === "add") onAddSetup(nameDraft);
     else if (mode === "rename" && current) onRenameSetup(current.id, nameDraft);
     mode = "none";
+    switcher = false;
   }
 
   const day = (ms: number): string => new Date(ms).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   const lastLabel = $derived(lastNotes ? `From ${day(lastNotes.startedAt)}` : "From last Sunday");
+  const two = (n: number): string => String(n).padStart(2, "0");
 </script>
 
 <section class="page home">
   <div class="top">
-    <Mark size={32} />
+    <span class="t-label dim">Etí</span>
     <IconButton icon="dots" label="About and settings" onclick={onAbout} />
   </div>
 
-  <header class="church">
-    {#if venueName}<p class="t-label dim">{venueName}</p>{/if}
-    <h1 class="t-title">{churchName}</h1>
-    <p class="t-small dim">{setupSaved ? `${mixerLine} · ${setupLine} · ${roomLine}` : "Tell Etí what you have and learn the room. It takes about five minutes."}</p>
+  <header class="venue-head">
+    {#if setupSaved}
+      <button type="button" class="switch" onclick={() => (switcher = true)} aria-haspopup="dialog" aria-label="{heading}. Change venue or setup">
+        <span class="t-label dim">{venueName ? "Venue" : "Setup"}</span>
+        <span class="name-row"><span class="t-brand name">{heading}</span><span class="chev-down" aria-hidden="true"><Icon name="chevron" size={22} /></span></span>
+      </button>
+    {:else}
+      <span class="t-label dim">{venueName ? "Venue" : "Setup"}</span>
+      <h1 class="t-brand name">{heading}</h1>
+    {/if}
+    <p class="t-small dim">{subline}</p>
   </header>
 
   {#if resumable}
-    <section class="panel" role="status">
+    <section class="resume" role="status">
       <h2 class="t-card">Pick up where you left off?</h2>
       <p class="t-small dim">A service was still running when Etí last stopped. Nothing was lost.</p>
       <Button variant="primary" onclick={onResume} disabled={asking}>Carry on</Button>
@@ -111,11 +125,13 @@
       <Button size="lg" onclick={onListen} disabled={asking}>{asking ? "Waiting for the microphone" : "Start listening"}</Button>
     {:else}
       <Button variant="primary" size="lg" onclick={onListen} disabled={asking} loading={asking}>
-        <Icon name="live" size={22} />
         {asking ? "Waiting for the microphone" : "Start listening"}
       </Button>
       <p class="t-small dim caption">Put the phone where the people sit.</p>
-      <Button variant="quiet" size="sm" onclick={onSoundcheck}>Do the room check again</Button>
+      <div class="room">
+        <span class="t-small dim">{roomLine}</span>
+        <button type="button" class="link t-small" onclick={onSoundcheck}>Check the room again</button>
+      </div>
     {/if}
   </div>
   {#if failure}<Banner tone="danger">{failure}</Banner>{/if}
@@ -123,52 +139,51 @@
   {#if batteryLow}<Banner tone="warn">The battery is low. Plug in before a long service if you can.</Banner>{/if}
 
   {#if lastNotes && lastNotes.notes.length > 0}
-    <section class="panel">
+    <section class="notes">
       <div class="head">
-        <h2 class="t-card">Before next Sunday</h2>
+        <h2 class="t-label dim">Before next Sunday</h2>
         <span class="t-small dim">{lastLabel}</span>
       </div>
       <ol>
         {#each lastNotes.notes as note, i (i)}
-          <li class="t-small"><span class="n num" aria-hidden="true">{i + 1}</span>{note}</li>
+          <li class="t-body"><span class="n num" aria-hidden="true">{two(i + 1)}</span>{note}</li>
         {/each}
       </ol>
     </section>
   {/if}
+</section>
 
-  <section class="stack" aria-label="Your setups">
+<Sheet open={switcher} label="Venue and setup" onclose={() => { switcher = false; mode = "none"; }}>
+  <div class="sheet stack">
     {#if venueName && onVenues}
       <ListGroup label="Venue">
-        <button type="button" class="venue" onclick={onVenues} aria-label="Venue: {venueName}. Switch venue or open your profile">
-          <span class="grow"><span class="t-small dim">Venue</span><br /><span class="vname">{venueName}</span></span>
-          <Icon name="chevron" size={20} />
-        </button>
+        <ListRow title={venueName} detail="Switch venue or open your profile" chevron onclick={() => { switcher = false; onVenues(); }} />
       </ListGroup>
     {/if}
-    <SectionHeader title={setups.length > 1 ? "Your setups" : "Your setup"} />
+    <h2 class="t-label dim">{setups.length > 1 ? "Your setups" : "Your setup"}</h2>
     <ListGroup label="Setups">
       {#each setups as s (s.id)}
-        <ListRow title={s.name} detail={s.id === currentId ? "In use" : lineOf(s)} selected={s.id === currentId} chevron={s.id !== currentId} disabled={asking} onclick={() => onOpenSetup(s.id)} />
+        <ListRow title={s.name} detail={s.id === currentId ? "In use" : lineOf(s)} selected={s.id === currentId} chevron={s.id !== currentId} disabled={asking} onclick={() => { switcher = false; onOpenSetup(s.id); }} />
       {/each}
     </ListGroup>
 
     {#if mode === "add" || mode === "rename"}
-      <form class="panel" onsubmit={(e) => { e.preventDefault(); submitName(); }}>
+      <form class="stack" onsubmit={(e) => { e.preventDefault(); submitName(); }}>
         <TextField label={mode === "add" ? "Name of the new setup" : "New name"} bind:value={nameDraft} autocomplete="off" />
         <Button variant="primary" type="submit">{mode === "add" ? "Add setup" : "Save name"}</Button>
         <Button onclick={() => (mode = "none")}>Cancel</Button>
       </form>
     {:else}
       <ListGroup label="Manage this setup">
-        <ListRow title="Change this setup" chevron onclick={onSetup} />
+        <ListRow title="Change this setup" chevron onclick={() => { switcher = false; onSetup(); }} />
         <ListRow title="Add a setup" disabled={asking} onclick={() => begin("add")} />
         <ListRow title="Rename" disabled={asking} onclick={() => begin("rename")} />
         <ListRow title="Copy this setup" disabled={asking} onclick={() => onCopySetup(currentId)} />
         {#if setups.length > 1}<ListRow title="Delete" tone="danger" disabled={asking} onclick={() => begin("delete")} />{/if}
       </ListGroup>
     {/if}
-  </section>
-</section>
+  </div>
+</Sheet>
 
 <Dialog open={mode === "delete" && !!current} title="Delete {current?.name ?? ''}?" onclose={() => (mode = "none")}>
   <p class="t-body dim">Its inputs, mixer, room check and past services will be gone from this phone.</p>
@@ -188,13 +203,69 @@
   .top :global(.ib) {
     margin-right: -10px;
   }
-  .church {
+  .venue-head {
     display: flex;
     flex-direction: column;
     gap: var(--s1);
   }
+  .switch {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+    align-items: flex-start;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    min-height: var(--touch);
+  }
+  .name-row {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+  }
+  .name {
+    overflow-wrap: anywhere;
+  }
+  .chev-down {
+    color: var(--faint);
+    display: inline-flex;
+    transform: rotate(90deg);
+  }
   .caption {
     text-align: center;
+  }
+  .room {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s3);
+    border-top: 1px solid var(--line);
+    padding-top: var(--s2);
+  }
+  .link {
+    min-height: var(--touch);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .resume {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: var(--s4) 0;
+  }
+  .notes {
+    border-top: 1px solid var(--line);
+    padding-top: var(--s4);
   }
   .head {
     display: flex;
@@ -203,44 +274,24 @@
     gap: var(--s3);
   }
   ol {
-    margin: 0;
+    margin: var(--s2) 0 0;
     padding: 0;
     list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: var(--s3);
   }
   li {
     display: flex;
     gap: var(--s3);
+    padding: var(--s3) 0;
+    border-top: 1px solid var(--line);
+  }
+  li:first-child {
+    border-top: 0;
   }
   .n {
-    width: 24px;
-    height: 24px;
     flex: none;
-    border-radius: var(--r-sm);
-    background: var(--accentSoft);
-    color: var(--accent);
-    font-size: 12px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    color: var(--faint);
   }
-  .venue {
-    display: flex;
-    align-items: center;
-    gap: var(--s3);
-    width: 100%;
-    min-height: 64px;
-    padding: var(--s2) var(--s4);
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    text-align: left;
-    cursor: pointer;
-  }
-  .vname {
-    font-weight: 600;
+  .sheet {
+    padding-bottom: var(--s2);
   }
 </style>

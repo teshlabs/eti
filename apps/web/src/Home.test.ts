@@ -1,8 +1,15 @@
 // @vitest-environment happy-dom
 import { flushSync, mount, unmount } from "svelte";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import Home from "./Home.svelte";
 import { newSetup, type Setup } from "./lib/setups";
+
+// happy-dom cancels a leaving sheet's animation when the test unmounts it, which rejects; a no-op animation avoids that noise.
+beforeAll(() => {
+  Element.prototype.animate = function () {
+    return { cancel() {}, finish() {}, pause() {}, play() {}, reverse() {}, finished: Promise.resolve(), onfinish: null, currentTime: 0 } as unknown as Animation;
+  };
+});
 
 let mounted: ReturnType<typeof mount> | null = null;
 afterEach(() => {
@@ -66,7 +73,7 @@ describe("Before next Sunday", () => {
     const body = show({ lastNotes: { startedAt: 1_700_000_000_000, notes: ["Ring out the main voice mic.", "Start the keyboard lower."] } });
     expect(body.textContent).toContain("Before next Sunday");
     const nums = [...body.querySelectorAll(".n")].map((n) => n.textContent);
-    expect(nums).toEqual(["1", "2"]);
+    expect(nums).toEqual(["01", "02"]);
   });
 
   it("is absent with no notes", () => {
@@ -75,10 +82,33 @@ describe("Before next Sunday", () => {
   });
 });
 
+function openSwitcher(body: HTMLElement): void {
+  (body.querySelector(".switch") as HTMLButtonElement).click();
+  flushSync();
+}
+
+describe("Venue first", () => {
+  it("leads with the venue name, and the setup is the line under it", () => {
+    const body = show({ venueName: "Grace Chapel" });
+    expect(body.querySelector(".name")?.textContent).toBe("Grace Chapel");
+    expect(body.textContent).toContain("Main church · Behringer XR18");
+  });
+
+  it("keeps setup management off the page until the switcher sheet is opened", () => {
+    const body = show({ venueName: "Grace Chapel" });
+    expect(body.textContent).not.toContain("Rename");
+    expect(body.textContent).not.toContain("Copy this setup");
+    openSwitcher(body);
+    expect(body.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe("Venue and setup");
+    expect(body.textContent).toContain("Rename");
+  });
+});
+
 describe("Your setups", () => {
   it("marks the current setup with a dot, and others with an arrow to switch to them", () => {
     const setups = [newSetup("Main church", 1_700_000_000_000), newSetup("Youth hall", 1_700_000_001_000)];
     const body = show({ currentId: setups[0]!.id }, setups);
+    openSwitcher(body);
     const rows = [...body.querySelectorAll('[aria-label="Setups"] .lr')];
     expect(rows).toHaveLength(2);
     // The current one is marked by a tick and the word, never by colour alone.
@@ -92,8 +122,10 @@ describe("Your setups", () => {
     const onOpenSetup = vi.fn();
     const setups = [newSetup("Main church", 1_700_000_000_000), newSetup("Youth hall", 1_700_000_001_000)];
     const body = show({ currentId: setups[0]!.id, onOpenSetup }, setups);
+    openSwitcher(body);
     (body.querySelectorAll('[aria-label="Setups"] .lr')[1] as HTMLButtonElement).click();
     expect(onOpenSetup).toHaveBeenCalledWith(setups[1]!.id);
+    openSwitcher(body);
     expect(body.textContent).toContain("Add a setup");
     expect(body.textContent).toContain("Delete");
   });

@@ -64,8 +64,8 @@
     padding-right: 2px;
   }
   .box:focus-within {
-    border-color: var(--accent);
-    outline: 2px solid var(--accent);
+    border-color: var(--text);
+    outline: 2px solid var(--text);
     outline-offset: 1px;
   }
   .box.bad {

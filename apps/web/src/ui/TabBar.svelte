@@ -14,7 +14,7 @@
 
   /**
    * The tab bar, docked to the bottom edge across the whole width (the content column stays centred
-   * above it). The current tab has a bar on top, the accent icon and a heavier word, so the place you
+   * above it). The current tab has a bar on top, a filled icon and a heavier word, so the place you
    * are is never colour alone. Each tab is at least 44 px and 25 percent of the width.
    */
   let { active, onselect }: { active: TabId; onselect: (id: TabId) => void } = $props();
@@ -72,12 +72,12 @@
     right: 25%;
     height: 3px;
     border-radius: 0 0 3px 3px;
-    background: var(--accent);
+    background: var(--text);
     transform: scaleX(0);
     transition: transform 0.24s var(--ease-out);
   }
   .on {
-    color: var(--accent);
+    color: var(--text);
   }
   .on .mark {
     transform: scaleX(1);

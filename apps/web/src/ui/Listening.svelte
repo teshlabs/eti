@@ -41,7 +41,7 @@
     flex: 1;
     height: 32px;
     border-radius: 2px;
-    background: var(--accent);
+    background: var(--dim);
     transform-origin: center;
     transition: transform 0.28s var(--ease-out);
   }

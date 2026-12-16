@@ -3,33 +3,43 @@
 
   /**
    * What Etí hears playing, read from the instrument contract and never from a fixed list. Each entry
-   * is shown at the depth its confidence supports, so the same chip can read "Drums", then "Drum kit",
-   * then "Hi-hat". Families heard too faintly to name are shown as "Not sure", never promoted to a guess.
-   * The strip keeps its height whatever it holds, so nothing below it moves when the room changes.
+   * is a row with how sure Etí is, as a bar and a number, so a volunteer can see a guess is a guess.
+   * Entries are shown at the depth their confidence supports ("Drums", then "Drum kit", then "Hi-hat").
+   * Families heard too faintly to name are one quiet "not sure" line, never promoted to a guess.
+   * When nothing is playing it is one calm line, not empty boxes.
    */
-  let { frame }: { frame: InstrumentFrame | null } = $props();
+  let { frame, limit = 6 }: { frame: InstrumentFrame | null; limit?: number } = $props();
 
   const label = (id: string): string => instrumentNode(id)?.label ?? id;
-  const unsure = (f: FamilyId): string => `${FAMILY_WORDS[f]}: not sure`;
+  const unsure = (f: FamilyId): string => FAMILY_WORDS[f];
   const empty = $derived(frame !== null && !frame.unknown && frame.playing.length === 0 && frame.unsure.length === 0);
+  const rows = $derived(frame && !frame.unknown ? [...frame.playing].sort((a, b) => b.confidence - a.confidence).slice(0, limit) : []);
+  const pct = (c: number): number => Math.round(Math.min(1, Math.max(0, c)) * 100);
 </script>
 
 <section class="hearing" aria-label="What Etí hears playing" aria-live="polite">
-  <span class="t-label dim lead">Hearing</span>
-  <ul>
-    {#if frame === null || frame.unknown}
-      <li class="t-small dim">Still learning the room</li>
-    {:else if empty}
-      <li class="t-small dim">Nothing playing yet</li>
-    {:else}
-      {#each frame.playing as d (d.id)}
-        <li class="chip" data-depth={d.depth}>{label(d.id)}</li>
+  <div class="head">
+    <span class="t-label dim">What Etí hears</span>
+    {#if rows.length > 0}<span class="t-label dim">How sure</span>{/if}
+  </div>
+  {#if frame === null || frame.unknown}
+    <p class="t-small dim calm">Still learning the room</p>
+  {:else if empty}
+    <p class="t-small dim calm">Nothing playing yet</p>
+  {:else}
+    <ul>
+      {#each rows as d (d.id)}
+        <li class="row" data-depth={d.depth}>
+          <span class="name">{label(d.id)}</span>
+          <span class="bar" aria-hidden="true"><span class="fill" style="transform: scaleX({pct(d.confidence) / 100})"></span></span>
+          <span class="num pct">{pct(d.confidence)}%</span>
+        </li>
       {/each}
-      {#each frame.unsure as f (f)}
-        <li class="chip unsure">{unsure(f)}</li>
-      {/each}
+    </ul>
+    {#if frame.unsure.length > 0}
+      <p class="t-small dim unsure">Not sure yet: {frame.unsure.map(unsure).join(", ")}</p>
     {/if}
-  </ul>
+  {/if}
 </section>
 
 <style>
@@ -37,39 +47,56 @@
     display: flex;
     flex-direction: column;
     gap: var(--s2);
-    min-height: 72px;
   }
-  .lead {
-    font-weight: 600;
+  .head {
+    display: flex;
+    justify-content: space-between;
+  }
+  .calm {
+    margin: 0;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    border-top: 1px solid var(--line);
   }
   ul {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
   }
-  .chip {
-    padding: 6px var(--s3);
-    min-height: 32px;
-    display: inline-flex;
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 88px 44px;
     align-items: center;
-    border-radius: var(--r-sm);
+    gap: var(--s3);
+    min-height: 44px;
+    border-top: 1px solid var(--line);
+  }
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bar {
+    height: 4px;
+    background: var(--track);
+    overflow: hidden;
+  }
+  .fill {
+    display: block;
+    height: 100%;
+    background: var(--text);
+    transform-origin: left;
+    transition: transform 0.28s var(--ease-out);
+  }
+  .pct {
+    text-align: right;
     font-size: 14px;
-    font-weight: 600;
-    border: 1px solid var(--faint);
-    background: var(--raised);
-  }
-  /* The deeper the depth, the more specific the claim; the chip says so with a heavier edge, not just its words. */
-  .chip[data-depth="part"] {
-    border-color: var(--accent);
-  }
-  /* Not sure is dashed and quieter: it must never look like a claim. */
-  .unsure {
-    font-weight: 400;
-    border-style: dashed;
-    background: transparent;
     color: var(--dim);
+  }
+  .unsure {
+    margin: 0;
+    border-top: 1px solid var(--line);
+    padding-top: var(--s2);
   }
 </style>

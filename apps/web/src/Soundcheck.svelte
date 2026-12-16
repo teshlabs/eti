@@ -119,7 +119,7 @@
     <svg class="map" width="100%" viewBox="0 0 318 120" role="img" aria-label="Stand in the middle seats, two thirds of the way back, phone at head height">
       <rect x="1" y="1" width="316" height="118" rx="8" fill="none" stroke="var(--line)" />
       <rect x="99" y="8" width="120" height="16" rx="3" fill="var(--raised)" />
-      <text x="159" y="20" text-anchor="middle" fill="var(--dim)" font-size="10" font-family="Inter, Arial">Stage</text>
+      <text x="159" y="20" text-anchor="middle" fill="var(--dim)" font-size="10" font-family="Archivo, Arial">Stage</text>
       <rect x="20" y="10" width="18" height="18" rx="2" fill="var(--track)" />
       <rect x="280" y="10" width="18" height="18" rx="2" fill="var(--track)" />
       <g fill="var(--raised)">
@@ -225,7 +225,7 @@
   .detail { display: block; font-size: 14px; }
   .progress { display: grid; gap: var(--s2); }
   .bar { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
-  .barfill { height: 100%; background: var(--accent); transition: width 200ms linear; }
+  .barfill { height: 100%; background: var(--text); transition: width 200ms linear; }
   .found-list { padding: 0 var(--s4); }
   .found { display: flex; justify-content: space-between; gap: var(--s3); min-height: 48px; align-items: center; border-bottom: 1px solid var(--line); }
   .found:last-child { border-bottom: 0; }

@@ -69,7 +69,7 @@
       <svg width="100%" viewBox="0 0 350 110" role="img" aria-label={report.loudestSentence}>
         {#each chart.bands as b, i (i)}<rect x={b.x} y={b.y} width={b.w} height={b.h} fill="var(--track)" />{/each}
         <path d={chart.path} fill="none" stroke="var(--text)" stroke-width="2" />
-        {#if chart.loudest}<circle cx={chart.loudest.x} cy={chart.loudest.y} r="5" fill="none" stroke="var(--accent)" stroke-width="2" />{/if}
+        {#if chart.loudest}<circle cx={chart.loudest.x} cy={chart.loudest.y} r="5" fill="none" stroke="var(--text)" stroke-width="2" />{/if}
         <line x1="0" y1="96" x2="350" y2="96" stroke="var(--faint)" />
         {#each chart.strip as s, i (i)}<rect x={s.x} y="100" width={s.w} height="8" fill={s.dark ? "var(--faint)" : "var(--track)"} />{/each}
       </svg>

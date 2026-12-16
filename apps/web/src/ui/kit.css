@@ -13,16 +13,18 @@
   --s6: 32px;
   --s7: 48px;
   /* Corners: controls, panels, sheets. */
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
   /* One column, never stretched on a tablet or desktop. */
   --column: 480px;
   --margin: 16px;
   /* The one easing curve, and the press that answers a finger on the first frame. */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --touch: 44px;
-  --font: Inter, "SF Pro Text", system-ui, sans-serif;
+  --font: Archivo, system-ui, sans-serif;
+  /* Readings (dB, Hz, percentages, channel numbers) and small labels: a meter-bridge face. */
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
 html,
@@ -34,7 +36,7 @@ body {
   font-size: 17px;
   line-height: 24px;
   font-weight: 400;
-  letter-spacing: -0.005em;
+  letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
 }
 * {
@@ -83,11 +85,13 @@ button {
   line-height: 20px;
   margin: 0;
 }
+/* Labels read like the legend on a meter bridge: mono, spaced capitals, never the thing to act on. */
 .t-label {
+  font-family: var(--mono);
   font-size: 12px;
   line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-weight: 400;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   margin: 0;
 }
@@ -96,6 +100,7 @@ button {
 }
 /* Live numbers hold their width so they never jitter as they change. */
 .num {
+  font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
 }
@@ -142,7 +147,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
   border-radius: var(--r-sm);
 }
@@ -168,7 +173,7 @@ a:active,
 }
 /* Only the component gallery uses this: it shows the focus ring without needing a real focus. */
 .force-focus {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
   border-radius: var(--r-sm);
 }

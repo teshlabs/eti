@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from "../lib/haptics";
   /**
-   * A switch with its words beside it. On is the accent with a tick-shaped thumb mark, off is empty,
+   * A switch with its words beside it. On is filled in the text colour with a tick-shaped thumb mark, off is empty,
    * so the state never depends on colour alone.
    */
   let { label, detail, checked, onchange, disabled = false }: { label: string; detail?: string | undefined; checked: boolean; onchange: (next: boolean) => void; disabled?: boolean } = $props();
@@ -48,8 +48,8 @@
     flex: none;
   }
   .track.on {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--text);
+    border-color: var(--text);
   }
   .thumb {
     position: absolute;
@@ -63,7 +63,7 @@
   }
   .on .thumb {
     transform: translateX(20px);
-    background: var(--onAccent);
+    background: var(--base);
   }
   .word {
     width: 24px;

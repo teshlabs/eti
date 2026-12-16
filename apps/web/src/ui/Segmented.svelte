@@ -31,7 +31,7 @@
     cursor: pointer;
   }
   button.on {
-    background: var(--accent);
-    color: var(--onAccent);
+    background: var(--text);
+    color: var(--base);
   }
 </style>

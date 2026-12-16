@@ -2,7 +2,7 @@
   import { tick } from "../lib/haptics";
   import CountUp from "./CountUp.svelte";
   /**
-   * A chip you choose, or count with. Off it is an outline; on it is the accent. With a count (the
+   * A chip you choose, or count with. Off it is an outline; on it is filled with the text colour (the accent is kept for "act now"). With a count (the
    * Setup inputs) a tap adds one and `onminus` is the precise way back. `fixed` is a lit chip that is
    * always there (the main voice): nothing to tap. A chip that is on also shows a tick shape, so it
    * never depends on colour alone.
@@ -48,9 +48,9 @@
     cursor: pointer;
   }
   .chip.on {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--onAccent);
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--base);
   }
   .detail {
     font-weight: 400;
@@ -60,8 +60,8 @@
     min-width: 22px;
     height: 22px;
     border-radius: 11px;
-    background: var(--onAccent);
-    color: var(--accent);
+    background: var(--base);
+    color: var(--text);
     font-size: 12px;
     font-weight: 700;
     display: inline-flex;

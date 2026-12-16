@@ -1,7 +1,8 @@
 // Every screen in a known state, one after another at phone width. Built only by `npm run build:fixtures`.
 import { mount } from "svelte";
 import "./app.css";
-import type { AnalysisFrame } from "@eti/engine";
+import type { AnalysisFrame, Card, DecisionState } from "@eti/engine";
+import type { InstrumentFrame } from "@eti/ml";
 import { buildOtherProfile, getProfile } from "@eti/mixers";
 import About from "./About.svelte";
 import Home from "./Home.svelte";
@@ -49,7 +50,7 @@ function section(name: string, title: string, build: (target: HTMLElement) => un
   wrap.dataset["name"] = name;
   const h = document.createElement("h2");
   h.textContent = title;
-  h.style.cssText = "font: 600 14px Inter, sans-serif; margin: 24px 0 8px; color: var(--dim)";
+  h.style.cssText = "font: 600 14px Archivo, sans-serif; margin: 24px 0 8px; color: var(--dim)";
   const phone = document.createElement("div");
   phone.className = "phone";
   // The transform makes the docked bars (action bar, tab bar) sit at the bottom of this box rather than of the page.
@@ -117,6 +118,40 @@ function live(target: HTMLElement, f: AnalysisFrame, showNumbers: boolean, over:
   });
 }
 
+function card(problemId: string, state: Card["state"], over: Partial<Card> = {}): Card {
+  const channel = problemId.includes("feedback") ? { n: 1, role: "vocal-lead", name: "Main voice" } : { n: 7, role: "keys", name: "Keyboard" };
+  const instruction = problemId.includes("feedback") ? "Turn down the main voice." : "Bring the keyboard down a little.";
+  return {
+    problemId,
+    title: "The keyboard is covering the voice",
+    advice: { problemId, causeId: "c", fix: { control: "channel.fader", action: "down" }, amountDb: 3, limited: false, channel, symptom: "", instruction, where: `Channel ${channel.n}, ${channel.name}: the fader, about two finger-widths.`, numbers: "-3 dB on the fader", reason: problemId.includes("feedback") ? "The mic is hearing its own speaker near 2.5 kHz, and it is growing." : "It is covering the voice.", sentence: "", notes: [], steps: [] },
+    severity: 2, confidence: 0.8, fixability: 1, score: 1, state, before: null, after: null, undo: null, doneAt: null, windowSeconds: null,
+    ...over,
+  } as Card;
+}
+const decided = (cards: Card[], status: DecisionState["status"]): DecisionState => ({ status, headline: "", note: "", cards, noKnob: [], log: [] });
+// What the recogniser hears in a praise song: the surest first, and one family it is not sure of yet.
+const heardBand: InstrumentFrame = {
+  timeSeconds: 40,
+  unknown: false,
+  unsure: ["horns"],
+  playing: [
+    { id: "kit", depth: "instrument", confidence: 0.94, levelDb: -6, calibrated: true },
+    { id: "electric-bass", depth: "instrument", confidence: 0.9, levelDb: -8, calibrated: true },
+    { id: "lead-vocal", depth: "instrument", confidence: 0.86, levelDb: -4, calibrated: true },
+    { id: "electric-guitar", depth: "instrument", confidence: 0.71, levelDb: -12, calibrated: true },
+    { id: "shaker", depth: "instrument", confidence: 0.62, levelDb: -20, calibrated: true },
+  ],
+} as InstrumentFrame;
+const playing = frame({ level: { zSlowDbfs: -20, aSlowDbfs: -22, cSlowDbfs: -20 }, loudness: { momentaryLufs: -20, shortTermLufs: -21 }, leqA: { leq1: -22, leq10: -22, leq60: -23, coveredSeconds: 60 } } as Partial<AnalysisFrame>);
+const praise = { moment: { moment: "worship", status: "confirmed", automatic: "worship" } };
+
+section("live-fix", "Live: a fix to do", (t) => live(t, playing, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "todo"), card("boomy-low-end", "todo")], "advice"), programPresent: true } }));
+section("live-checking", "Live: checking a fix", (t) => live(t, playing, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "checking", { doneAt: 30, windowSeconds: 20 })], "checking"), programPresent: true } }));
+section("live-helped", "Live: that helped", (t) => live(t, playing, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "helped", { before: -2, after: 3 })], "quiet"), programPresent: true } }));
+section("live-no-change", "Live: no change", (t) => live(t, playing, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "no-change")], "quiet"), programPresent: true } }));
+section("live-good", "Live: sounding good", (t) => live(t, playing, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([], "quiet"), programPresent: true } }));
+section("live-feedback-fix", "Live: feedback, with the fader to pull", (t) => live(t, frame({ feedback: ringing }), false, { heardFrame: heardBand, preview: { decision: decided([card("feedback-active", "todo")], "advice"), programPresent: true } }));
 section("live-feedback", "Live: feedback ringing", (t) => live(t, frame({ feedback: ringing }), false));
 section("live-waiting", "Live: waiting for the music", (t) => live(t, frame(), false));
 section("live-numbers-room-noise", "Live: Show numbers on, nothing playing (Room noise)", (t) => live(t, frame(), true));
@@ -150,6 +185,12 @@ const homeProps = (setups: SetupRecord[]) => ({
 });
 section("home-no-setup", "Home: no setup yet", (t) => mount(Home, { target: t, props: { ...homeProps([setupRecord("My church", false)]), lastNotes: null } }));
 section("home-one-setup", "Home: one setup", (t) => mount(Home, { target: t, props: homeProps([setupRecord("Sunday service", true)]) }));
+section("home-venue-ready", "Home: venue first, room checked", (t) => mount(Home, { target: t, props: { ...homeProps([setupRecord("Sunday service", true)]), venueName: "Grace Chapel", onVenues: noop, hasRoom: true, roomLine: "Room checked today, 9:12" } }));
+section("home-switcher", "Home: venue and setup switcher", async (t) => {
+  mount(Home, { target: t, props: { ...homeProps([setupRecord("Sunday service", true), setupRecord("Youth night", true)]), venueName: "Grace Chapel", onVenues: noop, hasRoom: true, roomLine: "Room checked today, 9:12" } });
+  await Promise.resolve();
+  (t.querySelector(".switch") as HTMLButtonElement | null)?.click();
+});
 section("home-two-setups", "Home: two setups", (t) => mount(Home, { target: t, props: homeProps([setupRecord("Sunday service", true), setupRecord("Youth night", true)]) }));
 
 section("setup", "Setup", (t) => mount(Setup, { target: t, props: { value: { ...newSetup("Sunday service", 1_700_000_000_000), inputs: withCount(defaultInputs(), "keys", 1) }, onChange: noop, onNext: noop, onBack: noop } }));

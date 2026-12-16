@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** Where you are in a few steps: short bars, the current one and the ones done in the accent, with the words for a screen reader. */
+  /** Where you are in a few steps: short bars, the current one and the ones done in the text colour, with the words for a screen reader. */
   let { step, total = 3 }: { step: number; total?: number } = $props();
 </script>
 
@@ -22,6 +22,6 @@
     background: var(--track);
   }
   .bar.done {
-    background: var(--accent);
+    background: var(--text);
   }
 </style>

@@ -84,7 +84,7 @@
     color: var(--danger);
   }
   .tick {
-    color: var(--accent);
+    color: var(--text);
     display: inline-flex;
   }
   .chev {
