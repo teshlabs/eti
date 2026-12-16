@@ -30,6 +30,20 @@ describe("room summary", () => {
     expect(Math.abs((summary.bassBuildUp as { hz: number }).hz - 100)).toBeLessThan(25);
   });
 
+  // The sweep response starts at 63 Hz, and room modes there are common. A peak on one of the two
+  // lowest bands was skipped because the search needed two neighbours on each side.
+  it("finds a bass build-up on the lowest bands of the response", () => {
+    const base = measure(testing.decayingImpulse({ sampleRate: FS, durationSeconds: 3, rt60Seconds: 0.6, seed: 4 }));
+    const centres = base.response.centres.slice();
+    const levels = centres.map(() => 0);
+    for (const index of [0, 1]) {
+      const peaked = { ...base, response: { ...base.response, centres, levelsDb: levels.map((_, i) => (i === index ? 9 : 0)) } };
+      const found = summariseRoom(peaked).bassBuildUp;
+      expect(found, `peak on band ${index} at ${Math.round(centres[index] as number)} Hz`).not.toBeNull();
+      expect(found?.hz).toBe(Math.round(centres[index] as number));
+    }
+  });
+
   it("finds no bass build-up and no ringing risk in an even room", () => {
     const even = testing.decayingImpulse({ sampleRate: FS, durationSeconds: 3, rt60Seconds: 0.6, seed: 4 });
     const summary = summariseRoom(measure(even));

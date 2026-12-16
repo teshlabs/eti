@@ -51,12 +51,12 @@ export function describeOutcome(result: UpdateCheckResult): string {
     case "check-failed":
       return "Could not check for an update just now.";
     case "up-to-date":
-      return "Etí is up to date.";
+      return "Up to date";
     case "needs-native-update":
-      return `A new version needs a new install (minimum ${result.minNativeVersion}). Install the latest APK to get it.`;
+      return `Needs a new install (version ${result.minNativeVersion} or later). Install the latest APK to get it.`;
     case "download-failed":
       return "An update was found but could not be downloaded safely.";
     case "update-queued":
-      return "Updating next time Etí opens.";
+      return "Update ready, opens next time";
   }
 }

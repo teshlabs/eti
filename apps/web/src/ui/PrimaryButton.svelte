@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { light } from "../lib/haptics";
 
   /**
    * The one filled button on a screen. fix is 54 px, feedback 58, start 66 (Start listening) and
@@ -13,7 +14,7 @@
   }: { size?: "fix" | "feedback" | "start" | "bar"; onclick?: (e: MouseEvent) => void; disabled?: boolean; children: Snippet } = $props();
 </script>
 
-<button class="cap {size}" {onclick} {disabled}>{@render children()}</button>
+<button class="cap {size}" onclick={(e) => { light(); onclick?.(e); }} {disabled}>{@render children()}</button>
 
 <style>
   button {

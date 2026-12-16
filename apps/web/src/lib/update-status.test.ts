@@ -58,7 +58,7 @@ describe("describeOutcome", () => {
     expect(describeOutcome({ outcome: "deferred-listening" })).toMatch(/listened to/);
     expect(describeOutcome({ outcome: "untrusted-origin" })).toMatch(/trusted/);
     expect(describeOutcome({ outcome: "check-failed", reason: "x" })).toMatch(/could not check/i);
-    expect(describeOutcome({ outcome: "up-to-date", version: "1" })).toMatch(/up to date/);
+    expect(describeOutcome({ outcome: "up-to-date", version: "1" })).toBe("Up to date");
     expect(describeOutcome({ outcome: "needs-native-update", minNativeVersion: "2.0.0", version: "1" })).toMatch(/2\.0\.0/);
     expect(describeOutcome({ outcome: "download-failed", reason: "x" })).toMatch(/could not be downloaded/);
     expect(describeOutcome({ outcome: "update-queued", version: "1" })).toMatch(/next time/);

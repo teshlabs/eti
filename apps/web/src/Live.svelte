@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pushOverlay } from "./lib/back-stack";
   import { loudnessForMoment, type AnalysisFrame, type GuardIssue, type InstrumentState, type MomentState } from "@eti/engine";
   import type { Moment } from "@eti/ml";
   import type { RecognitionStatus } from "./lib/recognition";
@@ -30,16 +31,7 @@
   import { advicePaused, liveNotices, splitNotices, type DecisionState, type ServiceLog, type WatchdogState } from "@eti/engine";
   import type { EnvironmentState } from "./lib/environment";
   import { Header, GlassButton, Orb, Pill, PrimaryButton, Progress } from "./ui";
-  import { Haptics, ImpactStyle } from "@capacitor/haptics";
-
-  // Haptics are a nicety, not a feature: a device or browser with no vibrate
-  // API (desktop web, happy-dom in tests) must not throw or fail anything.
-  function hapticDidIt(): void {
-    Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
-  }
-  function hapticFeedback(): void {
-    Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
-  }
+  import { forFixResult, light as hapticDidIt, medium as hapticFeedback } from "./lib/haptics";
 
   let {
     frame,
@@ -234,6 +226,8 @@
   const numbers = $derived(frame ? numberLines(frame, offsetDb) : []);
   const bandRows = $derived(frame ? bandLines(frame.bands.centres, frame.bands.levelsDb) : []);
   let sheetOpen = $state(false);
+  // While the moment sheet is up, back closes it before anything else.
+  $effect(() => (sheetOpen ? pushOverlay(() => (sheetOpen = false)) : undefined));
   let openTile = $state<Tile["id"] | null>(null);
   let noKnobOpen = $state(false);
 
@@ -243,6 +237,14 @@
     const isFeedback = answer.kind === "feedback";
     if (isFeedback && !wasFeedback) hapticFeedback();
     wasFeedback = isFeedback;
+  });
+
+  // The engine's verdict on a fix, felt once when it lands: success if it helped, a warning if not.
+  let seenResults = 0;
+  $effect(() => {
+    const results = decision.log.filter((e) => e.kind === "result");
+    if (results.length > seenResults) forFixResult(results[results.length - 1]?.result);
+    seenResults = results.length;
   });
 
   // RTA drawing: 350 by 110, 30 dB either side of the middle, frequency on a log axis from 50 Hz to 20 kHz.

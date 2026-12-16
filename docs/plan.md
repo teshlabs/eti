@@ -168,6 +168,9 @@ channel map; before and after verification (Helped, No change, Worse with undo);
 - Comments explain why. Decisions recorded in `docs/decisions/`.
 - No secrets in the repo or app.
 - Accessibility: real controls, 4.5:1 contrast, 44 px targets, large-text safe.
+- App feel budgets (Galaxy S21 FE): cold start to an interactive Home under 1.5 s; tab switch under 100 ms; no layout shift after first paint; motion at 60 fps using transform and opacity only.
+  Held by CI on every build: the gzipped scripts the first screen loads stay under 200 KB (`apps/web/scripts/budgets.ts`, run by `npm run build`; 144 KB today), and a press state may only use transform and opacity (`native-feel.test.ts`).
+  Needs the phone, so it is a checklist and not yet a test: cold start time, tab switch time, frame rate, layout shift. These are measured by hand with Chrome remote debugging until a device lab exists; the result goes in the PR.
 - Balance budget: one balance update (a 5 second window, 25 bands, up to 8 inputs, 60 iterations) must take under 5% of real time on the phone; the DSP test holds it at 5 ms for a once-a-second update.
 
 ## 12. Phases and gates

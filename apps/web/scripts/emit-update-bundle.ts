@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { listFiles } from "./list-files";
 import { createArchiver } from "./archive-dist";
 import { UPDATE_ORIGIN } from "../src/lib/update-origin";
 import { versionString } from "../src/lib/update-version";
@@ -53,6 +55,7 @@ async function main(): Promise<void> {
     url: `${UPDATE_ORIGIN}/updates/${version}.zip`,
     checksum,
     minNativeVersion: MIN_NATIVE_VERSION,
+    files: listFiles(fileURLToPath(distDir).replace(/\/$/, ""), UPDATE_ORIGIN),
   };
   writeFileSync(new URL("manifest.json", updatesDir), JSON.stringify(manifest, null, 2));
 

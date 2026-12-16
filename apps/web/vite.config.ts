@@ -14,5 +14,5 @@ export default defineConfig({
   build: { target: "es2022" },
   // Component tests mount Svelte in a DOM, which needs the browser build of Svelte rather than the server one.
   ...(process.env["VITEST"] ? { resolve: { conditions: ["browser"] } } : {}),
-  test: { environment: "node", include: ["src/**/*.test.ts"] },
+  test: { environment: "node", include: ["src/**/*.test.ts", "scripts/**/*.test.ts"] },
 });

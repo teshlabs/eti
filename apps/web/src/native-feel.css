@@ -1,0 +1,92 @@
+/* What makes the app stop behaving like a browser page. Kept in one place so each rule's reason
+   is next to the others. */
+
+html,
+body {
+  /* The app root scrolls inside itself; the page never rubber-bands or pulls to refresh. */
+  overscroll-behavior: none;
+  /* No double-tap zoom and no pinch zoom (the viewport also forbids scaling). */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  /* Interface text is not selectable; inputs and anything marked .copyable are. */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+select,
+[contenteditable="true"],
+.copyable {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+img,
+svg,
+a {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
+/* In-app scroll areas stay inside themselves and show no web scrollbar. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+.scroll,
+main,
+[data-scroll] {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Every tappable thing answers at once: a press state on the frame the finger lands, on the
+   compositor (transform and opacity only), so it can never wait on layout. */
+button,
+[role="button"],
+[role="switch"],
+[role="tab"],
+a[href],
+summary {
+  transition:
+    transform 90ms cubic-bezier(0.2, 0.9, 0.3, 1),
+    opacity 90ms linear;
+}
+button:active:not(:disabled),
+[role="button"]:active,
+[role="switch"]:active,
+[role="tab"]:active,
+a[href]:active,
+summary:active {
+  transform: scale(0.97);
+  opacity: 0.82;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  [role="button"],
+  [role="switch"],
+  [role="tab"],
+  a[href],
+  summary {
+    transition: none;
+  }
+  button:active:not(:disabled),
+  [role="button"]:active,
+  [role="switch"]:active,
+  [role="tab"]:active,
+  a[href]:active,
+  summary:active {
+    transform: none;
+  }
+}

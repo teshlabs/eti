@@ -4,11 +4,15 @@ import { CapacitorUpdater } from "@capgo/capacitor-updater";
 import "./app.css";
 import App from "./App.svelte";
 import { bootWithRollback } from "./lib/boot-guard";
+import { installToggleHaptics } from "./lib/haptics";
+import { setupServiceWorker } from "./lib/service-worker";
 import { themeStore } from "./theme";
 import { watchVisibility } from "./ui/motion";
 
 // The saved theme is applied before the first screen, so nothing flashes in the wrong colours.
 themeStore();
+// Every switch in the app answers a press with a light haptic, wired once here.
+installToggleHaptics(document);
 // Animations pause while the app is hidden.
 watchVisibility();
 
@@ -26,9 +30,8 @@ if (location.hash === "#/design-check" && !Capacitor.isNativePlatform()) {
   mount(App, { target });
 }
 
-// Dev builds skip the worker so hot reload is never served from cache.
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js").catch(() => {
-    // Offline support is a bonus; the app works without it.
-  });
-}
+void setupServiceWorker({
+  native: Capacitor.isNativePlatform(),
+  production: import.meta.env.PROD,
+  host: "serviceWorker" in navigator ? navigator.serviceWorker : undefined,
+});

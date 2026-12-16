@@ -42,17 +42,25 @@ function inRange(centres: number[], levels: number[], lo: number, hi: number): n
   return levels.filter((_, i) => (centres[i] as number) >= lo && (centres[i] as number) <= hi);
 }
 
-/** Peaks: bands that stand above the average of their two neighbours on each side. */
+/**
+ * Peaks: bands that stand above the average of their neighbours (up to two on each side). The
+ * response starts at 63 Hz, where room modes are common, so the lowest bands must be judged
+ * with the neighbours they have; skipping them hid every build-up below about 100 Hz.
+ */
 function findPeaks(centres: number[], levels: number[], lo: number, hi: number, thresholdDb: number): RoomPeak[] {
   const peaks: RoomPeak[] = [];
-  for (let i = 2; i < levels.length - 2; i++) {
+  for (let i = 0; i < levels.length; i++) {
     const hz = centres[i] as number;
     if (hz < lo || hz > hi) continue;
     const level = levels[i] as number;
-    const around = mean([levels[i - 2], levels[i - 1], levels[i + 1], levels[i + 2]].map(Number));
-    const above = level - around;
+    const neighbours = [levels[i - 2], levels[i - 1], levels[i + 1], levels[i + 2]].filter((v): v is number => v !== undefined);
+    // Two neighbours are the least that makes "above its surroundings" mean anything.
+    if (neighbours.length < 2) continue;
+    const above = level - mean(neighbours);
+    const before = levels[i - 1] ?? Number.NEGATIVE_INFINITY;
+    const after = levels[i + 1] ?? Number.NEGATIVE_INFINITY;
     // A true peak is higher than the band on each side, not just on the way up a slope.
-    if (above >= thresholdDb && level > (levels[i - 1] as number) && level >= (levels[i + 1] as number)) {
+    if (above >= thresholdDb && level > before && level >= after) {
       peaks.push({ hz: Math.round(hz), aboveNeighboursDb: Math.round(above * 10) / 10 });
     }
   }
