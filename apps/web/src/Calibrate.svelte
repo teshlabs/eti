@@ -11,7 +11,7 @@
     type CalibrationRecord,
   } from "./lib/calibration";
   import { openDb } from "./lib/db";
-  import { GlassButton, PrimaryButton } from "./ui";
+  import { Banner, Button, ProgressBar, TextField, TopBar } from "./ui";
 
   let { current, onSaved, onBack }: { current: CalibrationRecord | null; onSaved: (record: CalibrationRecord) => void; onBack: () => void } = $props();
 
@@ -114,61 +114,42 @@
   }
 </script>
 
-<section class="screen k-screen stack">
-  <header class="topbar">
-    <GlassButton size="icon" label="Back" onclick={back}>
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-    </GlassButton>
-    <span class="spacer" aria-hidden="true"></span>
-  </header>
-  <section class="head">
-    <h1 class="title">Calibrate</h1>
+<section class="page">
+  <TopBar title="Calibrate" onback={back} />
+  <header class="stack">
+    <h1 class="t-title">Calibrate</h1>
     {#if current}
-      <p class="lede dim">This phone is calibrated against {current.reference}. Calibrate again after changing phone cases or the phone itself.</p>
+      <p class="t-body dim">This phone is calibrated against {current.reference}. Calibrate again after changing phone cases or the phone itself.</p>
     {/if}
-  </section>
+  </header>
 
   {#if step === "intro" || step === "failed"}
-    <ol class="steps">
+    <ol class="steps t-body">
       <li>Put this phone next to a second phone running {REFERENCE_APP}, with both microphones facing the same speaker.</li>
       <li>Make the room as quiet as you can.</li>
       <li>Tap the button. This phone plays steady noise for about 15 seconds.</li>
       <li>Read the number {REFERENCE_APP} shows in dB(A) and type it in.</li>
     </ol>
-    {#if message}<p class="notice" role="alert">{message}</p>{/if}
-    <PrimaryButton size="fix" onclick={measure}>{step === "failed" ? "Try again" : "Play noise and measure"}</PrimaryButton>
+    {#if message}<Banner tone="warn">{message}</Banner>{/if}
+    <Button variant="primary" size="lg" onclick={measure}>{step === "failed" ? "Try again" : "Play noise and measure"}</Button>
   {:else if step === "measuring"}
-    <p aria-live="polite">{message}</p>
-    <p class="dim small">Read {REFERENCE_APP} while this plays. Use the steady value it settles on.</p>
+    <div class="panel" aria-live="polite">
+      <p class="t-card">{message}</p>
+      <ProgressBar windowMs={(SETTLE_SECONDS + MEASURE_SECONDS) * 1000} label="Measuring" />
+      <p class="t-small dim">Read {REFERENCE_APP} while this plays. Use the steady value it settles on.</p>
+    </div>
   {:else}
-    <label class="label" for="reference">What does {REFERENCE_APP} show, in dB(A)?</label>
-    <input id="reference" class="field" inputmode="decimal" autocomplete="off" bind:value={typed} placeholder="72" />
-    {#if problem}<p class="notice" role="alert">{problem}</p>{/if}
-    <PrimaryButton size="fix" onclick={save}>Save calibration</PrimaryButton>
+    <TextField label="What does {REFERENCE_APP} show, in dB(A)?" inputmode="numeric" autocomplete="off" bind:value={typed} hint="For example 72" error={problem} />
+    <Button variant="primary" size="lg" onclick={save}>Save calibration</Button>
   {/if}
 </section>
 
 <style>
-  .stack {
-    gap: 14px;
-  }
-  .spacer {
-    width: 44px;
-    height: 44px;
-  }
-  p {
-    margin: 0;
-  }
-  .small {
-    font-size: 13px;
-    line-height: 18px;
-  }
   .steps {
     margin: 0;
-    padding-left: 20px;
+    padding-left: var(--s5);
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--s3);
   }
 </style>
-

@@ -97,7 +97,7 @@ describe("the moment chip opens one sheet with both choices", () => {
     expect(sheet).not.toBeNull();
     expect(sheet!.textContent).toContain("End service");
 
-    const end = [...sheet!.querySelectorAll("button")].find((b) => b.textContent === "End service")!;
+    const end = [...sheet!.querySelectorAll("button")].find((b) => b.textContent?.trim() === "End service")!;
     end.click();
     flushSync();
     expect(onStop).toHaveBeenCalledTimes(1);

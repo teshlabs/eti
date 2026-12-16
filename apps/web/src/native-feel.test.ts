@@ -30,6 +30,14 @@ describe("native feel", () => {
 
   it("applies the top safe area in the shell only, once", () => {
     expect(read("./ui/Shell.svelte")).toContain("padding-top: env(safe-area-inset-top");
-    expect(read("./ui/Header.svelte")).not.toContain("safe-area-inset-top");
+    expect(read("./ui/TopBar.svelte")).not.toContain("safe-area-inset-top");
+  });
+
+  it("keeps the screen panes from becoming the box that docked bars and sheets are fixed to", () => {
+    // A will-change of transform (or any transform at rest) on a pane makes it the containing block for
+    // position: fixed, so a bottom sheet or action bar lands at the bottom of the page, off screen.
+    const shell = read("./ui/Shell.svelte");
+    const rules = shell.slice(shell.indexOf("<style>"));
+    expect(rules).not.toMatch(/will-change:\s*[^;]*transform/);
   });
 });

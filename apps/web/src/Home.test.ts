@@ -65,7 +65,7 @@ describe("Before next Sunday", () => {
   it("numbers each note from last service", () => {
     const body = show({ lastNotes: { startedAt: 1_700_000_000_000, notes: ["Ring out the main voice mic.", "Start the keyboard lower."] } });
     expect(body.textContent).toContain("Before next Sunday");
-    const nums = [...body.querySelectorAll(".num")].map((n) => n.textContent);
+    const nums = [...body.querySelectorAll(".n")].map((n) => n.textContent);
     expect(nums).toEqual(["1", "2"]);
   });
 
@@ -79,18 +79,20 @@ describe("Your setups", () => {
   it("marks the current setup with a dot, and others with an arrow to switch to them", () => {
     const setups = [newSetup("Main church", 1_700_000_000_000), newSetup("Youth hall", 1_700_000_001_000)];
     const body = show({ currentId: setups[0]!.id }, setups);
-    const rows = [...body.querySelectorAll(".setuprow")];
+    const rows = [...body.querySelectorAll('[aria-label="Setups"] .lr')];
     expect(rows).toHaveLength(2);
-    expect(rows[0]!.querySelector(".dot")).not.toBeNull();
-    expect(rows[1]!.querySelector(".dot")).toBeNull();
-    expect(rows[1]!.querySelector("svg")).not.toBeNull();
+    // The current one is marked by a tick and the word, never by colour alone.
+    expect(rows[0]!.getAttribute("aria-current")).toBe("true");
+    expect(rows[0]!.textContent).toContain("In use");
+    expect(rows[1]!.getAttribute("aria-current")).toBeNull();
+    expect(rows[1]!.querySelector(".chev")).not.toBeNull();
   });
 
   it("switches setup on tap, and the management links still work below the list", () => {
     const onOpenSetup = vi.fn();
     const setups = [newSetup("Main church", 1_700_000_000_000), newSetup("Youth hall", 1_700_000_001_000)];
     const body = show({ currentId: setups[0]!.id, onOpenSetup }, setups);
-    (body.querySelectorAll(".setuprow")[1] as HTMLButtonElement).click();
+    (body.querySelectorAll('[aria-label="Setups"] .lr')[1] as HTMLButtonElement).click();
     expect(onOpenSetup).toHaveBeenCalledWith(setups[1]!.id);
     expect(body.textContent).toContain("Add a setup");
     expect(body.textContent).toContain("Delete");

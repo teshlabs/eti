@@ -73,7 +73,7 @@ describe("Start over", () => {
     const setup = newSetup();
     setup.inputs = withCount(setup.inputs, "kick", 2);
     const body = show(setup, onChange);
-    [...body.querySelectorAll("button")].find((b) => b.textContent === "Start over")!.click();
+    [...body.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Start over")!.click();
     flushSync();
     const next = onChange.mock.calls[0]![0] as SetupRecord;
     expect(next.inputs.counts["kick"]).toBeUndefined();
@@ -90,5 +90,31 @@ describe("Next", () => {
     [...document.body.querySelectorAll("button")].find((b) => b.textContent?.includes("Next: your mixer"))!.click();
     flushSync();
     expect(onNext).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Setup's name", () => {
+  it("tells the owner as it is typed, and tidies it when the field is left", () => {
+    const onChange = vi.fn();
+    const body = show(newSetup("Sunday service"), onChange);
+    const input = body.querySelector<HTMLInputElement>("#setup-name")!;
+    input.value = "  Evening   service ";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    flushSync();
+    expect((onChange.mock.calls.at(-1)![0] as SetupRecord).name).toBe("  Evening   service ");
+    input.dispatchEvent(new Event("blur", { bubbles: true }));
+    flushSync();
+    expect((onChange.mock.calls.at(-1)![0] as SetupRecord).name).toBe("Evening service");
+  });
+
+  it("keeps the old name when the field is left empty", () => {
+    const onChange = vi.fn();
+    const body = show(newSetup("Sunday service"), onChange);
+    const input = body.querySelector<HTMLInputElement>("#setup-name")!;
+    input.value = "   ";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("blur", { bubbles: true }));
+    flushSync();
+    expect((onChange.mock.calls.at(-1)![0] as SetupRecord).name).toBe("Sunday service");
   });
 });

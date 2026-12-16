@@ -2,7 +2,7 @@
   import { GROUPS, familiesInGroup, getProfile, type MixerGroup, type OtherAnswers } from "@eti/mixers";
   import { monitorSends } from "@eti/mixers";
   import { profileFor, withFamily, withOther, type MixerRecord, type SubFeed } from "./lib/mixer-setup";
-  import { GlassButton, PrimaryButton, StepDots } from "./ui";
+  import { ActionBar, Button, Chip, SectionHeader, Steps, Toggle, TopBar } from "./ui";
 
   let { value, onChange, onNext, onBack }: { value: MixerRecord; onChange: (next: MixerRecord) => void; onNext: () => void; onBack: () => void } = $props();
 
@@ -50,117 +50,104 @@
   }
 </script>
 
-<section class="screen k-screen">
-  <header class="topbar">
-    <GlassButton size="icon" label="Back" onclick={onBack}>
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-    </GlassButton>
-    <StepDots step={2} />
-    <span class="spacer" aria-hidden="true"></span>
-  </header>
+<div class="page mixer">
+  <TopBar title="Your mixer" onback={onBack}>
+    {#snippet right()}<Steps step={2} />{/snippet}
+  </TopBar>
 
-  <div class="head">
-    <h1 class="title">Your mixer</h1>
-    <p class="lede">So every tip names a knob you actually have. The app never connects to your mixer.</p>
-  </div>
+  <p class="t-body dim">So every tip names a knob you actually have. The app never connects to your mixer.</p>
 
-  <section class="block">
-    <h2 class="h3">Kind of mixer</h2>
-    <div class="chip-row">
+  <section class="stack" aria-label="Kind of mixer">
+    <SectionHeader title="Kind of mixer" />
+    <div class="chips">
       {#each GROUPS as g (g.id)}
-        <button class="choice" aria-pressed={g.id === openGroup} onclick={() => { group = g.id; asking = false; }}>{g.label}</button>
+        <Chip name={g.label} selected={g.id === openGroup} onclick={() => { group = g.id; asking = false; }} />
       {/each}
     </div>
   </section>
 
-  <section class="block">
-    <h2 class="h3">Which one?</h2>
+  <section class="stack" aria-label="Which one">
+    <SectionHeader title="Which one?" />
     <div class="families">
       {#each families as f (f.id)}
-        <button class="family" aria-pressed={!value.other && f.id === profile.id} onclick={() => pickFamily(f.id)}>
-          <span class="fname">{f.family}</span>
-          <span class="fmodels small dim">{f.models.join(", ")}</span>
+        <button type="button" class="family" aria-pressed={!value.other && f.id === profile.id} onclick={() => pickFamily(f.id)}>
+          <span class="t-card">{f.family}</span>
+          <span class="t-small dim">{f.models.join(", ")}</span>
         </button>
       {/each}
       {#if openGroup === "others" || openGroup === "analog"}
-        <button class="family" aria-pressed={asking || value.other !== undefined} onclick={() => { asking = true; if (!value.other) onChange(withOther(value, { ...otherAnswers, kind: openGroup === "others" ? "digital" : "analog" })); }}>
-          <span class="fname">Other or not sure</span>
-          <span class="fmodels small dim">Answer four questions instead</span>
+        <button type="button" class="family" aria-pressed={asking || value.other !== undefined} onclick={() => { asking = true; if (!value.other) onChange(withOther(value, { ...otherAnswers, kind: openGroup === "others" ? "digital" : "analog" })); }}>
+          <span class="t-card">Other or not sure</span>
+          <span class="t-small dim">Answer four questions instead</span>
         </button>
       {/if}
     </div>
   </section>
 
   {#if asking || value.other}
-    <section class="block" aria-label="Describe your mixer">
-      <h2 class="h3">Does it have knobs, or a phone or tablet app?</h2>
-      <div class="chip-row">
-        <button class="choice" aria-pressed={otherAnswers.kind === "analog"} onclick={() => setOther({ kind: "analog" })}>Knobs and faders</button>
-        <button class="choice" aria-pressed={otherAnswers.kind === "digital"} onclick={() => setOther({ kind: "digital" })}>A screen or app</button>
+    <section class="stack" aria-label="Describe your mixer">
+      <SectionHeader title="Does it have knobs, or a phone or tablet app?" />
+      <div class="chips">
+        <Chip name="Knobs and faders" selected={otherAnswers.kind === "analog"} onclick={() => setOther({ kind: "analog" })} />
+        <Chip name="A screen or app" selected={otherAnswers.kind === "digital"} onclick={() => setOther({ kind: "digital" })} />
       </div>
       {#if otherAnswers.kind === "analog"}
-        <h2 class="h3">How many tone knobs on a channel?</h2>
-        <div class="chip-row">
+        <SectionHeader title="How many tone knobs on a channel?" />
+        <div class="chips">
           {#each [2, 3, 4] as n (n)}
-            <button class="choice" aria-pressed={otherAnswers.toneKnobs === n} onclick={() => setOther({ toneKnobs: n as 2 | 3 | 4 })}>{n}</button>
+            <Chip name={String(n)} selected={otherAnswers.toneKnobs === n} onclick={() => setOther({ toneKnobs: n as 2 | 3 | 4 })} />
           {/each}
         </div>
         {#if otherAnswers.toneKnobs >= 3}
-          <h2 class="h3">Does a mid knob change pitch as well as level?</h2>
-          <div class="chip-row">
-            <button class="choice" aria-pressed={otherAnswers.midSweeps} onclick={() => setOther({ midSweeps: true })}>Yes, it has a FREQ knob</button>
-            <button class="choice" aria-pressed={!otherAnswers.midSweeps} onclick={() => setOther({ midSweeps: false })}>No or not sure</button>
+          <SectionHeader title="Does a mid knob change pitch as well as level?" />
+          <div class="chips">
+            <Chip name="Yes, it has a FREQ knob" selected={otherAnswers.midSweeps} onclick={() => setOther({ midSweeps: true })} />
+            <Chip name="No or not sure" selected={!otherAnswers.midSweeps} onclick={() => setOther({ midSweeps: false })} />
           </div>
         {/if}
       {/if}
-      <h2 class="h3">Is there a graphic EQ on the main speakers?</h2>
-      <div class="chip-row">
-        <button class="choice" aria-pressed={otherAnswers.graphicEq} onclick={() => setOther({ graphicEq: true })}>Yes</button>
-        <button class="choice" aria-pressed={!otherAnswers.graphicEq} onclick={() => setOther({ graphicEq: false })}>No or not sure</button>
+      <SectionHeader title="Is there a graphic EQ on the main speakers?" />
+      <div class="chips">
+        <Chip name="Yes" selected={otherAnswers.graphicEq} onclick={() => setOther({ graphicEq: true })} />
+        <Chip name="No or not sure" selected={!otherAnswers.graphicEq} onclick={() => setOther({ graphicEq: false })} />
       </div>
     </section>
   {/if}
 
-  <p class="small dim summary">
+  <p class="t-small dim">
     {profile.summary}{profile.app ? ` Controlled with ${profile.app}.` : ""}{profile.verified ? "" : " Based on the maker's manual where it could be read, not yet checked on the mixer."}
   </p>
 
-  <section class="section">
-    <h2 class="h3 gear-title">Around the mixer</h2>
-    {#each GEAR as g (g.id)}
-      <div class="gear">
-        <span>{g.label}</span>
-        <button
-          class="switch"
-          class:on={value.gear[g.id]}
-          role="switch"
-          aria-checked={value.gear[g.id]}
-          aria-label={g.label}
-          onclick={() => onChange({ ...value, gear: { ...value.gear, [g.id]: !value.gear[g.id] } })}
-        ><span class="knob"></span></button>
-      </div>
-    {/each}
+  <section class="stack" aria-label="Around the mixer">
+    <SectionHeader title="Around the mixer" />
+    <div class="panel toggles">
+      {#each GEAR as g (g.id)}
+        <Toggle label={g.label} checked={value.gear[g.id]} onchange={(next) => onChange({ ...value, gear: { ...value.gear, [g.id]: next } })} />
+      {/each}
+    </div>
 
     {#if value.monitorFeeds.length > 0}
-      <h3 class="h3 feed-title">Which {profile.kind === "digital" ? "bus" : "aux"} feeds each stage monitor?</h3>
-      {#each value.monitorFeeds as feed (feed.monitor)}
-        <label class="gear">
-          <span>{feed.monitor}</span>
-          <select value={feed.send} onchange={(e) => feedTo(feed.monitor, e.currentTarget.value)}>
-            {#each sends as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
-          </select>
-        </label>
-      {/each}
+      <SectionHeader title="Which {profile.kind === 'digital' ? 'bus' : 'aux'} feeds each stage monitor?" />
+      <div class="panel">
+        {#each value.monitorFeeds as feed (feed.monitor)}
+          <label class="selrow">
+            <span>{feed.monitor}</span>
+            <select value={feed.send} onchange={(e) => feedTo(feed.monitor, e.currentTarget.value)}>
+              {#each sends as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
+            </select>
+          </label>
+        {/each}
+      </div>
     {/if}
 
-    <h3 class="h3 feed-title">Where does the sub get its sound?</h3>
-    <div class="chip-row">
-      <button class="choice" aria-pressed={subKind === "bus"} onclick={() => subTo("bus")} disabled={sends.length === 0}>Its own {profile.kind === "digital" ? "bus" : "aux"}</button>
-      <button class="choice" aria-pressed={subKind === "main"} onclick={() => subTo("main")}>The main output</button>
-      <button class="choice" aria-pressed={subKind === "own-knob"} onclick={() => subTo("own-knob")}>A level knob on the sub itself</button>
+    <SectionHeader title="Where does the sub get its sound?" />
+    <div class="chips">
+      <Chip name="Its own {profile.kind === 'digital' ? 'bus' : 'aux'}" selected={subKind === "bus"} onclick={() => subTo("bus")} />
+      <Chip name="The main output" selected={subKind === "main"} onclick={() => subTo("main")} />
+      <Chip name="A level knob on the sub itself" selected={subKind === "own-knob"} onclick={() => subTo("own-knob")} />
     </div>
     {#if value.subFeed?.kind === "bus"}
-      <label class="gear">
+      <label class="selrow panel">
         <span>Which one</span>
         <select value={value.subFeed.send} onchange={(e) => subTo("bus", e.currentTarget.value)}>
           {#each sends as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
@@ -169,182 +156,70 @@
     {/if}
   </section>
 
-  <section class="section">
-    <div class="channels-head">
-      <h2 class="h3">Which channel is which?</h2>
-      <span class="small dim">Tap to change</span>
+  <section class="stack" aria-label="Channels">
+    <SectionHeader title="Which channel is which?">
+      {#snippet action()}<span class="t-small dim">Tap to change</span>{/snippet}
+    </SectionHeader>
+    <div class="panel channels">
+      {#each value.channels as channel (channel.n)}
+        <div class="channel">
+          <span class="num dim">Ch {channel.n}</span>
+          {#if editing === channel.n}
+            <!-- svelte-ignore a11y_autofocus -->
+            <input
+              class="edit"
+              value={channel.name}
+              maxlength="30"
+              autofocus
+              aria-label="Name for channel {channel.n}"
+              onchange={(e) => rename(channel.n, e.currentTarget.value.trim() || channel.name)}
+              onblur={() => (editing = null)}
+              onkeydown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            />
+          {:else}
+            <button type="button" class="name" onclick={() => (editing = channel.n)} aria-label="Channel {channel.n}, {channel.name}. Tap to rename">
+              <span>{channel.name}</span>
+              <span class="dim" aria-hidden="true">&rsaquo;</span>
+            </button>
+          {/if}
+        </div>
+      {/each}
+      {#if value.channels.length === 0}
+        <p class="dim pad">No inputs yet. Go back and add what you have.</p>
+      {/if}
     </div>
-    {#each value.channels as channel (channel.n)}
-      <div class="channel">
-        <span class="num">Ch {channel.n}</span>
-        {#if editing === channel.n}
-          <!-- svelte-ignore a11y_autofocus -->
-          <input
-            class="field edit"
-            value={channel.name}
-            maxlength="30"
-            autofocus
-            aria-label="Name for channel {channel.n}"
-            onchange={(e) => rename(channel.n, e.currentTarget.value.trim() || channel.name)}
-            onblur={() => (editing = null)}
-            onkeydown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-          />
-        {:else}
-          <button class="name" onclick={() => (editing = channel.n)} aria-label="Channel {channel.n}, {channel.name}. Tap to rename">
-            <span>{channel.name}</span>
-            <span class="chev" aria-hidden="true">&rsaquo;</span>
-          </button>
-        {/if}
-      </div>
-    {/each}
-    {#if value.channels.length === 0}
-      <p class="dim">No inputs yet. Go back and add what you have.</p>
-    {/if}
   </section>
+</div>
 
-  <PrimaryButton size="fix" onclick={onNext}>Next: soundcheck</PrimaryButton>
-</section>
+<ActionBar>
+  <Button variant="primary" onclick={onNext}>Next: soundcheck</Button>
+</ActionBar>
 
 <style>
-  .families {
-    display: flex;
-    flex-direction: column;
-  }
+  .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .families { display: grid; gap: var(--s2); }
   .family {
-    min-height: 56px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 2px;
-    padding: 8px 0 8px 12px;
-    background: transparent;
-    border: 0;
-    border-left: 3px solid var(--zone);
-    border-bottom: 1px solid var(--track);
-    color: var(--text);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
+    display: grid; gap: 2px; text-align: left; min-height: 56px; padding: var(--s3) var(--s4);
+    border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); color: var(--text);
   }
-  .family[aria-pressed="true"] {
-    border-left-color: var(--acc);
-  }
-  .fname {
-    font-size: 16px;
-    line-height: 22px;
-  }
-  .block {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .summary {
-    margin: -8px 0 0;
-    font-size: 14px;
-  }
-  .feed-title {
-    margin: 14px 0 6px;
-  }
+  .family[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .toggles { padding: 0 var(--s4); }
+  .selrow { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 48px; padding: var(--s2) var(--s4); }
   select {
-    min-height: 44px;
-    max-width: 55%;
-    border-radius: 12px;
-    border: 1.5px solid var(--zone);
-    background: var(--base);
-    color: var(--text);
-    font: inherit;
-    font-size: 15px;
-    padding: 0 10px;
+    min-height: 44px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--raised);
+    color: var(--text); padding: 0 var(--s3); font: inherit;
   }
-  .gear-title {
-    margin-bottom: 6px;
-  }
-  .gear {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    min-height: 52px;
-    gap: 12px;
-    font-size: 15px;
-    line-height: 20px;
-  }
-  .switch {
-    flex: none;
-    width: 52px;
-    height: 44px;
-    border: 0;
-    background: transparent;
-    position: relative;
-    cursor: pointer;
-    padding: 0;
-  }
-  .switch::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 6px;
-    width: 52px;
-    height: 32px;
-    border-radius: 999px;
-    background: var(--track);
-  }
-  .switch.on::before {
-    background: var(--acc);
-  }
-  .knob {
-    position: absolute;
-    top: 10px;
-    left: 4px;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: var(--base);
-  }
-  .switch.on .knob {
-    left: 24px;
-  }
-  .channels-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 6px;
-  }
-  .channel {
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1fr);
-    align-items: center;
-    min-height: 44px;
-    border-bottom: 1px solid var(--track);
-  }
-  .num {
-    font-size: 14px;
-    color: var(--dim);
-  }
+  .channels { padding: 0 var(--s4); }
+  .channel { display: flex; align-items: center; gap: var(--s3); min-height: 48px; border-bottom: 1px solid var(--line); }
+  .channel:last-child { border-bottom: 0; }
+  .channel .num { width: 48px; }
   .name {
-    min-height: 44px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: transparent;
-    border: 0;
-    color: var(--text);
-    font: inherit;
-    font-size: 15px;
-    text-align: left;
-    cursor: pointer;
-    padding: 0;
-  }
-  .chev {
-    font-size: 18px;
-    color: var(--dim);
+    flex: 1; display: flex; justify-content: space-between; align-items: center; min-height: 44px;
+    background: transparent; border: 0; color: var(--text); font: inherit; text-align: left;
   }
   .edit {
-    min-height: 40px;
-    margin: 2px 0;
+    flex: 1; min-height: 44px; border-radius: var(--r-sm); border: 1px solid var(--accent); background: var(--raised);
+    color: var(--text); font: inherit; padding: 0 var(--s3);
   }
-  .spacer {
-    width: 44px;
-    height: 44px;
-  }
+  .pad { padding: var(--s4) 0; }
 </style>

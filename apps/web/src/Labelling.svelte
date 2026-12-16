@@ -6,7 +6,7 @@
   import { formatDuration } from "./lib/format-recording";
   import { SEGMENT_SECONDS, clipName, createLabelStore, exportProblem, labelsToCsv, segmentCount, segmentPlan, type LabelRecord, type LabelStore } from "./lib/labels";
   import { createRecordingStore, type RecordingStore, type SessionRecord } from "./lib/recordings";
-  import { GlassButton, PrimaryButton } from "./ui";
+  import { Banner, Button, Chip, SectionHeader, TextField, TopBar } from "./ui";
 
   let { onBack }: { onBack: () => void } = $props();
 
@@ -123,98 +123,66 @@
   const doneHere = $derived(saved.some((l) => l.segment === segment));
 </script>
 
-<section class="screen k-screen">
-  <header class="topbar">
-    <GlassButton size="icon" label="Back" onclick={session ? () => (session = null) : onBack}>
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-    </GlassButton>
-    <span class="small dim">Developer mode</span>
-    <span class="spacer" aria-hidden="true"></span>
-  </header>
+<div class="page labelling">
+  <TopBar title={session ? `Clip ${segment + 1} of ${total}` : "Label recordings"} onback={session ? () => (session = null) : onBack} />
 
   {#if !session}
-    <div class="head">
-      <h1 class="title">Label recordings</h1>
-      <p class="lede">Listen to a recording in {SEGMENT_SECONDS}-second pieces and mark what is happening. The labels teach and check the recogniser. They stay on this phone until you save the table.</p>
-    </div>
+    <p class="t-body dim">Listen to a recording in {SEGMENT_SECONDS}-second pieces and mark what is happening. The labels teach and check the recogniser. They stay on this phone until you save the table.</p>
     {#if sessions.length === 0}
       <p class="dim">No recordings on this phone yet. Record a service with Developer mode on, then come back.</p>
     {/if}
     {#each sessions as s (s.id)}
-      <GlassButton size="fix" onclick={() => open(s)}>
+      <Button variant="secondary" onclick={() => open(s)}>
         {new Date(s.startedAt).toLocaleString()} · {formatDuration(s.samples / s.sampleRate)}
-      </GlassButton>
+      </Button>
     {/each}
     {#if sessions.length > 0}
-      <GlassButton size="fix" onclick={exportTable}>Save the table of labelled clips</GlassButton>
+      <Button variant="primary" onclick={exportTable}>Save the table of labelled clips</Button>
     {/if}
   {:else}
-    <div class="head">
-      <h1 class="title">Clip {segment + 1} of {total}</h1>
-      <p class="lede">{saved.length} of {total} labelled{doneHere ? ", this one included" : ""}.</p>
-    </div>
+    <p class="t-body dim">{saved.length} of {total} labelled{doneHere ? ", this one included" : ""}.</p>
 
     {#if audioUrl}
       <audio controls src={audioUrl} class="player"></audio>
     {/if}
 
-    <section class="section">
-      <h2 class="h2">What is happening?</h2>
-      <div class="chip-row">
+    <section class="stack">
+      <SectionHeader title="What is happening?" />
+      <div class="chips">
         {#each MOMENT_BUTTONS as b (b.id)}
-          <button class="choice" aria-pressed={moment === b.id} onclick={() => (moment = b.id)}>{b.label}</button>
+          <Chip name={b.label} selected={moment === b.id} onclick={() => (moment = b.id)} />
         {/each}
       </div>
     </section>
 
-    <section class="section">
-      <h2 class="h2">What can you pick out?</h2>
-      <div class="chip-row">
+    <section class="stack">
+      <SectionHeader title="What can you pick out?" />
+      <div class="chips">
         {#each INSTRUMENTS as id (id)}
-          <button class="choice" aria-pressed={picked.includes(id)} onclick={() => toggle(id)}>{INSTRUMENT_WORDS[id]}</button>
+          <Chip name={INSTRUMENT_WORDS[id]} selected={picked.includes(id)} onclick={() => toggle(id)} />
         {/each}
       </div>
     </section>
 
-    <section class="section">
-      <label class="field"><span class="label">Church name or code</span><input bind:value={church} autocomplete="off" /></label>
-      <label class="field"><span class="label">Consent reference</span><input bind:value={consent} autocomplete="off" /></label>
+    <section class="stack">
+      <TextField label="Church name or code" bind:value={church} autocomplete="off" />
+      <TextField label="Consent reference" bind:value={consent} autocomplete="off" />
     </section>
 
-    <PrimaryButton size="fix" disabled={moment === null} onclick={() => save(true)}>Save and next clip</PrimaryButton>
+    <Button variant="primary" disabled={moment === null} onclick={() => save(true)}>Save and next clip</Button>
     <div class="pair">
-      <GlassButton size="fix" disabled={segment === 0} onclick={() => go(segment - 1)}>Previous</GlassButton>
-      <GlassButton size="fix" disabled={segment + 1 >= total} onclick={() => go(segment + 1)}>Skip</GlassButton>
+      <Button variant="secondary" disabled={segment === 0} onclick={() => go(segment - 1)}>Previous</Button>
+      <Button variant="secondary" disabled={segment + 1 >= total} onclick={() => go(segment + 1)}>Skip</Button>
     </div>
-    <GlassButton size="fix" onclick={saveClip}>Save this clip as a WAV file</GlassButton>
-    <GlassButton size="fix" onclick={exportTable}>Save the table of labelled clips</GlassButton>
+    <Button variant="secondary" onclick={saveClip}>Save this clip as a WAV file</Button>
+    <Button variant="quiet" onclick={exportTable}>Save the table of labelled clips</Button>
   {/if}
 
-  {#if message}<p class="notice" role="status">{message}</p>{/if}
-</section>
+  {#if message}<Banner tone="info">{message}</Banner>{/if}
+</div>
 
 <style>
-  .spacer {
-    width: 44px;
-    height: 44px;
-  }
-  .player {
-    width: 100%;
-  }
-  .pair {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  input {
-    flex: 1;
-    min-width: 0;
-    min-height: 40px;
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    text-align: right;
-    outline-offset: 2px;
-  }
+  .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+  .player { width: 100%; }
 </style>
