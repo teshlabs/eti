@@ -51,7 +51,7 @@ against the mix. The multitrack knows the truth, so nothing is labelled by hand.
 map (talkback, click) are ignored. Score it the same way as the simulated church:
 
 ```
-python -m eti_training.measure ...   # class scores from the shipped model (see training/README.md)
+python -m eti_training.measure ~/sessions/2026-12-20/room.wav scores.json
 npx tsx training/scripts/predict_rules.mjs scores.json > predictions.json
 python scripts/score_bench.py bench-2026-12-20/key.json predictions.json --label "measured in a real church"
 ```

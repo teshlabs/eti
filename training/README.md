@@ -19,6 +19,11 @@ class scores (packages/ml/src/interim.ts). A trained head replaces them behind t
 | `eti_training/splits.py` | Splits by church, with a leak check |
 | `eti_training/dataset.py` | Reads `clips.csv`, refuses rows without consent, builds embeddings |
 | `eti_training/heads.py` | The heads, training with early stopping, metrics, ONNX export |
+| `eti_training/church.py` | The synthetic church: arranges isolated instrument recordings, puts them through PA, room, phone and people, and writes the answer key |
+| `eti_training/bench.py`, `scripts/score_bench.py` | Scores predictions against a key per entry, family, depth and level in the mix |
+| `eti_training/measure.py`, `scripts/predict_rules.mjs` | Runs the shipped model, then the app's own rules, so the measured thing is what ships |
+| `eti_training/session.py`, `scripts/session_to_bench.py` | Turns a real church session (XR18 multitrack plus phone) into a labelled key |
+| `hierarchy.json` | The instrument hierarchy exported from packages/ml (`npx tsx training/scripts/export_hierarchy.mjs`) |
 | `notebooks/` | Three Kaggle notebooks: embeddings, train, check the export |
 | `scripts/make_notebooks.py` | Writes the notebooks, so their code is reviewable here |
 

@@ -29,3 +29,24 @@ def frame_scores(session, wave16k):
     scores, embeddings = session.run(["scores", "embeddings"], {"patches": p.astype(np.float32)})
     times = 0.96 + HOP_SECONDS * np.arange(len(p))
     return times, scores, embeddings
+
+
+def main(argv=None):
+    """python -m eti_training.measure ROOM.wav OUT.json : per-frame class scores of a recording, for predict_rules.mjs."""
+    import json
+    import sys
+
+    from .session import read_wav
+
+    args = sys.argv[1:] if argv is None else argv
+    if len(args) != 2:
+        sys.exit("usage: python -m eti_training.measure ROOM.wav OUT.json")
+    wave, rate = read_wav(args[0])
+    times, scores, _ = frame_scores(load_session(), features.resample_to_16k(wave, rate))
+    with open(args[1], "w") as f:
+        json.dump({"rows": [{"time": float(t), "scores": s.tolist()} for t, s in zip(times, scores)]}, f)
+    print(f"{len(times)} frames written to {args[1]}")
+
+
+if __name__ == "__main__":
+    main()
