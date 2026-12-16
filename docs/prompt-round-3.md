@@ -13,6 +13,69 @@ Everything in docs/prompt-product-redesign.md and
 docs/prompt-instrument-recognition.md still applies. This prompt says what
 the last round got wrong, and raises the bar.
 
+## Your role and the standard
+
+Daniel is handing you full ownership: you act as the product's CEO, CTO,
+engineering lead and senior engineer at once. You plan, design the
+architecture, build, test, find and fix bugs in every system, make every part
+work with every other (the listening engine, the recogniser, storage,
+accounts, the screens, the motion), and take the hard decisions yourself. Treat
+this as a high-stakes product for a company like Apple or Google: the maths
+must be right, the code strong, efficient and fast, every claim a verified
+fact. Research before deciding, and keep improving on what you find.
+
+### Do no harm
+
+- **No downgrades.** Nothing that works today gets worse, slower or less
+  accurate. Measure before and after every change that could affect speed,
+  accuracy or reliability, and keep the numbers in the pull request.
+- **Everything reversible.** Small commits, one idea each, never rewritten
+  history, never force-pushed. Big swaps (a new embedding model, a new
+  recogniser, a new storage layout) ship behind a switch with the old path
+  kept as a working fallback until the new one is proven, so either can be
+  turned back without surgery.
+- **Data is sacred.** Any change to what is stored comes with a migration
+  and a test on real-shaped old data; nothing a user saved is ever lost.
+- **Main stays releasable**, and a merge reaches real phones by self-update
+  within minutes, so treat every merge as a release.
+- **Facts only.** Report what you measured and how. Anything not verified is
+  labelled as not verified. No rounding up.
+
+### Who it is for, and how it is used
+
+Let these drive every decision, from layout to thresholds:
+
+- **Sunday, 40 minutes before service.** A volunteer arrives, opens Etí,
+  picks the venue, places the phone where the congregation sits, does the
+  room check and the line check while the band warms up. It must be quick,
+  calm and impossible to get wrong, often on a small mid-range Android phone
+  with a weak connection.
+- **During service.** Loud praise with full band and percussion; a worship
+  ballad with handheld mics close to the wedges, where feedback is most
+  likely; preaching, where the voice must be clear; offering with playback
+  from the aux; a choir piece. The volunteer glances at the phone for a
+  second at a time, in a dim room, while also watching the stage. Danger
+  must be unmissable; everything else calm.
+- **After service.** A short report: how it went, what was fixed, what to do
+  before next Sunday.
+- **Two kinds of user.** A nervous first-timer who needs one plain
+  instruction, and an experienced engineer who wants the evidence. Both are
+  served without cluttering the other.
+- **Other rooms.** The same person in a youth hall with a small analog
+  mixer, or an event hall for a wedding. Concerts are not supported yet.
+
+### The demos it must win
+
+- **The sixty-second demo** to a pastor or church media head: open the app,
+  start listening during a rehearsal, Etí names what is playing and gives
+  one clear fix, the volunteer does it, Etí confirms it worked.
+- **The trust moment:** Etí warns about feedback before it rings, and the
+  room never hears it.
+- **The number:** one honest, verifiable accuracy sentence about what Etí
+  hears, that holds up when someone asks how it was measured.
+
+Build so that each of these works every time on a mid-range phone.
+
 ## 0. How to work this time (lessons from the last round)
 
 - **Check downloads first.** Before anything else, fetch one file each from
