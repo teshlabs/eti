@@ -1,0 +1,137 @@
+/**
+ * The self-update check: on open, ask our own Cloudflare origin whether a newer web bundle
+ * exists, and if so queue it (never applied mid-session). No Capgo account, no third party
+ * server: the manifest and the bundle are our own files, fetched over HTTPS from a fixed,
+ * known origin only. The checksum check is the plugin's own (it refuses and discards a
+ * bundle that fails it); we add the origin check and the native-version gate ourselves,
+ * before a byte of the bundle is ever requested.
+ */
+
+export interface UpdateManifest {
+  version: string;
+  url: string;
+  checksum: string;
+  minNativeVersion: string;
+}
+
+export interface BundleInfo {
+  id: string;
+  version: string;
+  checksum: string;
+}
+
+export interface CurrentBundleResult {
+  bundle: BundleInfo;
+  native: string;
+}
+
+/** The slice of @capgo/capacitor-updater's API this module drives. */
+export interface UpdaterLike {
+  current(): Promise<CurrentBundleResult>;
+  download(options: { url: string; version: string; checksum: string }): Promise<BundleInfo>;
+  next(options: { id: string }): Promise<BundleInfo>;
+}
+
+export interface ManifestFetcher {
+  (url: string): Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+}
+
+export type UpdateCheckResult =
+  | { outcome: "deferred-listening" }
+  | { outcome: "untrusted-origin" }
+  | { outcome: "check-failed"; reason: string }
+  | { outcome: "up-to-date"; version: string }
+  | { outcome: "needs-native-update"; minNativeVersion: string; version: string }
+  | { outcome: "download-failed"; reason: string }
+  | { outcome: "update-queued"; version: string };
+
+/** A newer version of @eti/web's own `YYYYMMDDHHmm-<sha>` scheme sorts later as a plain string,
+ * since the date part is fixed-width and zero-padded; comparing the leading digit run numerically
+ * is still correct for it and tolerates any other leading-digit scheme without parsing semver. */
+export function isNewerVersion(candidate: string, current: string): boolean {
+  const a = /^\d+/.exec(candidate)?.[0];
+  const b = /^\d+/.exec(current)?.[0];
+  if (a !== undefined && b !== undefined) {
+    if (a.length === b.length) return a > b;
+    return BigInt(a) > BigInt(b);
+  }
+  return candidate > current;
+}
+
+/** Compares only the numeric major.minor.patch part, same as the plugin's own `builtinMinimum`
+ * gate, so a native version like "1.2.0-debug.483" is read as 1.2.0. A part that fails to parse
+ * reads as 0, so "0.0.0-debug.1" against a minimum of "0.0.0" is never wrongly blocked. */
+export function nativeSatisfies(native: string, minNativeVersion: string): boolean {
+  const parts = (v: string): [number, number, number] => {
+    const m = /^(\d+)\.(\d+)\.(\d+)/.exec(v);
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
+  };
+  const [an, bn, cn] = parts(native);
+  const [am, bm, cm] = parts(minNativeVersion);
+  if (an !== am) return an > am;
+  if (bn !== bm) return bn > bm;
+  return cn >= cm;
+}
+
+function isTrustedManifestUrl(url: string, trustedOrigin: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && parsed.origin === trustedOrigin;
+  } catch {
+    return false;
+  }
+}
+
+function isManifest(value: unknown): value is UpdateManifest {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return typeof v["version"] === "string" && typeof v["url"] === "string" && typeof v["checksum"] === "string" && typeof v["minNativeVersion"] === "string";
+}
+
+export async function checkForUpdate(options: {
+  manifestUrl: string;
+  trustedOrigin: string;
+  isListening: boolean;
+  fetchManifest: ManifestFetcher;
+  updater: UpdaterLike;
+}): Promise<UpdateCheckResult> {
+  const { manifestUrl, trustedOrigin, isListening, fetchManifest, updater } = options;
+
+  // No network call at all while a service is being listened to, not even to read the manifest.
+  if (isListening) return { outcome: "deferred-listening" };
+
+  if (!isTrustedManifestUrl(manifestUrl, trustedOrigin)) return { outcome: "untrusted-origin" };
+
+  let manifest: UpdateManifest;
+  try {
+    const response = await fetchManifest(manifestUrl);
+    if (!response.ok) return { outcome: "check-failed", reason: `manifest request failed: ${response.status}` };
+    const body: unknown = await response.json();
+    if (!isManifest(body)) return { outcome: "check-failed", reason: "manifest shape was unexpected" };
+    manifest = body;
+  } catch (error) {
+    return { outcome: "check-failed", reason: error instanceof Error ? error.message : "manifest fetch threw" };
+  }
+
+  if (!isTrustedManifestUrl(manifest.url, trustedOrigin)) return { outcome: "untrusted-origin" };
+
+  const { bundle, native } = await updater.current();
+  if (!isNewerVersion(manifest.version, bundle.version)) return { outcome: "up-to-date", version: bundle.version };
+
+  if (!nativeSatisfies(native, manifest.minNativeVersion)) {
+    return { outcome: "needs-native-update", minNativeVersion: manifest.minNativeVersion, version: manifest.version };
+  }
+
+  let downloaded: BundleInfo;
+  try {
+    downloaded = await updater.download({ url: manifest.url, version: manifest.version, checksum: manifest.checksum });
+  } catch (error) {
+    // A checksum mismatch or any other download problem: the plugin itself discards the bad
+    // bundle and the app keeps running the one it had. Nothing more to undo here.
+    return { outcome: "download-failed", reason: error instanceof Error ? error.message : "download threw" };
+  }
+
+  // Queued for the next app start/background, never applied mid-session.
+  await updater.next({ id: downloaded.id });
+  return { outcome: "update-queued", version: manifest.version };
+}
