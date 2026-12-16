@@ -37,7 +37,7 @@ what Daniel must do, then carry on with the rest rather than stopping.
 ## Rules for all of it
 
 - Every function that works today keeps working. Existing tests keep
-  passing, apart from layout tests that Session A deliberately replaces.
+  passing, apart from layout tests that the redesign deliberately replaces.
 - Web first. No change under apps/android this round; anything native goes
   into docs/native-batch.md for the single reinstall.
 - One idea per commit, a pull request opened early, Cloudflare preview link
