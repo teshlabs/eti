@@ -44,8 +44,14 @@
   import { onDestroy } from "svelte";
   import { readEnvironment, watchEnvironment, type EnvironmentState } from "./lib/environment";
   import { clearSession, lastSunday, listServices, loadService, loadSession, loadStaleSession, saveService, saveSession, type ServiceSummary } from "./lib/church-memory";
-  import { deleteSetupRow, loadSetups, saveSetupRow, setCurrentSetupId } from "./lib/setup-store";
-  import { duplicateSetup, newSetup, renameSetup, type Setup as SavedSetup } from "./lib/setups";
+  import { deleteSetupRow, listSetups } from "./lib/setup-store";
+  import { newSetup, type Setup as SavedSetup } from "./lib/setups";
+  import { createAccountService, type AccountService } from "./lib/accounts/service";
+  import { createIdbStore } from "./lib/accounts/idb-store";
+  import { composeSetup } from "./lib/accounts/migrate";
+  import type { Account, Venue } from "./lib/accounts/types";
+  import Gate from "./Gate.svelte";
+  import Profile from "./Profile.svelte";
   import Home from "./Home.svelte";
   import Report from "./Report.svelte";
   import type { Moment } from "@eti/ml";
@@ -137,20 +143,66 @@
   const calibration = $derived<CalibrationRecord | null>(current?.calibration ?? null);
   const setupSaved = $derived(current?.configured ?? false);
 
-  // The saved setups come back from the last visit; the offset in the current one turns dBFS into
-  // dB SPL on the Live screen.
-  void openDb()
-    .then(async (db) => {
-      const loaded = await loadSetups(db);
-      setups = loaded.setups;
-      current = loaded.current;
-      await refreshMemory(db);
-      db.close();
-    })
-    .catch(() => {
+  // Accounts, venues and setups. `setups` is the setups of the current venue, each put back together
+  // with its venue (room, calibration, kind) into the one shape every screen already reads.
+  type Phase = "loading" | "gate" | "ready";
+  let phase = $state<Phase>("loading");
+  let svc = $state.raw<AccountService | null>(null);
+  let account = $state.raw<Account | null>(null);
+  let venues = $state.raw<Venue[]>([]);
+  let venue = $state.raw<Venue | null>(null);
+  let storageProblem = $state("");
+
+  async function loadLanding(): Promise<boolean> {
+    if (!svc) return false;
+    const land = await svc.landing();
+    account = await svc.currentAccount();
+    venues = await svc.venues();
+    if (!land) return false;
+    venue = land.venue;
+    setups = (await svc.setupsOf(land.venue.id)).map((s) => composeSetup(land.venue, s));
+    current = land.composed;
+    return true;
+  }
+
+  async function boot(): Promise<void> {
+    try {
+      const db = await openDb();
+      const service = createAccountService({ store: createIdbStore(db) });
+      svc = service;
+      // Setups saved before accounts existed come in once, under whoever is using the phone; ids are kept so past services still match.
+      await service.importSetups(await listSetups(db));
+      if (!(await service.welcomed()) || !(await loadLanding())) {
+        phase = "gate";
+        return;
+      }
+      phase = "ready";
+      const refreshDb = await openDb();
+      await refreshMemory(refreshDb);
+      refreshDb.close();
+    } catch {
+      // Storage is full or blocked. Etí still works for this visit, and says so.
+      storageProblem = "This phone would not let Etí save. It works for now, but nothing will be kept.";
       current = newSetup();
       setups = [current];
-    });
+      phase = "ready";
+    }
+  }
+  void boot();
+
+  async function gateDone(createdVenue: boolean): Promise<void> {
+    if (await loadLanding()) {
+      // Whoever comes in starts at Home, not on whatever screen the last person left open.
+      tab = "live";
+      view = "main";
+      phase = "ready";
+      const db = await openDb();
+      await refreshMemory(db);
+      db.close();
+      // A brand-new venue goes straight into Setup for its first setup.
+      if (createdVenue && current && !current.configured) goTab("setup", "setup");
+    } else phase = "gate";
+  }
 
   // Church memory: past services, last Sunday's list, and a service that was running when the app last stopped.
   let services = $state<ServiceSummary[]>([]);
@@ -180,15 +232,9 @@
     const stamped = { ...next, updatedAt: Date.now() };
     current = stamped;
     setups = setups.map((s) => (s.id === stamped.id ? stamped : s));
-    void (async () => {
-      try {
-        const db = await openDb();
-        await saveSetupRow(db, stamped);
-        db.close();
-      } catch {
-        // Tried again on the next change.
-      }
-    })();
+    void svc?.saveComposed(stamped).catch(() => {
+      storageProblem = "This phone would not let Etí save that change. It will try again with the next one.";
+    });
   }
 
   function changeSetup(next: SavedSetup): void {
@@ -218,11 +264,11 @@
 
   async function switchTo(id: string): Promise<void> {
     const target = setups.find((s) => s.id === id);
-    if (!target) return;
+    if (!target || !svc || !venue) return;
     current = target;
     try {
+      await svc.select({ venueId: venue.id, setupId: id });
       const db = await openDb();
-      await setCurrentSetupId(db, id);
       await refreshMemory(db);
       db.close();
     } catch {
@@ -230,62 +276,81 @@
     }
   }
 
+  async function switchVenue(venueId: string, setupId?: string): Promise<void> {
+    if (!svc) return;
+    const target = (await svc.setupsOf(venueId))[0];
+    const chosen = setupId ?? target?.id;
+    if (!chosen) return;
+    await svc.select({ venueId, setupId: chosen });
+    await loadLanding();
+    const db = await openDb();
+    await refreshMemory(db);
+    db.close();
+    goTab("live", "main");
+  }
+
+  /** Delete every service filed under these setups, the same cleanup deleting one setup always did. */
+  async function forgetServices(setupIds: string[]): Promise<void> {
+    const db = await openDb();
+    for (const id of setupIds) await deleteSetupRow(db, id);
+    db.close();
+  }
+
   function addSetup(name: string): void {
-    // A new place starts with this phone's last offset, so levels read sensibly before it is calibrated again there.
-    const fresh = newSetup(name, Date.now(), { venue: current?.venue ?? "church", mainWord: current?.mainWord ?? "Main", calibration: current?.calibration ?? null });
-    setups = [...setups, fresh];
-    void (async () => {
-      try {
-        const db = await openDb();
-        await saveSetupRow(db, fresh);
-        db.close();
-      } catch {
-        // Saved on its next change.
-      }
-    })();
-    void switchTo(fresh.id).then(() => goTab("setup", "setup"));
+    if (!svc || !venue) return;
+    void svc.createSetup(venue.id, name).then(async (made) => {
+      await loadLanding();
+      await switchTo(made.id);
+      goTab("setup", "setup");
+    });
   }
 
   function renameCurrent(id: string, name: string): void {
-    const target = setups.find((s) => s.id === id);
-    if (target) commit(renameSetup(target, name));
+    void svc?.renameSetup(id, name).then(() => loadLanding());
   }
 
   function copySetup(id: string): void {
-    const source = setups.find((s) => s.id === id);
-    if (!source) return;
-    const copy = duplicateSetup(source, setups);
-    setups = [...setups, copy];
-    void (async () => {
-      try {
-        const db = await openDb();
-        await saveSetupRow(db, copy);
-        db.close();
-      } catch {
-        // Saved on its next change.
-      }
-    })();
-    void switchTo(copy.id);
+    void svc?.duplicateSetup(id).then(async (copy) => {
+      await loadLanding();
+      await switchTo(copy.id);
+    });
   }
 
   async function removeSetup(id: string): Promise<void> {
+    if (!svc) return;
     try {
-      const db = await openDb();
-      await deleteSetupRow(db, id);
-      db.close();
+      await svc.deleteSetup(id);
+      await forgetServices([id]);
     } catch {
       return;
     }
-    const left = setups.filter((s) => s.id !== id);
-    if (left.length === 0) {
-      const fresh = newSetup();
-      setups = [fresh];
-      commit(fresh);
-      await switchTo(fresh.id);
-      return;
-    }
-    setups = left;
-    if (current?.id === id) await switchTo((left[0] as SavedSetup).id);
+    await loadLanding();
+  }
+
+  async function addVenue(name: string, kind: Venue["kind"]): Promise<void> {
+    if (!svc) return;
+    await svc.createVenue({ name, kind });
+    await loadLanding();
+    goTab("setup", "setup");
+  }
+  async function removeVenue(venueId: string): Promise<void> {
+    if (!svc) return;
+    const ids = (await svc.setupsOf(venueId)).map((s) => s.id);
+    await svc.deleteVenue(venueId);
+    await forgetServices(ids);
+    if (!(await loadLanding())) phase = "gate";
+  }
+  async function signOutNow(): Promise<void> {
+    await svc?.signOut();
+    phase = "gate";
+  }
+  async function deleteAccountNow(): Promise<void> {
+    if (!svc) return;
+    const ids: string[] = [];
+    for (const v of venues) ids.push(...(await svc.setupsOf(v.id)).map((s) => s.id));
+    await svc.deleteAccount();
+    await forgetServices(ids);
+    phase = "gate";
   }
   let developerMode = $state(readDeveloperMode(localStorage));
   let balanceAdvice = $state(readBalanceAdvice(localStorage));
@@ -662,6 +727,11 @@
   const showTabs = $derived(view === "main" || view === "learn" || view === "reports");
 </script>
 
+{#if phase === "gate" && svc}
+  <Gate {svc} hasVenue={venues.length > 0} onDone={(created) => void gateDone(created)} />
+{:else if phase === "loading"}
+  <div class="boot" aria-busy="true" aria-label="Opening Etí"></div>
+{:else}
 <Shell {tab} pushKey={view} back={navBack} {showTabs} onTab={selectTab}>
 <main>
   {#if view === "setup" && current}
@@ -706,6 +776,23 @@
     <Learn topic={catalogTopic} backLabel="Back to Learn" onBack={() => goBack("learn")} />
   {:else if view === "reports"}
     <ReportsList {services} onOpen={(id) => void openPast(id, "reports")} />
+  {:else if view === "profile" && svc}
+    <Profile
+      {account}
+      {venues}
+      currentVenueId={venue?.id ?? ""}
+      {storageProblem}
+      onSwitchVenue={(id) => void switchVenue(id)}
+      onAddVenue={(name, kind) => void addVenue(name, kind)}
+      onRenameVenue={(id, name) => void svc?.renameVenue(id, name).then(() => loadLanding())}
+      onCopyVenue={(id) => void svc?.duplicateVenue(id).then(() => loadLanding())}
+      onDeleteVenue={(id) => void removeVenue(id)}
+      onSignOut={() => void signOutNow()}
+      onDeleteAccount={() => void deleteAccountNow()}
+      onSignIn={() => (phase = "gate")}
+      onAbout={() => go("about")}
+      onBack={() => goBack("main")}
+    />
   {:else if view === "about"}
     <About
       calibrated={calibration !== null}
@@ -753,6 +840,8 @@
         onRenameSetup={renameCurrent}
         onCopySetup={copySetup}
         onDeleteSetup={(id) => void removeSetup(id)}
+        venueName={venue?.name ?? ""}
+        onVenues={() => go("profile")}
         mixerLine={mixerLineOf(mixer)}
         setupLine={current ? inputSummary(current.inputs, current.mainWord) : ""}
         {setupSaved}
@@ -862,8 +951,13 @@
   {/if}
 </main>
 </Shell>
+{/if}
 
 <style>
+  .boot {
+    min-height: 100dvh;
+    background: var(--bg, transparent);
+  }
   main {
     max-width: 430px;
     margin: 0 auto;

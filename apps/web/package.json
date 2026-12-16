@@ -10,7 +10,8 @@
     "typecheck": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
     "build:fixtures": "vite build --config vite.fixtures.config.ts",
-    "test:visual": "playwright test"
+    "test:visual": "playwright test",
+    "test:e2e": "playwright test -c playwright.e2e.config.ts --trace off"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.2",

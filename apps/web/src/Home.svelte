@@ -26,6 +26,8 @@
     onRenameSetup,
     onCopySetup,
     onDeleteSetup,
+    venueName = "",
+    onVenues,
   }: {
     setups: Setup[];
     currentId: string;
@@ -50,6 +52,9 @@
     onRenameSetup: (id: string, name: string) => void;
     onCopySetup: (id: string) => void;
     onDeleteSetup: (id: string) => void;
+    /** The venue the setups belong to. Empty hides the line, for a phone that has not loaded one. */
+    venueName?: string;
+    onVenues?: () => void;
   } = $props();
 
   const current = $derived(setups.find((s) => s.id === currentId) ?? setups[0]);
@@ -138,6 +143,12 @@
   {/if}
 
   <section class="block" aria-label="Your setups">
+    {#if venueName && onVenues}
+      <button type="button" class="g cap setuprow" onclick={onVenues} aria-label="Venue: {venueName}. Switch venue or open your profile">
+        <span class="rowname"><span class="dim small">Venue</span><span class="name">{venueName}</span></span>
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+      </button>
+    {/if}
     <h2 class="label">{setups.length > 1 ? "Your setups" : "Your setup"}</h2>
     {#each setups as s (s.id)}
       <button type="button" class="g cap setuprow" class:on={s.id === currentId} aria-current={s.id === currentId ? "true" : undefined} onclick={() => onOpenSetup(s.id)} disabled={asking}>
@@ -177,7 +188,7 @@
         <button type="button" class="textlink" onclick={() => begin("add")} disabled={asking}>Add a setup</button>
         <button type="button" class="textlink" onclick={() => begin("rename")} disabled={asking}>Rename</button>
         <button type="button" class="textlink" onclick={() => onCopySetup(currentId)} disabled={asking}>Copy this setup</button>
-        <button type="button" class="textlink" onclick={() => begin("delete")} disabled={asking}>Delete</button>
+        {#if setups.length > 1}<button type="button" class="textlink" onclick={() => begin("delete")} disabled={asking}>Delete</button>{/if}
       </div>
     {/if}
   </section>
