@@ -51,6 +51,49 @@ What it must not be:
 - **Not a spreadsheet.** Data the volunteer needs is shown as a judgement
   ("Voice is buried") with a clear action, not as a table of decibels.
 
+## 1a. What Etí does, so the design serves it
+
+Every design decision starts from this. It is a summary of what the app
+already does; none of it is to be rebuilt.
+
+- **It listens like the congregation hears.** The phone sits where people
+  sit. What its microphone hears is never the clean mix: it is the speakers
+  plus everything the room does to them (reflections, build-ups, echo,
+  ringing). Every judgement Etí makes is about that real sound in that real
+  room, not about a multitrack in headphones. The design must make this
+  clear without a lecture: "This is what the room hears", not "Channel 3 is
+  at -12 dB".
+- **It knows what is playing.** The recogniser follows 13 sound groups
+  (packages/ml/src/interim.ts: speech, singing, choir, keys, piano, organ,
+  kit, percussion, bass, guitar, violin, horns, talking drum) and the
+  moment in the service (worship, preaching, quiet and so on). Show the
+  volunteer, at a glance and live, what Etí hears playing right now. When
+  the recogniser is unsure, the design says so honestly instead of
+  pretending; certainty is never invented by the interface.
+- **It works in real time.** The screen keeps up with the room. Live state
+  changes are smooth, never jumpy, never late, and never cause a layout to
+  shift under the volunteer's finger.
+- **It prevents problems before they hurt.** Feedback, ringing, harshness,
+  a buried voice, boom. Danger (feedback about to happen or happening) must
+  be unmistakable and must win over everything else on screen, instantly.
+- **It gives one clear decision at a time.** Where on the mixer, what to
+  move, how much, in the volunteer's words ("Channel 1, main voice: the
+  fader, down two finger-widths").
+- **It checks the fix worked.** After "I did it", Etí listens again and
+  says whether it helped. Design this loop as the heart of the product:
+  ask, act, check, and a clear sense of progress when things get better.
+- **It assists; it never takes over.** The volunteer is in charge. Nothing
+  in the design suggests Etí is controlling the mixer. Every suggestion can
+  be declined or marked "that's wrong".
+- **It serves the whole range of users.** A first-time volunteer sees calm
+  plain words. An experienced engineer can open the detail (levels, bands,
+  what was heard, why the advice was given) without it ever cluttering the
+  main path. Design two depths: the plain answer, and the evidence behind
+  it, one tap away.
+- **Where it is used:** churches first, then event halls and studios.
+  Concerts and large stages are not supported yet; do not design for them
+  or imply them.
+
 ## 2. What does not change
 
 Functionality stays exactly as it is. The redesign changes how things look,
@@ -58,6 +101,15 @@ move and are organised, never what Etí hears, decides or advises.
 
 - Do not touch packages/dsp, packages/engine, packages/knowledge,
   packages/mixers, packages/ml, workers/brain, tools/replay or training/.
+- In apps/web, the listening pipeline is also off limits: capture.ts,
+  eti-capture.ts, native-capture.ts, native-pcm.ts, recognition.ts,
+  moments.ts, balance-advice.ts, calibration.ts, room-store.ts,
+  room-worker-client.ts, recorder.ts, recordings.ts, memory-recorder.ts and
+  format-recording.ts in src/lib, and the workers and worklets in src
+  (dsp-worklet, ml-worker, ml-tap-worklet, native-dsp-worker,
+  recorder-worklet, room-worker). Screens read from them; screens never
+  change how they hear, recognise, judge or advise. If a screen needs data
+  in a different shape, adapt it in the screen's own code.
 - Before designing anything, write docs/design/v4/inventory.md: every screen,
   state, control, message, setting and flow in apps/web today, each with
   where it lives in the new design. Nothing may be dropped. Anything moved
@@ -193,7 +245,10 @@ offline, permission-denied (microphone) and low-battery state.
 
 Live is the most important screen in the product. Spend the most care on
 it: from arm's length in a dark church, the volunteer must see within one
-second whether things are fine, and if not, the one thing to do.
+second whether things are fine, and if not, the one thing to do. It must
+also show, calmly, that Etí is listening, what it hears playing, and the
+moment in the service; carry the ask, act, check loop; and keep the
+evidence behind each judgement one tap away for experienced engineers.
 
 ## 6. Proof that it works every time
 
