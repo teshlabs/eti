@@ -67,7 +67,10 @@ already does; none of it is to be rebuilt.
   (packages/ml/src/interim.ts: speech, singing, choir, keys, piano, organ,
   kit, percussion, bass, guitar, violin, horns, talking drum) and the
   moment in the service (worship, preaching, quiet and so on). Show the
-  volunteer, at a glance and live, what Etí hears playing right now. When
+  volunteer, at a glance and live, what Etí hears playing right now, and
+  read the list of instruments from @eti/ml instead of hard-coding thirteen:
+  a separate piece of work (docs/prompt-instrument-recognition.md) will add
+  and split groups, such as brass and saxophone. When
   the recogniser is unsure, the design says so honestly instead of
   pretending; certainty is never invented by the interface.
 - **It works in real time.** The screen keeps up with the room. Live state
