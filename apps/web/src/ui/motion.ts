@@ -3,6 +3,8 @@
  * Only transform and opacity are animated.
  */
 
+import { sampleCurve, SPRING_FADE, SPRING_PUSH, SPRING_SHEET, springCurve } from "./spring";
+
 export const EASE = "cubic-bezier(.2,.8,.2,1)";
 export const MS = {
   rise: 400,
@@ -133,30 +135,95 @@ export function nextChipCount(count: number): number {
   return count >= 8 ? 0 : count + 1;
 }
 
-/** Tab change: the screen cross-fades with an 8 px rise. Reduced motion: a shorter plain fade. */
+const pushCurve = springCurve(SPRING_PUSH);
+const fadeCurve = springCurve(SPRING_FADE);
+const sheetCurve = springCurve(SPRING_SHEET);
+
+/** How far the screen underneath moves while a new one covers it, as a share of its width (the parallax). */
+export const PARALLAX = 0.28;
+
+/** Tab change: a spring cross-fade with an 8 px rise. Reduced motion: a shorter plain fade. */
 export function tabEnter(_node: Element, opts: { reduced?: boolean } = {}): TransitionConfig {
   const reduced = opts.reduced ?? prefersReducedMotion();
   if (reduced) return { duration: MS.reduced, easing: (t) => t, css: (t) => `opacity: ${t}` };
-  return { duration: 240, easing: easeOut, css: (t, u) => `opacity: ${t}; transform: translateY(${8 * u}px)` };
+  return { duration: fadeCurve.durationMs, easing: (t) => sampleCurve(fadeCurve.samples, t), css: (t, u) => `opacity: ${t}; transform: translateY(${8 * u}px)` };
 }
 export function tabLeave(_node: Element, opts: { reduced?: boolean } = {}): TransitionConfig {
   const reduced = opts.reduced ?? prefersReducedMotion();
-  return { duration: reduced ? Math.min(240, MS.reduced) : 240, easing: (t) => t, css: (t) => `opacity: ${t}` };
+  return { duration: reduced ? MS.reduced : fadeCurve.durationMs, easing: (t) => t, css: (t) => `opacity: ${t}` };
 }
 
 /**
- * Pushing a new screen on: it slides in from the right (or, going back, from the left) by 28 percent
- * of its own width while it fades in, over .32 s. The screen it replaces does the same in reverse.
+ * Pushing a screen on: the new one slides in from the right edge on a critically damped spring while
+ * the one beneath moves only 28 percent of the way left and dims (parallax). Going back reverses it:
+ * the top screen slides off to the right and the one beneath comes back from the left. Reduced motion:
+ * a plain short fade, no movement.
  */
 export function pushEnter(_node: Element, opts: { back?: boolean; reduced?: boolean } = {}): TransitionConfig {
   const reduced = opts.reduced ?? prefersReducedMotion();
   if (reduced) return { duration: MS.reduced, easing: (t) => t, css: (t) => `opacity: ${t}` };
-  const from = opts.back ? -28 : 28;
-  return { duration: MS.push, easing: easeOut, css: (t) => `opacity: ${t}; transform: translateX(${from * (1 - t)}%)` };
+  // Forward, the new screen arrives from the full width; back, the one underneath returns from its parallax offset.
+  const from = opts.back ? -Math.round(PARALLAX * 100) : 100;
+  const dim = opts.back;
+  return {
+    duration: pushCurve.durationMs,
+    easing: (t) => sampleCurve(pushCurve.samples, t),
+    css: (t) => `opacity: ${dim ? 0.55 + 0.45 * t : 1}; transform: translateX(${from * (1 - t)}%)`,
+  };
 }
 export function pushLeave(_node: Element, opts: { back?: boolean; reduced?: boolean } = {}): TransitionConfig {
   const reduced = opts.reduced ?? prefersReducedMotion();
   if (reduced) return { duration: MS.reduced, easing: (t) => t, css: (t) => `opacity: ${t}` };
-  const to = opts.back ? 28 : -28;
-  return { duration: MS.push, easing: easeOut, css: (t) => `opacity: ${t}; transform: translateX(${to * (1 - t)}%)` };
+  // Forward, the old screen goes only a parallax distance left and dims; back, the top one leaves to the right.
+  const to = opts.back ? 100 : -Math.round(PARALLAX * 100);
+  const dim = !opts.back;
+  return {
+    duration: pushCurve.durationMs,
+    easing: (t) => sampleCurve(pushCurve.samples, t),
+    // Going back, the top screen is the one leaving, so it must stay above the one returning beneath it.
+    css: (t) => `opacity: ${dim ? 0.55 + 0.45 * t : 1}; transform: translateX(${to * (1 - t)}%)${opts.back ? "; z-index: 2" : ""}`,
+  };
+}
+
+/** A sheet rising from the bottom edge on a spring with a small overshoot; the exit is the same spring running back. */
+export function sheetRise(_node: Element, opts: { reduced?: boolean } = {}): TransitionConfig {
+  const reduced = opts.reduced ?? prefersReducedMotion();
+  if (reduced) return { duration: MS.reduced, easing: (t) => t, css: (t) => `opacity: ${t}` };
+  return { duration: sheetCurve.durationMs, easing: (t) => sampleCurve(sheetCurve.samples, t), css: (t) => `opacity: ${Math.min(1, t * 2)}; transform: translateY(${(1 - t) * 100}%)` };
+}
+export function sheetDrop(_node: Element, opts: { reduced?: boolean } = {}): TransitionConfig {
+  const reduced = opts.reduced ?? prefersReducedMotion();
+  if (reduced) return { duration: MS.reduced, easing: (t) => t, css: (t) => `opacity: ${t}` };
+  return { duration: 220, easing: easeOut, css: (t) => `opacity: ${Math.min(1, t * 2)}; transform: translateY(${(1 - t) * 100}%)` };
+}
+
+/** The first-load stagger of a list: each row waits a little longer, up to a cap so a long list is not slow. */
+export function staggerDelay(index: number, stepMs = 40, capMs = 320): number {
+  return Math.min(capMs, Math.max(0, index) * stepMs);
+}
+
+const staggered = new Set<string>();
+
+/**
+ * Lists stagger in once, the first time they appear in a session, not on every return to the screen.
+ * Returns the delay for a row, or 0 once `listKey` has already played.
+ */
+export function firstLoadDelay(listKey: string, index: number, reduced: boolean = prefersReducedMotion()): number {
+  if (reduced || staggered.has(listKey)) return 0;
+  return staggerDelay(index);
+}
+export function markListShown(listKey: string): void {
+  staggered.add(listKey);
+}
+export function resetStagger(): void {
+  staggered.clear();
+}
+
+/** Svelte transition for a list row: a rise with the stagger delay. Plays only on a list's first load. */
+export function listRow(node: Element, opts: { key: string; index: number; reduced?: boolean }): TransitionConfig & { delay: number } {
+  const reduced = opts.reduced ?? prefersReducedMotion();
+  const delay = firstLoadDelay(opts.key, opts.index, reduced);
+  if (delay === 0 && staggered.has(opts.key)) return { delay: 0, duration: 0, easing: (t) => t, css: () => "" };
+  const base = rise(node, { reduced });
+  return { ...base, delay };
 }

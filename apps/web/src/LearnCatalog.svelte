@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { Header } from "./ui";
+  import { listRow, markListShown } from "./ui/motion";
   import { familyLabel, learnCatalog } from "./lib/learn-catalog";
   import { learnFromProblem, type LearnTopic } from "./lib/learn";
   import type { Problem } from "@eti/knowledge";
@@ -8,6 +10,8 @@
   let { onOpen }: { onOpen: (topic: LearnTopic) => void } = $props();
 
   const groups = learnCatalog();
+  // Staggers in on the first visit only.
+  onMount(() => markListShown("learn"));
   function open(problem: Problem): void {
     onOpen(learnFromProblem(problem));
   }
@@ -20,8 +24,8 @@
       <section class="group">
         <h2>{familyLabel(group.family)}</h2>
         <div class="rows">
-          {#each group.problems as problem (problem.id)}
-            <button class="g row" onclick={() => open(problem)}>
+          {#each group.problems as problem, i (problem.id)}
+            <button class="g row" in:listRow|global={{ key: "learn", index: i }} onclick={() => open(problem)}>
               <span class="name">{problem.name}</span>
               {#if !problem.measurable}<span class="note">Not measured yet</span>{/if}
             </button>

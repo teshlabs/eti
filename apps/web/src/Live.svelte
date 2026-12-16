@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { pushOverlay } from "./lib/back-stack";
   import { loudnessForMoment, type AnalysisFrame, type GuardIssue, type InstrumentState, type MomentState } from "@eti/engine";
   import type { Moment } from "@eti/ml";
   import type { RecognitionStatus } from "./lib/recognition";
@@ -31,6 +30,7 @@
   import { advicePaused, liveNotices, splitNotices, type DecisionState, type ServiceLog, type WatchdogState } from "@eti/engine";
   import type { EnvironmentState } from "./lib/environment";
   import { Header, GlassButton, Orb, Pill, PrimaryButton, Progress } from "./ui";
+  import Sheet from "./ui/Sheet.svelte";
   import { forFixResult, light as hapticDidIt, medium as hapticFeedback } from "./lib/haptics";
 
   let {
@@ -226,8 +226,6 @@
   const numbers = $derived(frame ? numberLines(frame, offsetDb) : []);
   const bandRows = $derived(frame ? bandLines(frame.bands.centres, frame.bands.levelsDb) : []);
   let sheetOpen = $state(false);
-  // While the moment sheet is up, back closes it before anything else.
-  $effect(() => (sheetOpen ? pushOverlay(() => (sheetOpen = false)) : undefined));
   let openTile = $state<Tile["id"] | null>(null);
   let noKnobOpen = $state(false);
 
@@ -264,22 +262,20 @@
 <section class="live" class:saving>
   <Header title={setupName} sub={frame ? listeningLabel(frame.timeSeconds) : "Starting"} moment={momentWordNow} onmoment={() => (sheetOpen = !sheetOpen)} />
 
-  {#if sheetOpen}
-    <section class="g sheet" aria-label="What is happening now">
-      <div class="moment-grid">
-        {#each momentButtons(venue) as b (b.id)}
-          <button type="button" class="moment" aria-pressed={moment?.moment === b.id} onclick={() => { onPickMoment(b.id); sheetOpen = false; }}>{b.label}</button>
-        {/each}
-      </div>
-      <span class="small dim">{momentNote}</span>
-      {#if moment?.status === "manual"}
-        <button type="button" class="textbtn" onclick={() => { onAutoMoment(); sheetOpen = false; }}>
-          Go back to automatic{moment.automatic ? ` (Etí hears ${momentLabel(moment.automatic, venue).toLowerCase()})` : ""}
-        </button>
-      {/if}
-      <button type="button" class="end" onclick={() => { sheetOpen = false; onStop(); }}>End service</button>
-    </section>
-  {/if}
+  <Sheet open={sheetOpen} label="What is happening now" onclose={() => (sheetOpen = false)}>
+    <div class="moment-grid">
+      {#each momentButtons(venue) as b (b.id)}
+        <button type="button" class="moment" aria-pressed={moment?.moment === b.id} onclick={() => { onPickMoment(b.id); sheetOpen = false; }}>{b.label}</button>
+      {/each}
+    </div>
+    <span class="small dim">{momentNote}</span>
+    {#if moment?.status === "manual"}
+      <button type="button" class="textbtn" onclick={() => { onAutoMoment(); sheetOpen = false; }}>
+        Go back to automatic{moment.automatic ? ` (Etí hears ${momentLabel(moment.automatic, venue).toLowerCase()})` : ""}
+      </button>
+    {/if}
+    <button type="button" class="end" onclick={() => { sheetOpen = false; onStop(); }}>End service</button>
+  </Sheet>
 
   {#if split.primary}
     {@const n = split.primary}
@@ -436,13 +432,6 @@
   }
   .live.saving {
     filter: brightness(0.7);
-  }
-  .sheet {
-    border-radius: 24px;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
   }
   .moment-grid {
     display: grid;

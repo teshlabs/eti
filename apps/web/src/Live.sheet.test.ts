@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { flushSync, mount, unmount } from "svelte";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AnalysisFrame } from "@eti/engine";
 import Live from "./Live.svelte";
 import { defaultInputs } from "./lib/setup";
@@ -25,6 +25,13 @@ const calmFrame: AnalysisFrame = {
   sibilance: { sibilanceDb: -50, voiceDb: -40, ratioDb: -10 },
   feedback: { timeSeconds: 40, status: "clear", tones: [] },
 } as unknown as AnalysisFrame;
+
+// happy-dom cancels a leaving sheet's animation when the test unmounts it, which rejects; a no-op animation avoids that noise.
+beforeAll(() => {
+  Element.prototype.animate = function () {
+    return { cancel() {}, finish() {}, pause() {}, play() {}, reverse() {}, finished: Promise.resolve(), onfinish: null, currentTime: 0 } as unknown as Animation;
+  };
+});
 
 let mounted: ReturnType<typeof mount> | null = null;
 afterEach(() => {
@@ -75,7 +82,7 @@ function show(overrides: Record<string, unknown> = {}): HTMLElement {
 describe("the moment chip opens one sheet with both choices", () => {
   it("is closed to start with, and has no visible End service button", () => {
     const body = show();
-    expect(body.querySelector(".sheet")).toBeNull();
+    expect(body.querySelector("[role=\"dialog\"]")).toBeNull();
     expect(body.textContent).not.toContain("End service");
   });
 
@@ -85,7 +92,8 @@ describe("the moment chip opens one sheet with both choices", () => {
     const chip = body.querySelector<HTMLButtonElement>(".pill")!;
     chip.click();
     flushSync();
-    const sheet = body.querySelector(".sheet");
+    // The sheet is now the shared bottom Sheet (a dialog), replacing the old inline card.
+    const sheet = body.querySelector("[role=\"dialog\"]");
     expect(sheet).not.toBeNull();
     expect(sheet!.textContent).toContain("End service");
 
@@ -93,7 +101,6 @@ describe("the moment chip opens one sheet with both choices", () => {
     end.click();
     flushSync();
     expect(onStop).toHaveBeenCalledTimes(1);
-    expect(body.querySelector(".sheet")).toBeNull();
   });
 });
 

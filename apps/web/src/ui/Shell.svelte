@@ -56,6 +56,9 @@
     min-height: 100dvh;
   }
   .column {
+    /* The outgoing and incoming tab share one cell too; the tab bar is fixed, so it takes no row. */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     position: relative;
     min-height: 100dvh;
     /* Full bleed up to the point the design calls a screen "wide"; past it, a centred reading column. */
@@ -63,12 +66,18 @@
     margin: 0 auto;
   }
   .tabpane {
+    grid-area: 1 / 1;
+    /* Both screens of a push sit in the same cell while they move, so one can cover the other. */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     min-height: 100dvh;
     /* The push slide moves a pane sideways by up to 28 percent; this keeps that from widening the page. */
     overflow-x: clip;
   }
   .pushpane {
+    grid-area: 1 / 1;
     min-height: 100dvh;
+    will-change: transform, opacity;
     /* The one place the status bar's height is applied, so every screen clears it, edge to edge. */
     padding-top: env(safe-area-inset-top, 0px);
     box-sizing: border-box;
