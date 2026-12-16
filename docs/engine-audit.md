@@ -46,7 +46,7 @@ Not audited: see the list above.
 
 | Decision | Claims | Tests | Known answers? | Notes |
 | --- | --- | --- | --- | --- |
-| Listen guard (clipping, silent, handling, covered) | Refuse to advise on bad input | guard.test.ts, 10 cases | Synthetic signals | Thresholds are tuned constants; see finding 5 |
+| Listen guard (clipping, silent, handling, covered) | Refuse to advise on bad input | guard.test.ts, 19 cases | Synthetic signals | Thresholds are tuned constants; see finding 5 |
 | Ambient floor | 5th percentile of 100 ms A-weighted levels over 10 minutes | ambient-floor.test.ts | Yes | See question 4 |
 | Program gate | Opens after 2 s of moment, level 12 dB over floor, something heard; closes after 5 s | program-gate.test.ts, 156 lines | Yes for the timing | The 12 dB and 0.6 score values are provisional |
 | Clarity (STI) | Speech transmission index from echo and per-octave speech to noise | clarity.test.ts | Partly | STI maths lives in dsp/clarity/sti, not read. Words bands (0.60 and 0.45) follow IEC 60268-16 |
