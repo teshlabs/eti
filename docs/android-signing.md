@@ -66,8 +66,38 @@ download it.
 
 If a secret is missing the run stops straight away and names which one.
 
-## Debug builds
+## Debug builds: one fixed key
 
-Every push to the `phase-6` branch builds a debug APK with no key needed. It is signed with
-a throwaway debug key, so it cannot update a release install; uninstall one before
-installing the other.
+Debug APKs from main must all carry the same signature. If each build used a fresh key, a
+newer APK could not install over an older one, and Google Sign-In (which checks the
+certificate fingerprint) could never be set up. So there is one debug key, kept only as
+GitHub Actions secrets, never in the repo.
+
+Make it once, the same way as the release key (steps 1 to 3 above), with a different file and
+alias:
+
+```
+keytool -genkeypair -v -keystore eti-debug.jks -alias etidebug -keyalg RSA -keysize 2048 -validity 10000 -storepass CHOOSE_A_PASSWORD -keypass CHOOSE_A_PASSWORD -dname "CN=Eti Debug, O=Tesh Labs"
+base64 -w0 eti-debug.jks
+```
+
+Add four more secrets under Settings, Secrets and variables, Actions:
+
+| Name | Value |
+| --- | --- |
+| `ETI_DEBUG_KEYSTORE_BASE64` | the long line |
+| `ETI_DEBUG_KEYSTORE_PASSWORD` | the password you chose |
+| `ETI_DEBUG_KEY_ALIAS` | `etidebug` |
+| `ETI_DEBUG_KEY_PASSWORD` | the same password |
+
+Back it up as in step 3. Until the secrets exist the workflow still builds, but warns and signs
+with a throwaway key, so that APK will not install over the previous one.
+
+To read the fingerprint Google needs (Part D), run in the Codespace:
+
+```
+keytool -list -v -keystore eti-debug.jks -alias etidebug
+```
+
+The SHA-1 line is the one. Installing a debug build signed with this key over one signed with
+a throwaway key needs one uninstall first; after that, updates install over each other.

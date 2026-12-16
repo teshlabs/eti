@@ -19,6 +19,18 @@ android {
         }
     }
     signingConfigs {
+        // One fixed debug key, held as a GitHub Actions secret, so a newer debug APK installs over
+        // an older one and Google Sign-In sees the same certificate fingerprint every time.
+        // Without it (a local build) Gradle falls back to its own throwaway debug key.
+        debug {
+            def debugKeystore = System.getenv("ETI_DEBUG_KEYSTORE_FILE")
+            if (debugKeystore) {
+                storeFile file(debugKeystore)
+                storePassword System.getenv("ETI_DEBUG_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ETI_DEBUG_KEY_ALIAS")
+                keyPassword System.getenv("ETI_DEBUG_KEY_PASSWORD")
+            }
+        }
         release {
             // Only filled in when CI provides the key. Without it the release build comes out
             // unsigned, which the workflow refuses to publish.
