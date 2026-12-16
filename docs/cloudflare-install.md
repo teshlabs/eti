@@ -1,54 +1,27 @@
-# Publishing the install link to Cloudflare
+# Installing Etí and how updates reach the phone
 
-Daniel gets the app from one link, `/install` on the site Cloudflare already serves, not from
-a GitHub artifact. That page and the debug APK behind it are published by Android CI after
-every merge to main, by writing straight into an R2 bucket on the same Cloudflare account
-that already deploys the site. This needs two things set up once, by whoever manages that
-Cloudflare account, before the link starts working.
+## One-time install
 
-## 1. Make the R2 bucket
+Open `https://eti.teshlabs.workers.dev/install` on the phone, signed in to GitHub, and tap
+Download. The button points at the `eti-debug.apk` asset of the standing `latest-debug`
+GitHub Release, which Android CI replaces after every merge to main. Nothing to configure:
+it uses the workflow's own `GITHUB_TOKEN`.
 
-In the Cloudflare dashboard, or from a computer with `wrangler` logged in:
+## Every update after that
 
-```
-npx wrangler r2 bucket create eti-installs
-```
+1. A merge to main triggers Cloudflare's own git deploy of `apps/web/dist`.
+2. `npm run build -w @eti/web` runs `scripts/emit-update-bundle.ts`, which writes
+   `dist/updates/manifest.json` and `dist/updates/<version>.zip` into that same deploy.
+3. When the app is opened, it reads the manifest from the one trusted origin, checks the
+   native-version gate, downloads the zip, verifies its SHA-256, and switches to it on the
+   next open. If the new bundle fails to start, it rolls back on its own.
 
-The name must be exactly `eti-installs`; it is already wired into `wrangler.jsonc` and
-`workers/site`.
+No Cloudflare storage, no API token and no billing are involved. Do not add an R2 binding to
+`wrangler.jsonc`: R2 cannot be enabled on this account without billing, and a binding to a
+bucket that does not exist fails the whole production deploy, which stops updates entirely.
 
-## 2. Make an API token for CI
+## When a new install is needed
 
-Cloudflare dashboard, then My Profile, then API Tokens, then Create Token, then Custom
-Token. Give it:
-
-- Permissions: Account, Workers R2 Storage, Edit.
-- Account Resources: the Tesh Labs account only.
-
-Name it something like `eti-ci-r2`. Copy the token once; Cloudflare will not show it again.
-
-## 3. Save two repository secrets
-
-On github.com open the repo, then Settings, then Secrets and variables, then Actions, then
-New repository secret. Add:
-
-| Name | Value |
-| --- | --- |
-| `CLOUDFLARE_API_TOKEN` | the token from step 2 |
-| `CLOUDFLARE_ACCOUNT_ID` | the account ID shown on the right of the Cloudflare dashboard's overview page |
-
-Neither value goes in the repo; both live only in GitHub's secret store, read by Android
-CI's debug job and nowhere else.
-
-## What happens without this
-
-Until these are set, the debug job still builds the APK and still uploads it as a GitHub
-Actions artifact, exactly as before. It skips the Cloudflare upload step and prints a
-warning in the run's log; `/install` on the site then answers with the plain "not built
-yet" page until the first successful upload after these secrets are added.
-
-## Checking it worked
-
-After the next push to main, open `https://eti.teshlabs.workers.dev/install` (or wherever
-the site's custom domain is pointed) on a phone. It should offer the APK for download
-straight away, with no sign-in.
+Only when a change needs native code the installed APK lacks (a new Capacitor plugin, a
+manifest permission). Then bump `MIN_NATIVE_VERSION` in `emit-update-bundle.ts`; the app
+says so instead of loading a bundle it cannot run, and the install link has the new APK.

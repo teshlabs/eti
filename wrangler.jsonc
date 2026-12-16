@@ -2,24 +2,16 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "eti",
   "compatibility_date": "2026-12-09",
-  // Mostly static assets, still deployed automatically by Cloudflare's own git integration
-  // on every push; workers/site adds only /install and the debug APK it serves (built by
-  // Android CI, not by this build), via run_worker_first below. The reasoner Worker
-  // (workers/brain) is a separate, later-phase Worker, not this one.
-  "main": "workers/site/src/index.ts",
+  // Pure static assets. The self-update manifest and bundle (dist/updates/) and the install
+  // page (install.html) are both plain files in this build, so no Worker script and no storage
+  // binding is needed. An R2 binding was tried here once and broke every production deploy,
+  // because R2 cannot be enabled on this account without billing; keep this config storage-free.
+  // The reasoner Worker (workers/brain) is a separate, later-phase Worker, not this one.
   "assets": {
     "directory": "./apps/web/dist",
-    "binding": "ASSETS",
     // Unknown paths return index.html so the single-page app can route them.
-    "not_found_handling": "single-page-application",
-    // Only these go to the Worker script first; everything else still goes straight to the
-    // static assets, exactly as before this Worker script existed.
-    "run_worker_first": ["/install", "/install/*"]
+    "not_found_handling": "single-page-application"
   },
-  // The eti-installs bucket must exist before the first deploy: `wrangler r2 bucket create
-  // eti-installs`. Android CI writes the debug APK into it after every build; this Worker only
-  // reads it back for the /install page.
-  "r2_buckets": [{ "binding": "INSTALLS", "bucket_name": "eti-installs" }],
   // Empty on purpose: branch previews use the defaults.
   "previews": {}
 }
