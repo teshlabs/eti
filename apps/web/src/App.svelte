@@ -59,6 +59,10 @@
   import { readShowNumbers, writeShowNumbers } from "./lib/show-numbers";
   import { defaultMixer, fitFeeds, mixerLine as mixerLineOf, profileFor, reconcileChannels, stageMonitorCount, type MixerRecord } from "./lib/mixer-setup";
   import { roomStatus, type RoomRecord } from "./lib/room-store";
+  import { CapacitorUpdater } from "@capgo/capacitor-updater";
+  import { checkForUpdate } from "./lib/self-update";
+  import { describeLastChecked, describeOutcome, readLastChecked, writeLastChecked } from "./lib/update-status";
+  import { UPDATE_MANIFEST_URL, UPDATE_ORIGIN } from "./lib/update-origin";
 
   type Screen = "idle" | "asking" | "live" | "failed";
 
@@ -526,6 +530,44 @@
     await refreshUsage();
   }
 
+  // The self-updating web bundle: on a plain web build there is nothing to update (the page
+  // served is already the latest), so all of this stays inert off the native app.
+  let updateBundleVersion = $state("builtin");
+  let updateLastChecked = $state<string | null>(Capacitor.isNativePlatform() ? readLastChecked(localStorage) : null);
+  let updateMessage = $state("");
+  let updateChecking = $state(false);
+
+  async function refreshUpdateInfo(): Promise<void> {
+    if (!Capacitor.isNativePlatform()) return;
+    const { bundle } = await CapacitorUpdater.current();
+    updateBundleVersion = bundle.version;
+  }
+
+  /** Checked once when the app opens, and again from About's "Check now"; never on a timer, and
+   * never while a service is being listened to (checkForUpdate itself skips the network call then,
+   * read fresh here each time so a check started from About reflects the session's true state). */
+  async function checkForUpdates(): Promise<void> {
+    if (!Capacitor.isNativePlatform()) return;
+    updateChecking = true;
+    const result = await checkForUpdate({
+      manifestUrl: UPDATE_MANIFEST_URL,
+      trustedOrigin: UPDATE_ORIGIN,
+      isListening: recognitionStatus !== "off",
+      fetchManifest: (url) => fetch(url),
+      updater: CapacitorUpdater,
+    });
+    updateMessage = describeOutcome(result);
+    if (result.outcome !== "deferred-listening") {
+      updateLastChecked = new Date().toISOString();
+      writeLastChecked(localStorage, updateLastChecked);
+    }
+    await refreshUpdateInfo();
+    updateChecking = false;
+  }
+
+  void refreshUpdateInfo();
+  void checkForUpdates();
+
   async function stop(): Promise<void> {
     loopTimers.forEach(clearInterval);
     loopTimers = [];
@@ -683,6 +725,12 @@
       onUsageToggle={(on) => void toggleUsage(on)}
       onUsageShare={() => void shareUsageNumbers()}
       onUsageDelete={() => void deleteUsage()}
+      isNative={Capacitor.isNativePlatform()}
+      updateVersion={updateBundleVersion}
+      updateChecked={describeLastChecked(updateLastChecked, new Date())}
+      {updateMessage}
+      {updateChecking}
+      onCheckUpdate={() => void checkForUpdates()}
       onBack={() => goBack("main")}
     />
   {:else if view === "report" && reportShown}
