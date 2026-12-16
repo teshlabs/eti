@@ -5,6 +5,7 @@ import "./app.css";
 import App from "./App.svelte";
 import { bootWithRollback } from "./lib/boot-guard";
 import { installToggleHaptics } from "./lib/haptics";
+import { watchKeyboard } from "./lib/keyboard";
 import { setupServiceWorker } from "./lib/service-worker";
 import { themeStore } from "./theme";
 import { watchVisibility } from "./ui/motion";
@@ -13,6 +14,8 @@ import { watchVisibility } from "./ui/motion";
 themeStore();
 // Every switch in the app answers a press with a light haptic, wired once here.
 installToggleHaptics(document);
+// A focused field is kept in view when the keyboard opens.
+watchKeyboard(document, window.visualViewport);
 // Animations pause while the app is hidden.
 watchVisibility();
 

@@ -13,10 +13,20 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <item name="android:windowBackground">@color/eti_base</item>
+        <item name="android:navigationBarColor">@color/eti_base</item>
     </style>
 
 
+    <!-- The launch screen: the default theme's page colour with the app icon, handed straight to the
+         app's own theme, so there is no white or unstyled frame between them. The colour cannot follow
+         a light theme here (it is fixed before any code runs); the web view takes the saved colour
+         the moment it exists. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/eti_base</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+        <item name="android:windowBackground">@color/eti_base</item>
+        <item name="android:navigationBarColor">@color/eti_base</item>
     </style>
 </resources>

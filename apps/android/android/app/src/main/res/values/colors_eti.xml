@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Graphite and bone, the default theme's page colour (apps/web/src/theme/tokens.ts, BASE.Bone). -->
+    <color name="eti_base">#151412</color>
+</resources>
