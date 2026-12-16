@@ -10,13 +10,50 @@
     { id: "reports", label: "Reports", icon: "M5 20V10M10 20V4M15 20v-7M20 20v-4" },
   ];
 
-  /** The floating tab bar: a glass pill, four items, the active one on an accSoft pill. */
+  /** The floating tab bar: a glass pill, four items, the active one marked by a pill that slides to it. */
   let { active, onselect }: { active: TabId; onselect: (id: TabId) => void } = $props();
+
+  let nav: HTMLElement | undefined = $state();
+  const items = new Map<TabId, HTMLElement>();
+  let pill = $state<{ left: number; width: number } | null>(null);
+
+  function registerItem(node: HTMLElement, id: TabId): { destroy(): void } {
+    items.set(id, node);
+    return { destroy: () => items.delete(id) };
+  }
+
+  function place(): void {
+    const el = items.get(active);
+    if (!nav || !el) return;
+    const navBox = nav.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    pill = { left: box.left - navBox.left, width: box.width };
+  }
+
+  $effect(() => {
+    // Re-read on every change of the active tab; also watch the bar's own size, so a width
+    // change (resize, orientation, 130 percent font size) keeps the pill on the right item.
+    active;
+    place();
+    if (!nav || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(place);
+    ro.observe(nav);
+    return () => ro.disconnect();
+  });
 </script>
 
-<nav class="g cap" aria-label="Main">
+<nav class="g cap" aria-label="Main" bind:this={nav}>
+  {#if pill}
+    <span class="pill k-ease" style="transform: translateX({pill.left}px); width: {pill.width}px" aria-hidden="true"></span>
+  {/if}
   {#each TABS as tab (tab.id)}
-    <button class="item" class:on={active === tab.id} aria-current={active === tab.id ? "page" : undefined} onclick={() => onselect(tab.id)}>
+    <button
+      class="item"
+      class:on={active === tab.id}
+      aria-current={active === tab.id ? "page" : undefined}
+      use:registerItem={tab.id}
+      onclick={() => onselect(tab.id)}
+    >
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d={tab.icon} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
       {tab.label}
     </button>
@@ -25,23 +62,35 @@
 
 <style>
   nav {
-    position: absolute;
-    left: 16px;
-    right: 16px;
+    position: fixed;
+    left: 50%;
     bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+    width: calc(min(520px, 100vw) - 32px);
+    transform: translateX(-50%);
     display: flex;
     gap: 4px;
     padding: 6px;
   }
+  .pill {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 0;
+    border-radius: 22px;
+    background: var(--accSoft);
+    transition: transform 0.32s var(--ease-out), width 0.32s var(--ease-out);
+    pointer-events: none;
+  }
   .item {
+    position: relative;
     flex: 1;
+    /* A link in the pictures: its padding sits outside the 44 px minimum. */
+    box-sizing: content-box;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 3px;
     padding: 7px 0;
-    /* A link in the pictures: its padding is outside the 44 px minimum. */
-    box-sizing: content-box;
     min-height: 44px;
     border: 0;
     border-radius: 22px;
@@ -54,7 +103,6 @@
     cursor: pointer;
   }
   .item.on {
-    background: var(--accSoft);
     color: var(--text);
   }
 </style>

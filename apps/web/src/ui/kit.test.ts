@@ -74,6 +74,16 @@ describe("Chip", () => {
     expect(fixed.querySelector("button")).toBeNull();
     expect(fixed.textContent).toContain("pastor and lead");
   });
+  it("only offers a minus once there is a count and a handler for it", () => {
+    const off = render(Chip as never, { name: "Kick", count: 0, onminus: vi.fn() });
+    expect(off.querySelector(".minus")).toBeNull();
+    const onNoHandler = render(Chip as never, { name: "Kick", count: 1 });
+    expect(onNoHandler.querySelector(".minus")).toBeNull();
+    const onminus = vi.fn();
+    const on = render(Chip as never, { name: "Kick", count: 1, onminus });
+    (on.querySelector(".minus") as HTMLButtonElement).click();
+    expect(onminus).toHaveBeenCalledOnce();
+  });
 });
 
 describe("StepDots", () => {
@@ -95,6 +105,35 @@ describe("TabBar", () => {
     expect(items.map((b) => b.getAttribute("aria-current"))).toEqual([null, "page", null, null]);
     items[2]?.click();
     expect(onselect).toHaveBeenCalledWith("learn");
+  });
+
+  it("slides its pill to sit behind whichever item is active", () => {
+    const rects: Record<string, { left: number; width: number }> = {
+      nav: { left: 0, width: 400 },
+      Live: { left: 0, width: 100 },
+      Setup: { left: 100, width: 100 },
+      Learn: { left: 200, width: 100 },
+      Reports: { left: 300, width: 100 },
+    };
+    const original = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement): DOMRect {
+      const key = this.tagName === "NAV" ? "nav" : (this.textContent?.trim() ?? "");
+      const r = rects[key] ?? { left: 0, width: 0 };
+      return { left: r.left, right: r.left + r.width, top: 0, bottom: 0, width: r.width, height: 0, x: r.left, y: 0, toJSON() {} } as DOMRect;
+    };
+    try {
+      const live = render(TabBar as never, { active: "live", onselect: () => {} });
+      const livePill = live.querySelector(".pill") as HTMLElement;
+      expect(livePill.style.transform).toBe("translateX(0px)");
+      expect(livePill.style.width).toBe("100px");
+
+      const reports = render(TabBar as never, { active: "reports", onselect: () => {} });
+      const reportsPill = reports.querySelector(".pill") as HTMLElement;
+      expect(reportsPill.style.transform).toBe("translateX(300px)");
+      expect(reportsPill.style.width).toBe("100px");
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = original;
+    }
   });
 });
 

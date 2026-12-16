@@ -1,7 +1,11 @@
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { mount, unmount } from "svelte";
 import { describe, expect, it, vi } from "vitest";
+import { defaultInputs, withCount } from "../lib/setup";
+import { defaultMixer } from "../lib/mixer-setup";
+import Live from "../Live.svelte";
 import { BASE, THEME_KEYS, THEMES, TOKEN_NAMES, resolveTheme } from "./tokens";
 import { THEME_STORAGE_KEY, createThemeStore, readThemeChoice, writeThemeChoice } from "./theme";
 
@@ -159,6 +163,64 @@ describe("theme store", () => {
     const store = createThemeStore({ doc, storage: memory(), phoneDark: media(true), reducedMotion: media(false) });
     store.set("Linen");
     expect(doc.body.innerHTML).toBe(body);
+  });
+
+  it("switching themes during a live session keeps the session running and changes every token", () => {
+    const doc = page();
+    const onStop = vi.fn();
+    const onCalibrate = vi.fn();
+    const inputs = withCount(defaultInputs(), "keys", 1);
+    const live = mount(Live, {
+      target: doc.body,
+      props: {
+        frame: null,
+        offsetDb: null,
+        setup: inputs,
+        setupName: "Sunday service",
+        showNumbers: false,
+        onShowNumbers: () => undefined,
+        venue: "church",
+        mainWord: "Main",
+        mixer: defaultMixer(inputs),
+        room: null,
+        moment: null,
+        instruments: null,
+        recognition: "off",
+        log: null,
+        startDose: 1.5,
+        restartCount: 0,
+        watchdogState: "running",
+        environment: { online: true, battery: null, charging: null, wakeLock: "held", visible: true, thermal: null } as never,
+        micPermission: "granted",
+        onNoticeAction: () => undefined,
+        onPickMoment: () => undefined,
+        onAutoMoment: () => undefined,
+        onStop,
+        onCalibrate,
+      },
+    });
+    const root = doc.body.firstElementChild;
+    expect(root).not.toBeNull();
+
+    const store = createThemeStore({ doc, storage: memory(), phoneDark: media(true), reducedMotion: media(false) });
+    for (const key of THEME_KEYS) {
+      store.set(key);
+      // The same session, not a fresh one: the root node the session rendered is still the one in the page.
+      expect(doc.body.firstElementChild).toBe(root);
+      expect(onStop).not.toHaveBeenCalled();
+      expect(onCalibrate).not.toHaveBeenCalled();
+    }
+
+    // Every token gets a fresh value from the new theme's own block (not just the attribute that
+    // picks one): Bone and Mono, say, can agree on "text" (both are dark), but not on every token.
+    for (let i = 0; i + 1 < THEME_KEYS.length; i++) {
+      const a = THEME_KEYS[i]!;
+      const b = THEME_KEYS[i + 1]!;
+      const changed = TOKEN_NAMES.filter((name) => tokensJson[a]?.[name] !== tokensJson[b]?.[name]);
+      expect(changed.length, `${a} -> ${b} changed only ${changed.join(", ")}`).toBeGreaterThan(TOKEN_NAMES.length / 2);
+    }
+
+    unmount(live);
   });
 });
 

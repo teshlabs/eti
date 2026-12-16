@@ -9,10 +9,13 @@
     "preview": "vite preview",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
-    "build:fixtures": "vite build --config vite.fixtures.config.ts"
+    "build:fixtures": "vite build --config vite.fixtures.config.ts",
+    "test:visual": "playwright test"
   },
   "dependencies": {
+    "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.3.8",
+    "@capacitor/haptics": "^8.0.2",
     "@capacitor/status-bar": "^8.0.4",
     "@eti/dsp": "^0.0.0",
     "@eti/engine": "^0.0.0",
@@ -21,9 +24,13 @@
     "svelte": "^5.60.2"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@types/pngjs": "^6.0.5",
     "fake-indexeddb": "^6.2.9",
     "happy-dom": "^21.0.4",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
     "svelte-check": "^4.7.9",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"

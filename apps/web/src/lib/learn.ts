@@ -1,4 +1,4 @@
-import { getProblem } from "@eti/knowledge";
+import { getProblem, type Problem } from "@eti/knowledge";
 import type { Card, NoKnob } from "@eti/engine";
 import type { MixerProfile } from "@eti/mixers";
 import type { MeterRow, RowState } from "./rows";
@@ -91,6 +91,24 @@ export function learnFromRow(row: MeterRow, profile: MixerProfile, cards: readon
     matters: "Etí only says Too loud or Too quiet when it has measured it. When it cannot tell, it says so and does not guess.",
     where: null,
     careful: "If something sounds wrong to you, trust your ears and make a small change.",
+    notes: [],
+    active: false,
+  };
+}
+
+/**
+ * One entry of the knowledge bank, read for its own sake on the Learn tab rather than because it is
+ * happening right now. There is no live card or fix instance behind it, so there is nothing to show
+ * in "Where" and no "back to the card" link.
+ */
+export function learnFromProblem(problem: Problem): LearnTopic {
+  return {
+    stateWord: problem.measurable ? "Learn" : "Not measured yet",
+    title: problem.name,
+    means: problem.words.means,
+    matters: problem.words.matters,
+    where: null,
+    careful: problem.words.careful,
     notes: [],
     active: false,
   };

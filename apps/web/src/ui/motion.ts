@@ -132,3 +132,31 @@ export function watchVisibility(doc: Document = document): () => void {
 export function nextChipCount(count: number): number {
   return count >= 8 ? 0 : count + 1;
 }
+
+/** Tab change: the screen cross-fades with an 8 px rise. Reduced motion: a shorter plain fade. */
+export function tabEnter(_node: Element, opts: { reduced?: boolean } = {}): TransitionConfig {
+  const reduced = opts.reduced ?? prefersReducedMotion();
+  if (reduced) return { duration: MS.reduced, easing: (t) => t, css: (t) => `opacity: ${t}` };
+  return { duration: 240, easing: easeOut, css: (t, u) => `opacity: ${t}; transform: translateY(${8 * u}px)` };
+}
+export function tabLeave(_node: Element, opts: { reduced?: boolean } = {}): TransitionConfig {
+  const reduced = opts.reduced ?? prefersReducedMotion();
+  return { duration: reduced ? Math.min(240, MS.reduced) : 240, easing: (t) => t, css: (t) => `opacity: ${t}` };
+}
+
+/**
+ * Pushing a new screen on: it slides in from the right (or, going back, from the left) by 28 percent
+ * of its own width while it fades in, over .32 s. The screen it replaces does the same in reverse.
+ */
+export function pushEnter(_node: Element, opts: { back?: boolean; reduced?: boolean } = {}): TransitionConfig {
+  const reduced = opts.reduced ?? prefersReducedMotion();
+  if (reduced) return { duration: MS.reduced, easing: (t) => t, css: (t) => `opacity: ${t}` };
+  const from = opts.back ? -28 : 28;
+  return { duration: MS.push, easing: easeOut, css: (t) => `opacity: ${t}; transform: translateX(${from * (1 - t)}%)` };
+}
+export function pushLeave(_node: Element, opts: { back?: boolean; reduced?: boolean } = {}): TransitionConfig {
+  const reduced = opts.reduced ?? prefersReducedMotion();
+  if (reduced) return { duration: MS.reduced, easing: (t) => t, css: (t) => `opacity: ${t}` };
+  const to = opts.back ? 28 : -28;
+  return { duration: MS.push, easing: easeOut, css: (t) => `opacity: ${t}; transform: translateX(${to * (1 - t)}%)` };
+}

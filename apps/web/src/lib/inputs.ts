@@ -113,3 +113,8 @@ export const TYPICAL_BAND: Readonly<Record<string, number>> = {
 };
 
 export const MAX_COUNT = 24;
+
+/** Tapping a Setup chip adds one; past the maximum it is easier to start over than to count up again. */
+export function nextChipCount(count: number): number {
+  return count >= MAX_COUNT ? 0 : count + 1;
+}

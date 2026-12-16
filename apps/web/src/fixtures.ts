@@ -104,8 +104,7 @@ const homeProps = (setups: SetupRecord[]) => ({
   hasRoom: false,
   asking: false,
   failure: "",
-  services: [{ id: 1, startedAt: 1_700_000_000_000, durationSeconds: 5400, headline: "Mostly in range", inRangeShare: 0.82 }],
-  lastNotes: null,
+  lastNotes: { startedAt: 1_700_000_000_000, notes: ["Ring out the main voice mic before service. It rang twice near 2.5 kHz.", "Start the keyboard a little lower. It covered the voice in praise."] },
   resumable: false,
   batteryLow: false,
   onSoundcheck: noop,
@@ -113,7 +112,6 @@ const homeProps = (setups: SetupRecord[]) => ({
   onResume: noop,
   onFinishLeftover: noop,
   onSetup: noop,
-  onOpenReport: noop,
   onAbout: noop,
   onOpenSetup: noop,
   onAddSetup: noop,
@@ -121,7 +119,7 @@ const homeProps = (setups: SetupRecord[]) => ({
   onCopySetup: noop,
   onDeleteSetup: noop,
 });
-section("home-no-setup", "Home: no setup yet", (t) => mount(Home, { target: t, props: { ...homeProps([setupRecord("My church", false)]), services: [] } }));
+section("home-no-setup", "Home: no setup yet", (t) => mount(Home, { target: t, props: { ...homeProps([setupRecord("My church", false)]), lastNotes: null } }));
 section("home-one-setup", "Home: one setup", (t) => mount(Home, { target: t, props: homeProps([setupRecord("Sunday service", true)]) }));
 section("home-two-setups", "Home: two setups", (t) => mount(Home, { target: t, props: homeProps([setupRecord("Sunday service", true), setupRecord("Youth night", true)]) }));
 
@@ -141,8 +139,11 @@ for (const [name, dev] of [["about", false], ["about-developer", true]] as const
 }
 
 // The design kit assembled into the pictured screens, in every theme, to hold against docs/design/v2/reference.
+// LiveNumbers has no fixture here: the shipped app keeps "Show numbers" as an additive panel on the
+// resting Live screen (PR 4), not the picture's full-screen takeover, so there is no real state to check
+// it against; building one only for this suite would make the proof pass for a screen the app never shows.
 for (const theme of ["Bone", "Paper", "Linen", "Mono"]) {
-  for (const screen of ["Main", "LiveFix", "LiveFeedback", "Setup"] as const) {
+  for (const screen of ["Main", "LiveFix", "LiveFeedback", "Home", "Setup"] as const) {
     const wrap = document.createElement("section");
     wrap.className = "fixture kit";
     wrap.dataset["name"] = `kit-${theme}-${screen}`;

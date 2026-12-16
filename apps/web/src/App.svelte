@@ -11,6 +11,13 @@
   import { numberRows } from "./lib/format";
   import About from "./About.svelte";
   import { Capacitor } from "@capacitor/core";
+  import { App as CapacitorApp } from "@capacitor/app";
+  import { Shell, type TabId } from "./ui";
+  import LearnCatalog from "./LearnCatalog.svelte";
+  import ReportsList from "./ReportsList.svelte";
+  import Learn from "./Learn.svelte";
+  import type { LearnTopic } from "./lib/learn";
+  import { backStepFor, type View } from "./lib/navigation";
   import { browserDownload } from "./lib/report-share";
   import { capturePath, clearUsage, loadUsage, recordUsage, setUsageEnabled, shareUsage, usageEnabled, type CapturePath } from "./lib/usage-log";
   import { readBalanceAdvice, writeBalanceAdvice } from "./lib/balance-advice";
@@ -54,7 +61,6 @@
   import { roomStatus, type RoomRecord } from "./lib/room-store";
 
   type Screen = "idle" | "asking" | "live" | "failed";
-  type View = "main" | "about" | "calibrate" | "setup" | "mixer" | "soundcheck" | "teach" | "label" | "report";
 
   let screen = $state<Screen>("idle");
   let report = $state<CaptureReport | null>(null);
@@ -68,6 +74,53 @@
     writeShowNumbers(localStorage, on);
   }
   let view = $state<View>("main");
+  // Which floating tab is lit. Kept separate from `view` so a screen reached from inside another tab
+  // (About from Home, a report from its own card) does not silently steal the tab bar's highlight.
+  let tab = $state<TabId>("live");
+  // True for the one transition right after it, so the shell slides the new screen in from the
+  // correct side and reverses it going back; set by go() and goBack(), never read anywhere else.
+  let navBack = $state(false);
+  // Which report screen should return to: the one Home's own card opens, or the Reports tab's list.
+  let reportOrigin = $state<"home" | "reports">("home");
+  // The topic open from the Learn tab's catalog, kept apart from Live's own in-context Learn state.
+  let catalogTopic = $state<LearnTopic | null>(null);
+
+  /** Navigate forward, into a screen one level deeper. */
+  function go(next: View): void {
+    navBack = false;
+    view = next;
+  }
+  /** Navigate back, one level up (or to a sibling, when a flow restarts fresh). */
+  function goBack(next: View): void {
+    navBack = true;
+    view = next;
+  }
+  /** A tab-bar destination: switches the lit tab and goes to that tab's own top screen. */
+  function goTab(id: TabId, next: View): void {
+    tab = id;
+    go(next);
+  }
+  function selectTab(id: TabId): void {
+    if (id === tab) return;
+    if (id === "live") goTab("live", "main");
+    else if (id === "setup") goTab("setup", current ? "setup" : "main");
+    else if (id === "learn") goTab("learn", "learn");
+    else goTab("reports", "reports");
+  }
+  function openCatalogTopic(topic: LearnTopic): void {
+    catalogTopic = topic;
+    go("learnTopic");
+  }
+  /** What the hardware back button (and the Android back gesture) does: the same step each screen's
+      own back control already takes. Returns false at a tab's own top, so the caller can fall back to
+      the platform's default (minimising or closing the app). */
+  function hardwareBack(): boolean {
+    const step = backStepFor(view, reportOrigin);
+    if (!step) return false;
+    if (step.tab) goTab(step.tab, step.view);
+    else goBack(step.view);
+    return true;
+  }
   // Every place Etí listens in is a saved setup; the current one is what Live, Soundcheck and Report use.
   let setups = $state<SavedSetup[]>([]);
   let current = $state<SavedSetup | null>(null);
@@ -145,7 +198,7 @@
   // Going from step 1 to step 2 brings the channel list in line with the inputs, keeping renames.
   function toMixer(): void {
     if (current) changeMixer({ ...current.mixer, channels: reconcileChannels(current.mixer.channels, current.inputs), monitorFeeds: fitFeeds(current.mixer.monitorFeeds, stageMonitorCount(current.inputs), profileFor(current.mixer)) });
-    view = "mixer";
+    go("mixer");
   }
 
   function changeRoom(next: RoomRecord): void {
@@ -183,7 +236,7 @@
         // Saved on its next change.
       }
     })();
-    void switchTo(fresh.id).then(() => (view = "setup"));
+    void switchTo(fresh.id).then(() => goTab("setup", "setup"));
   }
 
   function renameCurrent(id: string, name: string): void {
@@ -278,9 +331,17 @@
       }
     },
   );
+  let stopBackButton: (() => void) | undefined;
+  // Android's back gesture and the hardware back button both fire this. At a tab's own top there is
+  // nothing left for the app to undo, so the platform's own default (minimise, or close) takes over.
+  void CapacitorApp.addListener("backButton", () => {
+    if (!hardwareBack()) void CapacitorApp.exitApp();
+  }).then((h) => (stopBackButton = () => h.remove()));
+
   onDestroy(() => {
     stopEnvironment?.();
     loopTimers.forEach(clearInterval);
+    stopBackButton?.();
   });
 
   function subscribeFrames(live: LiveCapture): void {
@@ -497,7 +558,8 @@
       } catch {
         // The report is still on screen; it can be saved with the PDF if the phone's storage is full.
       }
-      view = "report";
+      reportOrigin = "home";
+      go("report");
     } else {
       try {
         const db = await openDb();
@@ -525,17 +587,19 @@
     } catch {
       // Shown anyway.
     }
-    view = "report";
+    reportOrigin = "home";
+    go("report");
   }
 
-  async function openPast(id: number): Promise<void> {
+  async function openPast(id: number, origin: "home" | "reports" = "home"): Promise<void> {
     try {
       const db = await openDb();
       const stored = await loadService(db, id);
       db.close();
       if (stored) {
         reportShown = stored.report;
-        view = "report";
+        reportOrigin = origin;
+        go("report");
       }
     } catch {
       // The list only shows services that were saved, so a failure here is the phone's storage; stay on Home.
@@ -547,29 +611,29 @@
   function onNoticeAction(id: "allow-mic" | "retry" | "put-back-done"): void {
     if (id === "allow-mic" || id === "retry") retryListening();
   }
+
+  // The tab bar only shows at each tab's own top screen; a pushed detail screen hides it.
+  // Setup is a pushed, step-by-step wizard (its own back chevron, step dots, and a fixed
+  // bottom bar of its own), not a tab's resting root, so the floating tab bar stays hidden there.
+  const showTabs = $derived(view === "main" || view === "learn" || view === "reports");
 </script>
 
+<Shell {tab} pushKey={view} back={navBack} {showTabs} onTab={selectTab}>
 <main>
-  {#if view !== "report" && view !== "main"}
-    <header>
-      <span class="brand">Tesh Labs</span>
-    </header>
-  {/if}
-
   {#if view === "setup" && current}
-    <Setup value={current as SavedSetup} onChange={changeSetup} onNext={toMixer} onBack={() => (view = "main")} />
+    <Setup value={current as SavedSetup} onChange={changeSetup} onNext={toMixer} onBack={() => goTab("live", "main")} />
   {:else if view === "mixer" && mixer}
-    <Mixer value={mixer} onChange={changeMixer} onNext={() => (view = "soundcheck")} onBack={() => (view = "setup")} />
+    <Mixer value={mixer} onChange={changeMixer} onNext={() => go("soundcheck")} onBack={() => goBack("setup")} />
   {:else if view === "soundcheck"}
     <Soundcheck
       saved={room}
       onResult={changeRoom}
       onStartListening={() => {
-        view = "main";
+        goTab("live", "main");
         void start();
       }}
-      onTeach={() => (view = "teach")}
-      onBack={() => (view = "mixer")}
+      onTeach={() => go("teach")}
+      onBack={() => goBack("mixer")}
     />
   {:else if view === "teach" && mixer && current}
     <Teach
@@ -577,25 +641,31 @@
       saved={current.balance}
       onDone={(templates) => {
         commit({ ...(current as SavedSetup), balance: templates });
-        view = "main";
+        goTab("live", "main");
       }}
-      onBack={() => (view = "main")}
+      onBack={() => goBack("main")}
     />
   {:else if view === "label" && developerMode}
-    <Labelling onBack={() => (view = "main")} />
+    <Labelling onBack={() => goBack("main")} />
   {:else if view === "calibrate"}
     <Calibrate
       current={calibration}
       onSaved={(record) => {
         changeCalibration(record);
-        view = "about";
+        goBack("about");
       }}
-      onBack={() => (view = "about")}
+      onBack={() => goBack("about")}
     />
+  {:else if view === "learn"}
+    <LearnCatalog onOpen={openCatalogTopic} />
+  {:else if view === "learnTopic" && catalogTopic}
+    <Learn topic={catalogTopic} backLabel="Back to Learn" onBack={() => goBack("learn")} />
+  {:else if view === "reports"}
+    <ReportsList {services} onOpen={(id) => void openPast(id, "reports")} />
   {:else if view === "about"}
     <About
       calibrated={calibration !== null}
-      onCalibrate={() => (view = "calibrate")}
+      onCalibrate={() => go("calibrate")}
       version={__APP_VERSION__}
       {showNumbers}
       onShowNumbers={setShowNumbers}
@@ -613,10 +683,15 @@
       onUsageToggle={(on) => void toggleUsage(on)}
       onUsageShare={() => void shareUsageNumbers()}
       onUsageDelete={() => void deleteUsage()}
-      onBack={() => (view = "main")}
+      onBack={() => goBack("main")}
     />
   {:else if view === "report" && reportShown}
-    <Report report={reportShown} churchName={current?.name ?? "My church"} venue={current?.venue ?? "church"} onDone={() => (view = "main")} />
+    <Report
+      report={reportShown}
+      churchName={current?.name ?? "My church"}
+      venue={current?.venue ?? "church"}
+      onDone={() => goBack(reportOrigin === "reports" ? "reports" : "main")}
+    />
   {:else if screen === "idle" || screen === "failed" || screen === "asking"}
     {#if setup && mixer}
       <Home
@@ -634,17 +709,15 @@
         hasRoom={room !== null}
         asking={screen === "asking"}
         failure={screen === "failed" ? failure : ""}
-        {services}
         {lastNotes}
         resumable={resumable !== null}
         batteryLow={environment.battery !== null && !environment.battery.charging && environment.battery.level <= 0.15}
-        onSoundcheck={() => (view = "soundcheck")}
+        onSoundcheck={() => goTab("setup", "soundcheck")}
         onListen={() => void start()}
         onResume={() => void start(resumable)}
         onFinishLeftover={() => void finishLeftover()}
-        onSetup={() => (view = "setup")}
-        onOpenReport={(id) => void openPast(id)}
-        onAbout={() => { view = "about"; void refreshUsage(); }}
+        onSetup={() => goTab("setup", "setup")}
+        onAbout={() => { go("about"); void refreshUsage(); }}
       />
     {/if}
   {:else if report}
@@ -676,7 +749,7 @@
         onPickMoment={pickMoment}
         onAutoMoment={autoMoment}
         onStop={stop}
-        onCalibrate={() => (view = "calibrate")}
+        onCalibrate={() => go("calibrate")}
       />
       {#snippet failed(_error, reset)}
         <section class="card" role="alert">
@@ -733,10 +806,11 @@
   {#if developerMode && view === "main"}
     <Recordings bind:this={recordings} {capture} />
     {#if screen === "idle"}
-      <button class="secondary" onclick={() => (view = "label")}>Label recorded clips</button>
+      <button class="secondary" onclick={() => go("label")}>Label recorded clips</button>
     {/if}
   {/if}
 </main>
+</Shell>
 
 <style>
   main {
@@ -748,35 +822,6 @@
     gap: 18px;
     min-height: 100dvh;
   }
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 44px;
-  }
-  button.link {
-    min-height: 44px;
-    min-width: 44px;
-    background: transparent;
-    border: 0;
-    color: var(--text);
-    padding: 0;
-    font-weight: 400;
-    text-decoration: underline;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-end;
-  }
-  .brand {
-    font-weight: 600;
-    font-size: 17px;
-  }
-  h1 {
-    margin: 0;
-    font-size: 28px;
-    line-height: 32px;
-    font-weight: 600;
-  }
   h2 {
     margin: 0;
     font-size: 16px;
@@ -784,11 +829,6 @@
   }
   p {
     margin: 0;
-  }
-  .intro {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
   }
   .dim {
     color: var(--dim);
@@ -829,10 +869,6 @@
   .title {
     font-size: 18px;
     font-weight: 600;
-  }
-  .sub {
-    font-size: 13px;
-    line-height: 18px;
   }
   .card {
     background: var(--panel);
@@ -880,13 +916,7 @@
     margin: 0;
     text-align: right;
   }
-  .warn,
-  .notice {
+  .warn {
     color: var(--accent);
-  }
-  .notice {
-    border: 1px solid var(--accent);
-    border-radius: 14px;
-    padding: 12px 16px;
   }
 </style>

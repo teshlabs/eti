@@ -29,6 +29,17 @@
   import type { RoomRecord } from "./lib/room-store";
   import { advicePaused, liveNotices, splitNotices, type DecisionState, type ServiceLog, type WatchdogState } from "@eti/engine";
   import type { EnvironmentState } from "./lib/environment";
+  import { Header, GlassButton, Orb, Pill, PrimaryButton, Progress } from "./ui";
+  import { Haptics, ImpactStyle } from "@capacitor/haptics";
+
+  // Haptics are a nicety, not a feature: a device or browser with no vibrate
+  // API (desktop web, happy-dom in tests) must not throw or fail anything.
+  function hapticDidIt(): void {
+    Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+  }
+  function hapticFeedback(): void {
+    Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
+  }
 
   let {
     frame,
@@ -186,7 +197,10 @@
   const fixNote = $derived(fixHeadline(decision));
   const profile = $derived(profileFor(mixer));
   const now = (): number => frame?.timeSeconds ?? 0;
-  const didIt = (): void => void (decision = advisor.didIt(now()));
+  const didIt = (): void => {
+    hapticDidIt();
+    decision = advisor.didIt(now());
+  };
   const undone = (): void => void (decision = advisor.undone(now()));
 
   const level = $derived(frame ? roomLevel(frame, offsetDb).splA : null);
@@ -219,8 +233,17 @@
   const rta = $derived(frame ? rtaView(frame.bands.centres, frame.bands.levelsDb) : null);
   const numbers = $derived(frame ? numberLines(frame, offsetDb) : []);
   const bandRows = $derived(frame ? bandLines(frame.bands.centres, frame.bands.levelsDb) : []);
-  let momentOpen = $state(false);
+  let sheetOpen = $state(false);
   let openTile = $state<Tile["id"] | null>(null);
+  let noKnobOpen = $state(false);
+
+  // A short haptic the moment feedback takes the screen over, not on every frame it stays that way.
+  let wasFeedback = false;
+  $effect(() => {
+    const isFeedback = answer.kind === "feedback";
+    if (isFeedback && !wasFeedback) hapticFeedback();
+    wasFeedback = isFeedback;
+  });
 
   // RTA drawing: 350 by 110, 30 dB either side of the middle, frequency on a log axis from 50 Hz to 20 kHz.
   const xFor = (hz: number): number => 5 + (Math.log(hz / 50) / Math.log(20000 / 50)) * 340;
@@ -237,71 +260,85 @@
   <Learn topic={learning} onBack={() => (learning = null)} />
 {:else}
 <section class="live" class:saving>
-  <header class="slim">
-    <Mark size={22} />
-    <span class="setup-name">{setupName}</span>
-    <button type="button" class="moment-btn" aria-expanded={momentOpen} onclick={() => (momentOpen = !momentOpen)}>
-      {momentWordNow}
-    </button>
-    <span class="listen-dot" class:off={!frame} role="img" aria-label={frame ? listeningLabel(frame.timeSeconds) : "Starting"}></span>
-  </header>
+  <Header title={setupName} sub={frame ? listeningLabel(frame.timeSeconds) : "Starting"} moment={momentWordNow} onmoment={() => (sheetOpen = !sheetOpen)} />
 
-  {#if momentOpen}
-    <section class="moments" aria-label="What is happening now">
+  {#if sheetOpen}
+    <section class="g sheet" aria-label="What is happening now">
       <div class="moment-grid">
         {#each momentButtons(venue) as b (b.id)}
-          <button type="button" class="moment" aria-pressed={moment?.moment === b.id} onclick={() => { onPickMoment(b.id); momentOpen = false; }}>{b.label}</button>
+          <button type="button" class="moment" aria-pressed={moment?.moment === b.id} onclick={() => { onPickMoment(b.id); sheetOpen = false; }}>{b.label}</button>
         {/each}
       </div>
       <span class="small dim">{momentNote}</span>
       {#if moment?.status === "manual"}
-        <button type="button" class="textbtn" onclick={() => { onAutoMoment(); momentOpen = false; }}>
+        <button type="button" class="textbtn" onclick={() => { onAutoMoment(); sheetOpen = false; }}>
           Go back to automatic{moment.automatic ? ` (Etí hears ${momentLabel(moment.automatic, venue).toLowerCase()})` : ""}
         </button>
       {/if}
+      <button type="button" class="end" onclick={() => { sheetOpen = false; onStop(); }}>End service</button>
     </section>
   {/if}
 
   {#if split.primary}
-    <section class="answer" class:act={split.primary.urgent} aria-live="polite">
-      <p class="when">{split.primary.when}</p>
-      <h1>{split.primary.title}</h1>
-      <p class="dim body">{split.primary.body}</p>
-      {#if split.primary.action}
-        {@const act = split.primary.action}
-        <div class="buttons"><button type="button" class="did" onclick={() => onNotice(act.id)}>{act.label}</button></div>
+    {@const n = split.primary}
+    <section class="g notice" class:urgent={n.urgent} aria-live="polite">
+      <p class="when small dim">{n.when}</p>
+      <p class="notice-title">{n.title}</p>
+      <p class="dim body">{n.body}</p>
+      {#if n.action}
+        <GlassButton size="fix" onclick={() => onNotice(n.action!.id)}>{n.action.label}</GlassButton>
       {/if}
-    </section>
-  {:else}
-    <section class="answer" class:act={answer.act} aria-live="polite">
-      <h1>{answer.text}</h1>
-      {#if answer.where}<p class="where">{answer.where}</p>{/if}
-      {#if answer.card && answer.canDoIt}<p class="why dim">{answer.card.advice.reason}</p>{/if}
-      {#if showNumbers && answer.card?.advice.numbers}<p class="engineer">{answer.card.advice.numbers}</p>{/if}
-      {#if answer.note}
-        <p class="listening"><span class="progress" aria-hidden="true"></span>{answer.note}</p>
-      {/if}
-      {#if answer.canDoIt && answer.card}
-        {@const shown = answer.card}
-        <div class="buttons">
-          <button type="button" class="did" onclick={didIt}>I did it</button>
-          <button type="button" class="show-where" onclick={() => (learning = learnFromCard(shown, profile))}>Show me where</button>
-        </div>
-      {/if}
-      {#if front?.canUndo}
-        <div class="buttons"><button type="button" class="did" onclick={undone}>I put it back</button></div>
-      {/if}
-      {#if waitingCount > 0 && answer.kind === "fix"}<p class="small dim">{waitingCount === 1 ? "One more after this." : `${waitingCount} more after this.`}</p>{/if}
-      {#if fixNote && answer.kind === "good"}<p class="small dim">{fixNote}</p>{/if}
     </section>
   {/if}
+
+  <!-- Sounding good sits straight on the aura, no card; every other answer gets the glass card the pictures show it in. -->
+  <section class="answer" class:g={answer.kind !== "good"} class:good={answer.kind === "good"} class:act={answer.act} class:feedback={answer.kind === "feedback"} aria-live="polite">
+    {#if answer.kind === "fix"}
+      <Pill>Do this now</Pill>
+    {:else if answer.kind === "feedback"}
+      <div class="row">
+        <Orb size={64} fast />
+        <span class="feedback-label"><span class="tag">Feedback</span>{#if answer.note}{answer.note}{/if}</span>
+      </div>
+    {:else if answer.kind === "good"}
+      <Orb size={196} check />
+    {:else if answer.kind === "result"}
+      <Orb size={58} check={front?.tone === "good"} />
+    {:else if answer.kind === "checking" && front}
+      <span class="small dim">Checking</span>
+    {/if}
+    <h1>{answer.text}</h1>
+    {#if answer.kind === "checking" && front?.card.windowSeconds}
+      <Progress windowMs={front.card.windowSeconds * 1000} />
+    {/if}
+    {#if answer.where}<p class="where">{answer.where}</p>{/if}
+    {#if answer.card && answer.canDoIt}<p class="why dim">{answer.card.advice.reason}</p>{/if}
+    {#if showNumbers && answer.card?.advice.numbers}<p class="engineer">{answer.card.advice.numbers}</p>{/if}
+    {#if answer.note && answer.kind !== "feedback"}
+      <p class="listening"><span class="progress" aria-hidden="true"></span>{answer.note}</p>
+    {/if}
+    {#if answer.canDoIt && answer.card}
+      {@const shown = answer.card}
+      <div class="buttons">
+        <PrimaryButton size={answer.kind === "feedback" ? "feedback" : "fix"} onclick={didIt}>I did it</PrimaryButton>
+        {#if answer.kind !== "feedback"}
+          <GlassButton size="fix" onclick={() => (learning = learnFromCard(shown, profile))}>Show me where</GlassButton>
+        {/if}
+      </div>
+    {/if}
+    {#if front?.canUndo}
+      <div class="buttons"><PrimaryButton onclick={undone}>I put it back</PrimaryButton></div>
+    {/if}
+    {#if waitingCount > 0 && answer.kind === "fix"}<p class="small dim">{waitingCount === 1 ? "One more after this." : `${waitingCount} more after this.`}</p>{/if}
+    {#if fixNote && answer.kind === "good"}<p class="small dim">{fixNote}</p>{/if}
+  </section>
   {#if split.notes.filter((n) => n.id !== "offline").length > 0}
     <p class="small dim notes">{split.notes.filter((n) => n.id !== "offline").map((n) => n.title).join(" · ")}</p>
   {/if}
 
   <section class="tiles" class:wait={waiting !== null} aria-label="How it sounds">
     {#each tiles as tile (tile.id)}
-      <button type="button" class="tile" class:off={tile.state === "off"} aria-expanded={openTile === tile.id} onclick={() => (openTile = openTile === tile.id ? null : tile.id)}>
+      <button type="button" class="g tile" class:off={tile.state === "off"} aria-expanded={openTile === tile.id} onclick={() => (openTile = openTile === tile.id ? null : tile.id)}>
         <span class="tile-name">{tile.name}</span>
         <span class="tile-word">{tile.word}</span>
         {#if tile.bar}
@@ -314,9 +351,19 @@
     {/each}
   </section>
   {#if waiting}<p class="small dim wait-note">{waiting.note}</p>{/if}
-  {#each decision.noKnob as item (item.problemId)}
-    <button type="button" class="no-knob dim" onclick={() => (learning = learnFromNoKnob(item))}>{item.title}. {item.note}.</button>
-  {/each}
+  {#if decision.noKnob.length > 0}
+    <!-- No picture shows this list; it folds into its own tap-to-expand row, like the tiles, rather than sitting as its own row of buttons on the resting screen. -->
+    <button type="button" class="no-knob-toggle dim" aria-expanded={noKnobOpen} onclick={() => (noKnobOpen = !noKnobOpen)}>
+      {decision.noKnob.length === 1 ? "One thing with no control to fix it" : `${decision.noKnob.length} things with no control to fix them`}
+    </button>
+    {#if noKnobOpen}
+      <section class="detail" aria-live="polite">
+        {#each decision.noKnob as item (item.problemId)}
+          <button type="button" class="no-knob dim" onclick={() => (learning = learnFromNoKnob(item))}>{item.title}. {item.note}.</button>
+        {/each}
+      </section>
+    {/if}
+  {/if}
   {#if openTile}
     <section class="detail" aria-live="polite">
       {#if openTile === "loud"}
@@ -356,8 +403,8 @@
       </dl>
       {#if rta}
         <svg width="100%" viewBox="0 0 350 110" role="img" aria-label="Third-octave curve against the target">
-          {#if programPresent}<path d={line(rta.filter((p) => !Number.isNaN(p.targetDb)).map((p) => ({ hz: p.hz, v: p.targetDb })))} fill="none" stroke="#8a8980" stroke-width="1.5" stroke-dasharray="5 5" />{/if}
-          <path d={line(rta.map((p) => ({ hz: p.hz, v: p.levelDb })))} fill="none" stroke="#ecebe6" stroke-width="2" />
+          {#if programPresent}<path d={line(rta.filter((p) => !Number.isNaN(p.targetDb)).map((p) => ({ hz: p.hz, v: p.targetDb })))} fill="none" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="5 5" />{/if}
+          <path d={line(rta.map((p) => ({ hz: p.hz, v: p.levelDb })))} fill="none" stroke="var(--text)" stroke-width="2" />
         </svg>
         <p class="small dim">{programPresent ? "Line is the room, dashes are the target. 50 Hz to 20 kHz." : "Room noise: nothing is playing, so there is no target. 50 Hz to 20 kHz."}</p>
       {/if}
@@ -370,7 +417,6 @@
       <span>Show numbers</span>
       <span class="switch" class:on={showNumbers} aria-hidden="true"><span class="knob"></span></span>
     </button>
-    <button type="button" class="end" onclick={onStop}>End service</button>
   </footer>
 </section>
 {/if}
@@ -383,48 +429,15 @@
   .live {
     display: flex;
     flex-direction: column;
-    gap: 28px;
+    gap: 18px;
+    padding: 0 16px 24px;
   }
   .live.saving {
     filter: brightness(0.7);
   }
-  .slim {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-  }
-  .setup-name {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 15px;
-    color: var(--dim);
-  }
-  .moment-btn {
-    min-height: 44px;
-    padding: 0 4px;
-    background: transparent;
-    border: 0;
-    color: var(--text);
-    font: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .listen-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--text);
-    flex: none;
-  }
-  .listen-dot.off {
-    background: var(--border);
-  }
-  .moments {
+  .sheet {
+    border-radius: 24px;
+    padding: 16px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -441,6 +454,7 @@
     background: transparent;
     color: var(--text);
     font: inherit;
+    letter-spacing: inherit;
     font-size: 15px;
     cursor: pointer;
   }
@@ -457,30 +471,86 @@
     border: 0;
     color: var(--text);
     font: inherit;
+    letter-spacing: inherit;
     font-size: 15px;
     text-decoration: underline;
     cursor: pointer;
   }
+  .end {
+    align-self: flex-start;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border-strong);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    letter-spacing: inherit;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .notice {
+    border-radius: 24px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .notice.urgent {
+    border-color: var(--acc);
+  }
+  .notice-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+  }
   .answer {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 8px 0 0;
+    gap: 14px;
+  }
+  .answer.g {
+    border-radius: 32px;
+    padding: 22px 20px 20px;
+  }
+  .answer.good {
+    align-items: center;
+    text-align: center;
+    padding: 10px 4px 4px;
   }
   .answer h1 {
     margin: 0;
-    font-size: 34px;
-    line-height: 38px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-size: 30px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .answer.good h1 {
+    font-size: 36px;
+    margin-top: 8px;
   }
   .answer.act h1 {
-    color: var(--accent);
+    color: var(--acc);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .feedback-label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 15px;
+  }
+  .tag {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--acc);
   }
   .when {
     margin: 0;
     font-size: 13px;
-    color: var(--dim);
   }
   .body,
   .where,
@@ -488,6 +558,16 @@
     margin: 0;
     font-size: 16px;
     line-height: 22px;
+  }
+  .answer.good .where,
+  .answer.good .why {
+    text-align: center;
+  }
+  .where {
+    padding: 14px;
+    border-radius: 24px;
+    background: var(--well, rgba(0, 0, 0, 0.1));
+    border: 1px solid var(--border);
   }
   .engineer {
     margin: 0;
@@ -514,18 +594,21 @@
   .buttons {
     display: flex;
     gap: 10px;
-    padding-top: 6px;
   }
-  .did {
+  .buttons > :global(*) {
     flex: 1;
-    min-height: 52px;
-    border-radius: 12px;
+  }
+  .no-knob-toggle {
+    align-self: flex-start;
+    min-height: 44px;
+    text-align: left;
+    background: transparent;
     border: 0;
-    background: var(--accent);
-    color: var(--bg);
+    padding: 0 2px;
     font: inherit;
-    font-size: 17px;
-    font-weight: 600;
+    letter-spacing: inherit;
+    font-size: 14px;
+    text-decoration: underline;
     cursor: pointer;
   }
   .no-knob {
@@ -535,56 +618,41 @@
     border: 0;
     padding: 0 2px;
     font: inherit;
+    letter-spacing: inherit;
     font-size: 14px;
     text-decoration: underline;
-  }
-  .show-where {
-    flex: 1;
-    min-height: 52px;
-    border-radius: 12px;
-    border: 1.5px solid var(--border-strong);
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    font-size: 16px;
     cursor: pointer;
   }
   .notes {
-    margin: -12px 0 0;
+    margin: -4px 0 0;
   }
   .tiles {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-top: 1px solid var(--rule);
-  }
-  .tile:nth-child(5) {
-    grid-column: 1 / -1;
+    gap: 10px;
   }
   .tile {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
+    gap: 8px;
     min-height: 96px;
-    padding: 16px 12px 14px 0;
-    background: transparent;
+    padding: 14px 14px 15px;
+    border-radius: 24px;
     border: 0;
-    border-bottom: 1px solid var(--rule);
     color: var(--text);
     font: inherit;
+    letter-spacing: inherit;
     text-align: left;
     cursor: pointer;
   }
-  .tile:nth-child(even) {
-    padding-left: 16px;
-    border-left: 1px solid var(--rule);
-  }
   .tile-name {
-    font-size: 13px;
+    font-size: 12px;
+    font-weight: 500;
     color: var(--dim);
   }
   .tile-word {
-    font-size: 20px;
+    font-size: 19px;
     line-height: 24px;
     font-weight: 500;
   }
@@ -600,32 +668,33 @@
   .bar-track {
     position: relative;
     align-self: stretch;
-    height: 4px;
+    height: 8px;
     margin-top: auto;
-    background: var(--rule);
-    border-radius: 2px;
+    background: var(--track);
+    border-radius: 4px;
   }
   .bar-zone {
     position: absolute;
-    top: -2px;
-    bottom: -2px;
-    background: var(--border-strong);
-    border-radius: 2px;
+    top: 0;
+    bottom: 0;
+    background: var(--zone);
+    border-radius: 4px;
   }
   .bar-level {
     position: absolute;
     top: -3px;
-    width: 3px;
-    height: 10px;
-    margin-left: -1px;
-    background: var(--text);
-    border-radius: 1px;
+    width: 14px;
+    height: 14px;
+    margin-left: -7px;
+    background: var(--acc);
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px var(--base, var(--bg));
+    transition: left 0.6s var(--ease-out, ease);
   }
   .detail {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    margin-top: -14px;
   }
   .detail p {
     margin: 0;
@@ -651,7 +720,7 @@
     font-variant-numeric: tabular-nums;
   }
   .line-word.act {
-    color: var(--accent);
+    color: var(--acc);
   }
   .numbers {
     display: flex;
@@ -683,10 +752,9 @@
   }
   .foot {
     display: flex;
-    justify-content: space-between;
+    justify-content: center;
     align-items: center;
     gap: 12px;
-    border-top: 1px solid var(--rule);
     padding-top: 8px;
   }
   .switch-row {
@@ -698,6 +766,7 @@
     border: 0;
     color: var(--text);
     font: inherit;
+    letter-spacing: inherit;
     font-size: 15px;
     cursor: pointer;
     padding: 0;
@@ -707,7 +776,7 @@
     width: 44px;
     height: 26px;
     border-radius: 999px;
-    background: var(--border);
+    background: var(--track);
     flex: none;
   }
   /* The switch is a setting, not an alert, so it is light and not orange. */
@@ -725,16 +794,5 @@
   }
   .switch.on .knob {
     left: 21px;
-  }
-  .end {
-    min-height: 44px;
-    padding: 0 16px;
-    border-radius: 999px;
-    border: 1.5px solid var(--border-strong);
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    font-size: 15px;
-    cursor: pointer;
   }
 </style>

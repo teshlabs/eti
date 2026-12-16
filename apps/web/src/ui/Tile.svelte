@@ -14,7 +14,7 @@
     arrow,
     compact = false,
     flat = false,
-  }: { label: string; word: string; at: number; off?: boolean; arrow?: "up" | "down"; compact?: boolean; flat?: boolean } = $props();
+  }: { label: string; word: string; at: number | null; off?: boolean; arrow?: "up" | "down"; compact?: boolean; flat?: boolean } = $props();
 </script>
 
 <div class="g tile" class:compact class:flat>
@@ -27,7 +27,8 @@
       </svg>
     {/if}
   </span>
-  <Meter {at} glow={compact} />
+  <!-- Null means nothing was measured for this reading yet: no meter to mislead with a false position. -->
+  {#if at !== null}<Meter {at} glow={compact} />{/if}
 </div>
 
 <style>

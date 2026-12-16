@@ -8,6 +8,7 @@
   import { runListening, runSelfPlayed, type SoundcheckOutcome, type SoundcheckProgress } from "./lib/soundcheck-flow";
   import { soundcheckWav } from "./lib/soundcheck-file";
   import { createWebAudioIo } from "./lib/web-audio-io";
+  import { GlassButton, PrimaryButton, StepDots } from "./ui";
 
   let {
     saved,
@@ -103,11 +104,14 @@
   const stepText: Record<PhoneCheckStep, string> = { listening: "Listening for a few seconds. Hold the phone still.", playing: "Playing a quiet test sound from the phone.", done: "" };
 </script>
 
-<section class="screen">
-  <div class="topbar">
-    <button class="linkbtn" onclick={onBack}>Back</button>
-    <span class="topbar-note">Step 3 of 3</span>
-  </div>
+<section class="screen k-screen">
+  <header class="topbar">
+    <GlassButton size="icon" label="Back" onclick={onBack}>
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+    </GlassButton>
+    <StepDots step={3} />
+    <span class="spacer" aria-hidden="true"></span>
+  </header>
 
   <div class="head">
     <h1 class="title">Soundcheck</h1>
@@ -150,7 +154,7 @@
     {:else if phoneStep !== "idle" && phoneStep !== "done"}
       <p class="dim" aria-live="polite">{stepText[phoneStep]}</p>
     {/if}
-    <button class="btn outline" onclick={checkPhone} disabled={phoneStep === "listening" || phoneStep === "playing"}>{phone ? "Check again" : "Check the phone"}</button>
+    <GlassButton size="fix" onclick={checkPhone} disabled={phoneStep === "listening" || phoneStep === "playing"}>{phone ? "Check again" : "Check the phone"}</GlassButton>
   </section>
 
   <section class="panel">
@@ -162,19 +166,19 @@
       <p class="dim">Plug the phone or a laptop into a spare channel. A rising tone plays through the speakers for 10 seconds, three times. It is loud: tell anyone in the hall first.</p>
     {:else}
       <p class="dim">Save the tone file, then play it from a laptop or another phone plugged into a spare channel. This phone stays in the seats and listens. It is loud: tell anyone in the hall first.</p>
-      <button class="btn outline" onclick={saveToneFile}>Save the tone file</button>
+      <GlassButton size="fix" onclick={saveToneFile}>Save the tone file</GlassButton>
     {/if}
     <div class="progress">
-      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(fraction * 100)} aria-label="Room check progress">
-        <div class="barfill" style:width="{fraction * 100}%"></div>
+      <div class="bar cap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(fraction * 100)} aria-label="Room check progress">
+        <div class="barfill cap" style:width="{fraction * 100}%"></div>
       </div>
       <span class="small dim" aria-live="polite">{roomRun === "running" ? (progress?.message ?? "") : note || "Not done yet."}</span>
     </div>
     {#if problem}<p class="notice" role="alert">{problem}</p>{/if}
-    <button class="btn accent" onclick={learnRoom} disabled={roomRun === "running"}>
+    <PrimaryButton size="fix" onclick={learnRoom} disabled={roomRun === "running"}>
       {roomRun === "running" ? "Working" : mode === "self" ? (record?.summary ? "Play the tone again" : "Play the tone") : "Listen for the tone"}
-    </button>
-    <button class="linkbtn underline" onclick={() => (mode = mode === "self" ? "listen" : "self")} disabled={roomRun === "running"}>
+    </PrimaryButton>
+    <button type="button" class="textlink center" onclick={() => (mode = mode === "self" ? "listen" : "self")} disabled={roomRun === "running"}>
       {mode === "self" ? "Play it from another device instead" : "Play it from this phone instead"}
     </button>
   </section>
@@ -199,12 +203,12 @@
       <span class="state dim">Optional</span>
     </div>
     <p class="dim">Each part plays alone for a few seconds. Then Etí can say which part is too loud or too quiet. Without it, the band tile says Not sure.</p>
-    <button class="btn outline" onclick={onTeach}>Teach Etí your band</button>
+    <GlassButton size="fix" onclick={onTeach}>Teach Etí your band</GlassButton>
   </section>
 
   <div class="actions">
-    <button class="btn accent" onclick={onStartListening}>Start listening</button>
-    <button class="linkbtn skip" onclick={skip}>Can't play the tone? Skip. The app learns during service, less accurately at first.</button>
+    <PrimaryButton size="fix" onclick={onStartListening}>Start listening</PrimaryButton>
+    <button type="button" class="textlink skip" onclick={skip}>Can't play the tone? Skip. The app learns during service, less accurately at first.</button>
   </div>
 </section>
 
@@ -222,8 +226,12 @@
     font-size: 14px;
     font-weight: 600;
   }
+  .spacer {
+    width: 44px;
+    height: 44px;
+  }
   .state.warn {
-    color: var(--accent);
+    color: var(--acc);
   }
   .state.dim {
     font-weight: 400;
@@ -262,7 +270,7 @@
     place-items: center;
   }
   .tick.fail {
-    background: var(--accent);
+    background: var(--acc);
   }
   .tick.unknown {
     background: transparent;
@@ -281,14 +289,12 @@
   }
   .bar {
     height: 8px;
-    background: var(--rule);
-    border-radius: 4px;
+    background: var(--track);
     overflow: hidden;
   }
   .barfill {
     height: 100%;
-    background: var(--text);
-    border-radius: 4px;
+    background: var(--acc);
     transition: width 0.4s linear;
   }
   .found-title {
@@ -311,7 +317,7 @@
     flex: none;
   }
   .result.flag {
-    color: var(--accent);
+    color: var(--acc);
   }
   .actions {
     display: flex;
@@ -325,9 +331,5 @@
     justify-content: center;
     display: flex;
     align-items: center;
-  }
-  .underline {
-    text-decoration: underline;
-    font-size: 14px;
   }
 </style>

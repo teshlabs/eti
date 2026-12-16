@@ -11,6 +11,7 @@
     type CalibrationRecord,
   } from "./lib/calibration";
   import { openDb } from "./lib/db";
+  import { GlassButton, PrimaryButton } from "./ui";
 
   let { current, onSaved, onBack }: { current: CalibrationRecord | null; onSaved: (record: CalibrationRecord) => void; onBack: () => void } = $props();
 
@@ -113,12 +114,19 @@
   }
 </script>
 
-<section class="stack">
-  <button class="back" onclick={back}>Back</button>
-  <h1>Calibrate</h1>
-  {#if current}
-    <p class="dim">This phone is calibrated against {current.reference}. Calibrate again after changing phone cases or the phone itself.</p>
-  {/if}
+<section class="screen k-screen stack">
+  <header class="topbar">
+    <GlassButton size="icon" label="Back" onclick={back}>
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+    </GlassButton>
+    <span class="spacer" aria-hidden="true"></span>
+  </header>
+  <section class="head">
+    <h1 class="title">Calibrate</h1>
+    {#if current}
+      <p class="lede dim">This phone is calibrated against {current.reference}. Calibrate again after changing phone cases or the phone itself.</p>
+    {/if}
+  </section>
 
   {#if step === "intro" || step === "failed"}
     <ol class="steps">
@@ -127,36 +135,29 @@
       <li>Tap the button. This phone plays steady noise for about 15 seconds.</li>
       <li>Read the number {REFERENCE_APP} shows in dB(A) and type it in.</li>
     </ol>
-    {#if message}<p role="alert">{message}</p>{/if}
-    <button class="primary" onclick={measure}>{step === "failed" ? "Try again" : "Play noise and measure"}</button>
+    {#if message}<p class="notice" role="alert">{message}</p>{/if}
+    <PrimaryButton size="fix" onclick={measure}>{step === "failed" ? "Try again" : "Play noise and measure"}</PrimaryButton>
   {:else if step === "measuring"}
     <p aria-live="polite">{message}</p>
     <p class="dim small">Read {REFERENCE_APP} while this plays. Use the steady value it settles on.</p>
   {:else}
-    <label for="reference">What does {REFERENCE_APP} show, in dB(A)?</label>
-    <input id="reference" inputmode="decimal" autocomplete="off" bind:value={typed} placeholder="72" />
-    {#if problem}<p role="alert">{problem}</p>{/if}
-    <button class="primary" onclick={save}>Save calibration</button>
+    <label class="label" for="reference">What does {REFERENCE_APP} show, in dB(A)?</label>
+    <input id="reference" class="field" inputmode="decimal" autocomplete="off" bind:value={typed} placeholder="72" />
+    {#if problem}<p class="notice" role="alert">{problem}</p>{/if}
+    <PrimaryButton size="fix" onclick={save}>Save calibration</PrimaryButton>
   {/if}
 </section>
 
 <style>
   .stack {
-    display: flex;
-    flex-direction: column;
     gap: 14px;
   }
-  h1 {
-    margin: 0;
-    font-size: 28px;
-    line-height: 32px;
-    font-weight: 600;
+  .spacer {
+    width: 44px;
+    height: 44px;
   }
   p {
     margin: 0;
-  }
-  .dim {
-    color: var(--dim);
   }
   .small {
     font-size: 13px;
@@ -169,26 +170,5 @@
     flex-direction: column;
     gap: 8px;
   }
-  button {
-    font: inherit;
-    cursor: pointer;
-    min-height: 48px;
-    color: var(--text);
-  }
-  .back {
-    align-self: flex-start;
-    background: transparent;
-    border: 0;
-    padding: 0 4px;
-    font-weight: 600;
-  }
-  input {
-    font: inherit;
-    min-height: 48px;
-    border-radius: 14px;
-    border: 1.5px solid var(--border-strong);
-    background: var(--panel);
-    color: var(--text);
-    padding: 0 14px;
-  }
 </style>
+

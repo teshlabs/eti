@@ -8,13 +8,14 @@
   let {
     size = "fix",
     label,
+    type = "button",
     onclick,
     disabled = false,
     children,
-  }: { size?: "fix" | "pill" | "icon" | "ghost"; label?: string; onclick?: (e: MouseEvent) => void; disabled?: boolean; children: Snippet } = $props();
+  }: { size?: "fix" | "pill" | "icon" | "ghost"; label?: string; type?: "button" | "submit"; onclick?: (e: MouseEvent) => void; disabled?: boolean; children: Snippet } = $props();
 </script>
 
-<button class="cap {size}" class:g={size !== "ghost"} aria-label={label} {onclick} {disabled}>{@render children()}</button>
+<button {type} class="cap {size}" class:g={size !== "ghost"} aria-label={label} {onclick} {disabled}>{@render children()}</button>
 
 <style>
   button {

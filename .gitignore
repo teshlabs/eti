@@ -23,3 +23,6 @@ apps/android/android/local.properties
 __pycache__/
 *.pyc
 dist-fixtures/
+# Playwright's own run artifacts, never the tests or the reference pictures they check against.
+apps/web/test-results/
+apps/web/playwright-report/
