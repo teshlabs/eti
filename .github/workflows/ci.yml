@@ -40,6 +40,12 @@ jobs:
       # picture with pixelmatch. Pass is no more than 1.5 percent of pixels differing per screen.
       - run: npm run test:visual
         working-directory: apps/web
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: design-check-results
+          path: apps/web/test-results
+          retention-days: 3
 
   training:
     runs-on: ubuntu-latest
