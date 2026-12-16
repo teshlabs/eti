@@ -14,3 +14,6 @@ export type { OrtLike, YamnetRunner } from "./runner";
 export { DEPTHS, FAMILIES, FAMILY_WORDS, INSTRUMENT_NODES, atDepth, childrenOf, deepestReportable, emptyFrame, instrumentNode, pathTo, validateFrame } from "./instruments";
 export type { Depth, FamilyId, InstrumentDetection, InstrumentFrame, InstrumentNode } from "./instruments";
 export { frameFromReadings } from "./instrument-adapter";
+export { NOT_SURE_FROM, SIBLING_MARGIN, readEntries } from "./entry-rules";
+export { DEFAULT_BARS, DEFAULT_WEIGHTS, IDENTITY, SOURCES, applyPlatt, createDepthSmoother, expectedCalibrationError, fitPlatt, fuse, matchFingerprint, reportAtDepth, supportedDepth } from "./fusion";
+export type { DepthBars, Evidence, Fused, Platt, Source, Weights } from "./fusion";

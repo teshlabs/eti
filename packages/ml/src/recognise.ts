@@ -1,6 +1,6 @@
 import { MEL_BANDS, PATCH_FRAMES, PATCH_HOP_FRAMES, createMelFrontend } from "./frontend";
 import { createResampler } from "./resample";
-import { frameFromReadings } from "./instrument-adapter";
+import { readEntries } from "./entry-rules";
 import type { InstrumentFrame } from "./instruments";
 import { readInstruments, scoreMoments, type InstrumentReading, type MomentScores } from "./interim";
 import { createRhythmTracker, type RhythmFeatures } from "./rhythm";
@@ -83,7 +83,7 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
           embedding: embeddings.slice(0, EMBEDDING_SIZE),
           features,
           instruments,
-          instrumentFrame: frameFromReadings(timeSeconds, instruments),
+          instrumentFrame: readEntries(s, timeSeconds),
           moment: scoreMoments(s, features),
           inferMs: now() - started,
         });

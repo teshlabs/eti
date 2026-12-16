@@ -67,3 +67,5 @@ export type { BalanceEstimate, SolveOptions, SolveResult, TemplateOptions } from
 
 export { MODULATION_HZ, STI_BANDS, modulationDepth, sti } from "./clarity/sti";
 export type { StiInput } from "./clarity/sti";
+export { cents, envelopeShape, findOnsets, glideAfterStrike, onsetRhythm, pitchContour, spectralCentroid, spectralFlatness, talkingDrumScore, yinPitch } from "./instrument-physics";
+export type { ContourPoint, EnvelopeShape, OnsetRhythm, PitchEstimate } from "./instrument-physics";
