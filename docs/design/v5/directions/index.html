@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Etí round 3: three visual directions</title>
+<!--
+  Three genuinely different directions for Etí, drawn on the same three screens (Home, Live with a fix
+  to do, Live with feedback) in both themes. Rendered to PNG by docs/design/v5/directions/shoot.mjs.
+  Fonts are openly licensed (SIL OFL 1.1) and served from ./fonts.
+-->
+<style>
+@font-face { font-family: Archivo; font-weight: 400; src: url(fonts/archivo-latin-400-normal.woff2); }
+@font-face { font-family: Archivo; font-weight: 600; src: url(fonts/archivo-latin-600-normal.woff2); }
+@font-face { font-family: Archivo; font-weight: 700; src: url(fonts/archivo-latin-700-normal.woff2); }
+@font-face { font-family: "Plex Mono"; font-weight: 400; src: url(fonts/ibm-plex-mono-latin-400-normal.woff2); }
+@font-face { font-family: "Plex Mono"; font-weight: 500; src: url(fonts/ibm-plex-mono-latin-500-normal.woff2); }
+@font-face { font-family: "Plex Mono"; font-weight: 600; src: url(fonts/ibm-plex-mono-latin-600-normal.woff2); }
+@font-face { font-family: "Plex Sans"; font-weight: 400; src: url(fonts/ibm-plex-sans-latin-400-normal.woff2); }
+@font-face { font-family: "Plex Sans"; font-weight: 600; src: url(fonts/ibm-plex-sans-latin-600-normal.woff2); }
+@font-face { font-family: "Plex Sans"; font-weight: 700; src: url(fonts/ibm-plex-sans-latin-700-normal.woff2); }
+@font-face { font-family: "Space Grotesk"; font-weight: 400; src: url(fonts/space-grotesk-latin-400-normal.woff2); }
+@font-face { font-family: "Space Grotesk"; font-weight: 600; src: url(fonts/space-grotesk-latin-600-normal.woff2); }
+@font-face { font-family: "Space Grotesk"; font-weight: 700; src: url(fonts/space-grotesk-latin-700-normal.woff2); }
+@font-face { font-family: "Space Mono"; font-weight: 400; src: url(fonts/space-mono-latin-400-normal.woff2); }
+@font-face { font-family: "Space Mono"; font-weight: 700; src: url(fonts/space-mono-latin-700-normal.woff2); }
+
+body { margin: 0; background: #777; font-family: system-ui; }
+.board { display: flex; flex-direction: column; gap: 24px; padding: 24px; }
+.row { display: flex; gap: 16px; align-items: flex-start; }
+.caption { font: 600 15px/20px system-ui; color: #fff; padding: 0 0 6px; }
+.phone { width: 390px; height: 800px; overflow: hidden; position: relative; background: var(--base); color: var(--text); font-family: var(--sans); }
+
+/* ---- Direction A: Console. Warm near-black and paper, signal orange means act now, Archivo with Plex Mono readings. */
+.A.dark { --base: #0e0d0b; --surface: #171512; --line: #2e2a24; --text: #f3efe6; --dim: #b7b0a3; --faint: #8f887c; --accent: #ff6a1a; --onAccent: #160a03; --good: #4ccf7c; --warn: #f2c230; --danger: #ff4d3d; --dangerBg: #2a0d09; }
+.A.light { --base: #f3efe6; --surface: #ebe6db; --line: #cfc7b8; --text: #15130f; --dim: #4c463d; --faint: #6b6458; --accent: #c2410c; --onAccent: #ffffff; --good: #1d7a3f; --warn: #8a6200; --danger: #b3261e; --dangerBg: #f7d9d4; }
+.A { --sans: Archivo, system-ui; --mono: "Plex Mono", ui-monospace; }
+
+/* ---- Direction B: Bench. Graphite instrument panel in a grid of modules, teal means act now, IBM Plex Sans and Mono. */
+.B.dark { --base: #0c0d0d; --surface: #151717; --line: #2b2f2f; --text: #ecefee; --dim: #a9b1af; --faint: #87908e; --accent: #20c5b2; --onAccent: #021412; --good: #7bd35a; --warn: #f0b43c; --danger: #ff5a52; --dangerBg: #2b0f0e; }
+.B.light { --base: #eef0ef; --surface: #ffffff; --line: #c9cfcd; --text: #111414; --dim: #47504e; --faint: #5f6866; --accent: #0b7a6e; --onAccent: #ffffff; --good: #2f6f1a; --warn: #8a5a00; --danger: #b42318; --dangerBg: #fbe1de; }
+.B { --sans: "Plex Sans", system-ui; --mono: "Plex Mono", ui-monospace; }
+
+/* ---- Direction C: Paper. Ink and paper, very large type, magenta means act now, Space Grotesk and Space Mono. */
+.C.dark { --base: #0a0a0a; --surface: #141414; --line: #2a2a2a; --text: #f2efe9; --dim: #b4b0a8; --faint: #8e8a83; --accent: #ff3b7f; --onAccent: #1a0410; --good: #56d17d; --warn: #f5c542; --danger: #ff5340; --dangerBg: #2a0c08; }
+.C.light { --base: #eeeae0; --surface: #e4dfd2; --line: #c8c1b2; --text: #0d0d0d; --dim: #47433c; --faint: #615c53; --accent: #c2185b; --onAccent: #ffffff; --good: #1e6f3a; --warn: #855f00; --danger: #b3261e; --dangerBg: #f6d8d2; }
+.C { --sans: "Space Grotesk", system-ui; --mono: "Space Mono", ui-monospace; }
+
+.pad { padding: 20px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.label { font: 500 11px/14px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.rule { border-top: 1px solid var(--line); }
+.btn { display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 10px; font: 600 18px/24px var(--sans); }
+.btn.primary { background: var(--accent); color: var(--onAccent); }
+.btn.quiet { border: 1px solid var(--line); color: var(--text); }
+.top { display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 20px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); display: inline-block; }
+.seg { display: flex; gap: 2px; align-items: flex-end; height: 18px; }
+.seg i { width: 4px; background: var(--faint); opacity: 0.5; display: block; }
+.seg i.on { background: var(--text); opacity: 1; }
+.bar { height: 4px; background: var(--line); position: relative; }
+.bar b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--text); }
+.chev { color: var(--faint); }
+
+/* Direction-specific motifs */
+.A .venue { font: 700 34px/38px var(--sans); letter-spacing: -0.01em; }
+.A .say { font: 700 36px/40px var(--sans); letter-spacing: -0.015em; }
+.A .btn { border-radius: 6px; }
+.B .module { border: 1px solid var(--line); background: var(--surface); }
+.B .venue { font: 600 28px/34px var(--sans); }
+.B .say { font: 600 30px/36px var(--sans); }
+.B .btn { border-radius: 2px; }
+.C .venue { font: 700 44px/44px var(--sans); letter-spacing: -0.03em; }
+.C .say { font: 700 44px/46px var(--sans); letter-spacing: -0.03em; }
+.C .btn { border-radius: 28px; }
+
+.danger-screen { position: absolute; inset: 0; background: var(--dangerBg); color: var(--text); }
+.hazard { height: 8px; background: var(--danger); }
+</style>
+</head>
+<body>
+<div class="board" id="board"></div>
+<script>
+const hearing = [["Drum kit", 0.94], ["Bass guitar", 0.9], ["Lead vocal", 0.86], ["Electric guitar", 0.71], ["Shaker", 0.62]];
+const meter = (n, on, h) => `<div class="seg">${Array.from({ length: n }, (_, i) => `<i class="${i < on ? "on" : ""}" style="height:${h ? h[i % h.length] : 18}px"></i>`).join("")}</div>`;
+const levels = [6, 9, 12, 15, 18, 14, 11, 16, 18, 13, 9, 12, 15, 10, 7, 11, 14, 17, 12, 8];
+
+function home(d) {
+  const venueBlock = {
+    A: `<div class="pad" style="padding-top:8px">
+          <div class="label">Venue</div>
+          <div style="display:flex;align-items:baseline;gap:10px;margin-top:6px"><div class="venue">Grace Chapel</div><span class="chev" style="font:600 22px var(--sans)">&#8964;</span></div>
+          <div style="font:400 16px/22px var(--sans);color:var(--dim);margin-top:4px">Main hall &middot; Sunday setup &middot; XR18</div>
+        </div>`,
+    B: `<div class="pad" style="padding-top:8px"><div class="module" style="padding:16px">
+          <div class="label">Venue</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><div class="venue">Grace Chapel</div><span class="label">Change</span></div>
+          <div style="font:400 15px/20px var(--sans);color:var(--dim);margin-top:2px">Main hall &middot; Sunday setup &middot; XR18</div>
+        </div></div>`,
+    C: `<div class="pad" style="padding-top:8px">
+          <div class="venue">Grace<br/>Chapel</div>
+          <div style="display:flex;justify-content:space-between;margin-top:12px;font:400 16px/22px var(--sans);color:var(--dim)"><span>Main hall &middot; Sunday setup</span><span style="color:var(--text);text-decoration:underline">Switch</span></div>
+        </div>`,
+  }[d];
+  return `<div class="top"><span class="label">Eti</span><span class="label">Profile</span></div>
+    ${venueBlock}
+    <div class="pad" style="padding-top:12px">
+      <div class="btn primary">Start listening</div>
+      <div style="display:flex;justify-content:space-between;margin-top:14px;font:400 15px/20px var(--sans);color:var(--dim)"><span>Room check: done today, 9:12</span><span class="mono" style="color:var(--good)">&#10003; ready</span></div>
+    </div>
+    <div class="pad"><div class="rule"></div>
+      <div class="label" style="margin-top:16px">Before next Sunday</div>
+      <div style="margin-top:10px;font:400 16px/23px var(--sans)">
+        <div style="display:flex;gap:12px;padding:10px 0" class="rule"><span class="mono" style="color:var(--faint)">01</span><span>Ring out the main voice mic. It rang near 2.5 kHz.</span></div>
+        <div style="display:flex;gap:12px;padding:10px 0" class="rule"><span class="mono" style="color:var(--faint)">02</span><span>Start the keyboard a little lower. It covered the voice in praise.</span></div>
+      </div>
+    </div>
+    <div class="pad"><div class="rule"></div>
+      <div style="display:flex;justify-content:space-between;padding:14px 0;font:400 16px var(--sans)"><span>Last service</span><span class="mono" style="color:var(--dim)">Sun 14 Dec &middot; 3 fixed</span></div>
+    </div>`;
+}
+
+function liveTop(d) {
+  return `<div class="top"><div><div style="font:600 15px var(--sans)">Grace Chapel</div><div class="label" style="margin-top:2px">Praise</div></div>
+    <div style="display:flex;gap:10px;align-items:center">${meter(10, 7, [6, 10, 14, 18, 12, 16, 9, 13, 7, 11])}<span class="label">Listening</span></div></div>`;
+}
+
+function fix(d) {
+  const ask = `<div class="label">Do this now</div>
+      <div class="say" style="margin-top:10px">Bring the keyboard down a little.</div>
+      <div style="margin-top:16px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font:400 16px/22px var(--sans)">
+        <span class="label" style="line-height:22px">Where</span><span>Channel 7, Keyboard. The fader.</span>
+        <span class="label" style="line-height:22px">How much</span><span>About two finger-widths <span class="mono" style="color:var(--faint)">(-3 dB)</span></span>
+        <span class="label" style="line-height:22px">Why</span><span>It is covering the voice.</span>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:20px"><div class="btn primary" style="flex:2">I did it</div><div class="btn quiet" style="flex:1">Not now</div></div>`;
+  const hear = hearing.map(([n, p]) => `<div style="display:grid;grid-template-columns:1fr 90px 40px;gap:10px;align-items:center;padding:9px 0" class="rule">
+        <span style="font:400 16px var(--sans)">${n}</span><div class="bar"><b style="width:${p * 100}%"></b></div><span class="mono" style="font-size:13px;color:var(--dim);text-align:right">${Math.round(p * 100)}%</span></div>`).join("");
+  const wrap = (x) => (d === "B" ? `<div class="module" style="padding:16px">${x}</div>` : x);
+  return `${liveTop(d)}
+    <div class="pad" style="padding-top:12px">${wrap(ask)}</div>
+    <div class="pad" style="padding-top:4px">${wrap(`<div style="display:flex;justify-content:space-between"><span class="label">What Eti hears</span><span class="label">How sure</span></div><div style="margin-top:8px">${hear}</div>`)}</div>
+    <div class="pad" style="padding-top:0"><div style="display:flex;justify-content:space-between;font:400 15px var(--sans);color:var(--dim)"><span><span class="dot"></span> Voice clear</span><span><span class="dot"></span> Low end good</span><span style="text-decoration:underline">Evidence</span></div></div>`;
+}
+
+function feedback(d) {
+  return `<div class="danger-screen"><div class="hazard"></div>
+    <div class="top"><span class="label" style="color:var(--danger)">Feedback</span><span class="label">Grace Chapel</span></div>
+    <div class="pad">
+      <div style="display:flex;align-items:center;gap:12px"><svg width="44" height="44" viewBox="0 0 44 44"><polygon points="13,2 31,2 42,13 42,31 31,42 13,42 2,31 2,13" fill="var(--danger)"/><rect x="20" y="10" width="4" height="16" fill="var(--dangerBg)"/><rect x="20" y="30" width="4" height="4" fill="var(--dangerBg)"/></svg>
+        <span style="font:700 20px var(--sans);color:var(--danger)">Feedback is starting</span></div>
+      <div class="say" style="margin-top:20px;font-size:${d === "C" ? 52 : 44}px;line-height:1.05">Pull down the main voice now.</div>
+      <div style="margin-top:18px;font:400 18px/26px var(--sans)">Channel 1, main voice. The fader, about three finger-widths.</div>
+      <div style="margin-top:8px;font:400 15px/22px var(--sans);color:var(--dim)">The mic is hearing its own speaker near <span class="mono">2.5 kHz</span> and it is growing.</div>
+      <div style="margin-top:28px;display:flex;gap:10px;align-items:center">${meter(24, 19, [18])}<span class="mono" style="color:var(--danger);font-size:14px">rising</span></div>
+      <div class="btn" style="margin-top:28px;background:var(--danger);color:var(--dangerBg);height:64px;font-size:20px">I pulled it down</div>
+      <div style="margin-top:14px;text-align:center;font:400 15px var(--sans);color:var(--dim)">Everything else waits until the ringing stops.</div>
+    </div></div>`;
+}
+
+const names = { A: "A. Console", B: "B. Bench", C: "C. Paper" };
+const board = document.getElementById("board");
+for (const d of ["A", "B", "C"]) {
+  for (const t of ["dark", "light"]) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.dataset.name = `${d}-${t}`;
+    for (const [label, fn] of [["Home", home], ["Live, a fix to do", fix], ["Live, feedback", feedback]]) {
+      const cell = document.createElement("div");
+      cell.innerHTML = `<div class="caption">${names[d]}, ${t}: ${label}</div><div class="phone ${d} ${t}">${fn(d)}</div>`;
+      row.appendChild(cell);
+    }
+    board.appendChild(row);
+  }
+}
+</script>
+</body>
+</html>
