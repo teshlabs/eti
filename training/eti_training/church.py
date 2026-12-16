@@ -101,10 +101,13 @@ def _fit(audio, rate, target_rate, n, rng):
 
 def phone_microphone(x, rate, rng):
     """A phone microphone: loses the lowest octave and the top, and an automatic gain that breathes with the level."""
-    spectrum = np.fft.rfft(x)
-    freqs = np.fft.rfftfreq(len(x), 1.0 / rate)
+    from scipy.fft import irfft, next_fast_len, rfft
+
+    m = next_fast_len(len(x), real=True)
+    spectrum = rfft(x, m)
+    freqs = np.fft.rfftfreq(m, 1.0 / rate)
     gain = 1.0 / np.sqrt(1.0 + (90.0 / np.maximum(freqs, 1e-3)) ** 4) / np.sqrt(1.0 + (freqs / 7500.0) ** 4)
-    y = np.fft.irfft(spectrum * gain, len(x))
+    y = irfft(spectrum * gain, m)[: len(x)]
     block = int(0.25 * rate)
     out = y.copy()
     smooth = 1.0

@@ -484,8 +484,10 @@ class Player:
         for note in notes:
             if part_filter is not None and note.part != part_filter:
                 continue
+            if note.part and self.bank.entry == "kit" and note.part not in self.by_part:
+                continue  # a kit without this piece stays silent rather than play the wrong drum under the right label
             s = self.sample_for(note)
-            x = s.audio
+            x = s.audio.astype(np.float32)
             if s.note is not None and self.bank.kind == "pitched":
                 x = _resample(x, 2 ** ((note.pitch - s.note) / 12.0))
             elif note.part == "talking-drum" and note.pitch:
@@ -517,7 +519,7 @@ def render_phrase(bank, spans, n, rng, rate=RATE):
         stop = min(n, int(end * rate))
         while t < stop:
             s = bank.samples[int(rng.integers(len(bank.samples)))]
-            x = s.audio
+            x = s.audio.astype(np.float32)
             m = min(len(x), stop - t)
             fade = min(int(0.02 * rate), m // 2)
             seg = x[:m].copy()
@@ -583,8 +585,9 @@ def play(song, banks_for, rng, rate=RATE, rt60=None, snr_db=None, speaker=None, 
             continue
         bank = banks[int(rng.integers(len(banks)))]
         gain = 10 ** (track.level_db / 20)
-        if track.phrase:
-            x = render_phrase(bank, track.spans, n, rng, rate)
+        if track.phrase or bank.kind == "phrase":
+            spans = track.spans or [(min(x.time for x in track.notes), max(x.time + x.dur for x in track.notes))] if (track.spans or track.notes) else []
+            x = render_phrase(bank, spans, n, rng, rate)
             if rng.random() < 0.5 and track.entry == "playback":
                 x = bus_compressor(x, rate, -14, 4)  # mastered tracks arrive already squashed
             parts = {track.entry: x}
@@ -597,7 +600,7 @@ def play(song, banks_for, rng, rate=RATE, rt60=None, snr_db=None, speaker=None, 
             parts = {track.entry: x}
         else:
             player = Player(bank, rng, rate)
-            drum_parts = sorted({x.part for x in track.notes if x.part and x.part != "talking-drum"})
+            drum_parts = sorted({x.part for x in track.notes if x.part and x.part != "talking-drum" and x.part in player.by_part})
             if drum_parts:
                 parts = {p: player.render(track.notes, n, part_filter=p) for p in drum_parts}
             else:
@@ -618,9 +621,12 @@ def play(song, banks_for, rng, rate=RATE, rt60=None, snr_db=None, speaker=None, 
     speaker = speaker or str(rng.choice(["small-pa", "church-tops", "tops-and-sub"]))
     pa = augment.speaker_response(speaker, rate)
     room = augment.synthetic_room_response(rt60, rate, rng)
+    from scipy.signal import fftconvolve
+
+    response = fftconvolve(pa, room)  # one response for speaker and room: convolution is linear, so stems still add up to the mix
 
     def chain(x):
-        return augment.fft_convolve(augment.fft_convolve(x, pa), room)[:n].astype(np.float32)
+        return fftconvolve(x, response)[:n].astype(np.float32)
 
     wet_stems = {name: chain(x) for name, x in stems.items()}
     wet = sum(wet_stems.values())

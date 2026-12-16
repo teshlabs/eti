@@ -65,9 +65,12 @@ def speaker_response(kind, rate, taps=1025):
 
 
 def pink_noise(n, rng):
-    spectrum = np.fft.rfft(rng.standard_normal(n))
+    from scipy.fft import irfft, next_fast_len, rfft
+
+    m = next_fast_len(n, real=True)  # an awkward length makes the FFT ten times slower; the extra is cut off
+    spectrum = rfft(rng.standard_normal(m))
     scale = 1.0 / np.sqrt(np.maximum(np.arange(len(spectrum)), 1))
-    noise = np.fft.irfft(spectrum * scale, n)
+    noise = irfft(spectrum * scale, m)[:n]
     return noise / max(np.sqrt(np.mean(noise**2)), 1e-12)
 
 

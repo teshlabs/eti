@@ -32,6 +32,9 @@ def note_from_name(name):
         letter, acc, octave = m.group(1).lower(), m.group(2) or "", int(m.group(3))
         n = NAMES[letter] + (1 if acc in ("#", "s", "sharp") else -1 if acc == "b" else 0)
         return n + 12 * (octave + 1)
+    m = re.search(r"_(\d{3})$", stem)  # some libraries name a sample by its MIDI note, zero padded
+    if m and 21 <= int(m.group(1)) <= 108:
+        return int(m.group(1))
     return None
 
 
@@ -84,6 +87,11 @@ def trim(x, rate, floor_db=-50.0):
     return x[start : above[-1] + 1]
 
 
+def safe_name(bank_id):
+    """The file name a bank is stored under; ASCII only, so every tool finds it the same way."""
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", bank_id)
+
+
 @dataclass
 class Sample:
     audio: np.ndarray
@@ -105,7 +113,7 @@ class Bank:
 
     def save(self, folder):
         os.makedirs(folder, exist_ok=True)
-        safe = re.sub(r"[^A-Za-z0-9._-]+", "_", self.bank_id)
+        safe = safe_name(self.bank_id)
         arrays = {f"s{i}": s.audio.astype(np.float16) for i, s in enumerate(self.samples)}
         np.savez(os.path.join(folder, safe + ".npz"), **arrays)
         meta = {
@@ -121,7 +129,8 @@ class Bank:
         arrays = np.load(os.path.join(folder, safe + ".npz"))
         bank = Bank(meta["bank_id"], meta["library"], meta["entry"], meta["licence"], meta["kind"], origin=meta.get("origin", ""))
         for i, s in enumerate(meta["samples"]):
-            bank.samples.append(Sample(arrays[f"s{i}"].astype(np.float32), s["note"], s["velocity"], s["part"], s["name"]))
+            # Kept as float16: a drum library is thousands of hits, and the renderer converts one at a time.
+            bank.samples.append(Sample(arrays[f"s{i}"], s["note"], s["velocity"], s["part"], s["name"]))
         return bank
 
 
@@ -131,10 +140,26 @@ def load_banks(folder):
 
 
 def velocity_from_name(name):
-    m = re.search(r"(?:_v|vl|vel|_p)(\d)(?!\d)", os.path.basename(name).lower())
+    """A loudness layer number from a file name (vl3, _v12, pp/mf/ff), larger is louder; 0.7 if none is named.
+
+    Libraries number their layers differently, so build_banks ranks them within each bank afterwards.
+    """
+    m = re.search(r"(?:_v|vl|vel)(\d+)(?!\d)", os.path.basename(name).lower())
     if m:
-        return min(1.0, 0.25 + 0.15 * int(m.group(1)))
-    for word, v in (("pp", 0.3), ("_p_", 0.45), ("mf", 0.65), ("_f_", 0.85), ("ff", 1.0)):
-        if word in name.lower():
+        return float(m.group(1))
+    low = os.path.basename(name).lower()
+    for word, v in (("_pp", 0.3), ("_p_", 0.45), ("_p.", 0.45), ("_mp", 0.55), ("_mf", 0.65), ("_ff", 1.0), ("_f_", 0.85), ("_f.", 0.85)):
+        if word in low:
             return v
     return 0.7
+
+
+def rank_velocities(bank):
+    """Velocity layers ranked within each part of a bank onto 0.3..1.0, so every library speaks the same scale."""
+    by_part = {}
+    for s in bank.samples:
+        by_part.setdefault(s.part, []).append(s)
+    for group in by_part.values():
+        levels = sorted({s.velocity for s in group})
+        for s in group:
+            s.velocity = 0.7 if len(levels) == 1 else 0.3 + 0.7 * levels.index(s.velocity) / (len(levels) - 1)
