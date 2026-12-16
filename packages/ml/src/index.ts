@@ -11,3 +11,6 @@ export { CLASS_COUNT, EMBEDDING_SIZE, createRecogniser } from "./recognise";
 export type { Infer, RecogFrame, Recogniser, RecogniserOptions } from "./recognise";
 export { createYamnetRunner } from "./runner";
 export type { OrtLike, YamnetRunner } from "./runner";
+export { DEPTHS, FAMILIES, FAMILY_WORDS, INSTRUMENT_NODES, atDepth, childrenOf, deepestReportable, emptyFrame, instrumentNode, pathTo, validateFrame } from "./instruments";
+export type { Depth, FamilyId, InstrumentDetection, InstrumentFrame, InstrumentNode } from "./instruments";
+export { frameFromReadings } from "./instrument-adapter";

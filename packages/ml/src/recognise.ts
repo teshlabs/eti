@@ -1,5 +1,7 @@
 import { MEL_BANDS, PATCH_FRAMES, PATCH_HOP_FRAMES, createMelFrontend } from "./frontend";
 import { createResampler } from "./resample";
+import { frameFromReadings } from "./instrument-adapter";
+import type { InstrumentFrame } from "./instruments";
 import { readInstruments, scoreMoments, type InstrumentReading, type MomentScores } from "./interim";
 import { createRhythmTracker, type RhythmFeatures } from "./rhythm";
 
@@ -23,6 +25,8 @@ export interface RecogFrame {
   embedding: Float32Array;
   features: RhythmFeatures;
   instruments: InstrumentReading[];
+  /** The same reading through the church instrument contract (instruments.ts). New screens read this. */
+  instrumentFrame: InstrumentFrame;
   moment: MomentScores;
   /** Milliseconds the model took for this patch. */
   inferMs: number;
@@ -72,12 +76,14 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
     return infer(input, 1)
       .then(({ scores, embeddings }) => {
         const s = scores.slice(0, CLASS_COUNT);
+        const instruments = readInstruments(s);
         onFrame({
           timeSeconds,
           scores: s,
           embedding: embeddings.slice(0, EMBEDDING_SIZE),
           features,
-          instruments: readInstruments(s),
+          instruments,
+          instrumentFrame: frameFromReadings(timeSeconds, instruments),
           moment: scoreMoments(s, features),
           inferMs: now() - started,
         });

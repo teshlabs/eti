@@ -1,0 +1,13 @@
+{
+  "note": "A worked example of one reported frame: the drums are heard but only as a family, the voice is sure, horns were heard but not enough to name.",
+  "frame": {
+    "timeSeconds": 12.5,
+    "playing": [
+      { "id": "lead-vocal", "depth": "instrument", "confidence": 0.86, "levelDb": -3, "calibrated": true },
+      { "id": "drums", "depth": "family", "confidence": 0.64, "levelDb": -9, "calibrated": true },
+      { "id": "hi-hat", "depth": "part", "confidence": 0.91, "levelDb": -14, "calibrated": true }
+    ],
+    "unsure": ["horns"],
+    "unknown": false
+  }
+}
