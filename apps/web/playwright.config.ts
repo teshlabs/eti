@@ -19,8 +19,8 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: "http://localhost:4319",
-    viewport: { width: 390, height: 844 },
-    deviceScaleFactor: 2,
+    viewport: { width: 360, height: 800 },
+    deviceScaleFactor: 1,
     launchOptions,
   },
   webServer: {
