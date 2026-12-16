@@ -5,7 +5,9 @@ import wasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
 import {
   createRecogniser,
   createYamnetRunner,
+  type InstrumentFrame,
   type InstrumentReading,
+  type LiveCalibration,
   type MomentScores,
   type OrtLike,
   type RhythmFeatures,
@@ -16,6 +18,8 @@ export interface MlInit {
   inputRate: number;
   audio: MessagePort;
   modelUrl: string;
+  /** What Etí Church Bench measured. Optional: without it the recogniser reads with the provisional rules. */
+  calibrationUrl?: string;
 }
 
 /** What the page needs from one result. The 521 scores and the embedding stay in the worker. */
@@ -23,6 +27,8 @@ export interface MlSummary {
   timeSeconds: number;
   moment: MomentScores;
   instruments: InstrumentReading[];
+  /** The church instrument contract: fused with the trained head and calibration when the file loaded. */
+  instrumentFrame: InstrumentFrame;
   features: RhythmFeatures;
   inferMs: number;
   dropped: number;
@@ -43,7 +49,20 @@ scope.onmessage = (event) => {
   void start(event.data);
 };
 
-async function start({ inputRate, audio, modelUrl }: MlInit): Promise<void> {
+/** The calibration is an improvement, never a requirement: any failure to get it leaves the rules reading. */
+async function loadCalibration(url: string | undefined): Promise<LiveCalibration | undefined> {
+  if (!url) return undefined;
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return undefined;
+    const parsed = (await response.json()) as LiveCalibration;
+    return parsed && typeof parsed === "object" && parsed.entries ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function start({ inputRate, audio, modelUrl, calibrationUrl }: MlInit): Promise<void> {
   try {
     ort.env.wasm.wasmPaths = { wasm: wasmUrl };
     // One thread: the page is not cross-origin isolated, and the model is small enough for it.
@@ -52,10 +71,12 @@ async function start({ inputRate, audio, modelUrl }: MlInit): Promise<void> {
     if (!response.ok) throw new Error(`The recognition model could not be loaded (${response.status}).`);
     const model = new Uint8Array(await response.arrayBuffer());
     const runner = await createYamnetRunner(ort as unknown as OrtLike, model);
+    const calibration = await loadCalibration(calibrationUrl);
     const recogniser = createRecogniser({
       inputRate,
       infer: runner.infer,
       now: () => performance.now(),
+      ...(calibration ? { calibration } : {}),
       onFrame: (frame) =>
         scope.postMessage({
           type: "result",
@@ -63,6 +84,7 @@ async function start({ inputRate, audio, modelUrl }: MlInit): Promise<void> {
             timeSeconds: frame.timeSeconds,
             moment: frame.moment,
             instruments: frame.instruments,
+            instrumentFrame: frame.instrumentFrame,
             features: frame.features,
             inferMs: frame.inferMs,
             dropped: recogniser.dropped(),

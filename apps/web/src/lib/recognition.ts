@@ -17,7 +17,7 @@ export interface Recognition {
  * Starts recognition on the same microphone the meters use. If anything here fails the
  * meters carry on; the Live screen just says the extra help is off.
  */
-export async function startRecognition(capture: LiveCapture, modelUrl = "/models/yamnet.onnx"): Promise<Recognition> {
+export async function startRecognition(capture: LiveCapture, modelUrl = "/models/yamnet.onnx", calibrationUrl = "/models/church-calibration.json"): Promise<Recognition> {
   const channel = new MessageChannel();
   const stopTap = await capture.tap(channel.port1);
   const worker = new MlWorker();
@@ -42,7 +42,7 @@ export async function startRecognition(capture: LiveCapture, modelUrl = "/models
     why = "Recognition stopped unexpectedly.";
     setState("failed");
   };
-  const init: MlInit = { type: "init", inputRate: capture.sampleRate, audio: channel.port2, modelUrl };
+  const init: MlInit = { type: "init", inputRate: capture.sampleRate, audio: channel.port2, modelUrl, calibrationUrl };
   worker.postMessage(init, [channel.port2]);
 
   return {

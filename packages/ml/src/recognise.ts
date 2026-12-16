@@ -1,6 +1,7 @@
 import { MEL_BANDS, PATCH_FRAMES, PATCH_HOP_FRAMES, createMelFrontend } from "./frontend";
 import { createResampler } from "./resample";
 import { readEntries } from "./entry-rules";
+import { createFusedReader, type LiveCalibration } from "./live-fusion";
 import type { InstrumentFrame } from "./instruments";
 import { readInstruments, scoreMoments, type InstrumentReading, type MomentScores } from "./interim";
 import { createRhythmTracker, type RhythmFeatures } from "./rhythm";
@@ -50,6 +51,12 @@ export interface RecogniserOptions {
   onError?: (error: unknown) => void;
   /** Clock for timing, milliseconds. Defaults to Date.now. */
   now?: () => number;
+  /**
+   * What Etí Church Bench measured: thresholds, calibration and the trained head. With it the
+   * instrument frame is the fused reading (rules, head, calibration, depth smoothing). Without it the
+   * frame is the provisional rules reading, exactly as before.
+   */
+  calibration?: LiveCalibration;
 }
 
 export function createRecogniser(options: RecogniserOptions): Recogniser {
@@ -58,6 +65,7 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
   const resampler = createResampler(options.inputRate);
   const frontend = createMelFrontend();
   const rhythm = createRhythmTracker();
+  const fused = options.calibration ? createFusedReader(options.calibration) : null;
 
   // The last PATCH_FRAMES frames, as a ring.
   const ring: Float32Array[] = Array.from({ length: PATCH_FRAMES }, () => new Float32Array(MEL_BANDS));
@@ -77,13 +85,14 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
       .then(({ scores, embeddings }) => {
         const s = scores.slice(0, CLASS_COUNT);
         const instruments = readInstruments(s);
+        const embedding = embeddings.slice(0, EMBEDDING_SIZE);
         onFrame({
           timeSeconds,
           scores: s,
-          embedding: embeddings.slice(0, EMBEDDING_SIZE),
+          embedding,
           features,
           instruments,
-          instrumentFrame: readEntries(s, timeSeconds),
+          instrumentFrame: fused ? fused.read(s, embedding, timeSeconds) : readEntries(s, timeSeconds),
           moment: scoreMoments(s, features),
           inferMs: now() - started,
         });
@@ -116,6 +125,7 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
       resampler.reset();
       frontend.reset();
       rhythm.reset();
+      fused?.reset();
       frames = 0;
       droppedCount = 0;
     },

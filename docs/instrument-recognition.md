@@ -1,8 +1,8 @@
 # Instrument recognition: where it stands
 
-Written at the end of the master-prompt round. It says what is built, what is measured (nothing
-yet, and why), and what is next. No accuracy figure appears here because none has been measured on
-real instruments; inventing one would break the "honest numbers" rule.
+Written at the end of the master-prompt round and updated after the first bench run. It says what is
+built, what is measured (docs/church-bench-results.md has the table) and what is next. Every figure
+quoted comes from that run.
 
 ## Built and tested
 
@@ -24,34 +24,39 @@ old 13 groups.
 
 ## Not done, and why
 
-- **Etí Church Bench has no audio.** The generator is finished and tested, but no source recording has
-  been fetched: zenodo.org, freesound.org, commons.wikimedia.org and archive.org are blocked in the
-  environment this was built in. So there is no "before" or "after" accuracy table, no thresholds chosen
-  on a validation split, and no number to publish. The thresholds in entry-rules.ts are provisional and the
-  output says so (`calibrated: false`).
-- **No trained head.** training/heads.py trains the old 13-label head; a multi-label head over the
-  contract entries needs the bench audio first. Nothing was shipped in its place.
-- **Physics, fusion and depth are not yet wired into the live recogniser.** They are tested building blocks.
-  Wiring needs the bench to decide, per entry, whether each source beats what it replaces; shipping them
-  before that would claim accuracy that has not been measured.
+- **Etí Church Bench has audio now, but only a little.** 551 real clips from FSD50K, 26 entries. It
+  produced the first honest table: docs/church-bench-results.md. Fourteen hierarchy entries have no test
+  material; their thresholds stay provisional (`calibrated: false`).
+- **The head is trained, and weak.** `training/eti_training/head.py` is a multi-label logistic head over
+  the embedding. It lifted recall a lot (within 3 dB of the loudest: 20% to 32%) but names only six
+  entries well enough to speak for them. Organ, piano, bass, electric guitar and hi-hat are not among them.
+- **Fusion and depth are wired into the live recogniser** (rules, calibrated, trained head, depth smoother:
+  `createRecogniser({ calibration })`, `createFusedReader`). The app loads
+  `public/models/church-calibration.json`; without it, behaviour is exactly the provisional rules.
+  Only entries that measured at 70% precision or better are named with confidence. **Physics cues are
+  not wired**: the bench did not show they beat the rules on the entries that are held back, and no
+  test material exists for the entries they are meant to help (talking drum, shekere).
+- **The engine still reads the older 13 groups.** Only the Hearing strip reads the fused frame, so
+  advice and the replay evaluation did not change.
 - **Venue fingerprints** are matched by `matchFingerprint`, but the engine's line-check templates are not yet
-  passed to it per frame; the engine's tracker was not changed.
+  passed to it per frame.
 - **Talking drum** is reachable only through its physics cue; the class-score rules never name it.
+- **Nothing has been run on a real church.** The bench is real instruments in a simulated church.
 
 ## What Daniel needs to do
 
 1. Allow these hosts for the environment that fetches data: zenodo.org, freesound.org,
-   commons.wikimedia.org (and archive.org if wanted).
+   commons.wikimedia.org. (huggingface.co and archive.org were already reachable.)
 2. Create a free Freesound API key (freesound.org, "Apply for an API key") and add it as a credential
-   for that environment.
+   for that environment. Saxophone, flute, clarinet, cello, congas, djembe, talking drum and choir
+   need it: FSD50K has none of them.
 3. Record his church once, following docs/recording-guide-instruments.md, with consent.
 
-Then: fetch sources and record each in docs/data-sources.md, build the library, run the bench, choose each
-entry's threshold on the validation split, fit calibration, and only then wire physics, fusion and depth in
-entry by entry where they beat the rules.
+Then: fetch those sources and record each in docs/data-sources.md, rerun the bench
+(`docs/church-bench-results.md`, "To repeat it"), and ship the new calibration. Physics cues go in entry by
+entry where they beat the rules.
 
 ## The sentence Daniel may use
 
-None yet. When the bench exists, `bench.public_sentence` builds it from measured numbers only, for example:
-"On a benchmark of N hours of simulated church audio, Eti identifies X of Y church instruments with at
-least Z% precision." It refuses to write one without a measured bench.
+"On a benchmark of 0.7 hours of simulated church audio, Eti identifies 4 of 26 church instruments with at
+least 70% precision." Built by `bench.public_sentence` from the measured run; no stronger sentence is true.
