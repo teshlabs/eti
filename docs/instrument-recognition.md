@@ -18,7 +18,7 @@ quoted comes from that run.
 | 7. Real churches | Recording guide and a script that turns a multitrack session plus the phone recording into a labelled key, with automatic alignment | docs/recording-guide-instruments.md, training/scripts/session_to_bench.py, eti_training/session.py |
 | Display | Live shows a Hearing strip read from the contract, with a dashed "not sure" state | apps/web/src/ui/Hearing.svelte |
 
-Tests: 77 in packages/ml, 239 in packages/dsp, 47 Python tests in training/. The replay evaluation
+Tests: 91 in packages/ml, 239 in packages/dsp, 37 Python tests in training/ (one needs onnx and runs in CI only). The replay evaluation
 is unchanged (57 situations, agreement 100 percent, 0 unsafe), because the engine still reads the
 old 13 groups.
 

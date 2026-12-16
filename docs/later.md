@@ -177,3 +177,17 @@ A service that starts in loud worship no longer leaves the gate shut: with no kn
 - A full Live session end-to-end test through a fix and its check.
 - Server verification of Google ID tokens, password reset by email, and sync, with the database (docs/accounts-and-venues.md).
 - Etí Church Bench and everything that depends on it (docs/instrument-recognition.md, "Not done").
+
+## From the design v3 round
+- Contact sheets are made in Chromium on Linux only. Compare them with a real phone in both themes at
+  360 and 412 px wide, and with the system font scale at 130 percent.
+- A dark and a light launch splash (native, see native-batch.md).
+- The Live screen reads the fused instrument frame in the Hearing strip only. The advice engine still
+  reads the older 13 groups; moving it to the contract belongs with the next recognition phase and
+  needs the replay evaluation to be rebuilt on the contract.
+- More bench material for the 14 entries with no test material, and a real church recording
+  (docs/recording-guide-instruments.md). Until then Etí names only the six entries that measured at 70
+  percent precision or better.
+- Physics cues (talking drum, shekere) are not wired into the live reading; wire entry by entry once
+  the bench has material for them.
+- Tablet layout is a centred 480 px column; a two-pane layout for tablets and desktops is not built.

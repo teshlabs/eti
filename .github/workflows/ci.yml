@@ -36,8 +36,10 @@ jobs:
       # typeface, which the design spec forbids (section 8 names Inter) and which throws off
       # the pixel-diff on text-dense screens for a reason that has nothing to do with the kit.
       - run: sudo apt-get update && sudo apt-get install -y fonts-inter
-      # Design v2 section 11: each pictured screen, in each theme, held against its reference
-      # picture with pixelmatch. Pass is no more than 1.5 percent of pixels differing per screen.
+      # Design v3: every screen and state, in both themes at 360 and 412 px, photographed into a
+      # contact sheet and held against the committed one with pixelmatch (no more than 1.5 percent of
+      # pixels differing). The same run fails on a console error, a control under 44 px, or anything
+      # wider than the phone.
       - run: npm run test:visual
         working-directory: apps/web
       - uses: actions/upload-artifact@v4
