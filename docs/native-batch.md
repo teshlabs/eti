@@ -11,6 +11,11 @@ Already written on this branch (needs the next APK to take effect; the web code 
   white frame; navigation bar colour in the base theme.
 - `windowSoftInputMode=adjustResize` so the keyboard resizes the window; the web side then scrolls the
   focused field to the middle.
+- Edge to edge around the camera cutout: the window, status bar and navigation bar take the theme's page
+  colour (no black strip), `layoutInDisplayCutoutMode=shortEdges` lets the window run into the cutout on
+  every edge, and the web view already asks for `viewport-fit=cover`, so on a phone with a punch-hole or a
+  notch the screen wraps around it. On an iPhone with a Dynamic Island the same `viewport-fit=cover` and
+  `env(safe-area-inset-*)` rules apply if an iOS build is made; the app ships on Android today.
 - capacitor.config.json `backgroundColor`.
 
 Still to come, from Part D:
