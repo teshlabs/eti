@@ -1,0 +1,154 @@
+import { describe, expect, it, vi } from "vitest";
+import { checkForUpdate, isNewerVersion, nativeSatisfies, type UpdaterLike } from "./self-update";
+
+const ORIGIN = "https://eti.teshlabs.workers.dev";
+const MANIFEST_URL = `${ORIGIN}/updates/manifest.json`;
+
+function fakeUpdater(overrides: Partial<UpdaterLike> = {}): UpdaterLike {
+  return {
+    current: vi.fn(async () => ({ bundle: { id: "builtin", version: "202601010000-aaaaaaa", checksum: "" }, native: "1.0.0" })),
+    download: vi.fn(async () => ({ id: "new-bundle", version: "202601020000-bbbbbbb", checksum: "abc" })),
+    next: vi.fn(async (o: { id: string }) => ({ id: o.id, version: "202601020000-bbbbbbb", checksum: "abc" })),
+    ...overrides,
+  };
+}
+
+function fakeFetch(body: unknown, ok = true, status = 200) {
+  return vi.fn(async () => ({ ok, status, json: async () => body }));
+}
+
+describe("isNewerVersion", () => {
+  it("is true when the leading digit run is larger", () => {
+    expect(isNewerVersion("202601020000-bbb", "202601010000-aaa")).toBe(true);
+  });
+  it("is false when equal or older", () => {
+    expect(isNewerVersion("202601010000-aaa", "202601010000-aaa")).toBe(false);
+    expect(isNewerVersion("202601010000-aaa", "202601020000-bbb")).toBe(false);
+  });
+  it("falls back to a plain string compare when there is no leading digit run", () => {
+    expect(isNewerVersion("b", "a")).toBe(true);
+    expect(isNewerVersion("a", "b")).toBe(false);
+  });
+});
+
+describe("nativeSatisfies", () => {
+  it("passes when native is newer or equal", () => {
+    expect(nativeSatisfies("1.2.0", "1.2.0")).toBe(true);
+    expect(nativeSatisfies("1.3.0", "1.2.0")).toBe(true);
+    expect(nativeSatisfies("2.0.0", "1.9.9")).toBe(true);
+  });
+  it("fails when native is older", () => {
+    expect(nativeSatisfies("1.1.9", "1.2.0")).toBe(false);
+  });
+  it("ignores a prerelease suffix on either side", () => {
+    expect(nativeSatisfies("0.0.0-debug.483", "0.0.0")).toBe(true);
+  });
+});
+
+describe("checkForUpdate", () => {
+  it("never fetches while a service is being listened to", async () => {
+    const fetchManifest = fakeFetch({});
+    const result = await checkForUpdate({
+      manifestUrl: MANIFEST_URL,
+      trustedOrigin: ORIGIN,
+      isListening: true,
+      fetchManifest,
+      updater: fakeUpdater(),
+    });
+    expect(result).toEqual({ outcome: "deferred-listening" });
+    expect(fetchManifest).not.toHaveBeenCalled();
+  });
+
+  it("rejects a manifest URL on the wrong origin before fetching", async () => {
+    const fetchManifest = fakeFetch({});
+    const result = await checkForUpdate({
+      manifestUrl: "https://evil.example.com/manifest.json",
+      trustedOrigin: ORIGIN,
+      isListening: false,
+      fetchManifest,
+      updater: fakeUpdater(),
+    });
+    expect(result).toEqual({ outcome: "untrusted-origin" });
+    expect(fetchManifest).not.toHaveBeenCalled();
+  });
+
+  it("rejects a plain-http manifest URL", async () => {
+    const fetchManifest = fakeFetch({});
+    const result = await checkForUpdate({
+      manifestUrl: `http://eti.teshlabs.workers.dev/updates/manifest.json`,
+      trustedOrigin: ORIGIN,
+      isListening: false,
+      fetchManifest,
+      updater: fakeUpdater(),
+    });
+    expect(result).toEqual({ outcome: "untrusted-origin" });
+    expect(fetchManifest).not.toHaveBeenCalled();
+  });
+
+  it("rejects a manifest whose own bundle url points off the trusted origin", async () => {
+    const fetchManifest = fakeFetch({ version: "202601020000-bbb", url: "https://evil.example.com/bundle.zip", checksum: "abc", minNativeVersion: "1.0.0" });
+    const updater = fakeUpdater();
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest, updater });
+    expect(result).toEqual({ outcome: "untrusted-origin" });
+    expect(updater.download).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed check on a non-ok response, without touching the updater", async () => {
+    const fetchManifest = fakeFetch({}, false, 500);
+    const updater = fakeUpdater();
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest, updater });
+    expect(result.outcome).toBe("check-failed");
+    expect(updater.current).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed check on a malformed manifest body", async () => {
+    const fetchManifest = fakeFetch({ version: "202601020000-bbb" });
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest, updater: fakeUpdater() });
+    expect(result.outcome).toBe("check-failed");
+  });
+
+  it("reports a failed check when the fetch itself throws", async () => {
+    const fetchManifest = vi.fn(async () => {
+      throw new Error("offline");
+    });
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest, updater: fakeUpdater() });
+    expect(result).toEqual({ outcome: "check-failed", reason: "offline" });
+  });
+
+  it("is a no-op when the manifest version is not newer than the running bundle", async () => {
+    const fetchManifest = fakeFetch({ version: "202601010000-aaaaaaa", url: `${ORIGIN}/updates/202601010000-aaaaaaa.zip`, checksum: "abc", minNativeVersion: "1.0.0" });
+    const updater = fakeUpdater();
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest, updater });
+    expect(result).toEqual({ outcome: "up-to-date", version: "202601010000-aaaaaaa" });
+    expect(updater.download).not.toHaveBeenCalled();
+  });
+
+  it("skips the download and reports needs-native-update when the native app is too old", async () => {
+    const fetchManifest = fakeFetch({ version: "202601020000-bbbbbbb", url: `${ORIGIN}/updates/202601020000-bbbbbbb.zip`, checksum: "abc", minNativeVersion: "2.0.0" });
+    const updater = fakeUpdater();
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest, updater });
+    expect(result).toEqual({ outcome: "needs-native-update", minNativeVersion: "2.0.0", version: "202601020000-bbbbbbb" });
+    expect(updater.download).not.toHaveBeenCalled();
+  });
+
+  it("discards a bundle that fails its checksum and leaves the running bundle alone", async () => {
+    const fetchManifest = fakeFetch({ version: "202601020000-bbbbbbb", url: `${ORIGIN}/updates/202601020000-bbbbbbb.zip`, checksum: "abc", minNativeVersion: "1.0.0" });
+    const updater = fakeUpdater({
+      download: vi.fn(async () => {
+        throw new Error("checksum mismatch");
+      }),
+    });
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest, updater });
+    expect(result).toEqual({ outcome: "download-failed", reason: "checksum mismatch" });
+    expect(updater.next).not.toHaveBeenCalled();
+  });
+
+  it("downloads and queues a genuinely newer, compatible bundle without applying it", async () => {
+    const fetchManifest = fakeFetch({ version: "202601020000-bbbbbbb", url: `${ORIGIN}/updates/202601020000-bbbbbbb.zip`, checksum: "abc", minNativeVersion: "1.0.0" });
+    const updater = fakeUpdater();
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest, updater });
+    expect(result).toEqual({ outcome: "update-queued", version: "202601020000-bbbbbbb" });
+    expect(updater.download).toHaveBeenCalledWith({ url: `${ORIGIN}/updates/202601020000-bbbbbbb.zip`, version: "202601020000-bbbbbbb", checksum: "abc" });
+    expect(updater.next).toHaveBeenCalledWith({ id: "new-bundle" });
+  });
+});

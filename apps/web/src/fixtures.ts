@@ -134,7 +134,34 @@ void buildOtherProfile;
 
 for (const [name, dev] of [["about", false], ["about-developer", true]] as const) {
   section(name, dev ? "About: developer mode" : "About", (t) =>
-    mount(About, { target: t, props: { version: "0.1.0", developerMode: dev, balanceAdvice: false, onBalanceAdvice: noop, showNumbers: true, onShowNumbers: noop, onEnableDeveloper: noop, onDisableDeveloper: noop, onCalibrate: noop, calibrated: false, usageOn: false, usageCount: 0, usageMessage: "", onUsageToggle: noop, onUsageShare: noop, onUsageDelete: noop, onBack: noop } }),
+    mount(About, {
+      target: t,
+      props: {
+        version: "0.1.0",
+        developerMode: dev,
+        balanceAdvice: false,
+        onBalanceAdvice: noop,
+        showNumbers: true,
+        onShowNumbers: noop,
+        onEnableDeveloper: noop,
+        onDisableDeveloper: noop,
+        onCalibrate: noop,
+        calibrated: false,
+        usageOn: false,
+        usageCount: 0,
+        usageMessage: "",
+        onUsageToggle: noop,
+        onUsageShare: noop,
+        onUsageDelete: noop,
+        isNative: false,
+        updateVersion: "builtin",
+        updateChecked: "Never",
+        updateMessage: "",
+        updateChecking: false,
+        onCheckUpdate: noop,
+        onBack: noop,
+      },
+    }),
   );
 }
 

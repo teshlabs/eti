@@ -1,7 +1,9 @@
 import { mount } from "svelte";
 import { Capacitor } from "@capacitor/core";
+import { CapacitorUpdater } from "@capgo/capacitor-updater";
 import "./app.css";
 import App from "./App.svelte";
+import { bootWithRollback } from "./lib/boot-guard";
 import { themeStore } from "./theme";
 import { watchVisibility } from "./ui/motion";
 
@@ -15,6 +17,11 @@ watchVisibility();
 const target = document.getElementById("app") as HTMLElement;
 if (location.hash === "#/design-check" && !Capacitor.isNativePlatform()) {
   void import("./DesignCheck.svelte").then(({ default: DesignCheck }) => mount(DesignCheck, { target }));
+} else if (Capacitor.isNativePlatform()) {
+  // Confirms this bundle's JavaScript loaded and ran, as early as possible: the native plugin
+  // rolls back to the last working bundle on its own if this is never reached in time, and an
+  // outright mount failure here rolls back immediately instead of waiting out that timeout.
+  void bootWithRollback(() => mount(App, { target }), CapacitorUpdater);
 } else {
   mount(App, { target });
 }

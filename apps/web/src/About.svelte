@@ -21,6 +21,12 @@
     onUsageToggle,
     onUsageShare,
     onUsageDelete,
+    isNative,
+    updateVersion,
+    updateChecked,
+    updateMessage,
+    updateChecking,
+    onCheckUpdate,
     onBack,
   }: {
     version: string;
@@ -39,6 +45,12 @@
     onUsageToggle: (on: boolean) => void;
     onUsageShare: () => void;
     onUsageDelete: () => void;
+    isNative: boolean;
+    updateVersion: string;
+    updateChecked: string;
+    updateMessage: string;
+    updateChecking: boolean;
+    onCheckUpdate: () => void;
     onBack: () => void;
   } = $props();
 
@@ -90,6 +102,21 @@
     <span>{version}</span>
   </button>
   {#if hint}<p class="dim small" aria-live="polite">{hint}</p>{/if}
+  {#if isNative}
+    <div class="g card">
+      <h2>Updates</h2>
+      <div class="row nobg">
+        <span class="dim">Bundle</span>
+        <span>{updateVersion}</span>
+      </div>
+      <div class="row nobg">
+        <span class="dim">Last checked</span>
+        <span>{updateChecked}</span>
+      </div>
+      {#if updateMessage}<p class="dim small" aria-live="polite">{updateMessage}</p>{/if}
+      <GlassButton size="fix" onclick={onCheckUpdate} disabled={updateChecking}>{updateChecking ? "Checking" : "Check now"}</GlassButton>
+    </div>
+  {/if}
   <button type="button" class="g row" role="switch" aria-checked={showNumbers} onclick={() => onShowNumbers(!showNumbers)}>
     <span>Show numbers</span>
     <span class:on={showNumbers}>{showNumbers ? "On" : "Off"}</span>
@@ -175,6 +202,11 @@
   .row span.on {
     color: var(--acc);
     font-weight: 600;
+  }
+  .row.nobg {
+    min-height: auto;
+    padding: 0;
+    cursor: default;
   }
   .card {
     border-radius: 24px;

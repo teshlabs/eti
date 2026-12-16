@@ -3,5 +3,11 @@
   "appName": "Etí",
   "webDir": "../web/dist",
   "android": { "allowMixedContent": false },
-  "server": { "androidScheme": "https" }
+  "server": { "androidScheme": "https" },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": "off",
+      "appReadyTimeout": 10000
+    }
+  }
 }
