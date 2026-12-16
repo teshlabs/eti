@@ -139,8 +139,11 @@ for (const [name, dev] of [["about", false], ["about-developer", true]] as const
 }
 
 // The design kit assembled into the pictured screens, in every theme, to hold against docs/design/v2/reference.
+// LiveNumbers has no fixture here: the shipped app keeps "Show numbers" as an additive panel on the
+// resting Live screen (PR 4), not the picture's full-screen takeover, so there is no real state to check
+// it against; building one only for this suite would make the proof pass for a screen the app never shows.
 for (const theme of ["Bone", "Paper", "Linen", "Mono"]) {
-  for (const screen of ["Main", "LiveFix", "LiveFeedback", "Setup"] as const) {
+  for (const screen of ["Main", "LiveFix", "LiveFeedback", "Home", "Setup"] as const) {
     const wrap = document.createElement("section");
     wrap.className = "fixture kit";
     wrap.dataset["name"] = `kit-${theme}-${screen}`;

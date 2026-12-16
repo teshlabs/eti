@@ -21,6 +21,22 @@ jobs:
       # The fixtures page must keep building: it is how every screen is checked in a known state. It is never deployed.
       - run: npm run build:fixtures
 
+  design-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      # Design v2 section 11: each pictured screen, in each theme, held against its reference
+      # picture with pixelmatch. Pass is no more than 1.5 percent of pixels differing per screen.
+      - run: npm run test:visual
+        working-directory: apps/web
+
   training:
     runs-on: ubuntu-latest
     steps:

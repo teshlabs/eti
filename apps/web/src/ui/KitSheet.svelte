@@ -16,7 +16,7 @@
    * The screens of the design, built from the kit alone with the words of the reference pictures.
    * It is a fixture: it is how the kit is checked against the pictures, and nothing in the app uses it.
    */
-  type Screen = "Main" | "LiveFix" | "LiveFeedback" | "Setup";
+  type Screen = "Main" | "LiveFix" | "LiveFeedback" | "Home" | "Setup";
   let { screen, theme }: { screen: Screen; theme: string } = $props();
 
   const main = [
@@ -100,6 +100,47 @@
       {#each waiting as w (w)}<div class="g wtile"><span class="wl">{w}</span><span class="ww">Waiting</span></div>{/each}
     </section>
     <TabBar active="live" onselect={() => undefined} />
+  {:else if screen === "Home"}
+    <header class="home-top">
+      <span class="mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="96 96 320 320" role="img" aria-label="Etí" fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round">
+          <path d="M176 360V188a80 80 0 0 1 160 0v28" />
+          <path d="M336 216c0 56-40 64-40 112a56 56 0 0 1-56 56" />
+          <path d="M256 188v68" />
+        </svg>
+      </span>
+      <GlassButton size="icon" label="About and settings" onclick={() => undefined}>
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+      </GlassButton>
+    </header>
+    <section class="home-church">
+      <span class="k-small">Good evening, Daniel</span>
+      <h1 class="home-title">Main church</h1>
+      <p class="home-sub">Behringer XR18 · 11 inputs · room checked</p>
+    </section>
+    <div class="home-actions">
+      <PrimaryButton size="start"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l3-7 4 14 3-9 2 2h3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>Start listening</PrimaryButton>
+      <p class="home-caption">Put the phone where the people sit.</p>
+    </div>
+    <section class="g cap sunday">
+      <div class="sunday-head"><span class="sunday-title">Before next Sunday</span><span class="k-small">From last service</span></div>
+      <ol class="sunday-list">
+        <li><span class="cap sunday-num">1</span>Ring out the main voice mic before service. It rang twice near 2.5 kHz.</li>
+        <li><span class="cap sunday-num">2</span>Start the keyboard a little lower. It covered the voice in praise.</li>
+      </ol>
+    </section>
+    <section class="home-setups">
+      <span class="setups-label">Your setups</span>
+      <button type="button" class="g cap setuprow">
+        <span class="rowname"><span class="setup-name">Main church</span><span class="k-small">In use</span></span>
+        <span class="dot" aria-hidden="true"></span>
+      </button>
+      <button type="button" class="g cap setuprow">
+        <span class="rowname"><span class="setup-name">Youth hall</span><span class="k-small">Yamaha MG10XU · 6 inputs</span></span>
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+      </button>
+    </section>
+    <TabBar active="live" onselect={() => undefined} />
   {:else}
     <header class="setup-head">
       <GlassButton size="icon" label="Back" onclick={() => undefined}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></GlassButton>
@@ -128,6 +169,11 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    /* Only in this fixture: the real app's Shell is the whole (dark) viewport, so the tab bar's
+       position: fixed is naturally fixed against it. Here each sheet is one of many sections on a
+       plain page, so without a containing block of its own the bar would pin to the real page's
+       background instead, and its glass would read the wrong colour behind it. */
+    contain: layout;
   }
   h1 {
     margin: 0;
@@ -342,6 +388,144 @@
   .ww {
     font-size: 13px;
     font-weight: 600;
+  }
+  .home-top {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 16px 0;
+  }
+  .mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--brand-tile);
+    color: var(--brand-mark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+  .home-church {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 18px 20px 0;
+  }
+  .home-title {
+    margin: 0;
+    font-size: 36px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .home-sub {
+    margin: 0;
+    font-size: 14px;
+    color: var(--dim);
+  }
+  .home-actions {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px 16px 0;
+  }
+  .home-caption {
+    margin: 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--dim);
+  }
+  .sunday {
+    position: relative;
+    margin: 16px 16px 0;
+    border-radius: 28px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+  }
+  .sunday-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .sunday-title {
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .sunday-list {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sunday-list li {
+    display: flex;
+    gap: 10px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .sunday-num {
+    width: 24px;
+    height: 24px;
+    flex: none;
+    background: var(--accSoft);
+    color: var(--acc);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .home-setups {
+    position: relative;
+    margin: 16px 16px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .setups-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--dim);
+    padding: 0 6px;
+  }
+  .setuprow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 0 16px;
+    color: var(--text);
+    font-family: inherit;
+    letter-spacing: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .rowname {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    min-width: 0;
+  }
+  .setup-name {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--acc);
+    flex: none;
   }
   .setup-head {
     position: relative;
