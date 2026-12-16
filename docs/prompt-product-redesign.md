@@ -133,11 +133,17 @@ the reason for each choice:
 
 - **Type:** families, a scale with no more than six sizes, weights, and when
   each is used. Numbers that change live use tabular figures.
-- **Colour:** keep the four themes and the Graphite and bone default, but
-  you may redefine their palettes. Each theme has one accent that means
-  "act on this" and nothing else, plus clear good, warning and danger
-  colours that never rely on colour alone. 4.5:1 contrast for all text,
-  3:1 for controls.
+- **Colour, from scratch:** replace the four old themes (Graphite and
+  bone, Paper and ink, Linen and olive, Studio mono) with **two new
+  themes: one dark, one light**, designed fresh, not repainted from the
+  old palettes. Dark is the default, because Etí is mostly used in dim
+  churches; light must be just as finished for daytime and bright rooms.
+  Offer three choices in Profile: Dark, Light, and Match the phone.
+  Each theme has one accent that means "act on this" and nothing else,
+  plus clear good, warning and danger colours that never rely on colour
+  alone. 4.5:1 contrast for all text, 3:1 for controls. Anyone who had
+  chosen an old theme moves to the nearest new one (the dark old themes
+  to Dark, the light ones to Light) without losing their place; test it.
 - **Space and layout:** an 8 px grid, consistent margins, safe-area aware,
   320 to 430 px wide phones first, tablet and desktop handled properly
   (centred column with a sensible maximum width, not stretched).
@@ -157,7 +163,20 @@ the reason for each choice:
 - **Words:** a short voice guide. Plain, calm, short sentences, the
   volunteer's words not an engineer's.
 
-docs/design/v3/ (the earlier proposal) is a starting point, not a
+**Start fresh, and research first.** This is a new visual identity, not a
+restyle of the old one. Do not reuse the old palettes, glass, aura blobs,
+orb or card treatments because they exist. Before deciding anything, study
+how the best audio products present themselves (Dolby's apps, DTS Sound
+Unbound, Sonos, Teenage Engineering, Ableton Note, and the hardware
+displays of serious audio gear): their colour, type, density, motion, how
+they show levels and state, and what makes them feel like instruments
+rather than websites. Write the findings as principles in
+docs/design-v3.md, and copy no brand's assets, logos or exact styling.
+Then make every decision against Daniel's three tests in section 1, in
+order. If docs/design-v3.md already exists from an earlier session, rewrite
+it on these terms rather than extending it.
+
+docs/design/v3/ (the earlier proposal) is a reference only, not a
 constraint. Daniel found it clean but plain and too much like a phone's
 settings app. Keep its good decisions (the "Do this now" card, room strips,
 docked tab bar, grouped lists, sheets) and give the product its character.
@@ -232,8 +251,8 @@ Decide the details, but these must exist and work:
 - **Switching:** one clear switcher for venue and setup, reachable from
   Home and Live, with add, rename, duplicate and delete. Delete always
   confirms and says what will be lost.
-- **Profile:** name, how they signed in, their venues, appearance (the
-  four themes), about, sign out, delete account (confirmed, and it really
+- **Profile:** name, how they signed in, their venues, appearance (Dark,
+  Light or Match the phone), about, sign out, delete account (confirmed, and it really
   deletes everything stored for that account on this device).
 - **Guest to account:** someone who continued without an account can create
   one later and keep everything.
@@ -266,7 +285,7 @@ None of this is optional, and the pull request shows the results:
   password, sign out, guest, guest to account, migration of old setups,
   add, rename, duplicate, delete venue and setup, switching, profile,
   delete account, and a full Live session through a fix and its check.
-- **Visual references for every screen and state, in all four themes,** at
+- **Visual references for every screen and state, in both themes,** at
   360 and 412 px wide, captured from the built screens and checked by
   design-check at the existing thresholds. Show them to Daniel as a contact
   sheet in the pull request.
