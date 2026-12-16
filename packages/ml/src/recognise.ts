@@ -2,6 +2,7 @@ import { MEL_BANDS, PATCH_FRAMES, PATCH_HOP_FRAMES, createMelFrontend } from "./
 import { createResampler } from "./resample";
 import { readEntries } from "./entry-rules";
 import { createFusedReader, type LiveCalibration } from "./live-fusion";
+import type { MlpHead } from "./head-mlp";
 import type { InstrumentFrame } from "./instruments";
 import { readInstruments, scoreMoments, type InstrumentReading, type MomentScores } from "./interim";
 import { createRhythmTracker, type RhythmFeatures } from "./rhythm";
@@ -57,6 +58,8 @@ export interface RecogniserOptions {
    * frame is the provisional rules reading, exactly as before.
    */
   calibration?: LiveCalibration;
+  /** Round 3's trained head. Used only with a calibration; without it the round 2 reading runs unchanged. */
+  head?: MlpHead;
 }
 
 export function createRecogniser(options: RecogniserOptions): Recogniser {
@@ -65,7 +68,7 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
   const resampler = createResampler(options.inputRate);
   const frontend = createMelFrontend();
   const rhythm = createRhythmTracker();
-  const fused = options.calibration ? createFusedReader(options.calibration) : null;
+  const fused = options.calibration ? createFusedReader(options.calibration, 3, options.head ?? null) : null;
 
   // The last PATCH_FRAMES frames, as a ring.
   const ring: Float32Array[] = Array.from({ length: PATCH_FRAMES }, () => new Float32Array(MEL_BANDS));

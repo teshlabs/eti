@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { classIndex } from "./classes";
 import { EMBEDDING_SIZE } from "./recognise";
-import { createFusedReader, headProbabilities, readFused, rulesCalibration, type HeadWeights, type LiveCalibration } from "./live-fusion";
+import { createFusedReader, headProbabilities, readFused, readHeaded, rulesCalibration, type HeadWeights, type LiveCalibration } from "./live-fusion";
+import { mlpProbabilities } from "./head-mlp";
 
 // A head with one weight row per id: the first embedding number decides it, so a test can switch an entry on and off.
 const head = (ids: string[]): HeadWeights => ({ ids, weights: ids.map(() => [8, ...new Array<number>(EMBEDDING_SIZE - 1).fill(0)]), bias: ids.map(() => -4) });
@@ -82,5 +83,44 @@ describe("createFusedReader", () => {
     for (let t = 0; t < 3; t++) reader.read(quiet(), embedding(1), t);
     reader.read(quiet(), embedding(0), 4);
     expect(reader.read(quiet(), embedding(1), 5).playing[0]?.depth).toBe("family");
+  });
+});
+
+describe("round 3: the trained head decides what it was calibrated for", () => {
+  const meta = (thresholds: Record<string, number | null>) => ({
+    format: "eti-mlp-head" as const, version: 1 as const, ear: "yamnet", ids: Object.keys(thresholds), embedding: 1, hidden: 1, context: 2, platt: {}, thresholds,
+  });
+  // A head with one input: hidden = relu(x), logit = 4 * hidden - 2, so x = 1 gives p ~ 0.88 and x = 0 gives p ~ 0.12.
+  const mlp = (thresholds: Record<string, number | null>) => {
+    const m = meta(thresholds);
+    const k = m.ids.length;
+    return {
+      meta: m,
+      mean: new Float32Array(2),
+      std: new Float32Array([1, 1]),
+      w1: new Float32Array([1, 0]),
+      b1: new Float32Array([0]),
+      w2: new Float32Array(new Array<number>(k).fill(4)),
+      b2: new Float32Array(new Array<number>(k).fill(-2)),
+    };
+  };
+  const cal: LiveCalibration = { bench: "test", entries: {} };
+
+  it("claims an entry above its threshold and leaves it out below", () => {
+    const head = mlp({ shaker: 0.5 });
+    const loud = readHeaded(quiet(), mlpProbabilities(head, [1, 1]), 1, cal, head);
+    expect(loud.playing.map((d) => d.id)).toEqual(["shaker"]);
+    expect(loud.playing[0]!.confidence).toBeCloseTo(1 / (1 + Math.exp(-2)), 3);
+    const soft = readHeaded(quiet(), mlpProbabilities(head, [0, 0]), 1, cal, head);
+    expect(soft.playing).toHaveLength(0);
+  });
+
+  it("never claims an entry whose threshold is null (it never reached the precision target)", () => {
+    expect(createFusedReader(cal, 1, mlp({ shaker: null })).read(quiet(), [1], 1).playing).toHaveLength(0);
+  });
+
+  it("without the head, reads exactly as round 2 did", () => {
+    const withHead = createFusedReader(cal, 1, null).read(quiet(), null, 1);
+    expect(withHead).toEqual(readFused(quiet(), null, 1, cal));
   });
 });

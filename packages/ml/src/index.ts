@@ -18,5 +18,6 @@ export type { EntryCalibration } from "./entry-rules";
 export { NOT_SURE_FROM, SIBLING_MARGIN, entryScores, readEntries } from "./entry-rules";
 export { DEFAULT_BARS, DEFAULT_WEIGHTS, IDENTITY, SOURCES, applyPlatt, createDepthSmoother, expectedCalibrationError, fitPlatt, fuse, matchFingerprint, reportAtDepth, supportedDepth } from "./fusion";
 export type { DepthBars, Evidence, Fused, Platt, Source, Weights } from "./fusion";
-export { createFusedReader, headProbabilities, readFused, rulesCalibration } from "./live-fusion";
+export { createFusedReader, headProbabilities, readFused, readHeaded, rulesCalibration } from "./live-fusion";
 export type { FusionEntry, HeadWeights, LiveCalibration } from "./live-fusion";
+export * from "./head-mlp";

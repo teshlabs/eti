@@ -17,7 +17,25 @@ export interface Recognition {
  * Starts recognition on the same microphone the meters use. If anything here fails the
  * meters carry on; the Live screen just says the extra help is off.
  */
-export async function startRecognition(capture: LiveCapture, modelUrl = "/models/yamnet.onnx", calibrationUrl = "/models/church-calibration.json"): Promise<Recognition> {
+/**
+ * Which instrument reading runs. "round3" adds the head trained on Etí Church Bench in round 3;
+ * "round2" is the earlier reading, kept whole as the fallback. Set `eti.recogniser` to "round2" in
+ * storage to go back without a new build; any failure to load the round 3 files also falls back.
+ */
+export function recogniserChoice(storage: Pick<Storage, "getItem"> | null): "round2" | "round3" {
+  try {
+    return storage?.getItem("eti.recogniser") === "round2" ? "round2" : "round3";
+  } catch {
+    return "round3";
+  }
+}
+
+export async function startRecognition(
+  capture: LiveCapture,
+  modelUrl = "/models/yamnet.onnx",
+  calibrationUrl = "/models/church-calibration.json",
+  headUrl: string | undefined = recogniserChoice(typeof localStorage === "undefined" ? null : localStorage) === "round3" ? "/models/church-head.json" : undefined,
+): Promise<Recognition> {
   const channel = new MessageChannel();
   const stopTap = await capture.tap(channel.port1);
   const worker = new MlWorker();
@@ -42,7 +60,7 @@ export async function startRecognition(capture: LiveCapture, modelUrl = "/models
     why = "Recognition stopped unexpectedly.";
     setState("failed");
   };
-  const init: MlInit = { type: "init", inputRate: capture.sampleRate, audio: channel.port2, modelUrl, calibrationUrl };
+  const init: MlInit = { type: "init", inputRate: capture.sampleRate, audio: channel.port2, modelUrl, calibrationUrl, ...(headUrl ? { headUrl } : {}) };
   worker.postMessage(init, [channel.port2]);
 
   return {

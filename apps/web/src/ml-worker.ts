@@ -5,10 +5,14 @@ import wasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
 import {
   createRecogniser,
   createYamnetRunner,
+  EMBEDDING_SIZE,
+  parseMlpHead,
   type InstrumentFrame,
   type InstrumentReading,
   type LiveCalibration,
   type MomentScores,
+  type MlpHead,
+  type MlpHeadMeta,
   type OrtLike,
   type RhythmFeatures,
 } from "@eti/ml";
@@ -20,6 +24,8 @@ export interface MlInit {
   modelUrl: string;
   /** What Etí Church Bench measured. Optional: without it the recogniser reads with the provisional rules. */
   calibrationUrl?: string;
+  /** Round 3's trained head (JSON beside a .bin of weights). Absent: the round 2 reading, unchanged. */
+  headUrl?: string;
 }
 
 /** What the page needs from one result. The 521 scores and the embedding stay in the worker. */
@@ -62,7 +68,23 @@ async function loadCalibration(url: string | undefined): Promise<LiveCalibration
   }
 }
 
-async function start({ inputRate, audio, modelUrl, calibrationUrl }: MlInit): Promise<void> {
+/** Like the calibration, the head is optional: a missing, stale or mismatched file falls back to the round 2 reading. */
+async function loadHead(url: string | undefined): Promise<MlpHead | undefined> {
+  if (!url) return undefined;
+  try {
+    const metaResponse = await fetch(url);
+    if (!metaResponse.ok) return undefined;
+    const meta = (await metaResponse.json()) as MlpHeadMeta & { weights?: string };
+    if (meta.ear !== "yamnet" || meta.embedding !== EMBEDDING_SIZE) return undefined;
+    const weights = await fetch(new URL(meta.weights ?? url.replace(/\.json$/, ".bin"), new URL(url, self.location.href)).href);
+    if (!weights.ok) return undefined;
+    return parseMlpHead(meta, await weights.arrayBuffer());
+  } catch {
+    return undefined;
+  }
+}
+
+async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl }: MlInit): Promise<void> {
   try {
     ort.env.wasm.wasmPaths = { wasm: wasmUrl };
     // One thread: the page is not cross-origin isolated, and the model is small enough for it.
@@ -72,11 +94,13 @@ async function start({ inputRate, audio, modelUrl, calibrationUrl }: MlInit): Pr
     const model = new Uint8Array(await response.arrayBuffer());
     const runner = await createYamnetRunner(ort as unknown as OrtLike, model);
     const calibration = await loadCalibration(calibrationUrl);
+    const head = calibration ? await loadHead(headUrl) : undefined;
     const recogniser = createRecogniser({
       inputRate,
       infer: runner.infer,
       now: () => performance.now(),
       ...(calibration ? { calibration } : {}),
+      ...(head ? { head } : {}),
       onFrame: (frame) =>
         scope.postMessage({
           type: "result",

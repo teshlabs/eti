@@ -1,6 +1,7 @@
 import { entryScores, readEntries, type EntryCalibration } from "./entry-rules";
 import { applyPlatt, createDepthSmoother, fuse, type Platt } from "./fusion";
 import { atDepth, emptyFrame, instrumentNode, pathTo, type InstrumentDetection, type InstrumentFrame } from "./instruments";
+import { createContext, mlpProbabilities, type MlpHead } from "./head-mlp";
 
 /**
  * The live recogniser's reading once Etí Church Bench has chosen what to trust. Each entry the bench
@@ -82,18 +83,46 @@ export function readFused(scores: Float32Array, head: Record<string, number> | n
 }
 
 /**
+ * Round 3: the trained head decides every entry it was calibrated for, on its own calibrated
+ * probability against the threshold chosen on the bench's validation split. Entries the head was not
+ * trained for (or could not reach the precision target) keep the rules reading from `cal`, exactly as
+ * before, so nothing the older reading could say is lost.
+ */
+export function readHeaded(scores: Float32Array, probs: Record<string, number>, timeSeconds: number, cal: LiveCalibration, head: MlpHead): InstrumentFrame {
+  const base = readEntries(scores, timeSeconds, rulesCalibration(cal));
+  const decided = new Set(head.meta.ids.filter((id) => instrumentNode(id)));
+  const claimed: InstrumentDetection[] = base.playing.filter((d) => !decided.has(d.id));
+  for (const id of decided) {
+    const threshold = head.meta.thresholds[id];
+    const p = probs[id];
+    if (threshold === null || threshold === undefined || p === undefined || p < threshold) continue;
+    const node = instrumentNode(id);
+    if (node) claimed.push({ id, depth: node.depth, confidence: Math.min(1, p), levelDb: null, calibrated: true });
+  }
+  const playing = claimed.filter((d) => !claimed.some((o) => o.id !== d.id && pathTo(o.id).some((n) => n.id === d.id)));
+  playing.sort((a, b) => b.confidence - a.confidence);
+  const unsure = base.unsure.filter((f) => !playing.some((d) => instrumentNode(d.id)?.family === f));
+  return { ...emptyFrame(timeSeconds, false), playing, unsure };
+}
+
+/**
  * The reader the live recogniser keeps for one listening session. It is readFused plus the depth
  * smoother: a deeper name ("Hi-hat" over "Drums") is shown only after the evidence has held for a few
  * frames, so a chip never flickers between depths, while a shallower one is taken at once, so Etí
  * never says more than it knows.
  */
-export function createFusedReader(cal: LiveCalibration, holdFrames = 3) {
+export function createFusedReader(cal: LiveCalibration, holdFrames = 3, mlp: MlpHead | null = null) {
   const smoother = createDepthSmoother(holdFrames);
+  const context = mlp ? createContext(mlp.meta.embedding, mlp.meta.context) : null;
   let shownIds = new Set<string>();
   return {
     read(scores: Float32Array, embedding: ArrayLike<number> | null, timeSeconds: number): InstrumentFrame {
-      const head = embedding && cal.head ? headProbabilities(cal.head, embedding) : null;
-      const raw = readFused(scores, head, timeSeconds, cal);
+      let raw: InstrumentFrame;
+      if (mlp && context && embedding) raw = readHeaded(scores, mlpProbabilities(mlp, context.next(embedding)), timeSeconds, cal, mlp);
+      else {
+        const head = embedding && cal.head ? headProbabilities(cal.head, embedding) : null;
+        raw = readFused(scores, head, timeSeconds, cal);
+      }
       const seen = new Set<string>();
       const playing: InstrumentDetection[] = [];
       for (const d of raw.playing) {
@@ -107,6 +136,7 @@ export function createFusedReader(cal: LiveCalibration, holdFrames = 3) {
       return { ...raw, playing };
     },
     reset(): void {
+      context?.reset();
       for (const id of shownIds) smoother.update(id, null);
       shownIds = new Set();
     },
