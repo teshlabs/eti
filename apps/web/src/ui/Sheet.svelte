@@ -75,7 +75,7 @@
 
 {#if open}
   <div class="backdrop" role="presentation" onclick={onclose} transition:fade={{ duration: prefersReducedMotion() ? 0 : 160 }}></div>
-  <div class="panel g" role="dialog" aria-modal="true" aria-label={label} bind:this={panel} in:sheetRise out:dropOrSkip>
+  <div class="panel" role="dialog" aria-modal="true" aria-label={label} bind:this={panel} in:sheetRise out:dropOrSkip>
     <div class="grab" role="presentation" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
       <span class="handle"></span>
     </div>
@@ -87,7 +87,7 @@
   .backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.45);
+    background: var(--scrim);
     z-index: 40;
   }
   .panel {
@@ -97,8 +97,11 @@
     bottom: 0;
     z-index: 41;
     margin: 0 auto;
-    max-width: 520px;
-    border-radius: 24px 24px 0 0;
+    max-width: var(--column);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
     padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
     display: flex;
     flex-direction: column;
@@ -120,7 +123,6 @@
     width: 36px;
     height: 4px;
     border-radius: 2px;
-    background: var(--text);
-    opacity: 0.3;
+    background: var(--faint);
   }
 </style>

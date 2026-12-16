@@ -1,82 +1,84 @@
 <script lang="ts">
   import { tick } from "../lib/haptics";
   import CountUp from "./CountUp.svelte";
-
   /**
-   * A Setup chip. Off it is glass; on it is the accent with a count badge. Tapping it adds one, and
-   * past the maximum it goes back to 0 (see nextChipCount). `onminus` is the one control the picture
-   * does not show: a precise way back down, one at a time, once there is a count to reduce.
-   * `fixed` is the lit chip that is always there, such as the main voice: nothing to tap, no count.
+   * A chip you choose, or count with. Off it is an outline; on it is the accent. With a count (the
+   * Setup inputs) a tap adds one and `onminus` is the precise way back. `fixed` is a lit chip that is
+   * always there (the main voice): nothing to tap. A chip that is on also shows a tick shape, so it
+   * never depends on colour alone.
    */
-  let { name, detail, count = 0, label, fixed = false, onclick, onminus }: { name: string; detail?: string; count?: number; label?: string; fixed?: boolean; onclick?: () => void; onminus?: () => void } = $props();
-  const on = $derived(count > 0);
+  let { name, detail, count = 0, selected, label, fixed = false, onclick, onminus }: { name: string; detail?: string; count?: number; selected?: boolean; label?: string; fixed?: boolean; onclick?: () => void; onminus?: () => void } = $props();
+  const on = $derived(selected ?? count > 0);
 </script>
 
 {#if fixed}
-  <span class="cap chip on">{name}{#if detail}<span class="detail">{detail}</span>{/if}</span>
+  <span class="chip on">{name}{#if detail}<span class="detail">{detail}</span>{/if}</span>
 {:else}
-<span class="group">
-  <button class="cap chip" class:g={!on} class:on aria-label={label} onclick={() => { tick(); onclick?.(); }}>
-    {name}
-    {#if detail}<span class="detail">{detail}</span>{/if}
-    {#if on}{#key count}<span class="cap num badge"><CountUp value={count} /></span>{/key}{/if}
-  </button>
-  {#if on && onminus}
-    <button type="button" class="cap minus" onclick={() => { tick(); onminus?.(); }} aria-label="One fewer {name}">&minus;</button>
-  {/if}
-</span>
+  <span class="group">
+    <button type="button" class="chip" class:on aria-label={label} aria-pressed={selected !== undefined ? selected : undefined} onclick={() => { tick(); onclick?.(); }}>
+      {name}
+      {#if detail}<span class="detail">{detail}</span>{/if}
+      {#if count > 0}{#key count}<span class="badge num"><CountUp value={count} /></span>{/key}{/if}
+    </button>
+    {#if count > 0 && onminus}
+      <button type="button" class="minus" onclick={() => { tick(); onminus?.(); }} aria-label="One fewer {name}">&minus;</button>
+    {/if}
+  </span>
 {/if}
 
 <style>
   .group {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-  }
-  .minus {
-    width: 44px;
-    height: 44px;
-    border: 1.5px solid var(--border-strong);
-    background: none;
-    color: var(--text);
-    font-size: 20px;
-    line-height: 1;
-    cursor: pointer;
+    gap: var(--s1);
   }
   .chip {
-    height: 44px;
-    padding: 0 16px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 var(--s4);
+    border-radius: var(--r-md);
+    border: 1px solid var(--faint);
+    background: transparent;
     color: var(--text);
-    font: 600 14px Inter, "SF Pro Display", system-ui, sans-serif;
-    letter-spacing: inherit;
-    display: flex;
+    font-size: 14px;
+    font-weight: 600;
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--s2);
     cursor: pointer;
-    align-self: flex-start;
   }
   .chip.on {
-    border: 0;
-    background: var(--acc);
-    color: var(--accText);
-    font-weight: 700;
-    box-shadow: 0 3px 10px var(--lift-sm);
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--onAccent);
   }
   .detail {
-    font-weight: 500;
-    opacity: 0.75;
+    font-weight: 400;
+    opacity: 0.8;
   }
   .badge {
     min-width: 22px;
     height: 22px;
-    background: var(--accText);
-    color: var(--acc);
+    border-radius: 11px;
+    background: var(--onAccent);
+    color: var(--accent);
     font-size: 12px;
     font-weight: 700;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     animation: pop 0.2s var(--ease-out) both;
+  }
+  .minus {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--faint);
+    border-radius: var(--r-md);
+    background: transparent;
+    color: var(--text);
+    font-size: 20px;
+    cursor: pointer;
   }
   @keyframes pop {
     from {

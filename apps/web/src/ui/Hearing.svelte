@@ -15,12 +15,12 @@
 </script>
 
 <section class="hearing" aria-label="What Etí hears playing" aria-live="polite">
-  <span class="small dim lead">Hearing</span>
+  <span class="t-label dim lead">Hearing</span>
   <ul>
     {#if frame === null || frame.unknown}
-      <li class="dim">Still learning the room</li>
+      <li class="t-small dim">Still learning the room</li>
     {:else if empty}
-      <li class="dim">Nothing playing yet</li>
+      <li class="t-small dim">Nothing playing yet</li>
     {:else}
       {#each frame.playing as d (d.id)}
         <li class="chip" data-depth={d.depth}>{label(d.id)}</li>
@@ -36,9 +36,11 @@
   .hearing {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--s2);
     min-height: 72px;
-    padding: 0 4px;
+  }
+  .lead {
+    font-weight: 600;
   }
   ul {
     list-style: none;
@@ -46,19 +48,28 @@
     padding: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: var(--s2);
   }
   .chip {
-    padding: 6px 12px;
-    border-radius: 999px;
+    padding: 6px var(--s3);
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    border-radius: var(--r-sm);
     font-size: 14px;
     font-weight: 600;
-    border: 1px solid var(--line, currentColor);
+    border: 1px solid var(--faint);
+    background: var(--raised);
   }
-  /* Not sure is outlined and quieter: it must never look like a claim. */
+  /* The deeper the depth, the more specific the claim; the chip says so with a heavier edge, not just its words. */
+  .chip[data-depth="part"] {
+    border-color: var(--accent);
+  }
+  /* Not sure is dashed and quieter: it must never look like a claim. */
   .unsure {
     font-weight: 400;
     border-style: dashed;
-    opacity: 0.8;
+    background: transparent;
+    color: var(--dim);
   }
 </style>
