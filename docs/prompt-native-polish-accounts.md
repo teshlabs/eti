@@ -1,129 +1,170 @@
-# Build prompt: drop R2, fix native feel, scope accounts and venues
+# Build prompt: Etí as a real Android app
 
-Give this whole prompt to Claude Code as one continuous session. It covers three
-pieces of work. Do Part A first (it is a real bug, not a nice-to-have), then
-Part B, then Part C. Open separate PRs per the repo's small-PR rule, but do not
-stop between them to ask permission — work through all three, then report back.
+Give this whole prompt to Claude Code as one continuous session. Read CLAUDE.md,
+docs/plan.md, docs/v1.md and docs/design-v2.md first. Work through every part
+below in order without stopping to ask permission between parts. Follow the
+repo's small-PR rule: one idea per PR, each with a plain description, each
+merged only when Daniel says so. Report back at the end with every PR link, the
+proof each part asks for, and anything you could not finish, stated plainly.
 
-Scope rule, as always: do not touch packages/dsp, packages/engine or
-packages/knowledge. Everything here is front-end, deploy config, and new,
-clearly-separated backend surface for accounts.
+## What "done" means
 
-## Part A — Remove R2 entirely; it was blocking production deploys
+Daniel opens Etí on his Galaxy S21 FE and it feels like an app made by a
+serious audio company (think Dolby, Sonos, DTS:X, Teenage Engineering), not a
+website in a frame. Every merge to main reaches his phone by itself, with as
+little data as the change needs. He can sign in, and his venues and setups
+follow his account. The back button always does what Android users expect.
+If, at the end, the app looks and moves the way it does today, this prompt
+has not been done.
 
-Cloudflare R2 requires the account to have billing enabled before it will even
-activate, which is a hard blocker we are not going to ask for. Worse: R2 is not
-needed anywhere in this pipeline, because the actual self-update mechanism
-(apps/web/scripts/emit-update-bundle.ts, writing to apps/web/dist/updates/)
-already rides on Cloudflare's existing git-triggered static-asset deploy with
-no Worker, no bucket, and no new secret — confirmed by reading that script and
-wrangler.jsonc. R2 was only ever used for one thing: serving the debug APK
-itself from the /install page.
+Two hard rules hold throughout:
+- Audio never leaves the device. Accounts sync settings, never sound.
+- Every function that works today keeps working. Nothing is removed. Existing
+  tests keep passing; where a test pinned old layout on purpose, replace it
+  with one that pins the new layout, and say so in the PR.
 
-1. Check first whether wrangler.jsonc's `r2_buckets` binding pointing at a
-   bucket that does not exist (`eti-installs` was never created — R2
-   activation failed on payment) is why
-   `https://eti.teshlabs.workers.dev/updates/manifest.json` currently falls
-   back to index.html instead of serving JSON, i.e. the whole production
-   deploy of main has likely been failing silently since the OTA PR merged.
-   Confirm this against whatever deploy logs/checks are reachable, fix it, and
-   do not consider this part done until that manifest URL actually returns
-   real JSON in production.
-2. Remove the R2 dependency completely:
-   - Delete `r2_buckets` from wrangler.jsonc.
-   - Delete workers/site entirely (its only job was serving /install and the
-     APK from R2; neither needs a Worker once R2 is gone). Revert
-     wrangler.jsonc's `main` and `assets.run_worker_first` so the project goes
-     back to being pure static assets, the simplest config that works.
-   - Replace the dynamic /install page with a plain static page at
-     apps/web/public/install.html (or wherever the build already serves static
-     public files from), so it ships with the normal site deploy, no custom
-     logic needed.
-3. Give the debug APK a stable home with no billing requirement: in
-   .github/workflows/android.yml's debug job, after building, publish it as an
-   asset on a standing GitHub Release (e.g. tag `latest-debug`), overwriting
-   the asset each run, using the workflow's own built-in `GITHUB_TOKEN` (no new
-   secret). Point install.html's download link at that Release asset's URL.
-   This needs Daniel to be signed into GitHub in his phone's browser, which he
-   already is — this is the same thing he just used successfully to get the
-   first APK.
-4. Remove the now-unused `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` checks
-   from android.yml's debug job, and remove docs/cloudflare-install.md's
-   instructions for setting them up, replacing it with the much shorter actual
-   process (nothing to configure beyond the repo existing).
-5. Test plan: confirm `npm run build -w @eti/web` still produces
-   dist/updates/manifest.json locally; confirm the production site serves it
-   for real after deploy; confirm install.html's download link resolves to a
-   real APK; keep every existing self-update test passing unchanged.
+## Part A: the update loop, finished properly
 
-## Part B — Make it feel like a native app, not a WebView demo
+PR #52 removed the R2 binding that broke every production deploy since the
+self-update merge. Start from there.
 
-Audit found four concrete, specific gaps (not a vague "make it feel better"
-ask):
+1. **Prove the loop works end to end.** After #52 is merged and deployed,
+   `https://eti.teshlabs.workers.dev/updates/manifest.json` must return real
+   JSON, not index.html. Then make a visible one-word change, merge it, and
+   confirm (through About's version line) that a phone on the previous bundle
+   picks it up on the next open. Write down how you confirmed it.
+2. **Stop the service worker inside the app.** apps/web/src/main.ts registers
+   /sw.js unconditionally in production, and sw.js serves "/" from cache. In
+   the native shell that can keep serving the old index.html after the updater
+   switches bundles, so updates would seem not to apply. Register it only on
+   the web (`!Capacitor.isNativePlatform()`), unregister any existing one in
+   the native shell, and add a test.
+3. **Only download what changed.** Each update bundle is about 18 MB today,
+   because it carries the 15 MB recognition model and the 15 MB ONNX runtime
+   that almost never change. Daniel pays for mobile data; a one-line text fix
+   must not cost 18 MB. Use the updater's per-file (manifest/delta) download,
+   so files whose hash matches one the phone already has are reused, not
+   fetched. Verify the exact API against the @capgo/capacitor-updater version
+   in package.json before building on it. If that is not possible
+   self-hosted, keep the model and runtime out of the OTA bundle and load them
+   from the copy built into the APK. Either way: show, with numbers, what a
+   text-only change costs to download before and after.
+4. **One fixed debug signing key.** CI signs debug APKs with a fresh,
+   throwaway key on each runner, so a newer APK cannot install over an older
+   one, and Google Sign-In (Part D) needs a stable certificate fingerprint.
+   Generate one debug keystore, keep it as a GitHub Actions secret (base64),
+   never in the repo, and sign every debug build with it. Document it in
+   docs/android-signing.md.
+5. **Batch native changes so Daniel reinstalls at most once.** List every
+   native change Parts B and D need (new Capacitor plugins, manifest entries,
+   the signing key) and land them together in one native PR, then bump
+   `MIN_NATIVE_VERSION` once. After that single reinstall, everything else in
+   this prompt must arrive by self-update. Tell Daniel clearly when that one
+   reinstall is due.
+6. **Make updates visible.** About shows the running bundle version, the
+   native version, when it last checked, and the result in plain words ("Up to
+   date", "Update ready, opens next time", "Needs a new install").
 
-1. **Navigation has no real transition.** The View Transitions API
-   (apps/web/src/theme/theme.ts, theme.css) is wired only for theme switching.
-   Give screen-to-screen navigation (Live ↔ Setup ↔ Home ↔ Reports, and any
-   push/pop within a screen) the same real transition treatment, using the
-   timings and easing already specified in docs/design-v2.md — not a new,
-   invented animation language.
-2. **The WebView still behaves like a browser tab.** Nowhere in the CSS is
-   `touch-action`, `overscroll-behavior`, `-webkit-tap-highlight-color`, or
-   `user-select` tuned. Add these globally: no blue/gray tap flash on buttons
-   and interactive elements, no accidental text selection on UI chrome (inputs
-   and genuinely selectable text excepted), scroll/overscroll behavior that
-   matches native Android fling and does not rubber-band or glow like a
-   website. Also add `viewport-fit=cover` and `user-scalable=no` to the
-   viewport meta tag in index.html, and audit that safe-area insets specified
-   in design-v2 are actually applied everywhere, not just where it was
-   convenient.
-3. **Haptics exist on exactly one screen.** `Haptics` is only used in
-   Live.svelte. Audit every interactive control across every screen (Setup's
-   toggles and the chip grid, Home's setup switcher and its Change/Add/Rename/
-   Copy/Delete actions, the tab bar, the theme picker) and wire haptic
-   feedback consistently and appropriately (light impact on a toggle, a
-   selection tick on switching tabs or setups, and so on) — matching what the
-   Component list in docs/design-v2.md already implies these controls are.
-4. **General native-shell polish**, checked explicitly, each with a pass/fail
-   noted in the PR: Android's back gesture navigates app state correctly
-   rather than ever unexpectedly backing out of the app; no flash of
-   unstyled/white content between native splash and first paint; the WebView's
-   own scrollbar is hidden everywhere; status bar and navigation bar stay
-   correctly themed on every screen, not only the ones covered so far.
+## Part B: the native shell
 
-Deliverable: a specific punch list in the PR description of what was wrong,
-matched one-for-one against the four points above, each marked fixed, with
-screenshots (via the artifact-emulator check, and a real on-device check where
-that tool cannot show it, such as haptics or the back gesture) rather than
-claims.
+These are the specific reasons the app feels like a web page today. Fix every
+one, each with a pass/fail line in its PR.
 
-## Part C — Scope accounts, profiles and multi-venue setups (architecture only, this part)
+1. **Back button.** App.svelte's backButton handler calls
+   `CapacitorApp.exitApp()` whenever the current screen has nothing of its own
+   to undo, so back from the top of Setup, Learn or Reports kills the app, and
+   a running listening session with it. Replace it with a real navigation
+   stack. Back closes, in order: an open sheet or dialog, a pushed screen,
+   then a non-Live tab (returning to the first tab). Only on the first tab's
+   root does back leave, and it minimises (`CapacitorApp.minimizeApp()`, the
+   Android convention), never exits, so listening continues in the
+   foreground service. Support Android's predictive back gesture. Unit-test
+   every case.
+2. **Real navigation and motion.** Today only the theme switch has a
+   transition. Build one motion system and use it everywhere: pushed screens
+   slide in and out with a parallax underlay, tabs cross-fade, sheets rise with
+   a spring and can be dragged down to dismiss, lists stagger in once on first
+   load (not on every return). Use spring physics, not fixed-duration CSS
+   easing, and interrupt cleanly when a gesture reverses. Everything runs on
+   the compositor (transform and opacity only) at 60 fps on the S21 FE. Respect
+   the system's reduce-motion setting.
+3. **Stop behaving like a browser.** Globally: no tap highlight, no text
+   selection or long-press callout on UI (real inputs and genuinely copyable
+   text excepted), `overscroll-behavior: none` on the app root with in-app
+   scroll areas that feel native, `touch-action` set so no double-tap zoom and
+   no pinch zoom, no visible web scrollbars, no image dragging. Viewport meta
+   gains `viewport-fit=cover` and `user-scalable=no`, and safe-area insets are
+   applied on every screen, top and bottom.
+4. **Press states and haptics.** Every tappable thing gets an immediate press
+   state (scale and tone, under 16 ms) so the app never feels like it ignored
+   a tap. Haptics are used only in Live.svelte today. Wire them across the
+   app with a small shared helper: selection tick on tab, chip and setup
+   changes; light impact on toggles and primary buttons; success and warning
+   notifications where the engine confirms or rejects a fix. Never on scroll.
+5. **Launch and edges.** A native splash that hands off to the first painted
+   screen with no white or unstyled flash. Status bar and navigation bar
+   themed on every screen in all four themes, edge to edge. Keyboard opening
+   never jumps or covers the field being typed into.
+6. **Speed is part of the feel.** Cold start to an interactive Home under
+   1.5 s on the S21 FE, tab switches under 100 ms, no layout shift after first
+   paint. Add these to the budgets in docs/plan.md section 11 as tests.
 
-Do not build this in this same PR series. Write
-`docs/accounts-and-venues.md` defining:
+## Part C: rebuild the screens to app standard
 
-- **What already exists:** the local "Your setup" switcher on Home (Change
-  this setup / Add a setup / Rename / Copy / Delete) is already a local
-  multi-setup system. This work is "add an account layer on top of it", not
-  "build multi-setup from zero."
-- **Sign-in:** Google Sign-In via a Capacitor plugin, since the goal is one
-  account usable across phones.
-- **What syncs, and what never does:** per-account, cloud-synced: the list of
-  setups (venue name, mixer profile, input/channel mapping, calibration data,
-  per-instrument balance targets, and any other config currently stored only
-  in local storage). Audio itself never leaves the device, in sync or
-  otherwise — that rule in CLAUDE.md does not change for this feature, and the
-  doc must say so explicitly as a hard constraint, not an aside.
-- **Where the data lives:** propose Cloudflare D1 or Workers KV for small
-  per-user JSON, both of which are free-tier-available without requiring
-  billing to be enabled (confirm this directly against current Cloudflare
-  documentation before relying on it — do not repeat the R2 surprise).
-- **Conflict handling:** what happens when the same account is logged in on
-  two phones and both change the same setup offline.
-- **An ordered, small-PR work plan:** sign-in UI first (useless on its own but
-  reviewable) → local setups continue working offline exactly as now,
-  unconditionally, account or not → cloud sync of setups → conflict
-  resolution.
+Keep Etí's identity: the four themes and their tokens, Inter, the ear logo,
+plain words. Change the rest where it makes the app better. Daniel has said
+the current look reads as gradients and gloss on a web page. Move towards
+how the best audio apps feel: confident type and spacing, fewer effects doing
+more, information that is obvious at a glance in a dark church from arm's
+length.
 
-Report back with the doc link and a one-paragraph summary of the proposed
-approach before writing any implementation code for this part.
+For every screen (Home, Live with all four states, Setup and its flow,
+Soundcheck, Calibrate, Mixer, Learn and its catalogue, Teach, Mark,
+Labelling, Recordings, Reports list and Report, Appearance, About):
+- Use native-style patterns: large titles that collapse on scroll, grouped
+  settings lists, bottom sheets for choices instead of inline link rows (Home's
+  Change / Add / Rename / Copy / Delete row becomes a proper setup switcher
+  sheet), swipe actions where a list item has them, empty, loading and error
+  states designed rather than defaulted.
+- Glass and gradients only where they carry meaning (Live's status), not as
+  wallpaper.
+- Before writing code for this part, produce one design proposal covering
+  every screen in all four themes, rendered as pictures, and show it to Daniel
+  through a PR. Build only after he approves. Then capture new reference
+  pictures and point design-check at them, replacing the v2 references
+  deliberately, not loosening thresholds.
+
+## Part D: accounts, profiles and venues
+
+Build it, in this order, one PR each:
+
+1. **Architecture doc**, docs/accounts-and-venues.md: what syncs (the local
+   setups that already exist: venue name, mixer profile, inputs, calibration,
+   balance targets, preferences), what never syncs (audio, recordings), data
+   model, sign-in flow, offline behaviour, conflict rule (same setup changed on
+   two phones offline), deleting an account and its data. Backend on the free
+   tier of something that needs no card: check Cloudflare D1 and Workers KV
+   against Cloudflare's current documentation before choosing; if either needs
+   billing, say so and pick another free option. Do not repeat the R2 mistake.
+2. **Sign-in**: Google first, with a native sign-in sheet (Android Credential
+   Manager through a maintained Capacitor plugin), not a web redirect. "Use
+   without an account" stays fully supported: everything works offline and
+   signed out, exactly as now.
+3. **Sync**: setups and preferences follow the account. First sign-in offers
+   to move the phone's existing setups into the account; nothing is lost.
+4. **Profile**: a profile screen with name, signed-in account, venues, sign
+   out, and delete account.
+
+Any Google Cloud or Cloudflare setup only Daniel can do: write it as short
+numbered steps he can follow on his phone, and do it as late as possible so it
+blocks nothing else.
+
+## Part E: is the engine right?
+
+Daniel asked whether the maths and the architecture are actually correct. Do
+not change packages/dsp, packages/engine or packages/knowledge for style.
+Write docs/engine-audit.md: for each DSP function and each engine decision,
+what it claims, how it is tested, whether the tests use known answers, and
+where you think it is wrong or untested. Where you find a real bug, write the
+failing test first, then the fix, in its own PR. Mark anything that needs
+Daniel's ears to judge as a question for him, not a guess.
