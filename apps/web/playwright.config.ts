@@ -2,9 +2,16 @@ import { defineConfig, type LaunchOptions } from "@playwright/test";
 import { existsSync } from "node:fs";
 
 // The pre-installed system Chromium, when present, so a local run never needs its own download.
-// CI has no such path, so it falls back to whatever `playwright install` put on PATH there.
+// It is already the full build (not the headless shell, see below), so no channel is needed
+// alongside it: Playwright rejects passing both a channel and an executablePath at once.
 const systemChromium = "/opt/pw-browsers/chromium";
-const launchOptions: LaunchOptions = existsSync(systemChromium) ? { executablePath: systemChromium, args: ["--headless", "--no-sandbox"] } : {};
+const hasSystemChromium = existsSync(systemChromium);
+// Without a channel, Playwright runs headless Chromium as its separate, lighter "headless shell"
+// build, whose text rendering is visibly coarser than full Chromium's. This pixel-diff suite needs
+// the same rendering a person would actually see, in CI and locally alike.
+const launchOptions: LaunchOptions = hasSystemChromium
+  ? { executablePath: systemChromium, args: ["--headless", "--no-sandbox"] }
+  : { channel: "chromium" };
 
 export default defineConfig({
   testDir: "./visual",
