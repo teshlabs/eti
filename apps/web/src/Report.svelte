@@ -63,18 +63,20 @@
   <section class="stack">
     <div class="head2">
       <h2 class="t-card">How loud, all service</h2>
-      {#if chart}<span class="t-small dim">Band = good range</span>{/if}
+      {#if chart}<span class="t-small dim key"><span class="swatch" aria-hidden="true"></span>Good range</span>{/if}
     </div>
     {#if chart}
+      <div class="chart">
       <svg width="100%" viewBox="0 0 350 110" role="img" aria-label={report.loudestSentence}>
-        {#each chart.bands as b, i (i)}<rect x={b.x} y={b.y} width={b.w} height={b.h} fill="var(--track)" />{/each}
+        {#each chart.bands as b, i (i)}<rect x={b.x} y={b.y} width={b.w} height={b.h} fill="var(--goodSoft)" />{/each}
         <path d={chart.path} fill="none" stroke="var(--text)" stroke-width="2" />
         {#if chart.loudest}<circle cx={chart.loudest.x} cy={chart.loudest.y} r="5" fill="none" stroke="var(--text)" stroke-width="2" />{/if}
-        <line x1="0" y1="96" x2="350" y2="96" stroke="var(--faint)" />
-        {#each chart.strip as s, i (i)}<rect x={s.x} y="100" width={s.w} height="8" fill={s.dark ? "var(--faint)" : "var(--track)"} />{/each}
+        <line x1="0" y1="96" x2="350" y2="96" stroke="var(--line)" />
+        {#each chart.strip as s, i (i)}<rect x={s.x} y="100" width={s.w} height="8" fill={s.dark ? "var(--dim)" : "var(--track)"} rx="2" />{/each}
       </svg>
       <div class="legend t-small dim">
         {#each report.segments as s, i (i)}<span style:flex={Math.max(1, Math.round(s.to - s.from))}>{segLabel(s)}</span>{/each}
+      </div>
       </div>
     {/if}
     <p class="t-body">{report.loudestSentence}</p>
@@ -122,6 +124,29 @@
 </section>
 
 <style>
+  /* The chart sits on its own panel so the good-range band and the service strip read against it. */
+  .chart {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    box-shadow: var(--lift);
+    padding: var(--s4) var(--s4) var(--s3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+  }
+  .key {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .swatch {
+    width: 14px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--goodSoft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--good) 45%, transparent);
+  }
   .stats {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -131,6 +156,7 @@
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--r-lg);
+    box-shadow: var(--lift);
     padding: var(--s3) var(--s4);
     display: flex;
     flex-direction: column;

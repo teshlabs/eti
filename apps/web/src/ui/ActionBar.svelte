@@ -28,7 +28,13 @@
     gap: var(--s3);
     align-items: center;
   }
+  /* The main action keeps its words on one line; a quieter neighbour gives way first. */
   .in :global(.btn.primary) {
-    flex: 1;
+    flex: 1 0 auto;
+    white-space: nowrap;
+  }
+  .in :global(.btn:not(.primary)) {
+    flex: 0 1 auto;
+    min-width: 0;
   }
 </style>

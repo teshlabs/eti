@@ -137,7 +137,7 @@
       <Mark size={72} />
       <h1 class="t-brand">Etí</h1>
       <p class="t-body lead">Listens from where your congregation sits, and tells you what to change on the mixer.</p>
-      <div class="live"><Listening active={false} word="Ready" /></div>
+      <div class="live"><Listening active={false} count={9} word="Ready" /></div>
     </div>
     <div class="stack">
       {#if clientId}<div class="google" bind:this={googleHost} aria-label="Continue with Google"></div>{/if}

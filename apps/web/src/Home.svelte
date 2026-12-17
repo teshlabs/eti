@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Banner, Button, Dialog, Icon, IconButton, ListGroup, ListRow, Sheet, TextField } from "./ui";
+  import Mark from "./Mark.svelte";
   import { setupLine as lineOf, uniqueName, type Setup } from "./lib/setups";
 
   let {
@@ -88,7 +89,7 @@
 
 <section class="page home">
   <div class="top">
-    <span class="t-label dim">Etí</span>
+    <span class="brand"><Mark size={22} /><span>Etí</span></span>
     <IconButton icon="dots" label="About and settings" onclick={onAbout} />
   </div>
 
@@ -96,7 +97,7 @@
     {#if setupSaved}
       <button type="button" class="switch" onclick={() => (switcher = true)} aria-haspopup="dialog" aria-label="{heading}. Change venue or setup">
         <span class="t-label dim">{venueName ? "Venue" : "Setup"}</span>
-        <span class="name-row"><span class="t-brand name">{heading}</span><span class="chev-down" aria-hidden="true"><Icon name="chevron" size={22} /></span></span>
+        <span class="name-row"><span class="t-brand name">{heading}</span><span class="chev-down" aria-hidden="true"><Icon name="caret" size={24} /></span></span>
       </button>
     {:else}
       <span class="t-label dim">{venueName ? "Venue" : "Setup"}</span>
@@ -114,7 +115,10 @@
     </section>
   {/if}
 
-  <div class="stack">
+  <div class="stack start">
+    <p class="ready t-small" class:ok={setupSaved && hasRoom}>
+      <span class="dot" aria-hidden="true"></span>{!setupSaved ? "Not set up yet" : !hasRoom ? "Room not checked yet" : "Ready to listen"}
+    </p>
     {#if !setupSaved}
       <Button variant="primary" size="lg" onclick={onSetup}>Set up your church</Button>
       <p class="t-small dim caption">About 5 minutes. Do this once.</p>
@@ -141,7 +145,7 @@
   {#if lastNotes && lastNotes.notes.length > 0}
     <section class="notes">
       <div class="head">
-        <h2 class="t-label dim">Before next Sunday</h2>
+        <h2 class="t-card">Before next Sunday</h2>
         <span class="t-small dim">{lastLabel}</span>
       </div>
       <ol>
@@ -203,6 +207,14 @@
   .top :global(.ib) {
     margin-right: -10px;
   }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
   .venue-head {
     display: flex;
     flex-direction: column;
@@ -230,9 +242,33 @@
     overflow-wrap: anywhere;
   }
   .chev-down {
-    color: var(--faint);
+    color: var(--dim);
     display: inline-flex;
-    transform: rotate(90deg);
+  }
+  /* What to do next sits on one panel: a status line, then the buttons. */
+  .start {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    box-shadow: var(--lift);
+    padding: var(--pad);
+  }
+  .ready {
+    margin: 0 0 var(--s1);
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    color: var(--dim);
+    font-weight: 500;
+  }
+  .ready .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--warn);
+  }
+  .ready.ok .dot {
+    background: var(--good);
   }
   .caption {
     text-align: center;
@@ -259,13 +295,16 @@
     display: flex;
     flex-direction: column;
     gap: var(--s3);
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    padding: var(--s4) 0;
+    background: var(--warnSoft);
+    border-radius: var(--r-lg);
+    padding: var(--pad);
   }
   .notes {
-    border-top: 1px solid var(--line);
-    padding-top: var(--s4);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    box-shadow: var(--lift);
+    padding: var(--pad) var(--pad) var(--s2);
   }
   .head {
     display: flex;
@@ -289,7 +328,8 @@
   }
   .n {
     flex: none;
-    color: var(--faint);
+    color: var(--dim);
+    font-weight: 500;
   }
   .sheet {
     padding-bottom: var(--s2);

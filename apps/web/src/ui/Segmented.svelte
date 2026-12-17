@@ -26,8 +26,10 @@
     border-radius: var(--r-pill);
     background: transparent;
     color: var(--text);
-    font-size: 15px;
+    padding: 0 var(--s2);
+    font-size: 14px;
     font-weight: 500;
+    white-space: nowrap;
     cursor: pointer;
   }
   button.on {

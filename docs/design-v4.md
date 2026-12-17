@@ -86,7 +86,6 @@ the engineer's readings behind Show numbers. Pill buttons and chips, soft panels
 **B. Desk.** Charcoal with a cue teal accent, uppercase mono labels, segment meters, all type in a
 grotesque plus mono. It looks like a console, which an engineer likes, but the nervous volunteer met
 a wall of uppercase codes, and the cue teal competed with the green that means "fine". Fails test 1.
-Kept from it: frequency labels on the feedback spectrum.
 
 **C. Daylight.** Light-first, a brand purple accent, pastel tiles, rounded grotesque. Friendly, but
 the purple competed with the state colours, the lilac and full-red alarm glared in a dark room, and

@@ -296,7 +296,7 @@
   <header class="head">
     <div class="who">
       <h1 class="setupname">{setupName}</h1>
-      <Listening {bars} active={micPermission !== "denied"} word={alarm ? "Watching" : frame ? listeningLabel(frame.timeSeconds) : "Starting"} />
+      <Listening {bars} count={6} active={micPermission !== "denied"} word={alarm ? "Watching" : frame ? listeningLabel(frame.timeSeconds) : "Starting"} />
     </div>
     <button type="button" class="momentchip" aria-haspopup="dialog" aria-expanded={sheetOpen} onclick={() => (sheetOpen = !sheetOpen)}>
       {momentWordNow}<Icon name="caret" size={18} /><span class="sr-only">. Change what is happening now, or end the service</span>
@@ -503,13 +503,17 @@
   }
   /* Under the setup name the listening bars are a small, quiet sign of life, not a meter to read. */
   .who :global(.li) {
-    width: 148px;
     min-height: 24px;
     gap: var(--s2);
   }
+  .who :global(.li .bars) {
+    flex: none;
+    width: 26px;
+    gap: 2px;
+  }
   .who :global(.li .bars),
   .who :global(.li .b) {
-    height: 16px;
+    height: 14px;
   }
   .who :global(.li .word) {
     font-size: 13px;
@@ -723,6 +727,9 @@
   }
   /* Each reading is a small meter: a matte tile, its label, its word and a bar against the right zone. */
   .tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
     padding: 14px 14px 16px;
     border: 1px solid var(--line);
     background: var(--surface);
