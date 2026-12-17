@@ -114,10 +114,11 @@
     "https://usa.yamaha.com/files/download/other_assets/9/1131699/mg10xu_en_om_b0.pdf",
     "https://usa.yamaha.com/products/proaudio/mixers/mg_series/specs.html",
     "https://de.yamaha.com/files/download/other_assets/1/331001/mg10xu_en_om_c0.pdf",
-    "https://jp.yamaha.com/files/download/other_assets/4/331504/MG10XU.pdf"
+    "https://jp.yamaha.com/files/download/other_assets/4/331504/MG10XU.pdf",
+    "https://europe.yamaha.com/en/business/audio/products/mixers/mg/specs.html"
   ],
   "todo": [
-    "The strips come from the MG10XU manual. Confirm that the MG06 and MG10 have the same channel layout, or split them into their own profile."
+    "The strips come from the MG10XU manual. Yamaha's spec page confirms the MG10XU EQ (HIGH 10 kHz shelving, MID 2.5 kHz peaking, LOW 100 Hz shelving, all +/-15 dB) and the 80 Hz, 12 dB per octave HPF. Confirm that the MG06 and MG10 have the same channel layout, or split them into their own profile."
   ],
   "notes": "High-pass filter 80 Hz at 12 dB per octave on the mono channels. Stereo channels are 5 to 10.",
   "strips": [
