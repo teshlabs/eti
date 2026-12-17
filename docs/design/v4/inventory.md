@@ -1,11 +1,26 @@
 # Inventory: every screen, state, control and flow in apps/web
 
-Written before the redesign work, as the prompt requires, and ticked at the end of it. Every line was
-checked again against the finished screens. A tick means: it still exists, it is drawn in design v3
-(docs/design-v3.md), it appears in the contact sheets (docs/design/v4/contact-sheets, both themes, 360
-and 412 px wide) or is covered by a test, and its existing behaviour tests pass.
+First written for round 3 (design v3). Checked again line by line for round 4, the Quiet room redesign
+(docs/design-v4.md). A tick means: it still exists, it is drawn in Quiet room, it appears in the contact
+sheets (docs/design/v6/contact-sheets, both themes, 360 and 412 px wide) or is covered by a test, and its
+existing behaviour tests pass.
+
+How "nothing removed" was checked in round 4: a script lists every button, link and switch label in
+every .svelte file on main and on this branch and prints the differences. The only differences are the
+four in "Round 4: changed on purpose" below. The full test suite (503 tests) passes on the branch.
 
 `[x]` done and checked. `moved` says where an item changed place. Nothing was dropped.
+
+## Round 4: changed on purpose
+| Item | Old | New | Why |
+| --- | --- | --- | --- |
+| Look of every screen | design v3 (cool dark, blue-free) | design v4, Quiet room: warm graphite and bone, colour only for state | Daniel's brief: Dolby/Sonos level, easy at a glance in a dim church |
+| Calibrate reminder on Live | "Calibrate to see it" on the How loud tile and "Calibrate the phone to see this" on the loudness line, every screen | said once: the How loud tile becomes the button "Calibrate the phone", which opens Calibrate; the loudness line waits until calibrated | brief item 9: no repeated filler |
+| Speed test (Developer) | times the measuring engine | Self-test: the same engine timing, plus both recognition models, memory and battery | brief item 2 |
+| Soundcheck bar | "Skip the room check" | "Skip check" (same action) | the long label broke into three lines at 360 px |
+| Feedback answer tag | "Feedback" above "Feedback. Turn down ..." | "Act now" above the same answer | the word was said twice in a row |
+| Delete account on Profile | solid red button | red words, no fill; the solid red button stays in the dialog that asks again | colour only where it is the one thing on the screen |
+| Live head with the microphone refused | said Listening | says Mic off | it contradicted the banner; test added |
 
 ## Before Home (all new in this round)
 | Item | New place | Status |
@@ -78,4 +93,4 @@ and 412 px wide) or is covered by a test, and its existing behaviour tests pass.
   the Live end-to-end test opens the sheet and ends the service.
 
 ## Not done
-Only what docs/design-v3.md "Honest gaps" and docs/later.md list.
+Only what docs/design-v4.md "Honest gaps" and docs/later.md list.
