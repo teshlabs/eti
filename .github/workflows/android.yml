@@ -6,7 +6,7 @@ name: Android
 # `latest-debug` GitHub Release, the stable link the install page points at.
 on:
   push:
-    branches: [main, phase-6, "rework/**"]
+    branches: [main, phase-6, "rework/**", "round-*"]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -58,11 +58,33 @@ jobs:
           ETI_VERSION_CODE: ${{ github.run_number }}
           ETI_VERSION_NAME: 0.0.0-debug.${{ github.run_number }}
         run: ./gradlew --no-daemon assembleDebug
+      - name: Name the file clearly
+        run: cp apps/android/android/app/build/outputs/apk/debug/app-debug.apk eti-debug.apk
+      # The install-over check needs a second APK that is newer in every way Android looks at:
+      # same package, same key, higher versionCode. Only Gradle's packaging step runs again.
+      - name: Build a newer copy for the install-over check
+        if: env.ETI_DEBUG_KEYSTORE_FILE != ''
+        working-directory: apps/android/android
+        env:
+          ETI_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ETI_DEBUG_KEYSTORE_PASSWORD }}
+          ETI_DEBUG_KEY_ALIAS: ${{ secrets.ETI_DEBUG_KEY_ALIAS }}
+          ETI_DEBUG_KEY_PASSWORD: ${{ secrets.ETI_DEBUG_KEY_PASSWORD }}
+          ETI_VERSION_CODE: ${{ github.run_number }}000
+          ETI_VERSION_NAME: 0.0.0-debug.${{ github.run_number }}-next
+        run: |
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/eti-debug-next.apk"
       - name: Remove the debug keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/eti-debug.jks"
-      - name: Name the file clearly
-        run: cp apps/android/android/app/build/outputs/apk/debug/app-debug.apk eti-debug.apk
+      - name: Keep both APKs for the install-over check
+        if: hashFiles('eti-debug-next.apk') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-over-apks
+          path: |
+            eti-debug.apk
+            eti-debug-next.apk
       - uses: actions/upload-artifact@v4
         with:
           name: eti-debug-apk
@@ -82,6 +104,54 @@ jobs:
               --notes "Rebuilt from main after every merge. Install once; later changes arrive through the app's own self-update."
           fi
           gh release upload latest-debug eti-debug.apk --clobber
+
+  # Proof that the one reinstall is the last: on a real Android emulator, install this build, then
+  # install a newer build over it with `adb install -r` (what an update does), and check the newer
+  # version is the one installed. Skipped with a warning while the fixed debug key secrets are unset,
+  # because two APKs from Gradle's throwaway key would prove nothing about the next build.
+  install-over:
+    needs: debug
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Fetch the two APKs
+        id: fetch
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: install-over-apks
+      - name: Say why the check was skipped
+        if: steps.fetch.outcome != 'success'
+        run: |
+          echo "::warning::No install-over APKs, because the fixed debug key secrets are not set. See docs/android-signing.md."
+      - name: Same package and same signing certificate
+        if: steps.fetch.outcome == 'success'
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          a=$("$apksigner" verify --print-certs eti-debug.apk | grep 'SHA-256 digest')
+          b=$("$apksigner" verify --print-certs eti-debug-next.apk | grep 'SHA-256 digest')
+          echo "older: $a"; echo "newer: $b"
+          [ "$a" = "$b" ] || { echo "::error::The two APKs are signed with different keys"; exit 1; }
+      - name: Enable the emulator's hardware acceleration
+        if: steps.fetch.outcome == 'success'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install the older APK, then the newer one over it
+        if: steps.fetch.outcome == 'success'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install eti-debug.apk
+            adb shell dumpsys package com.teshlabs.eti | grep versionCode
+            adb install -r eti-debug-next.apk
+            adb shell dumpsys package com.teshlabs.eti | grep "versionCode=${{ github.run_number }}000"
 
   release:
     if: github.ref_type == 'tag'
