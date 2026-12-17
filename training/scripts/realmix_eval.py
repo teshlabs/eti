@@ -1,0 +1,193 @@
+"""The real-music check: the head trained on Etí Church Bench, on recordings of real players it never heard.
+
+    python training/scripts/realmix_eval.py HEAD_DIR OUT.md [--before CAL.json] [--openmic NPZ] [--irmas ZIP]
+
+OpenMIC-2018 test clips (CC BY 4.0, 10 s, crowd labels with a mask for what was asked) and the IRMAS
+testing excerpts (CC BY-NC-SA 3.0, used here only to measure, nothing kept or shipped). A clip counts as
+claiming an entry when the live reading claims it in at least a third of its hops, the way a volunteer
+would see a name hold on screen. Only labels that dataset actually asks about are scored.
+"""
+import argparse
+import io
+import json
+import os
+import re
+import sys
+import tempfile
+import wave
+import zipfile
+
+import numpy as np
+from scipy.signal import resample_poly
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.dirname(__file__))
+from eti_training import features  # noqa: E402
+import evaluate_bench as ev  # noqa: E402
+
+HERE = os.path.dirname(__file__)
+IRMAS = {"cel": "cello", "cla": "clarinet", "flu": "flute", "gac": "acoustic-guitar", "gel": "electric-guitar", "org": "organ",
+         "pia": "acoustic-piano", "sax": "saxophone", "tru": "trumpet", "vio": "violin", "voi": "voices"}
+HOLD = 1 / 3
+
+
+def yamnet_session():
+    import onnxruntime as ort
+
+    o = ort.SessionOptions()
+    o.intra_op_num_threads = 4
+    return ort.InferenceSession(os.path.join(HERE, "..", "..", "apps", "web", "public", "models", "yamnet.onnx"), o)
+
+
+def ear_outputs(sess, wave16):
+    peak = max(1e-9, float(np.max(np.abs(wave16))))
+    p = features.patches(features.log_mel_frames(wave16 / peak * 0.5))
+    if not len(p):
+        return None, None
+    sc, em = sess.run(["scores", "embeddings"], {"patches": p.astype(np.float32)})
+    return sc, em
+
+
+def with_context(e, context):
+    n = len(e)
+    c = np.cumsum(np.vstack([np.zeros((1, e.shape[1]), np.float32), e]), axis=0)
+    lo = np.maximum(0, np.arange(n) - context)
+    prev = (c[np.arange(n)] - c[lo]) / np.maximum(1, np.arange(n) - lo)[:, None]
+    prev[0] = e[0]
+    return np.hstack([e, prev])
+
+
+class Head:
+    def __init__(self, folder):
+        self.r = json.load(open(os.path.join(folder, "results.json")))
+        z = np.load(os.path.join(folder, "head.npz"))
+        self.ids = [str(i) for i in z["ids"]]
+        self.mean, self.std = z["mean"], z["std"]
+        self.w1, self.b1, self.w2, self.b2 = z["1.weight"], z["1.bias"], z["4.weight"], z["4.bias"]
+
+    def claims(self, emb):
+        x = (with_context(emb.astype(np.float32), self.r["context"]) - self.mean) / self.std
+        h = np.maximum(0, x @ self.w1.T + self.b1)
+        z = h @ self.w2.T + self.b2
+        pred = np.zeros((len(emb), len(ev.IDS)), dtype=bool)
+        for k, n in enumerate(self.ids):
+            t = self.r["thresholds"].get(n)
+            if t is None:
+                continue
+            a, b = self.r["platt"][n]
+            pred[:, ev.COL[n]] = 1 / (1 + np.exp(-(a * z[:, k] + b))) >= t
+        return up(pred)
+
+
+def up(pred):
+    """A claim of a node is a claim of every node above it."""
+    out = pred.copy()
+    for n in ev.IDS:
+        p = ev.HIER[n]["parent"]
+        while p is not None:
+            out[:, ev.COL[p]] |= pred[:, ev.COL[n]]
+            p = ev.HIER[p]["parent"]
+    return out
+
+
+def clip_claims(hop_pred):
+    return hop_pred.mean(axis=0) >= HOLD
+
+
+def openmic(path):
+    z = np.load(path)
+    meta = json.load(open(path.replace(".npz", ".json")))
+    for i in range(len(z["names"])):
+        labels = {}
+        for k, cls in enumerate(meta["classes"]):
+            node = meta["to_node"].get(cls)
+            if node and z["mask"][i, k]:
+                labels[node] = bool(z["true"][i, k] >= 0.5)
+        if labels:
+            yield str(z["names"][i]), z["audio16k"][i].astype(np.float32) / 32768, labels
+
+
+def irmas(path):
+    with zipfile.ZipFile(path) as zf:
+        names = sorted(n for n in zf.namelist() if n.endswith(".wav"))
+        for n in names:
+            txt = n[:-4] + ".txt"
+            if txt not in zf.namelist():
+                continue
+            tags = {t.strip() for t in zf.read(txt).decode("latin-1").split()} & set(IRMAS)
+            with wave.open(io.BytesIO(zf.read(n))) as w:
+                rate, ch = w.getframerate(), w.getnchannels()
+                a = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(np.float32) / 32768
+            a = a.reshape(-1, ch).mean(axis=1)
+            g = np.gcd(rate, 16000)
+            a = resample_poly(a, 16000 // g, rate // g).astype(np.float32)
+            yield os.path.basename(n), a, {IRMAS[t]: (t in tags) for t in IRMAS}
+
+
+def tally(rows, which):
+    stats = {}
+    for labels, claims in rows:
+        for node, truth in labels.items():
+            s = stats.setdefault(node, {"tp": 0, "fp": 0, "fn": 0, "pos": 0})
+            c = bool(claims[which][ev.COL[node]])
+            s["pos"] += truth
+            s["tp"] += c and truth
+            s["fp"] += c and not truth
+            s["fn"] += (not c) and truth
+    for s in stats.values():
+        s["precision"] = s["tp"] / (s["tp"] + s["fp"]) if s["tp"] + s["fp"] else None
+        s["recall"] = s["tp"] / s["pos"] if s["pos"] else None
+    return stats
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("head")
+    ap.add_argument("out")
+    ap.add_argument("--before", default="")
+    ap.add_argument("--openmic", default="/home/user/data/realmix/openmic-test.npz")
+    ap.add_argument("--irmas", default="/home/user/data/zenodo/irmas1.zip")
+    ap.add_argument("--limit", type=int, default=0)
+    args = ap.parse_args(argv)
+    head = Head(args.head)
+    assert head.r["ear"] == "yamnet", "the real-music check runs the shipped ear"
+    sess = yamnet_session()
+    work = tempfile.mkdtemp()
+    report = {}
+    for name, source in (("OpenMIC-2018 test", openmic(args.openmic) if os.path.exists(args.openmic) else iter(())),
+                         ("IRMAS testing, part 1", irmas(args.irmas) if os.path.exists(args.irmas) else iter(()))):
+        rows, scores_all, emb_all, spans = [], [], [], []
+        for k, (clip, audio, labels) in enumerate(source):
+            if args.limit and k >= args.limit:
+                break
+            sc, em = ear_outputs(sess, audio)
+            if sc is None:
+                continue
+            rows.append([labels, {"after": clip_claims(head.claims(em))}])
+            spans.append((len(np.concatenate(scores_all)) if scores_all else 0, len(sc)))
+            scores_all.append(sc)
+            emb_all.append(em)
+        if not rows:
+            continue
+        if args.before:
+            pred = ev.before_reading(args.before, np.vstack(scores_all), np.vstack(emb_all), work)
+            for (start, n), row in zip(spans, rows):
+                row[1]["before"] = clip_claims(pred[start : start + n])
+        report[name] = {"clips": len(rows), "after": tally(rows, "after"), "before": tally(rows, "before") if args.before else None}
+        print(f"{name}: {len(rows)} clips", flush=True)
+    json.dump(report, open(re.sub(r"\.md$", ".json", args.out), "w"), indent=1)
+    lines = ["# Real-music check", "", f"A clip claims an entry when the live reading claims it in at least {HOLD:.0%} of its hops. "
+             "Precision and recall are over the clips where the dataset asked about that entry.", ""]
+    for name, r in report.items():
+        lines += [f"## {name} ({r['clips']} clips)", "", "| Entry | Clips with it | Before: precision | Before: recall | After: precision | After: recall |", "| --- | --- | --- | --- | --- | --- |"]
+        for node in sorted(r["after"]):
+            a = r["after"][node]
+            b = (r["before"] or {}).get(node, {})
+            lines.append(f"| {ev.HIER[node]['label'] if 'label' in ev.HIER[node] else node} | {a['pos']} | {ev.pct(b.get('precision'))} | {ev.pct(b.get('recall'))} | {ev.pct(a['precision'])} | {ev.pct(a['recall'])} |")
+        lines.append("")
+    open(args.out, "w").write("\n".join(lines))
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()
