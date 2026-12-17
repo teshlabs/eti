@@ -34,6 +34,8 @@ def main(argv=None):
         "thresholds": {k: (None if v is None else round(float(v), 4)) for k, v in r["thresholds"].items()},
         "weights": os.path.basename(out) + ".bin",
         "bench": "Eti Church Bench, round 3",
+        # The app applies the same family-consistency rule the bench scored with.
+        "consistent": bool(r.get("consistent", False)),
     }
     # The talking-drum glide cutoff, measured by physics_bench.ts on the validation split. Only kept when
     # the measurement said the check helps; otherwise the physics check stays off in the app.

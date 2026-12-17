@@ -7,6 +7,7 @@ import {
   createRecogniser,
   createYamnetRunner,
   fitsBudget,
+  memoryAllowsSecondEar,
   EFFICIENTAT_WINDOW,
   EMBEDDING_SIZE,
   parseMlpHead,
@@ -131,7 +132,8 @@ async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl, fall
     const runner = await createYamnetRunner(ort as unknown as OrtLike, model);
     const calibration = await loadCalibration(calibrationUrl);
     let head = calibration ? await loadHead(headUrl) : undefined;
-    let secondEar = head && headUrl ? await loadSecondEar(head, headUrl) : undefined;
+    const deviceMemory = (self.navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    let secondEar = head && headUrl && (head.meta.ear === "yamnet" || memoryAllowsSecondEar(deviceMemory)) ? await loadSecondEar(head, headUrl) : undefined;
     // The budget is on this phone, not on the bench machine: if both ears together are too slow here,
     // the YAMNet head runs instead, so the model never falls behind the room.
     if (secondEar && !fitsBudget(await timeBothEars(runner.infer, secondEar))) secondEar = undefined;

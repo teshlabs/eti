@@ -13,3 +13,13 @@ describe("fitsBudget", () => {
     expect(fitsBudget([40, 40, 40])).toBe(false);
   });
 });
+
+describe("memoryAllowsSecondEar", () => {
+  it("keeps a phone under 4 GB on YAMNet alone, and trusts speed when the browser does not say", async () => {
+    const { memoryAllowsSecondEar } = await import("./runner");
+    expect(memoryAllowsSecondEar(2)).toBe(false);
+    expect(memoryAllowsSecondEar(3)).toBe(false);
+    expect(memoryAllowsSecondEar(4)).toBe(true);
+    expect(memoryAllowsSecondEar(undefined)).toBe(true);
+  });
+});

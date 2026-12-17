@@ -73,3 +73,12 @@ export function fitsBudget(times: readonly number[], budgetMs = ML_BUDGET_MS): b
   const sorted = [...times].sort((a, b) => a - b);
   return (sorted[Math.floor(sorted.length / 2)] as number) < budgetMs;
 }
+
+/**
+ * The second ear adds about 130 MB of model memory (tools/ear-speed/memory.cjs). A phone that says
+ * it has under 4 GB keeps to YAMNet alone; a browser that does not say is judged by speed only.
+ */
+export const SECOND_EAR_MIN_DEVICE_GB = 4;
+export function memoryAllowsSecondEar(deviceMemoryGb: number | undefined): boolean {
+  return deviceMemoryGb === undefined || deviceMemoryGb >= SECOND_EAR_MIN_DEVICE_GB;
+}

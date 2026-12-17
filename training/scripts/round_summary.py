@@ -27,6 +27,8 @@ def main(argv=None):
         if r.get("label_db") is not None:
             settings.append(f"quiet labels masked under {r['label_db']:g} dB")
         settings.append(f"floor {100 * r.get('floor', 0.8):.0f}%")
+        if r.get("floor_for"):
+            settings.append("stricter floor for " + ", ".join(f"{k} {100 * v:.0f}%" for k, v in r["floor_for"].items()))
         if r.get("consistent"):
             settings.append("family-consistent")
         if r.get("playback_unknown"):

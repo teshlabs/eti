@@ -61,9 +61,12 @@ def load_split(bench_dir, split, ear, context, max_index=None):
         except Exception as e:  # noqa: BLE001  a piece still being written is left out, and said so
             print(f"left out {split}/{f}: {e!r}", flush=True)
             continue
-        if f"{ear}_emb" not in z:
+        ears = ear.split("+")
+        if any(f"{m}_emb" not in z for m in ears):
             continue
-        e = z[f"{ear}_emb"].astype(np.float32)
+        # "yamnet+mn10": both ears' embeddings side by side, the order the app concatenates them in.
+        n0 = min(len(z[f"{m}_emb"]) for m in ears)
+        e = np.hstack([z[f"{m}_emb"][:n0].astype(np.float32) for m in ears])
         n = min(len(e), len(z["key"]))
         e = e[:n]
         if context:
@@ -305,6 +308,7 @@ def main(argv=None):
     ap.add_argument("--label-db", type=float, default=None,
                     help="leave out of training (not of scoring) hops where an entry plays more than this many dB under the loudest")
     ap.add_argument("--floor", type=float, default=PRECISION_TARGET, help="validation precision a threshold must reach")
+    ap.add_argument("--floor-for", default="", help="entry=floor,...: a stricter validation precision for entries that claim wrongly most often")
     ap.add_argument("--consistent", action="store_true", help="an entry is claimed only when its family is claimed too")
     ap.add_argument("--playback-unknown", action="store_true", help="while a playback track plays, other nodes' truth is unknown")
     ap.add_argument("--save-pred", action="store_true", help="also write the test probabilities and truth to pred.npz, for analysis")
@@ -331,13 +335,14 @@ def main(argv=None):
     net, mean, std, vloss = train_head(tr[0], ytr[:, cols], va[0], yva[:, cols], args.hidden, mask=mtr, vmask=mva)
     zv, zt = logits(net, mean, std, va[0]), logits(net, mean, std, te[0])
     cal, thresholds = {}, {}
+    floors = {k: float(v) for k, v in (x.split("=") for x in args.floor_for.split(",") if x)}
     pt = np.zeros((len(te[0]), len(IDS)), dtype=np.float32)
     for k, n in enumerate(trained):
         kn = kva[:, COL[n]]
         a, b = platt(zv[kn, k], yva[kn, COL[n]].astype(float))
         cal[n] = (a, b)
         pv = 1 / (1 + np.exp(-np.clip(a * zv[kn, k] + b, -50, 50)))
-        thresholds[n] = choose_threshold(pv, yva[kn, COL[n]], floor=args.floor)
+        thresholds[n] = choose_threshold(pv, yva[kn, COL[n]], floor=floors.get(n, args.floor))
         pt[:, COL[n]] = 1 / (1 + np.exp(-np.clip(a * zt[:, k] + b, -50, 50)))
     pred = np.zeros_like(yte)
     for n in trained:
@@ -363,7 +368,7 @@ def main(argv=None):
              and after[n]["tp"] >= MIN_TP and (after[n]["recall_near"] or 0) >= RECALL_TARGET]
     with_material = [n for n in IDS if HIER[n]["depth"] != "family" and material[n] > 0]
     conf = confusion(pred & kte, yte, trained)
-    results = {"ear": args.ear, "hidden": args.hidden, "context": args.context, "label_db": args.label_db, "floor": args.floor, "consistent": args.consistent, "max_index": args.max_index, "playback_unknown": args.playback_unknown, "tail": args.tail, "val_loss": vloss, "test_hours": hours, "hops": len(te[0]),
+    results = {"ear": args.ear, "hidden": args.hidden, "context": args.context, "label_db": args.label_db, "floor": args.floor, "consistent": args.consistent, "max_index": args.max_index, "playback_unknown": args.playback_unknown, "floor_for": floors, "tail": args.tail, "val_loss": vloss, "test_hours": hours, "hops": len(te[0]),
                "train_hours": len(tr[0]) * 0.48 / 3600, "val_hours": len(va[0]) * 0.48 / 3600,
                "trained": trained, "thresholds": thresholds, "platt": cal, "ece": calib, "after": after, "before": before,
                "named": named, "with_test_material": with_material, "test_material_hours": material, "all_material_hours": material_all,
