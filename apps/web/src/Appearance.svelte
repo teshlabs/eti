@@ -2,6 +2,13 @@
   import { themeStore } from "./theme";
   import { Segmented, SectionHeader } from "./ui";
   import { THEMES, type ThemeChoice } from "./theme/tokens";
+  import { logo, setLogo, type LogoStyle } from "./lib/logo.svelte";
+  import Mark from "./Mark.svelte";
+
+  const LOGOS: { value: LogoStyle; label: string }[] = [
+    { value: "original", label: "Original" },
+    { value: "cream", label: "Black on cream" },
+  ];
 
   const store = themeStore();
   let choice = $state<ThemeChoice>(store.choice());
@@ -27,9 +34,21 @@
   <span id="appearance-h" class="sr-only">Appearance</span>
   <Segmented label="Appearance" options={OPTIONS} value={choice} onchange={pick} />
   <p class="t-small dim">{note}</p>
+  <div class="logo-row">
+    <span class="t-label dim">Logo</span>
+    <Mark size={28} />
+  </div>
+  <Segmented label="Logo" options={LOGOS} value={logo.style} onchange={setLogo} />
+  <p class="t-small dim">Changes the mark inside Etí and in the browser tab. The icon on the home screen stays the original.</p>
 </section>
 
 <style>
+  .logo-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: var(--s3);
+  }
   .appearance {
     display: flex;
     flex-direction: column;
