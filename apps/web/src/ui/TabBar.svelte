@@ -39,7 +39,7 @@
     right: 0;
     bottom: 0;
     z-index: 30;
-    background: var(--surface);
+    background: var(--base);
     border-top: 1px solid var(--line);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
@@ -61,23 +61,24 @@
     background: transparent;
     color: var(--dim);
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 500;
     cursor: pointer;
     border-radius: 0;
   }
   .mark {
     position: absolute;
     top: 0;
-    left: 25%;
-    right: 25%;
+    left: calc(50% - 12px);
+    width: 24px;
     height: 3px;
     border-radius: 0 0 3px 3px;
-    background: var(--text);
+    background: var(--accent);
     transform: scaleX(0);
     transition: transform 0.24s var(--ease-out);
   }
   .on {
     color: var(--text);
+    font-weight: 600;
   }
   .on .mark {
     transform: scaleX(1);

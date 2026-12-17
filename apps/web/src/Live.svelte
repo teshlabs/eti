@@ -501,9 +501,18 @@
     flex-direction: column;
     align-items: flex-start;
   }
+  /* Under the setup name the listening bars are a small, quiet sign of life, not a meter to read. */
   .who :global(.li) {
-    width: 132px;
+    width: 148px;
     min-height: 24px;
+    gap: var(--s2);
+  }
+  .who :global(.li .bars),
+  .who :global(.li .b) {
+    height: 16px;
+  }
+  .who :global(.li .word) {
+    font-size: 13px;
   }
   .setupname {
     font-size: 17px;

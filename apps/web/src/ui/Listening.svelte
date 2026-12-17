@@ -41,11 +41,13 @@
     flex: 1;
     height: 32px;
     border-radius: 2px;
-    background: var(--dim);
+    /* Green while the phone hears the room: colour here means "listening, all well". */
+    background: var(--good);
     transform-origin: center;
     transition: transform 0.28s var(--ease-out);
   }
   .idle .b {
+    background: var(--dim);
     animation: breathe 3.6s ease-in-out infinite;
   }
   .paused .b {
@@ -53,7 +55,7 @@
     animation: none;
   }
   .word {
-    font-weight: 600;
+    font-weight: 500;
     color: var(--dim);
   }
   @keyframes breathe {

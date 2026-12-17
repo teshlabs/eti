@@ -52,13 +52,13 @@
     gap: var(--s1);
   }
   label {
-    font-weight: 600;
+    font-weight: 500;
   }
   .box {
     display: flex;
     align-items: center;
     min-height: 52px;
-    border: 1px solid var(--faint);
+    border: 1.5px solid color-mix(in srgb, var(--text) 24%, transparent);
     border-radius: var(--r-md);
     background: var(--surface);
     padding-right: 2px;

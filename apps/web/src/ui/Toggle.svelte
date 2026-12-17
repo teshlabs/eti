@@ -48,8 +48,8 @@
     flex: none;
   }
   .track.on {
-    background: var(--text);
-    border-color: var(--text);
+    background: var(--accent);
+    border-color: var(--accent);
   }
   .thumb {
     position: absolute;
@@ -63,7 +63,7 @@
   }
   .on .thumb {
     transform: translateX(20px);
-    background: var(--base);
+    background: var(--onAccent);
   }
   .word {
     width: 24px;

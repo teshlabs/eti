@@ -22,10 +22,11 @@
   .banner {
     display: flex;
     gap: var(--s3);
-    padding: var(--s3) var(--s4);
-    border-radius: var(--r-md);
+    padding: var(--s4);
+    border-radius: var(--r-lg);
     border: 1px solid var(--line);
     background: var(--surface);
+    box-shadow: var(--lift);
   }
   .glyph {
     display: inline-flex;
@@ -41,21 +42,24 @@
   }
   .good {
     background: var(--goodSoft);
-    border-color: var(--good);
+    border-color: transparent;
+    box-shadow: none;
   }
   .good .glyph {
     color: var(--good);
   }
   .warn {
     background: var(--warnSoft);
-    border-color: var(--warn);
+    border-color: transparent;
+    box-shadow: none;
   }
   .warn .glyph {
     color: var(--warn);
   }
   .danger {
     background: var(--dangerSoft);
-    border-color: var(--danger);
+    border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+    box-shadow: none;
   }
   .danger .glyph {
     color: var(--danger);

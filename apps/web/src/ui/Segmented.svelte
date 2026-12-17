@@ -13,25 +13,26 @@
 <style>
   .seg {
     display: flex;
-    border: 1px solid var(--faint);
-    border-radius: var(--r-md);
-    padding: 3px;
-    gap: 3px;
+    border-radius: var(--r-pill);
+    padding: 4px;
+    gap: 4px;
     background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--line);
   }
   button {
     flex: 1;
     min-height: 44px;
     border: 0;
-    border-radius: calc(var(--r-md) - 3px);
+    border-radius: var(--r-pill);
     background: transparent;
     color: var(--text);
-    font-size: 14px;
-    font-weight: 600;
+    font-size: 15px;
+    font-weight: 500;
     cursor: pointer;
   }
   button.on {
-    background: var(--text);
-    color: var(--base);
+    background: var(--accent);
+    color: var(--onAccent);
+    font-weight: 600;
   }
 </style>

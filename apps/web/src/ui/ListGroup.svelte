@@ -11,6 +11,7 @@
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--r-lg);
+    box-shadow: var(--lift);
     overflow: hidden;
   }
   .group :global(.li + .li) {

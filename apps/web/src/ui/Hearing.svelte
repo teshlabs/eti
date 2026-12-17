@@ -79,6 +79,7 @@
   }
   .bar {
     height: 4px;
+    border-radius: 2px;
     background: var(--track);
     overflow: hidden;
   }

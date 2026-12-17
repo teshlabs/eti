@@ -35,18 +35,19 @@
     max-width: var(--column);
     min-height: 48px;
     padding: var(--s2) var(--s4);
-    border-radius: var(--r-md);
+    border-radius: var(--r-pill);
     background: var(--raised);
-    border: 1px solid var(--faint);
+    border: 1px solid var(--line);
+    box-shadow: var(--lift-strong);
     color: var(--text);
     font-size: 14px;
     text-align: left;
     cursor: pointer;
   }
   .good {
-    border-color: var(--good);
+    border-color: color-mix(in srgb, var(--good) 50%, transparent);
   }
   .error {
-    border-color: var(--danger);
+    border-color: color-mix(in srgb, var(--danger) 60%, transparent);
   }
 </style>
