@@ -1,4 +1,5 @@
 import { googleKeys, hashPassword, newId, newToken, tokenHash, verifyGoogleToken, verifyPassword, type KeySource } from "./crypto";
+import { schemaStatements } from "./schema";
 import { checkChange, MAX_CHANGES, type Change, type ServerRecord } from "./sync";
 
 /**
@@ -27,7 +28,7 @@ export interface Env {
   MAIL_FROM?: string;
   /** Secret. Comma-separated: the web client id, plus any other that may be the token's audience. */
   GOOGLE_CLIENT_IDS?: string;
-  /** Secret. Without it reset requests are accepted and nothing is sent. */
+  /** Secret. Without it (or a real MAIL_FROM) reset requests answer 503 mail-unavailable. */
   RESEND_API_KEY?: string;
 }
 
@@ -278,6 +279,11 @@ async function push(request: Request, env: Env, deps: Deps) {
 }
 
 async function requestReset(request: Request, env: Env, deps: Deps) {
+  // With no mail service set up there is nothing to send, and saying so is better than a link that never comes.
+  // The answer depends only on the server's setup, never on the email, so it still tells nobody who has an account.
+  if (!env.RESEND_API_KEY || !env.MAIL_FROM || env.MAIL_FROM.includes("example.invalid")) {
+    throw new HttpError(503, "mail-unavailable", "Resetting by email is not switched on yet. Sign in with Google if you used it, or ask Tesh Labs for help.");
+  }
   const body = await readJson(request);
   const email = cleanEmail(body["email"]);
   const now = deps.now();
@@ -365,8 +371,27 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
   }
 }
 
+let schemaReady: Promise<void> | null = null;
+
+/** Makes the tables if they are missing, once per Worker start. A failure is retried on the next request. */
+export function ensureSchema(db: D1Like): Promise<void> {
+  schemaReady ??= db
+    .batch(schemaStatements().map((sql) => db.prepare(sql)))
+    .then(() => undefined)
+    .catch((error: unknown) => {
+      schemaReady = null;
+      throw error;
+    });
+  return schemaReady;
+}
+
 export default {
-  fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    try {
+      await ensureSchema(env.DB);
+    } catch {
+      return json({ code: "server", message: "The account service is starting up. Try again in a moment." }, 503, cors(request, env));
+    }
     return handle(request, env, { now: Date.now, keys: googleKeys, sendMail: sendWithResend });
   },
 };

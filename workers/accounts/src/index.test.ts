@@ -18,7 +18,7 @@ interface Harness {
 function harness(extra: Partial<Env> = {}, keys: GoogleKey[] = []): Harness {
   const mail: Array<{ to: string; text: string }> = [];
   const clock = { t: Date.UTC(2026, 11, 17) };
-  const env: Env = { DB: sqliteD1([MIGRATION]), ALLOWED_ORIGINS: `${ORIGIN},https://*-eti.teshlabs.workers.dev,https://localhost`, APP_URL: ORIGIN, MAIL_FROM: "Eti <a@b.cd>", ...extra };
+  const env: Env = { DB: sqliteD1([MIGRATION]), ALLOWED_ORIGINS: `${ORIGIN},https://*-eti.teshlabs.workers.dev,https://localhost`, APP_URL: ORIGIN, MAIL_FROM: "Eti <a@b.cd>", RESEND_API_KEY: "test-key", ...extra };
   const deps: Deps = {
     now: () => clock.t,
     keys: async () => keys,
@@ -274,5 +274,40 @@ describe("server passwords", () => {
     const stored = await hashPassword("correct horse", 1000);
     expect(await verifyPassword("correct horse", stored)).toBe(true);
     expect(await verifyPassword("correct horsf", stored)).toBe(false);
+  });
+});
+
+describe("accounts server: schema on first use", () => {
+  it("matches the migration file, so the two never drift", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { schemaStatements, SCHEMA } = await import("./schema");
+    expect(schemaStatements(readFileSync(MIGRATION, "utf8"))).toEqual(schemaStatements(SCHEMA));
+    expect(schemaStatements().length).toBe(7);
+  });
+
+  it("makes the tables on an empty database, and running it again changes nothing", async () => {
+    const { ensureSchema } = await import("./index");
+    const { schemaStatements } = await import("./schema");
+    const empty = sqliteD1([]);
+    await ensureSchema(empty);
+    // The per-start guard means a second call does no work; run the statements again by hand to prove they are safe twice.
+    await empty.batch(schemaStatements().map((s) => empty.prepare(s)));
+    const tables = empty.raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as Array<{ name: string }>;
+    expect(tables.map((t) => t.name)).toEqual(["accounts", "attempts", "records", "resets", "sessions"]);
+  });
+});
+
+describe("accounts server: reset with no mail service", () => {
+  it("says resetting is not switched on, the same for every email", async () => {
+    for (const extra of [{ RESEND_API_KEY: "" }, { MAIL_FROM: "Etí <no-reply@example.invalid>" }]) {
+      const h = harness(extra);
+      await signedUp(h);
+      for (const email of ["ada@example.com", "nobody@example.com"]) {
+        const r = await h.call("POST", "/v1/reset/request", { email });
+        expect(r.status).toBe(503);
+        expect(r.body["code"]).toBe("mail-unavailable");
+      }
+      expect(h.mail).toHaveLength(0);
+    }
   });
 });
