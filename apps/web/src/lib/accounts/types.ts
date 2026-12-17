@@ -68,7 +68,7 @@ export interface Pointer {
   setupId: string;
 }
 
-export type AuthErrorCode = "email-taken" | "bad-email" | "weak-password" | "bad-name" | "wrong-credentials" | "no-account" | "google-unavailable" | "google-rejected" | "storage";
+export type AuthErrorCode = "email-taken" | "bad-email" | "weak-password" | "bad-name" | "wrong-credentials" | "no-account" | "google-unavailable" | "google-rejected" | "storage" | "offline" | "too-many" | "reset-expired" | "no-server";
 
 export class AuthError extends Error {
   constructor(

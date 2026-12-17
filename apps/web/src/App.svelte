@@ -48,7 +48,8 @@
   import { clearSession, lastSunday, listServices, loadService, loadSession, loadStaleSession, saveService, saveSession, type ServiceSummary } from "./lib/church-memory";
   import { deleteSetupRow, listSetups } from "./lib/setup-store";
   import { newSetup, type Setup as SavedSetup } from "./lib/setups";
-  import { createAccountService, type AccountService } from "./lib/accounts/service";
+  import { createAccountService, localTokenStore, type AccountService } from "./lib/accounts/service";
+  import { accountsUrl, createRemote } from "./lib/accounts/remote";
   import { createIdbStore } from "./lib/accounts/idb-store";
   import { composeSetup } from "./lib/accounts/migrate";
   import type { Account, Venue } from "./lib/accounts/types";
@@ -160,6 +161,8 @@
     const land = await svc.landing();
     account = await svc.currentAccount();
     venues = await svc.venues();
+    // Every change to venues and setups ends here, so this is where they are sent to the other phones.
+    syncSoon();
     if (!land) return false;
     venue = land.venue;
     setups = (await svc.setupsOf(land.venue.id)).map((s) => composeSetup(land.venue, s));
@@ -170,7 +173,14 @@
   async function boot(): Promise<void> {
     try {
       const db = await openDb();
-      const service = createAccountService({ store: createIdbStore(db) });
+      // With no accounts server in this build, accounts stay on this phone exactly as before.
+      const serverUrl = accountsUrl(import.meta.env as Record<string, string | undefined>);
+      const service = createAccountService({
+        store: createIdbStore(db),
+        remote: serverUrl ? createRemote(serverUrl) : null,
+        tokens: localTokenStore(localStorage),
+        syncStorage: localStorage,
+      });
       svc = service;
       // Setups saved before accounts existed come in once, under whoever is using the phone; ids are kept so past services still match.
       await service.importSetups(await listSetups(db));
@@ -179,6 +189,7 @@
         return;
       }
       phase = "ready";
+      syncSoon(0);
       const refreshDb = await openDb();
       await refreshMemory(refreshDb);
       refreshDb.close();
@@ -198,6 +209,7 @@
       tab = "live";
       view = "main";
       phase = "ready";
+      syncSoon(0);
       const db = await openDb();
       await refreshMemory(db);
       db.close();
@@ -205,6 +217,44 @@
       if (createdVenue && current && !current.configured) goTab("setup", "setup");
     } else phase = "gate";
   }
+
+  /**
+   * Settings sync with the accounts server, for a signed-in account. It runs shortly after a change,
+   * on opening and on coming back to the app; a failure is silent and the next change tries again.
+   * Venues and setups only: recordings and services never leave the phone.
+   */
+  let syncTimer: ReturnType<typeof setTimeout> | undefined;
+  let syncing = false;
+  let lastSynced = $state(0);
+  function syncSoon(delayMs = 3000): void {
+    if (!svc?.serverReady()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => void syncNow(), delayMs);
+  }
+  async function syncNow(): Promise<void> {
+    if (!svc || syncing) return;
+    syncing = true;
+    try {
+      const result = await svc.syncNow();
+      if (result) {
+        lastSynced = Date.now();
+        // Something came from another phone. Show it, unless a service is running, so nothing moves under the volunteer.
+        if ((result.pulled > 0 || result.keptBoth > 0) && !capture) await loadLanding();
+      }
+    } catch {
+      // The phone's own copy is untouched; the next change or visit tries again.
+    } finally {
+      syncing = false;
+    }
+  }
+  const onVisible = (): void => {
+    if (document.visibilityState === "visible" && phase === "ready") syncSoon(0);
+  };
+  document.addEventListener("visibilitychange", onVisible);
+  onDestroy(() => {
+    document.removeEventListener("visibilitychange", onVisible);
+    clearTimeout(syncTimer);
+  });
 
   // Church memory: past services, last Sunday's list, and a service that was running when the app last stopped.
   let services = $state<ServiceSummary[]>([]);
@@ -235,9 +285,12 @@
     current = stamped;
     setups = setups.map((s) => (s.id === stamped.id ? stamped : s));
     // `current` is deep reactive state; IndexedDB cannot clone a reactive proxy, so what is saved is a plain copy.
-    void svc?.saveComposed($state.snapshot(stamped) as SavedSetup).catch(() => {
-      storageProblem = "This phone would not let Etí save that change. It will try again with the next one.";
-    });
+    void svc
+      ?.saveComposed($state.snapshot(stamped) as SavedSetup)
+      .then(() => syncSoon())
+      .catch(() => {
+        storageProblem = "This phone would not let Etí save that change. It will try again with the next one.";
+      });
   }
 
   function changeSetup(next: SavedSetup): void {
@@ -351,7 +404,13 @@
     if (!svc) return;
     const ids: string[] = [];
     for (const v of venues) ids.push(...(await svc.setupsOf(v.id)).map((s) => s.id));
-    await svc.deleteAccount();
+    try {
+      await svc.deleteAccount();
+    } catch (error) {
+      // Offline: the account is kept whole, here and on the server, and the reason is shown on the same screen.
+      storageProblem = error instanceof Error ? error.message : "Etí could not delete the account. Try again.";
+      return;
+    }
     await forgetServices(ids);
     phase = "gate";
   }

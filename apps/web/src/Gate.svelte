@@ -4,6 +4,8 @@
   import { googleClientId } from "./lib/accounts/google";
   import { MIN_PASSWORD_LENGTH, EMAIL_PATTERN, cleanEmail, passwordStrength } from "./lib/accounts/password";
   import type { AccountService } from "./lib/accounts/service";
+  import { resetTokenFrom } from "./lib/accounts/remote";
+  import { untrack } from "svelte";
   import { AuthError } from "./lib/accounts/types";
   import { VENUES, VENUE_LABEL, type VenueType } from "./lib/venue";
 
@@ -14,8 +16,11 @@
    */
   let { svc, hasVenue, onDone }: { svc: AccountService; hasVenue: boolean; onDone: (createdVenue: boolean) => void } = $props();
 
-  type Step = "welcome" | "signin" | "create" | "forgot" | "bring" | "venue";
-  let step = $state<Step>("welcome");
+  type Step = "welcome" | "signin" | "create" | "forgot" | "sent" | "reset" | "bring" | "venue";
+  // A reset link from the email opens straight on the new-password screen.
+  // Read once, on opening: the service does not change while the Gate is open.
+  const resetToken = untrack(() => svc.serverReady()) ? resetTokenFrom(location.hash) : null;
+  let step = $state<Step>(resetToken ? "reset" : "welcome");
   let busy = $state(false);
   let error = $state("");
   let name = $state("");
@@ -55,6 +60,8 @@
 
   /** After any way in: offer to bring this phone's earlier setups, else on to the first venue or Home. */
   async function afterSignIn(): Promise<void> {
+    // An account used on another phone brings its venues first, so a second phone does not ask for a new one.
+    await svc.syncNow().catch(() => null);
     guestVenues = await svc.guestVenueCount();
     const own = (await svc.venues()).length;
     if (guestVenues > 0) show("bring");
@@ -77,6 +84,26 @@
     if (name.trim() === "" || !EMAIL_PATTERN.test(cleanEmail(email)) || password.length < MIN_PASSWORD_LENGTH) return;
     void run(async () => {
       await svc.signUpEmail({ name, email, password });
+      await afterSignIn();
+    });
+  };
+  const askReset = (e: Event): void => {
+    e.preventDefault();
+    touched = { email: true };
+    if (!EMAIL_PATTERN.test(cleanEmail(email))) return;
+    void run(async () => {
+      await svc.requestReset(email);
+      show("sent");
+    });
+  };
+  const setNewPassword = (e: Event): void => {
+    e.preventDefault();
+    touched = { password: true };
+    if (!resetToken || password.length < MIN_PASSWORD_LENGTH) return;
+    void run(async () => {
+      await svc.confirmReset(resetToken, password);
+      // The token is used up; take it out of the address so a reload does not offer it again.
+      history.replaceState(null, "", location.pathname + location.search);
       await afterSignIn();
     });
   };
@@ -172,6 +199,39 @@
     {:else}
       <Button variant="quiet" onclick={() => show("signin")}>Already have an account? Sign in</Button>
     {/if}
+  {:else if step === "forgot" && svc.serverReady()}
+    <div class="top"><IconButton icon="back" label="Back" onclick={() => show("signin")} /></div>
+    <h1 class="t-title">Forgot your password?</h1>
+    <p class="t-body dim">We will email you a link to set a new one. It works for 30 minutes.</p>
+    <form class="stack-lg" onsubmit={askReset} novalidate>
+      <div class="stack">
+        <TextField label="Email" type="email" inputmode="email" bind:value={email} autocomplete="email" error={emailProblem} onblur={() => (touched = { ...touched, email: true })} />
+        {#if error}<p class="t-small problem" role="alert">{error}</p>{/if}
+      </div>
+      <Button variant="primary" size="lg" type="submit" loading={busy}>Email me a link</Button>
+    </form>
+    <Button variant="quiet" onclick={guest} disabled={busy}>Continue without an account</Button>
+  {:else if step === "sent"}
+    <div class="top"><IconButton icon="back" label="Back" onclick={() => show("signin")} /></div>
+    <h1 class="t-title">Check your email</h1>
+    <p class="t-body">If there is an Etí account for {cleanEmail(email)}, a link to set a new password is on its way. Open it on this phone.</p>
+    <p class="t-body dim">Nothing after a few minutes? Look in spam, or try again.</p>
+    <Button size="lg" onclick={() => show("forgot")}>Try again</Button>
+  {:else if step === "reset"}
+    <h1 class="t-title">Set a new password</h1>
+    <form class="stack-lg" onsubmit={setNewPassword} novalidate>
+      <div class="stack">
+        <TextField label="New password" type={showPassword ? "text" : "password"} bind:value={password} autocomplete="new-password" error={passwordProblem} onblur={() => (touched = { ...touched, password: true })}>
+          {#snippet trailing()}
+            <button type="button" class="show" onclick={() => (showPassword = !showPassword)} aria-pressed={showPassword}>{showPassword ? "Hide" : "Show"}</button>
+          {/snippet}
+        </TextField>
+        {#if password}<p class="t-small strength strength-{strength.level}">{strength.words}</p>{/if}
+        {#if error}<p class="t-small problem" role="alert">{error}</p>{/if}
+      </div>
+      <Button variant="primary" size="lg" type="submit" loading={busy}>Save and sign in</Button>
+    </form>
+    <Button variant="quiet" onclick={() => show("forgot")}>Send a new link</Button>
   {:else if step === "forgot"}
     <div class="top"><IconButton icon="back" label="Back" onclick={() => show("signin")} /></div>
     <h1 class="t-title">Forgot your password?</h1>
