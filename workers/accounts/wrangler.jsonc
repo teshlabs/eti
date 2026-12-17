@@ -1,0 +1,18 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "eti-accounts",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-09",
+  // Accounts and settings sync for Etí: venues and setups only, never audio. D1 is on the Workers
+  // Free plan, so nothing here needs a card. Steps to create the database and set the secrets are in
+  // docs/accounts-server.md. database_id is filled in from `wrangler d1 create eti-accounts`.
+  "d1_databases": [{ "binding": "DB", "database_name": "eti-accounts", "database_id": "set-from-wrangler-d1-create", "migrations_dir": "migrations" }],
+  "vars": {
+    // Where the app runs. The Android app's web view reports https://localhost.
+    "ALLOWED_ORIGINS": "https://eti.teshlabs.workers.dev,https://localhost",
+    // The page the reset link opens. The token travels after #, so it never reaches a server log.
+    "APP_URL": "https://eti.teshlabs.workers.dev",
+    "MAIL_FROM": "Etí <no-reply@example.invalid>"
+    // Secrets, set with `wrangler secret put`, never here: GOOGLE_CLIENT_IDS, RESEND_API_KEY.
+  }
+}
