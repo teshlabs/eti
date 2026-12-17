@@ -115,6 +115,18 @@ describe("round 3: the trained head decides what it was calibrated for", () => {
     expect(soft.playing).toHaveLength(0);
   });
 
+  it("with consistency on, claims an entry only when its family is claimed too", () => {
+    const head = mlp({ percussion: 0.5, shaker: 0.5 });
+    const probs = { percussion: 0.3, shaker: 0.9 };
+    expect(readHeaded(quiet(), probs, 1, cal, head).playing.map((d) => d.id)).toEqual(["shaker"]);
+    const strict = { ...head, meta: { ...head.meta, consistent: true } };
+    expect(readHeaded(quiet(), probs, 1, cal, strict).playing).toHaveLength(0);
+    expect(readHeaded(quiet(), { percussion: 0.6, shaker: 0.9 }, 1, cal, strict).playing.map((d) => d.id)).toEqual(["shaker"]);
+    // A family the head never claims does not block its entries.
+    const open = { ...strict, meta: { ...strict.meta, thresholds: { percussion: null, shaker: 0.5 } } };
+    expect(readHeaded(quiet(), probs, 1, cal, open).playing.map((d) => d.id)).toEqual(["shaker"]);
+  });
+
   it("never claims an entry whose threshold is null (it never reached the precision target)", () => {
     expect(createFusedReader(cal, 1, mlp({ shaker: null })).read(quiet(), [1], 1).playing).toHaveLength(0);
   });

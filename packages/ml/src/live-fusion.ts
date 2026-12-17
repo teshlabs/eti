@@ -92,12 +92,24 @@ export function readHeaded(scores: Float32Array, probs: Record<string, number>, 
   const base = readEntries(scores, timeSeconds, rulesCalibration(cal));
   const decided = new Set(head.meta.ids.filter((id) => instrumentNode(id)));
   const claimed: InstrumentDetection[] = base.playing.filter((d) => !decided.has(d.id));
-  for (const id of decided) {
+  const passes = (id: string): boolean => {
     const threshold = head.meta.thresholds[id];
     const p = probs[id];
-    if (threshold === null || threshold === undefined || p === undefined || p < threshold) continue;
+    return threshold !== null && threshold !== undefined && p !== undefined && p >= threshold;
+  };
+  // With consistency on, a deeper claim stands only on a parent the head also claims; a parent the
+  // head never claims (no threshold) or does not decide does not block it.
+  const supported = (id: string): boolean => {
+    const parent = instrumentNode(id)?.parent ?? null;
+    if (!head.meta.consistent || parent === null || !decided.has(parent)) return true;
+    const t = head.meta.thresholds[parent];
+    if (t === null || t === undefined) return true;
+    return passes(parent) && supported(parent);
+  };
+  for (const id of decided) {
+    if (!passes(id) || !supported(id)) continue;
     const node = instrumentNode(id);
-    if (node) claimed.push({ id, depth: node.depth, confidence: Math.min(1, p), levelDb: null, calibrated: true });
+    if (node) claimed.push({ id, depth: node.depth, confidence: Math.min(1, probs[id] as number), levelDb: null, calibrated: true });
   }
   const playing = claimed.filter((d) => !claimed.some((o) => o.id !== d.id && pathTo(o.id).some((n) => n.id === d.id)));
   playing.sort((a, b) => b.confidence - a.confidence);

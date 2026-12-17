@@ -24,6 +24,8 @@ export interface MlpHeadMeta {
   thresholds: Record<string, number | null>;
   /** The talking-drum glide cutoff measured on the bench (physics.ts). Absent or null: the physics check is off. */
   physicsCutoff?: number | null;
+  /** When true an entry is claimed only if its parent, when the head decides the parent, is claimed too (the bench's --consistent). */
+  consistent?: boolean;
 }
 
 export interface MlpHead {
