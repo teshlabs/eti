@@ -9,7 +9,7 @@ export { INSTRUMENTS, MOMENTS, MOMENT_WORDS, readInstruments, scoreMoments, topM
 export type { Instrument, InstrumentReading, Moment, MomentScores } from "./interim";
 export { CLASS_COUNT, EMBEDDING_SIZE, createRecogniser } from "./recognise";
 export type { Infer, RecogFrame, Recogniser, RecogniserOptions, SecondEar } from "./recognise";
-export { EFFICIENTAT_RATE, EFFICIENTAT_WINDOW, createEfficientAtEar, createYamnetRunner } from "./runner";
+export { EFFICIENTAT_RATE, EFFICIENTAT_WINDOW, ML_BUDGET_MS, createEfficientAtEar, createYamnetRunner, fitsBudget } from "./runner";
 export type { OrtLike, YamnetRunner } from "./runner";
 export { DEPTHS, FAMILIES, FAMILY_WORDS, INSTRUMENT_NODES, atDepth, childrenOf, deepestReportable, emptyFrame, instrumentNode, pathTo, validateFrame } from "./instruments";
 export type { Depth, FamilyId, InstrumentDetection, InstrumentFrame, InstrumentNode } from "./instruments";

@@ -6,6 +6,8 @@ import {
   createEfficientAtEar,
   createRecogniser,
   createYamnetRunner,
+  fitsBudget,
+  EFFICIENTAT_WINDOW,
   EMBEDDING_SIZE,
   parseMlpHead,
   type InstrumentFrame,
@@ -31,6 +33,8 @@ export interface MlInit {
   calibrationUrl?: string;
   /** Round 3's trained head (JSON beside a .bin of weights). Absent: the round 2 reading, unchanged. */
   headUrl?: string;
+  /** A head on YAMNet's own embedding, used when the main head's second ear is too slow on this phone. */
+  fallbackHeadUrl?: string;
 }
 
 /** What the page needs from one result. The 521 scores and the embedding stay in the worker. */
@@ -102,7 +106,21 @@ async function loadSecondEar(head: MlpHead, headUrl: string): Promise<SecondEar 
   }
 }
 
-async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl }: MlInit): Promise<void> {
+/** Times YAMNet and the second ear together on silence, after one run that compiles the kernels. */
+async function timeBothEars(infer: (patches: Float32Array, count: number) => Promise<unknown>, ear: SecondEar): Promise<number[]> {
+  const patch = new Float32Array(96 * 64);
+  const window = new Float32Array(EFFICIENTAT_WINDOW);
+  await Promise.all([infer(patch, 1), ear.embed(window)]);
+  const times: number[] = [];
+  for (let i = 0; i < 7; i++) {
+    const started = performance.now();
+    await Promise.all([infer(patch, 1), ear.embed(window)]);
+    times.push(performance.now() - started);
+  }
+  return times;
+}
+
+async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl, fallbackHeadUrl }: MlInit): Promise<void> {
   try {
     ort.env.wasm.wasmPaths = { wasm: wasmUrl };
     // One thread: the page is not cross-origin isolated, and the model is small enough for it.
@@ -113,8 +131,15 @@ async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl }: Ml
     const runner = await createYamnetRunner(ort as unknown as OrtLike, model);
     const calibration = await loadCalibration(calibrationUrl);
     let head = calibration ? await loadHead(headUrl) : undefined;
-    const secondEar = head && headUrl ? await loadSecondEar(head, headUrl) : undefined;
-    if (secondEar === undefined) head = undefined;
+    let secondEar = head && headUrl ? await loadSecondEar(head, headUrl) : undefined;
+    // The budget is on this phone, not on the bench machine: if both ears together are too slow here,
+    // the YAMNet head runs instead, so the model never falls behind the room.
+    if (secondEar && !fitsBudget(await timeBothEars(runner.infer, secondEar))) secondEar = undefined;
+    if (secondEar === undefined) {
+      head = calibration && fallbackHeadUrl ? await loadHead(fallbackHeadUrl) : undefined;
+      if (head && head.meta.ear !== "yamnet") head = undefined;
+      secondEar = head ? null : undefined;
+    }
     const recogniser = createRecogniser({
       inputRate,
       infer: runner.infer,

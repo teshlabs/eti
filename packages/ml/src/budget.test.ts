@@ -1,0 +1,15 @@
+import { describe, expect, it } from "vitest";
+import { fitsBudget } from "./runner";
+
+describe("fitsBudget", () => {
+  it("goes by the median, so one slow run does not decide", () => {
+    expect(fitsBudget([20, 22, 25, 90, 21])).toBe(true);
+    expect(fitsBudget([38, 45, 41, 42, 39])).toBe(false);
+  });
+  it("says no when there are too few runs to tell", () => {
+    expect(fitsBudget([5, 5])).toBe(false);
+  });
+  it("treats the budget itself as over", () => {
+    expect(fitsBudget([40, 40, 40])).toBe(false);
+  });
+});

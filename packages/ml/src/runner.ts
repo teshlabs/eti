@@ -59,3 +59,17 @@ export async function createEfficientAtEar(ort: OrtLike, model: Uint8Array): Pro
     dispose: () => session.release(),
   };
 }
+
+/** docs/plan.md section 11: ML under 40 ms a frame on a mid-range Android. */
+export const ML_BUDGET_MS = 40;
+
+/**
+ * Whether both ears together fit the budget on this device, from timed warm-up runs (milliseconds
+ * per patch, YAMNet and the second ear together). The median is used so one slow run (a garbage
+ * collection, a tab switch) does not decide it. Too few runs to tell counts as not fitting.
+ */
+export function fitsBudget(times: readonly number[], budgetMs = ML_BUDGET_MS): boolean {
+  if (times.length < 3) return false;
+  const sorted = [...times].sort((a, b) => a - b);
+  return (sorted[Math.floor(sorted.length / 2)] as number) < budgetMs;
+}

@@ -60,7 +60,9 @@ export async function startRecognition(
     why = "Recognition stopped unexpectedly.";
     setState("failed");
   };
-  const init: MlInit = { type: "init", inputRate: capture.sampleRate, audio: channel.port2, modelUrl, calibrationUrl, ...(headUrl ? { headUrl } : {}) };
+  // The YAMNet head sits beside the main one, for a phone too slow to run two ears in time.
+  const fallbackHeadUrl = headUrl ? headUrl.replace(/\.json$/, "-yamnet.json") : undefined;
+  const init: MlInit = { type: "init", inputRate: capture.sampleRate, audio: channel.port2, modelUrl, calibrationUrl, ...(headUrl ? { headUrl } : {}), ...(fallbackHeadUrl ? { fallbackHeadUrl } : {}) };
   worker.postMessage(init, [channel.port2]);
 
   return {
