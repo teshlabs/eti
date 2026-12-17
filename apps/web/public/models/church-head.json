@@ -1,0 +1,374 @@
+{
+ "format": "eti-mlp-head",
+ "version": 1,
+ "ear": "mn10",
+ "ids": [
+  "accordion",
+  "acoustic-guitar",
+  "acoustic-piano",
+  "agogo-cowbell",
+  "backing-vocals",
+  "bass",
+  "bongos",
+  "cajon",
+  "cello",
+  "choir",
+  "clapping",
+  "clarinet",
+  "congas",
+  "congregation-singing",
+  "crash",
+  "crowd",
+  "djembe",
+  "double-bass",
+  "drums",
+  "electric-bass",
+  "electric-guitar",
+  "electric-piano",
+  "flute",
+  "gong",
+  "guitars",
+  "harmonica",
+  "hi-hat",
+  "horns",
+  "keys",
+  "kick",
+  "kit",
+  "lead-vocal",
+  "maracas",
+  "organ",
+  "other",
+  "percussion",
+  "playback",
+  "saxophone",
+  "shaker",
+  "shekere",
+  "snare",
+  "speech",
+  "strings",
+  "synth-bass",
+  "synth-lead",
+  "synth-pad",
+  "talking-drum",
+  "tambourine",
+  "toms",
+  "trombone",
+  "trumpet",
+  "viola",
+  "violin",
+  "voices",
+  "woodwind"
+ ],
+ "embedding": 960,
+ "hidden": 256,
+ "context": 4,
+ "platt": {
+  "accordion": {
+   "a": 0.95706,
+   "b": -1.27783
+  },
+  "acoustic-guitar": {
+   "a": 0.92836,
+   "b": -0.80027
+  },
+  "acoustic-piano": {
+   "a": 0.49128,
+   "b": -0.56871
+  },
+  "agogo-cowbell": {
+   "a": 1.08348,
+   "b": -1.33599
+  },
+  "backing-vocals": {
+   "a": 0.76316,
+   "b": -0.46508
+  },
+  "bass": {
+   "a": 0.72101,
+   "b": -0.30937
+  },
+  "bongos": {
+   "a": 0.84305,
+   "b": -1.49562
+  },
+  "cajon": {
+   "a": 0.87665,
+   "b": -1.26486
+  },
+  "cello": {
+   "a": 0.95643,
+   "b": -1.37226
+  },
+  "choir": {
+   "a": 0.69541,
+   "b": 0.61686
+  },
+  "clapping": {
+   "a": 0.86851,
+   "b": -1.04829
+  },
+  "clarinet": {
+   "a": 1.0799,
+   "b": -1.62174
+  },
+  "congas": {
+   "a": 0.956,
+   "b": -1.27974
+  },
+  "congregation-singing": {
+   "a": 0.768,
+   "b": 0.24824
+  },
+  "crash": {
+   "a": 0.82309,
+   "b": 0.05284
+  },
+  "crowd": {
+   "a": 1.52884,
+   "b": 0.91962
+  },
+  "djembe": {
+   "a": 0.93838,
+   "b": -1.42011
+  },
+  "double-bass": {
+   "a": 0.78752,
+   "b": -0.90635
+  },
+  "drums": {
+   "a": 0.84273,
+   "b": -0.85399
+  },
+  "electric-bass": {
+   "a": 0.92834,
+   "b": -0.59714
+  },
+  "electric-guitar": {
+   "a": 0.88598,
+   "b": -0.63122
+  },
+  "electric-piano": {
+   "a": 0.87362,
+   "b": -0.49739
+  },
+  "flute": {
+   "a": 0.52646,
+   "b": -2.09018
+  },
+  "gong": {
+   "a": 0.71011,
+   "b": -1.79918
+  },
+  "guitars": {
+   "a": 0.99397,
+   "b": -0.6664
+  },
+  "harmonica": {
+   "a": 0.72563,
+   "b": -1.98511
+  },
+  "hi-hat": {
+   "a": 0.68314,
+   "b": -0.06562
+  },
+  "horns": {
+   "a": 0.95217,
+   "b": -1.22852
+  },
+  "keys": {
+   "a": 0.69067,
+   "b": 2.46899
+  },
+  "kick": {
+   "a": 0.68065,
+   "b": -0.06848
+  },
+  "kit": {
+   "a": 0.83521,
+   "b": -0.83076
+  },
+  "lead-vocal": {
+   "a": 0.78226,
+   "b": 0.33039
+  },
+  "maracas": {
+   "a": 0.95976,
+   "b": -1.15336
+  },
+  "organ": {
+   "a": 0.65544,
+   "b": -0.4824
+  },
+  "other": {
+   "a": 0.9245,
+   "b": -1.06374
+  },
+  "percussion": {
+   "a": 0.87434,
+   "b": -0.93123
+  },
+  "playback": {
+   "a": 0.8281,
+   "b": -1.7044
+  },
+  "saxophone": {
+   "a": 0.38787,
+   "b": -1.93821
+  },
+  "shaker": {
+   "a": 1.14933,
+   "b": -2.12507
+  },
+  "shekere": {
+   "a": 0.88239,
+   "b": -3.26881
+  },
+  "snare": {
+   "a": 0.68981,
+   "b": -0.04581
+  },
+  "speech": {
+   "a": 6776022.08485,
+   "b": -833267.70863
+  },
+  "strings": {
+   "a": 0.7624,
+   "b": -0.83675
+  },
+  "synth-bass": {
+   "a": 0.77583,
+   "b": -0.7446
+  },
+  "synth-lead": {
+   "a": 0.56187,
+   "b": -0.95577
+  },
+  "synth-pad": {
+   "a": 0.71653,
+   "b": -0.71244
+  },
+  "talking-drum": {
+   "a": 0.84612,
+   "b": -1.44224
+  },
+  "tambourine": {
+   "a": 0.88263,
+   "b": -0.85341
+  },
+  "toms": {
+   "a": 0.92742,
+   "b": 0.06842
+  },
+  "trombone": {
+   "a": 0.85201,
+   "b": -1.32858
+  },
+  "trumpet": {
+   "a": 0.95861,
+   "b": -1.54029
+  },
+  "viola": {
+   "a": 1.00278,
+   "b": -0.90204
+  },
+  "violin": {
+   "a": 0.84039,
+   "b": -1.43982
+  },
+  "voices": {
+   "a": 0.80041,
+   "b": 1.20077
+  },
+  "woodwind": {
+   "a": 0.7597,
+   "b": -1.74576
+  }
+ },
+ "thresholds": {
+  "accordion": 0.5049,
+  "acoustic-guitar": null,
+  "acoustic-piano": 0.794,
+  "agogo-cowbell": 0.9623,
+  "backing-vocals": 0.7477,
+  "bass": 0.3158,
+  "bongos": null,
+  "cajon": 0.6841,
+  "cello": 0.4832,
+  "choir": 0.8707,
+  "clapping": 0.5429,
+  "clarinet": 0.7099,
+  "congas": null,
+  "congregation-singing": 0.7228,
+  "crash": 0.836,
+  "crowd": 0.4069,
+  "djembe": 0.5525,
+  "double-bass": 0.5901,
+  "drums": 0.0673,
+  "electric-bass": 0.8012,
+  "electric-guitar": 0.8727,
+  "electric-piano": 0.7124,
+  "flute": null,
+  "gong": null,
+  "guitars": 0.5546,
+  "harmonica": 0.4165,
+  "hi-hat": 0.6655,
+  "horns": 0.689,
+  "keys": 0.9708,
+  "kick": 0.7064,
+  "kit": 0.05,
+  "lead-vocal": 0.5761,
+  "maracas": 0.4886,
+  "organ": 0.6709,
+  "other": 0.4974,
+  "percussion": 0.5718,
+  "playback": 0.6849,
+  "saxophone": null,
+  "shaker": 0.5767,
+  "shekere": 0.3828,
+  "snare": 0.679,
+  "speech": 1.0,
+  "strings": 0.3448,
+  "synth-bass": 0.5762,
+  "synth-lead": null,
+  "synth-pad": 0.8523,
+  "talking-drum": 0.842,
+  "tambourine": 0.6815,
+  "toms": null,
+  "trombone": 0.6238,
+  "trumpet": 0.6349,
+  "viola": 0.6046,
+  "violin": 0.4847,
+  "voices": 0.2588,
+  "woodwind": 0.7091
+ },
+ "weights": "church-head.bin",
+ "bench": "Eti Church Bench, round 3",
+ "consistent": true,
+ "rulesFor": [
+  "accordion",
+  "acoustic-guitar",
+  "acoustic-piano",
+  "announcements",
+  "backing-vocals",
+  "bass",
+  "cello",
+  "choir",
+  "clarinet",
+  "congregation-singing",
+  "electric-bass",
+  "electric-guitar",
+  "flute",
+  "guitar-lead",
+  "guitar-rhythm",
+  "guitars",
+  "lead-vocal",
+  "prayer-speech",
+  "preaching",
+  "speech",
+  "synth-bass",
+  "trombone",
+  "trumpet",
+  "violin",
+  "voices"
+ ]
+}
