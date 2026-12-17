@@ -26,6 +26,11 @@ export interface MlpHeadMeta {
   physicsCutoff?: number | null;
   /** When true an entry is claimed only if its parent, when the head decides the parent, is claimed too (the bench's --consistent). */
   consistent?: boolean;
+  /**
+   * Entries the round 2 rules keep deciding, because on real recordings (OpenMIC selection clips) the
+   * rules' reading was worth more than the head's. Absent: the head decides every entry it has.
+   */
+  rulesFor?: string[];
 }
 
 export interface MlpHead {

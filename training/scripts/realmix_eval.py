@@ -148,6 +148,26 @@ def irmas(path):
             yield os.path.basename(n), a, {IRMAS[t]: (t in tags) for t in IRMAS}
 
 
+def value(stats):
+    """How useful one reading of an entry is: under 80 % precision it is ranked by precision below any
+    reading that reaches 80 %; at or over 80 % it is ranked by recall. Claiming nothing is worth 0."""
+    if stats.get("precision") is None:
+        return 0.0
+    return stats["recall"] if stats["precision"] >= ev.PRECISION_TARGET else stats["precision"] - 1
+
+
+def choose_rules(r):
+    """Entries the rules should keep: where, on the selection clips, the rules' reading is worth more than
+    the head's. A family given to the rules takes everything under it, so a head claim of a member cannot
+    bring the family back."""
+    chosen = set()
+    for node, a in r["after"].items():
+        b = (r["before"] or {}).get(node)
+        if b and value(b) > value(a):
+            chosen |= ev.DESC[node]
+    return sorted(chosen)
+
+
 def tally(rows, which):
     stats = {}
     for labels, claims in rows:
@@ -172,6 +192,8 @@ def main(argv=None):
     ap.add_argument("--openmic", default="/home/user/data/realmix/openmic-test.npz")
     ap.add_argument("--irmas", default="/home/user/data/zenodo/irmas1.zip")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--select", default="", help="OpenMIC selection clips (openmic-select.npz): choose, per entry, head or rules, and write rules_for to OUT.json")
+    ap.add_argument("--rules-for", default="", help="a selection OUT.json: also score the shipped mix, the rules for those entries and the head for the rest")
     args = ap.parse_args(argv)
     head = Head(args.head)
     sess = yamnet_session()
@@ -179,8 +201,14 @@ def main(argv=None):
     other = None if head.r["ear"] == "yamnet" else efficientat_session(head.r["ear"])
     work = tempfile.mkdtemp()
     report = {}
-    for name, source in (("OpenMIC-2018 test", openmic(args.openmic) if os.path.exists(args.openmic) else iter(())),
-                         ("IRMAS testing, part 1", irmas(args.irmas) if os.path.exists(args.irmas) else iter(()))):
+    rules_for = set(json.load(open(args.rules_for))["rules_for"]) if args.rules_for else set()
+    rule_cols = [ev.COL[n] for n in rules_for]
+    if args.select:
+        sources = (("OpenMIC-2018 train, selection clips", openmic(args.select)),)
+    else:
+        sources = (("OpenMIC-2018 test", openmic(args.openmic) if os.path.exists(args.openmic) else iter(())),
+                   ("IRMAS testing, part 1", irmas(args.irmas) if os.path.exists(args.irmas) else iter(())))
+    for name, source in sources:
         rows, scores_all, emb_all, spans = [], [], [], []
         for k, (clip, audio, labels) in enumerate(source):
             if args.limit and k >= args.limit:
@@ -189,7 +217,8 @@ def main(argv=None):
             if sc is None:
                 continue
             ear_emb = em if other is None else efficientat_embeddings(other, audio, len(em))
-            rows.append([labels, {"after": clip_claims(head.claims(ear_emb))}])
+            hop_after = head.claims(ear_emb)
+            rows.append([labels, {"after": clip_claims(hop_after)}, hop_after])
             spans.append((len(np.concatenate(scores_all)) if scores_all else 0, len(sc)))
             scores_all.append(sc)
             emb_all.append(em)
@@ -199,17 +228,35 @@ def main(argv=None):
             pred = ev.before_reading(args.before, np.vstack(scores_all), np.vstack(emb_all), work)
             for (start, n), row in zip(spans, rows):
                 row[1]["before"] = clip_claims(pred[start : start + n])
-        report[name] = {"clips": len(rows), "after": tally(rows, "after"), "before": tally(rows, "before") if args.before else None}
+                if rule_cols:
+                    # The shipped mix: the rules decide the entries chosen for them, the head the rest.
+                    mixed = row[2].copy()
+                    mixed[:, rule_cols] = pred[start : start + n][:, rule_cols]
+                    row[1]["shipped"] = clip_claims(mixed)
+        rows = [r[:2] for r in rows]
+        report[name] = {"clips": len(rows), "after": tally(rows, "after"), "before": tally(rows, "before") if args.before else None,
+                        "shipped": tally(rows, "shipped") if rule_cols and args.before else None}
         print(f"{name}: {len(rows)} clips", flush=True)
+    if args.select:
+        report["rules_for"] = choose_rules(next(iter(report.values())))
     json.dump(report, open(re.sub(r"\.md$", ".json", args.out), "w"), indent=1)
     lines = ["# Real-music check", "", f"A clip claims an entry when the live reading claims it in at least {HOLD:.0%} of its hops. "
              "Precision and recall are over the clips where the dataset asked about that entry.", ""]
     for name, r in report.items():
-        lines += [f"## {name} ({r['clips']} clips)", "", "| Entry | Clips with it | Before: precision | Before: recall | After: precision | After: recall |", "| --- | --- | --- | --- | --- | --- |"]
+        if name == "rules_for":
+            lines += ["Entries the rules keep, chosen on these clips: " + ", ".join(sorted(r)), ""]
+            continue
+        shipped = r.get("shipped")
+        head_cells = "| Entry | Clips with it | Before: precision | Before: recall | Head: precision | Head: recall |" + (" Shipped: precision | Shipped: recall |" if shipped else "")
+        lines += [f"## {name} ({r['clips']} clips)", "", head_cells, "|" + " --- |" * (8 if shipped else 6)]
         for node in sorted(r["after"]):
             a = r["after"][node]
             b = (r["before"] or {}).get(node, {})
-            lines.append(f"| {ev.HIER[node]['label'] if 'label' in ev.HIER[node] else node} | {a['pos']} | {ev.pct(b.get('precision'))} | {ev.pct(b.get('recall'))} | {ev.pct(a['precision'])} | {ev.pct(a['recall'])} |")
+            row = f"| {ev.HIER[node]['label'] if 'label' in ev.HIER[node] else node} | {a['pos']} | {ev.pct(b.get('precision'))} | {ev.pct(b.get('recall'))} | {ev.pct(a['precision'])} | {ev.pct(a['recall'])} |"
+            if shipped:
+                c = shipped.get(node, {})
+                row += f" {ev.pct(c.get('precision'))} | {ev.pct(c.get('recall'))} |"
+            lines.append(row)
         lines.append("")
     open(args.out, "w").write("\n".join(lines))
     print("\n".join(lines))

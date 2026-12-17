@@ -181,9 +181,35 @@ def openmic(record, folder, out, realmix_dir, playback_train=500, playback_test=
         held.samples.append(samples.Sample(x / max(1e-6, np.max(np.abs(x))) * 0.8, None, 0.7, "playback", r["filename"]))
     add(record, held, out)
     # The real-mix set: OpenMIC test clips with their labels, never used for anything but scoring.
+    write_realmix(clips("openmic_test.parquet", realmix), realmix_dir, "openmic-test")
+
+
+def openmic_select(folder, realmix_dir, skip=650, count=1500):
+    """Real clips for choosing, per entry, whether the head or the rules speaks: OpenMIC train clips after
+    the 650 that became playback banks, so neither the bench nor the reported real-mix test sees them."""
+    import pyarrow.parquet as pq
+    import soundfile as sf
+
+    def clips():
+        got = seen = 0
+        for batch in pq.ParquetFile(os.path.join(folder, "openmic_train.parquet")).iter_batches(batch_size=64):
+            for r in batch.to_pylist():
+                seen += 1
+                if seen <= skip:
+                    continue
+                if got >= count:
+                    return
+                x, sr = sf.read(io.BytesIO(r["mp3_bytes"]), dtype="float32")
+                got += 1
+                yield r, to_rate(x, sr)
+
+    write_realmix(clips(), realmix_dir, "openmic-select")
+
+
+def write_realmix(source, realmix_dir, name):
     os.makedirs(realmix_dir, exist_ok=True)
     audio, labels, masks, names = [], [], [], []
-    for r, x in clips("openmic_test.parquet", realmix):
+    for r, x in source:
         x16 = resample_poly(x, 1, 2).astype(np.float32)
         audio.append(np.clip(x16 / max(1e-6, np.max(np.abs(x16))) * 0.5 * 32767, -32768, 32767).astype(np.int16)[: 10 * 16000])
         labels.append(r["true"])
@@ -193,9 +219,9 @@ def openmic(record, folder, out, realmix_dir, playback_train=500, playback_test=
     arr = np.zeros((len(audio), n), dtype=np.int16)
     for i, a in enumerate(audio):
         arr[i, : len(a)] = a
-    np.savez(os.path.join(realmix_dir, "openmic-test.npz"), audio16k=arr, true=np.array(labels, np.float32), mask=np.array(masks, np.int8), names=np.array(names))
+    np.savez(os.path.join(realmix_dir, f"{name}.npz"), audio16k=arr, true=np.array(labels, np.float32), mask=np.array(masks, np.int8), names=np.array(names))
     json.dump({"classes": OPENMIC_CLASSES, "to_node": OPENMIC_TO_NODE, "licence": "CC-BY-4.0", "origin": "https://zenodo.org/records/1432913",
-               "mirror": "https://huggingface.co/datasets/CPJKU/openmic"}, open(os.path.join(realmix_dir, "openmic-test.json"), "w"), indent=1)
+               "mirror": "https://huggingface.co/datasets/CPJKU/openmic"}, open(os.path.join(realmix_dir, f"{name}.json"), "w"), indent=1)
 
 
 def choirset(record, folder, out, per_take=6):
@@ -230,6 +256,7 @@ def main(argv=None):
     ap.add_argument("--commons")
     ap.add_argument("--medley")
     ap.add_argument("--openmic")
+    ap.add_argument("--openmic-select", action="store_true", help="only build the OpenMIC selection set (train clips 651 to 2150)")
     ap.add_argument("--choirset")
     ap.add_argument("--realmix", default="")
     args = ap.parse_args(argv)
@@ -240,6 +267,9 @@ def main(argv=None):
             fn(record, arg, args.banks)
             json.dump(record, open(path, "w"), indent=1)
             print(f"{name} done", flush=True)
+    if args.openmic and args.openmic_select:
+        openmic_select(args.openmic, args.realmix or os.path.join(args.banks, "..", "realmix"))
+        return
     if args.openmic:
         openmic(record, args.openmic, args.banks, args.realmix or os.path.join(args.banks, "..", "realmix"))
         json.dump(record, open(path, "w"), indent=1)

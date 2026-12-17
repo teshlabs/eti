@@ -1,6 +1,6 @@
 """Turn a head trained by evaluate_bench.py into the two files the app loads.
 
-    python training/scripts/export_head.py RESULTS_DIR apps/web/public/models/church-head [PHYSICS_JSON]
+    python training/scripts/export_head.py RESULTS_DIR apps/web/public/models/church-head [PHYSICS_JSON] [SELECTION_JSON]
 
 Writes church-head.json (shapes, ids, Platt scaling and thresholds) and church-head.bin (mean, std
 and the two layers' weights as little-endian float16, in the order packages/ml/src/head-mlp.ts reads).
@@ -39,9 +39,13 @@ def main(argv=None):
     }
     # The talking-drum glide cutoff, measured by physics_bench.ts on the validation split. Only kept when
     # the measurement said the check helps; otherwise the physics check stays off in the app.
-    if len(argv) > 2:
-        physics = json.load(open(argv[2]))
-        meta["physicsCutoff"] = physics.get("cutoff")
+    for extra in argv[2:]:
+        got = json.load(open(extra))
+        if "cutoff" in got:
+            meta["physicsCutoff"] = got.get("cutoff")
+        if "rules_for" in got:
+            # Chosen on OpenMIC selection clips by realmix_eval.py --select.
+            meta["rulesFor"] = sorted(got["rules_for"])
     parts = [z["mean"], std, w1, b1, w2, b2]
     blob = np.concatenate([p.astype(np.float32).ravel() for p in parts]).astype("<f2")
     if not np.all(np.isfinite(blob)):

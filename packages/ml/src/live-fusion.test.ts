@@ -127,6 +127,14 @@ describe("round 3: the trained head decides what it was calibrated for", () => {
     expect(readHeaded(quiet(), probs, 1, cal, open).playing.map((d) => d.id)).toEqual(["shaker"]);
   });
 
+  it("leaves the entries in rulesFor to the round 2 rules", () => {
+    const head = mlp({ shaker: 0.5 });
+    expect(readHeaded(quiet(), { shaker: 0.9 }, 1, cal, head).playing.map((d) => d.id)).toEqual(["shaker"]);
+    const ruled = { ...head, meta: { ...head.meta, rulesFor: ["shaker"] } };
+    // The rules hear nothing in silence, so the head's confident shaker is not said.
+    expect(readHeaded(quiet(), { shaker: 0.9 }, 1, cal, ruled).playing).toHaveLength(0);
+  });
+
   it("never claims an entry whose threshold is null (it never reached the precision target)", () => {
     expect(createFusedReader(cal, 1, mlp({ shaker: null })).read(quiet(), [1], 1).playing).toHaveLength(0);
   });
