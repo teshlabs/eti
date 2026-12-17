@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { loudnessForMoment, type AnalysisFrame, type GuardIssue, type InstrumentState, type MomentState } from "@eti/engine";
+  import { loudnessForMoment, withVenueEvidence, type AnalysisFrame, type GuardIssue, type InstrumentState, type MomentState } from "@eti/engine";
   import { emptyFrame, instrumentNode, pathTo, type InstrumentFrame, type Moment } from "@eti/ml";
   import type { RecognitionStatus } from "./lib/recognition";
   import { loudnessSentence, momentButtons, momentLabel } from "./lib/moments";
@@ -222,7 +222,8 @@
   const tone = $derived(frame ? toneView(frame.bands.centres, frame.bands.levelsDb) : null);
   // Without the recogniser's own frame, the tracked entries stand in: the deepest playing entry of each chain, as the frame would name it.
   const heard = $derived.by((): InstrumentFrame | null => {
-    if (heardFrame) return heardFrame;
+    // The line check's taught inputs can settle a family the recogniser left as not sure, at this venue only.
+    if (heardFrame) return balance ? withVenueEvidence(heardFrame, advisor.balanceReading()) : heardFrame;
     if (!instruments) return null;
     if (instruments.every((i) => i.present === null)) return emptyFrame(frame?.timeSeconds ?? 0, true);
     const on = instruments.filter((i) => i.present === true && instrumentNode(i.id));
