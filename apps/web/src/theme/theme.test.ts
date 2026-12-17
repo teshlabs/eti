@@ -314,22 +314,17 @@ describe("no-flash script in index.html", () => {
 });
 
 describe("the accent", () => {
-  // Round 3 retired the stock blue: the one colour that means "act now" must not read as a default link or a streaming app.
-  function hue(hex: string): number {
+  // Round 4 (Quiet room): the accent is the text colour, not a hue. The only colours on screen are the three
+  // meanings (good, watch, act now), so a colour always means something (docs/design-v4.md, section 2).
+  function chroma(hex: string): number {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    if (max === min) return 0;
-    const d = max - min;
-    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    return (h * 60 + 360) % 360;
+    return Math.max(r, g, b) - Math.min(r, g, b);
   }
   for (const key of THEME_KEYS as readonly ThemeKey[]) {
-    it(`${key}: is not blue and is told apart from danger by hue`, () => {
-      const a = hue(TOKENS[key].accent);
-      expect(a < 180 || a > 270, `accent hue ${a}`).toBe(true);
-      const gap = Math.abs(a - hue(TOKENS[key].danger));
-      expect(Math.min(gap, 360 - gap), "accent and danger hues").toBeGreaterThanOrEqual(15);
+    it(`${key}: is the text colour, nearly free of hue, so it never competes with good, watch or act now`, () => {
+      expect(TOKENS[key].accent).toBe(TOKENS[key].text);
+      expect(chroma(TOKENS[key].accent), "accent chroma").toBeLessThan(0.1);
+      for (const meaning of ["good", "warn", "danger"] as TokenName[]) expect(chroma(TOKENS[key][meaning]), `${meaning} chroma`).toBeGreaterThan(0.25);
     });
   }
 });

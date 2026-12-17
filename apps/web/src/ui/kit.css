@@ -1,7 +1,8 @@
 /*
- * Etí design v3: the shared rules. Colours come only from the theme tokens (theme/theme.css).
- * Everything here is a decision in docs/design-v3.md: an 8 px grid, six type sizes, three weights,
- * hairline panels instead of glass, and motion on transform and opacity only.
+ * Etí design v4, Quiet room: the shared rules. Colours come only from the theme tokens (theme/theme.css).
+ * Everything here is a decision in docs/design-v4.md: an 8 px grid, six type sizes in one family, soft
+ * matte panels with a hairline edge, pill-shaped controls, colour only for meaning, and motion on
+ * transform and opacity only.
  */
 :root {
   /* 8 px grid (4 px for the smallest gaps). */
@@ -12,19 +13,33 @@
   --s5: 24px;
   --s6: 32px;
   --s7: 48px;
-  /* Corners: controls, panels, sheets. */
-  --r-sm: 6px;
-  --r-md: 8px;
-  --r-lg: 12px;
+  /* Corners: small parts, controls inside a panel, panels and sheets, and the pill for every button and chip. */
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-pill: 999px;
+  /* Panel padding: a little more than the grid's 16 so text never crowds the rounded corner. */
+  --pad: 20px;
   /* One column, never stretched on a tablet or desktop. */
   --column: 480px;
-  --margin: 16px;
+  --margin: 20px;
   /* The one easing curve, and the press that answers a finger on the first frame. */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --touch: 44px;
-  --font: Archivo, system-ui, sans-serif;
-  /* Readings (dB, Hz, percentages, channel numbers) and small labels: a meter-bridge face. */
-  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font: Onest, system-ui, sans-serif;
+  /* Only for the engineer's columns of figures behind Show numbers. Everything else is Onest. */
+  --mono: "Geist Mono", ui-monospace, monospace;
+}
+
+/* Lift: in Light a panel sits on the paper with a soft shadow; in Dark, elevation is a lighter surface and
+   shadows are not used, because a shadow on near-black is invisible and only costs paint. */
+[data-theme="Light"] {
+  --lift: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 1px 2px rgba(40, 30, 10, 0.06), 0 8px 20px -10px rgba(40, 30, 10, 0.16);
+  --lift-strong: 0 1px 2px rgba(40, 30, 10, 0.08), 0 18px 40px -12px rgba(40, 30, 10, 0.28);
+}
+[data-theme="Dark"] {
+  --lift: none;
+  --lift-strong: 0 18px 48px -8px rgba(0, 0, 0, 0.6);
 }
 
 html,
@@ -54,25 +69,27 @@ button {
   line-height: inherit;
 }
 
-/* Type scale: 40 brand, 28 screen title, 20 card title, 17 body and controls, 14 secondary, 12 labels. */
+/* Type scale, one family: 34 brand, 28 screen title, 20 card title, 17 body and controls, 14 secondary, 13 labels.
+   Large type is drawn a little tighter, as optical sizing would. */
 .t-brand {
-  font-size: 40px;
-  line-height: 44px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 34px;
+  line-height: 38px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
   margin: 0;
 }
 .t-title {
   font-size: 28px;
   line-height: 32px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   margin: 0;
 }
 .t-card {
   font-size: 20px;
-  line-height: 28px;
+  line-height: 26px;
   font-weight: 600;
+  letter-spacing: -0.01em;
   margin: 0;
 }
 .t-body {
@@ -85,14 +102,12 @@ button {
   line-height: 20px;
   margin: 0;
 }
-/* Labels read like the legend on a meter bridge: mono, spaced capitals, never the thing to act on. */
+/* Labels name a group or a reading. Sentence case, quieter than the words they label, never the thing to act on. */
 .t-label {
-  font-family: var(--mono);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   margin: 0;
 }
 .dim {
@@ -100,12 +115,16 @@ button {
 }
 /* Live numbers hold their width so they never jitter as they change. */
 .num {
-  font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
 }
+/* The engineer's readings, in columns. */
+.mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
 
-/* A page: one centred column, 16 px margins, clear of the notch and the home bar. */
+/* A page: one centred column, 20 px margins, clear of the notch and the home bar. */
 .page {
   width: 100%;
   max-width: var(--column);
@@ -135,12 +154,13 @@ button {
   min-width: 0;
 }
 
-/* A panel: a flat surface with a hairline edge. Never nested in another panel. */
+/* A panel: a matte surface with a hairline edge (and a soft lift in Light). Never nested in another panel. */
 .panel {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  padding: var(--s4);
+  box-shadow: var(--lift);
+  padding: var(--pad);
   display: flex;
   flex-direction: column;
   gap: var(--s3);
@@ -169,7 +189,7 @@ a {
 button:active:not(:disabled),
 a:active,
 .force-press {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 /* Only the component gallery uses this: it shows the focus ring without needing a real focus. */
 .force-focus {

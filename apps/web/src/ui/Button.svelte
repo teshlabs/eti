@@ -62,11 +62,12 @@
     align-items: center;
     justify-content: center;
     gap: var(--s2);
-    border-radius: var(--r-md);
-    border: 1px solid transparent;
-    padding: 0 var(--s4);
+    border-radius: var(--r-pill);
+    border: 1.5px solid transparent;
+    padding: 0 var(--s5);
     font-weight: 600;
     font-size: 17px;
+    letter-spacing: -0.005em;
     cursor: pointer;
     text-align: center;
     text-decoration: none;
@@ -89,10 +90,11 @@
     background: var(--accent);
     color: var(--onAccent);
   }
+  /* Secondary is an outline: the hairline ring says "button" without competing with the one primary. */
   .secondary {
-    background: var(--raised);
+    background: transparent;
     color: var(--text);
-    border-color: var(--faint);
+    border-color: color-mix(in srgb, var(--text) 24%, transparent);
   }
   .quiet {
     background: transparent;

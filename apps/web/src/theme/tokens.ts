@@ -1,6 +1,9 @@
 /**
- * The two themes of Etí design v3: Dark (the default, because churches are dim) and Light (daytime
- * and bright rooms). Each is designed on its own, not derived from the other. theme.css carries the
+ * The two themes of Etí design v4, Quiet room: Dark (the default, because churches are dim), warm graphite
+ * with bone text, and Light (daytime and bright rooms), bone paper with graphite text. Each is designed on its
+ * own, not derived from the other. The accent is not a hue: it is the text colour itself (bone on Dark,
+ * graphite on Light), so the only colours on screen are the three meanings, good, watch and act now
+ * (docs/design-v4.md). theme.css carries the
  * same numbers as custom properties and theme.test.ts keeps the two in step and checks every
  * text-on-surface pair against the contrast rules (4.5:1 for text, 3:1 for controls).
  */
@@ -21,44 +24,44 @@ export type TokenName = (typeof TOKEN_NAMES)[number];
 
 export const TOKENS: Record<ThemeKey, Record<TokenName, string>> = {
   Dark: {
-    base: "#0e0d0b",
-    surface: "#171512",
-    raised: "#201d19",
-    line: "#332e27",
-    text: "#f3efe6",
-    dim: "#b7b0a3",
-    faint: "#948d80",
-    accent: "#ff6a1a",
-    onAccent: "#160a03",
-    accentSoft: "#ff6a1a29",
-    good: "#4ccf7c",
-    warn: "#f2c230",
-    danger: "#ff6a6e",
-    goodSoft: "#4ccf7c24",
-    warnSoft: "#f2c23024",
-    dangerSoft: "#ff6a6e29",
-    track: "#2b2722",
-    scrim: "#000000a6",
+    base: "#121110",
+    surface: "#1a1917",
+    raised: "#252320",
+    line: "#2f2c28",
+    text: "#ece6da",
+    dim: "#aaa398",
+    faint: "#969087",
+    accent: "#ece6da",
+    onAccent: "#161513",
+    accentSoft: "#ece6da1f",
+    good: "#7fcf9a",
+    warn: "#e8b45a",
+    danger: "#ff7568",
+    goodSoft: "#7fcf9a21",
+    warnSoft: "#e8b45a24",
+    dangerSoft: "#ff756824",
+    track: "#2e2b27",
+    scrim: "#000000b3",
   },
   Light: {
-    base: "#f3efe6",
-    surface: "#faf7f1",
-    raised: "#e9e3d7",
-    line: "#cfc7b8",
-    text: "#15130f",
-    dim: "#4c463d",
-    faint: "#665f53",
-    accent: "#a8380a",
-    onAccent: "#ffffff",
-    accentSoft: "#a8380a14",
-    good: "#17622f",
-    warn: "#6f4f00",
-    danger: "#ad1a33",
-    goodSoft: "#17622f1a",
-    warnSoft: "#6f4f001a",
-    dangerSoft: "#ad1a3317",
-    track: "#dcd5c7",
-    scrim: "#15130f73",
+    base: "#ede8de",
+    surface: "#f8f5ef",
+    raised: "#e7e1d6",
+    line: "#d9d2c5",
+    text: "#1a1917",
+    dim: "#55514a",
+    faint: "#625d55",
+    accent: "#1a1917",
+    onAccent: "#f8f5ef",
+    accentSoft: "#1a191712",
+    good: "#186136",
+    warn: "#714900",
+    danger: "#a4291a",
+    goodSoft: "#18613614",
+    warnSoft: "#71490014",
+    dangerSoft: "#a4291a12",
+    track: "#dcd5c8",
+    scrim: "#1a191773",
   },
 };
 

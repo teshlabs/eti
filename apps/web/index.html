@@ -3,14 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#0e0d0b" />
+    <meta name="theme-color" content="#121110" />
     <meta name="color-scheme" content="dark light" />
     <script>
       // Runs before anything paints so the saved theme is on screen from the first frame. The colours
       // repeat src/theme/tokens.ts; theme.test.ts fails if they differ. The four earlier themes map to the nearest of the two.
       (function () {
         try {
-          var base = { Dark: "#0e0d0b", Light: "#f3efe6" };
+          var base = { Dark: "#121110", Light: "#ede8de" };
           var old = { Bone: "Dark", Mono: "Dark", Paper: "Light", Linen: "Light" };
           var saved = localStorage.getItem("eti.theme");
           var theme = base[saved] ? saved : old[saved] ? old[saved] : saved === "follow" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "Dark" : "Light") : "Dark";

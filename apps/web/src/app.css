@@ -2,41 +2,22 @@
 @import "./ui/kit.css";
 @import "./native-feel.css";
 
+/* One variable file per family: every weight from one download. */
 @font-face {
-  font-family: "Archivo";
-  font-weight: 400;
+  font-family: "Onest";
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
-  src: url("./fonts/archivo-latin-400-normal.woff2") format("woff2");
+  src: url("./fonts/onest-latin-wght-normal.woff2") format("woff2");
 }
 @font-face {
-  font-family: "Archivo";
-  font-weight: 600;
+  font-family: "Geist Mono";
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
-  src: url("./fonts/archivo-latin-600-normal.woff2") format("woff2");
+  src: url("./fonts/geist-mono-latin-wght-normal.woff2") format("woff2");
 }
-@font-face {
-  font-family: "Archivo";
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-  src: url("./fonts/archivo-latin-700-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  src: url("./fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-  src: url("./fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2");
-}
+
 
 * {
   box-sizing: border-box;
@@ -47,7 +28,7 @@ body {
   margin: 0;
   background: var(--base);
   color: var(--text);
-  font-family: Archivo, system-ui, sans-serif;
+  font-family: Onest, system-ui, sans-serif;
   font-size: 17px;
   line-height: 24px;
   /* Tabular figures everywhere, so numbers never jitter as they change. */

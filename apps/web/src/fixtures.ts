@@ -50,7 +50,7 @@ function section(name: string, title: string, build: (target: HTMLElement) => un
   wrap.dataset["name"] = name;
   const h = document.createElement("h2");
   h.textContent = title;
-  h.style.cssText = "font: 600 14px Archivo, sans-serif; margin: 24px 0 8px; color: var(--dim)";
+  h.style.cssText = "font: 600 14px Onest, sans-serif; margin: 24px 0 8px; color: var(--dim)";
   const phone = document.createElement("div");
   phone.className = "phone";
   // The transform makes the docked bars (action bar, tab bar) sit at the bottom of this box rather than of the page.
