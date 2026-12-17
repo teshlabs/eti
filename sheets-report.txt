@@ -1,4 +1,4 @@
-[WebServer] 9:56:02 PM [vite-plugin-svelte] src/Live.svelte:112:13 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] 9:59:35 PM [vite-plugin-svelte] src/Live.svelte:112:13 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
 [WebServer] https://svelte.dev/e/state_referenced_locally
 [WebServer] 110:   // Hearing dose builds up over the whole service, longer than the engine's one-hour
 [WebServer] 111:   // window, so it is summed here frame by frame.
@@ -6,7 +6,7 @@
 [WebServer]                            ^
 [WebServer] 113:   let lastTime = 0;
 [WebServer] 114:   let seenRestarts = restartCount;
-[WebServer] 9:56:02 PM [vite-plugin-svelte] src/Live.svelte:114:21 This reference only captures the initial value of `restartCount`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] 9:59:35 PM [vite-plugin-svelte] src/Live.svelte:114:21 This reference only captures the initial value of `restartCount`. Did you mean to reference it inside a `$derived(...)` instead?
 [WebServer] https://svelte.dev/e/state_referenced_locally
 [WebServer] 112:   let dose = startDose;
 [WebServer] 113:   let lastTime = 0;
@@ -14,7 +14,7 @@
 [WebServer]                                       ^
 [WebServer] 115:   let shownDose = $state(startDose);
 [WebServer] 116: 
-[WebServer] 9:56:02 PM [vite-plugin-svelte] src/Live.svelte:115:25 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] 9:59:35 PM [vite-plugin-svelte] src/Live.svelte:115:25 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
 [WebServer] https://svelte.dev/e/state_referenced_locally
 [WebServer] 113:   let lastTime = 0;
 [WebServer] 114:   let seenRestarts = restartCount;
@@ -27,7 +27,135 @@
 Running 4 tests using 1 worker
 
 [1/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Dark, 360 px
+  1) visual/contact-sheets.spec.ts:57:5 › contact sheet, Dark, 360 px ──────────────────────────────
+
+    Error: layout and touch targets
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+    - Array []
+    + Array [
+    +   "setup: wider than the phone by 40 px",
+    +   "soundcheck: wider than the phone by 40 px",
+    + ]
+
+      108 |
+      109 |       expect(errors, "no console errors").toEqual([]);
+    > 110 |       expect(problems, "layout and touch targets").toEqual([]);
+          |                                                    ^
+      111 |
+      112 |       const refPath = resolve(OUT, file);
+      113 |       if (process.env["UPDATE_CONTACT"] || !existsSync(refPath)) {
+        at /home/runner/work/eti/eti/apps/web/visual/contact-sheets.spec.ts:110:52
+
+    attachment #1: dark-360.png (image/png) ────────────────────────────────────────────────────────
+    test-results/contact-sheets-contact-sheet-Dark-360-px/attachments/dark-360-png-8cf40313baf23042423750786c02f88c4c0b9a93.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/contact-sheets-contact-sheet-Dark-360-px/error-context.md
+
+
 [2/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Dark, 412 px
+  2) visual/contact-sheets.spec.ts:57:5 › contact sheet, Dark, 412 px ──────────────────────────────
+
+    Error: layout and touch targets
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+    - Array []
+    + Array [
+    +   "setup: wider than the phone by 40 px",
+    +   "soundcheck: wider than the phone by 40 px",
+    + ]
+
+      108 |
+      109 |       expect(errors, "no console errors").toEqual([]);
+    > 110 |       expect(problems, "layout and touch targets").toEqual([]);
+          |                                                    ^
+      111 |
+      112 |       const refPath = resolve(OUT, file);
+      113 |       if (process.env["UPDATE_CONTACT"] || !existsSync(refPath)) {
+        at /home/runner/work/eti/eti/apps/web/visual/contact-sheets.spec.ts:110:52
+
+    attachment #1: dark-412.png (image/png) ────────────────────────────────────────────────────────
+    test-results/contact-sheets-contact-sheet-Dark-412-px/attachments/dark-412-png-e5f0d1b831de0b21039bdb1b8d15c564c808e158.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/contact-sheets-contact-sheet-Dark-412-px/error-context.md
+
+
 [3/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Light, 360 px
+  3) visual/contact-sheets.spec.ts:57:5 › contact sheet, Light, 360 px ─────────────────────────────
+
+    Error: layout and touch targets
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+    - Array []
+    + Array [
+    +   "setup: wider than the phone by 40 px",
+    +   "soundcheck: wider than the phone by 40 px",
+    + ]
+
+      108 |
+      109 |       expect(errors, "no console errors").toEqual([]);
+    > 110 |       expect(problems, "layout and touch targets").toEqual([]);
+          |                                                    ^
+      111 |
+      112 |       const refPath = resolve(OUT, file);
+      113 |       if (process.env["UPDATE_CONTACT"] || !existsSync(refPath)) {
+        at /home/runner/work/eti/eti/apps/web/visual/contact-sheets.spec.ts:110:52
+
+    attachment #1: light-360.png (image/png) ───────────────────────────────────────────────────────
+    test-results/contact-sheets-contact-sheet-Light-360-px/attachments/light-360-png-b8fb3e77ecce1318c0670e28ea0885a1a828dd0c.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/contact-sheets-contact-sheet-Light-360-px/error-context.md
+
+
 [4/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Light, 412 px
-  4 passed (38.8s)
+  4) visual/contact-sheets.spec.ts:57:5 › contact sheet, Light, 412 px ─────────────────────────────
+
+    Error: layout and touch targets
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+    - Array []
+    + Array [
+    +   "setup: wider than the phone by 40 px",
+    +   "soundcheck: wider than the phone by 40 px",
+    + ]
+
+      108 |
+      109 |       expect(errors, "no console errors").toEqual([]);
+    > 110 |       expect(problems, "layout and touch targets").toEqual([]);
+          |                                                    ^
+      111 |
+      112 |       const refPath = resolve(OUT, file);
+      113 |       if (process.env["UPDATE_CONTACT"] || !existsSync(refPath)) {
+        at /home/runner/work/eti/eti/apps/web/visual/contact-sheets.spec.ts:110:52
+
+    attachment #1: light-412.png (image/png) ───────────────────────────────────────────────────────
+    test-results/contact-sheets-contact-sheet-Light-412-px/attachments/light-412-png-fd24e832f8eaef90c6caea27c5d981ec8d90169e.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/contact-sheets-contact-sheet-Light-412-px/error-context.md
+
+
+  4 failed
+    visual/contact-sheets.spec.ts:57:5 › contact sheet, Dark, 360 px ───────────────────────────────
+    visual/contact-sheets.spec.ts:57:5 › contact sheet, Dark, 412 px ───────────────────────────────
+    visual/contact-sheets.spec.ts:57:5 › contact sheet, Light, 360 px ──────────────────────────────
+    visual/contact-sheets.spec.ts:57:5 › contact sheet, Light, 412 px ──────────────────────────────
