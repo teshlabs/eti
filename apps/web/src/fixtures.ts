@@ -284,7 +284,11 @@ const report: ServiceReport = {
   summary: "The room stayed in a good range for most of the service.",
   stats: [{ label: "In the good range", value: "82%" }, { label: "Rings", value: "2" }] as ServiceReport["stats"],
   series: Array.from({ length: 60 }, (_, i): [number, number] => [i * 90, -40 + 6 * Math.sin(i / 5)]),
-  segments: [],
+  segments: [
+    { moment: "praise", label: "Praise", from: 0, to: 1500, range: { low: -40, high: -32 } },
+    { moment: "worship", label: "Worship", from: 1500, to: 2700, range: { low: -44, high: -36 } },
+    { moment: "speaking", label: "Sermon", from: 2700, to: 5400, range: { low: -48, high: -40 } },
+  ],
   loudest: { t: 2400, db: -34 },
   loudestSentence: "Loudest at 40 min, during praise.",
   fixes: [],

@@ -63,7 +63,7 @@
   <section class="stack">
     <div class="head2">
       <h2 class="t-card">How loud, all service</h2>
-      {#if chart}<span class="t-small dim key"><span class="swatch" aria-hidden="true"></span>Good range</span>{/if}
+      {#if chart && chart.bands.length > 0}<span class="t-small dim key"><span class="swatch" aria-hidden="true"></span>Good range</span>{/if}
     </div>
     {#if chart}
       <div class="chart">

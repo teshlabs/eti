@@ -198,7 +198,7 @@ export function tilesFor(input: TilesInput): Tile[] {
 
   let loud: Tile;
   // Uncalibrated, this tile is the one place Live mentions calibration, and tapping it starts calibrating.
-  if (level === null) loud = frame ? { id: "loud", name: "How loud", word: "Calibrate the phone once", state: "calibrate", bar: null } : { id: "loud", name: "How loud", word: "Waiting", state: "waiting", bar: null };
+  if (level === null) loud = frame ? { id: "loud", name: "How loud", word: "Calibrate the phone", state: "calibrate", bar: null } : { id: "loud", name: "How loud", word: "Waiting", state: "waiting", bar: null };
   else {
     const verdict = loudnessForMoment(moment, level);
     const range = moment ? MOMENT_LOUDNESS[moment] : { low: 70, high: 90 };

@@ -306,11 +306,17 @@
     box-shadow: var(--lift);
     padding: var(--pad) var(--pad) var(--s2);
   }
+  /* The heading takes the line; when the date no longer fits beside it, it drops below. */
   .head {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: baseline;
-    gap: var(--s3);
+    gap: 0 var(--s3);
+  }
+  .head h2 {
+    margin: 0;
+    white-space: nowrap;
   }
   ol {
     margin: var(--s2) 0 0;
