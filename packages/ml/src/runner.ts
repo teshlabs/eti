@@ -75,7 +75,7 @@ export function fitsBudget(times: readonly number[], budgetMs = ML_BUDGET_MS): b
 }
 
 /**
- * The second ear adds about 130 MB of model memory (tools/ear-speed/memory.cjs). A phone that says
+ * The second ear adds about 130 MB of model memory (training/scripts/ear_memory.cjs). A phone that says
  * it has under 4 GB keeps to YAMNet alone; a browser that does not say is judged by speed only.
  */
 export const SECOND_EAR_MIN_DEVICE_GB = 4;

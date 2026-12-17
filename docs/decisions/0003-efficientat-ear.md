@@ -28,12 +28,16 @@ storage restores the round 2 reading whole.
   | mn05 | 5 | 25 | 41 % |
   | mn10 | 7 | 28 | 43 % |
 
-  mn10 wins on the bench. The same ordering held on the full bench (round 5 onwards).
+  mn10 wins on the bench. On the full 88.6 hour bench with the final settings the head alone names:
+  mn10 10, mn04 8, YAMNet 4 (mn05 was not rerun there).
 - **Budget.** docs/plan.md section 11 asks for ML under 40 ms a frame on a mid-range Android. The
   repository already holds YAMNet to that figure as a build-machine ceiling
   (`packages/ml/src/model.test.ts`) and leaves the phone figure as a field check. Build machine,
-  ONNX Runtime Web, wasm, one thread, median per window (`tools/ear-speed/speed.cjs`): see the
-  table in docs/church-bench-results.md. YAMNet and mn10 together fit under 40 ms there. No phone
+  ONNX Runtime Web, wasm, one thread, median per window (`training/scripts/ear_speed.cjs`): see the
+  table in docs/church-bench-results.md. YAMNet and mn10 together fit under 40 ms there (10.2 and
+  19.4 ms). Memory added on the build machine (`training/scripts/ear_memory.cjs`): YAMNet 118 MB,
+  YAMNet and mn04 168 MB, YAMNet and mn10 248 MB; nothing tests the 150 MB budget today, and YAMNet
+  alone already uses most of it by this measure, so a phone reporting under 4 GB keeps YAMNet alone. No phone
   was available, so the phone figure is not measured; the start-up timing makes the budget hold on
   the phone by construction, at the cost of the better head on a slow phone.
 

@@ -1,3 +1,4 @@
+// Model memory added by each ear set, on the build machine: node training/scripts/ear_memory.cjs MODEL.onnx [MODEL.onnx ...]
 const fs = require("fs");
 const ort = require("onnxruntime-web/wasm");
 ort.env.wasm.numThreads = 1;

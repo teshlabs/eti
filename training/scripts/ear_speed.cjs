@@ -1,5 +1,5 @@
 // Ear speed on the build machine: one window through ONNX Runtime Web, wasm, one thread, as the app runs it.
-// node tools/ear-speed/speed.cjs yamnet | /path/to/mn10.onnx
+// node training/scripts/ear_speed.cjs yamnet | /path/to/mn10.onnx
 // The phone is the real test (docs/later.md); this is the same ceiling model.test.ts holds YAMNet to.
 const fs = require("fs");
 const ort = require("onnxruntime-web/wasm");
