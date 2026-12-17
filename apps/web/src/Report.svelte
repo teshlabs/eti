@@ -1,7 +1,8 @@
 <script lang="ts">
   import { momentWord, type VenueType } from "./lib/venue";
   import { formatClock, formatDuration, type ServiceReport } from "@eti/engine";
-  import { browserDownload, savePdf, shareReport } from "./lib/report-share";
+  import { savePdf, shareReport } from "./lib/report-share";
+  import { saveFile } from "./lib/share-file";
   import { Button, ListGroup, ListRow, SectionHeader, TopBar } from "./ui";
 
   let { report, churchName, venue = "church", onDone }: { report: ServiceReport; churchName: string; venue?: VenueType; onDone: () => void } = $props();
@@ -31,11 +32,11 @@
   const resultColour = (r: string): string => (r === "Helped" ? "var(--good)" : r === "Worse" ? "var(--warn)" : "var(--dim)");
 
   async function send(): Promise<void> {
-    const result = await shareReport(report, churchName, { navigator, download: browserDownload });
+    const result = await shareReport(report, churchName, { navigator, download: saveFile });
     sendNote = result === "copied" ? "Copied. Paste it into a message." : result === "downloaded" ? "Saved as a PDF on this phone." : "";
   }
   function pdf(): void {
-    savePdf(report, churchName, browserDownload);
+    savePdf(report, churchName, saveFile);
     sendNote = "Saved as a PDF on this phone.";
   }
 </script>

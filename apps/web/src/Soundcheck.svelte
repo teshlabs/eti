@@ -7,6 +7,7 @@
   import { createWorkerMeasure } from "./lib/room-worker-client";
   import { runListening, runSelfPlayed, type SoundcheckOutcome, type SoundcheckProgress } from "./lib/soundcheck-flow";
   import { soundcheckWav } from "./lib/soundcheck-file";
+  import { saveFile } from "./lib/share-file";
   import { createWebAudioIo } from "./lib/web-audio-io";
   import { ActionBar, Banner, Button, SectionHeader, Steps, TopBar } from "./ui";
 
@@ -83,12 +84,7 @@
 
   function saveToneFile(): void {
     const { bytes } = soundcheckWav(48000);
-    const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "audio/wav" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "eti-room-tone.wav";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    saveFile(new Blob([bytes as BlobPart], { type: "audio/wav" }), "eti-room-tone.wav");
   }
 
   function skip(): void {

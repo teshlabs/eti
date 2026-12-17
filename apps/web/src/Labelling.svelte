@@ -6,6 +6,7 @@
   import { formatDuration } from "./lib/format-recording";
   import { SEGMENT_SECONDS, clipName, createLabelStore, exportProblem, labelsToCsv, segmentCount, segmentPlan, type LabelRecord, type LabelStore } from "./lib/labels";
   import { createRecordingStore, type RecordingStore, type SessionRecord } from "./lib/recordings";
+  import { saveFile } from "./lib/share-file";
   import { Banner, Button, Chip, SectionHeader, TextField, TopBar } from "./ui";
 
   let { onBack }: { onBack: () => void } = $props();
@@ -100,12 +101,7 @@
   }
 
   function share(blob: Blob, name: string): void {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    saveFile(blob, name);
   }
 
   async function exportTable(): Promise<void> {

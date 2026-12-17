@@ -3,7 +3,7 @@
   import { Banner, Button, Segmented, TextField, TopBar } from "./ui";
   import { progress, readVerdicts, setProblem, setSituation, writeVerdicts, type Verdicts } from "./lib/review-verdicts";
   import { shareText } from "./lib/share-text";
-  import { browserDownload } from "./lib/report-share";
+  import { saveFile } from "./lib/share-file";
 
   /**
    * Developer: Daniel's review of the 57 written-down situations and the 50 problems. One at a
@@ -67,7 +67,7 @@
     at = Math.min(at + 1, items.length - 1);
   }
   async function share(): Promise<void> {
-    const result = await shareText(JSON.stringify(verdicts, null, 1), "Etí review", "eti-review-verdicts.json", { navigator, download: browserDownload });
+    const result = await shareText(JSON.stringify(verdicts, null, 1), "Etí review", "eti-review-verdicts.json", { navigator, download: saveFile });
     message = result === "copied" ? "Copied. Paste it where you want to send it." : result === "downloaded" ? "Saved as a file." : "";
   }
 </script>

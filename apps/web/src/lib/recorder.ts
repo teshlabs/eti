@@ -94,3 +94,72 @@ export async function startRecording(
     },
   };
 }
+
+/** Any capture that can hand over raw samples: the Android app's own capture, or the browser's. */
+export interface TapInput {
+  sampleRate: number;
+  tap(port: MessagePort): Promise<() => void>;
+}
+
+/**
+ * Records through the capture's raw-sample tap instead of an audio graph. The Android app's
+ * capture has no audio graph (the microphone belongs to a foreground service), so without this
+ * the church recording loop only worked in Chrome, not on the phone the volunteer actually uses.
+ */
+export async function startTapRecording(
+  input: TapInput,
+  store: RecordingStore,
+  label: RecordingLabel,
+  channel: () => { port1: MessagePort; port2: MessagePort } = () => new MessageChannel(),
+): Promise<ActiveRecording> {
+  const session = await store.create({ id: crypto.randomUUID(), startedAt: Date.now(), label, sampleRate: input.sampleRate });
+  const writeEvery = Math.round(input.sampleRate * WRITE_SECONDS);
+  let pending: Float32Array[] = [];
+  let pendingSamples = 0;
+  let total = 0;
+  let writing: Promise<void> = Promise.resolve();
+  let failure: unknown;
+
+  const flushPending = (): void => {
+    if (pendingSamples === 0) return;
+    const joined = new Float32Array(pendingSamples);
+    let at = 0;
+    for (const p of pending) {
+      joined.set(p, at);
+      at += p.length;
+    }
+    pending = [];
+    pendingSamples = 0;
+    // Chained, so chunks land in order even if one write is slow.
+    writing = writing.then(() => store.append(session.id, joined)).catch((error: unknown) => {
+      failure = error;
+    });
+  };
+
+  const { port1, port2 } = channel();
+  port1.onmessage = (event: MessageEvent<Float32Array | ArrayBuffer>) => {
+    const block = event.data instanceof Float32Array ? event.data : new Float32Array(event.data);
+    pending.push(block);
+    pendingSamples += block.length;
+    total += block.length;
+    if (pendingSamples >= writeEvery) flushPending();
+  };
+  const untap = await input.tap(port2);
+
+  return {
+    session,
+    samples: () => total,
+    async stop() {
+      untap();
+      // Messages already sent are delivered before this timer fires, so nothing in flight is lost.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      port1.onmessage = null;
+      port1.close();
+      flushPending();
+      await writing;
+      if (failure) throw failure instanceof Error ? failure : new Error("Could not save the recording");
+      const [record] = (await store.list()).filter((r) => r.id === session.id);
+      return record ?? session;
+    },
+  };
+}

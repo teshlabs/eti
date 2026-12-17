@@ -19,7 +19,7 @@
   import type { LearnTopic } from "./lib/learn";
   import { closeTopOverlay, overlayCount, resolveBack } from "./lib/back-stack";
   import { backStepFor, type View } from "./lib/navigation";
-  import { browserDownload } from "./lib/report-share";
+  import { saveFile } from "./lib/share-file";
   import { clearWrong, loadWrong, recordWrong, shareWrong, type WrongEntry } from "./lib/wrong-log";
   import { capturePath, clearUsage, loadUsage, recordUsage, setUsageEnabled, shareUsage, usageEnabled, type CapturePath } from "./lib/usage-log";
   import { readBalanceAdvice, writeBalanceAdvice } from "./lib/balance-advice";
@@ -648,7 +648,7 @@
     const db = await openDb();
     const entries = await loadWrong(db);
     db.close();
-    const result = await shareWrong(entries, { navigator, download: browserDownload });
+    const result = await shareWrong(entries, { navigator, download: saveFile });
     usageMessage = result === "copied" ? "Copied. Paste it where you want to send it." : result === "downloaded" ? "Saved as a file." : "";
   }
 
@@ -672,7 +672,7 @@
     const db = await openDb();
     const entries = await loadUsage(db);
     db.close();
-    const result = await shareUsage(entries, { navigator, download: browserDownload });
+    const result = await shareUsage(entries, { navigator, download: saveFile });
     usageMessage = result === "copied" ? "Copied. Paste it where you want to send it." : result === "downloaded" ? "Saved as a file." : "";
   }
 
