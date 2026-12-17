@@ -47,7 +47,7 @@ parts together. If a service shows "p1of4" you should end up with four files.
 
 ## After
 
-- Tap Save on each part. Keep the files until the replay tests have used them.
-- Delete the recording from the phone once all parts are saved elsewhere.
+- Tap Share on each part and pick Google Drive (see `docs/recordings.md`). Keep the files until the replay tests have used them.
+- Delete the recording from the phone once all parts are in Drive.
 - Send the notes with them: which church, which hall, what the phone was placed on, and
   anything that rang or went wrong during the service and when.
