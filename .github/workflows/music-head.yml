@@ -1,0 +1,75 @@
+name: Music head
+
+# Trains and measures the round 4 music head (training/scripts/music_head.py) on real recorded music:
+# OpenMIC-2018 (CC BY 4.0) to train, IRMAS testing part 1 (CC BY-NC-SA 3.0) to measure only. Run by hand.
+# The data never enters the repository: it is downloaded here and kept in the Actions cache. The
+# results (two small head files and the report) go to the music-head-results branch, never to main,
+# because the build machine that reviews them cannot reach the artifact store. Delete that branch once
+# the files are copied into the app.
+# A push to the music-head-run branch runs it too, because a hand-run workflow must already be on main.
+on:
+  push:
+    branches: ["music-head-run"]
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Clips per set (0 for all; a small number checks the pipeline)"
+        required: false
+        default: "0"
+
+permissions:
+  contents: write
+
+env:
+  LIMIT: ${{ inputs.limit || '0' }}
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # The round 3 reading is measured in the app's own TypeScript (predict_rules.mjs), so it needs the packages.
+      - run: npm ci
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy onnxruntime pyarrow soundfile huggingface_hub torch --extra-index-url https://download.pytorch.org/whl/cpu
+      # Restored here and saved even when a later step fails, so the long embedding pass is done once.
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/music-data
+          key: music-data-v1-${{ env.LIMIT }}-${{ github.run_id }}
+          restore-keys: music-data-v1-${{ env.LIMIT }}-
+      - name: Fetch IRMAS testing part 1 (measuring only)
+        run: |
+          mkdir -p ~/music-data
+          if [ ! -f ~/music-data/irmas1.zip ]; then
+            curl -sSfL -o ~/music-data/irmas1.zip "https://zenodo.org/records/1290750/files/IRMAS-TestingData-Part1.zip?download=1" || echo "::warning::IRMAS could not be downloaded; OpenMIC only"
+          fi
+      - name: Train and measure
+        env:
+          ETI_MODELS: apps/web/public/models
+        run: python training/scripts/music_head.py ~/music-data music-out --irmas ~/music-data/irmas1.zip --limit "$LIMIT"
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/music-data
+          key: music-data-v1-${{ env.LIMIT }}-${{ github.run_id }}
+      - name: Commit the results to the music-head-results branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd music-out
+          git init -q
+          git checkout -q -b music-head-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "Music head results for ${GITHUB_SHA::7}, limit ${{ env.LIMIT }}"
+          git push -q -f origin music-head-results
