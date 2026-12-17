@@ -253,6 +253,26 @@ def plan_jobs(split, hours, seconds, out_dir, available, rng, start=0):
     return jobs
 
 
+def top_up_jobs(split, spec, share, seconds, out_dir, available):
+    """Songs that each feature one short entry, so every entry on the church list reaches its hours.
+
+    The same split rules hold: a song in a split only uses that split's banks. An entry with no banks in a
+    split gets no songs there, and the report says so.
+    """
+    jobs, k = [], 100000
+    for part in spec.split(","):
+        entry, hours = part.split("=")
+        if entry not in available:
+            continue
+        style, role = FORCE[entry]
+        roster = {role: entry} if role else {entry: entry}
+        # A featured entry plays for about two thirds of a song, so plan for that.
+        for _ in range(max(1, round(float(hours) * share * 3600 / (seconds * 0.66)))):
+            jobs.append((split, k, style, roster, seconds, out_dir))
+            k += 1
+    return jobs
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("banks")
@@ -261,6 +281,8 @@ def main(argv=None):
     ap.add_argument("--seconds", type=float, default=60.0)
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--splits", default="test,val,train")
+    ap.add_argument("--top-up", default="",
+                    help="entry=hours,...: extra songs that feature only these entries until each has about that many more hours; numbered from 100000")
     args = ap.parse_args(argv)
     os.makedirs(args.out, exist_ok=True)
     record = json.load(open(os.path.join(args.banks, "banks.json")))
@@ -271,7 +293,10 @@ def main(argv=None):
     jobs = []
     for split in args.splits.split(","):
         available = {e for e in FORCE if banks_available(record, assignment, notes, e, split)}
-        jobs += plan_jobs(split, args.hours * share[split], args.seconds, args.out, available, rng)
+        if args.top_up:
+            jobs += top_up_jobs(split, args.top_up, share[split], args.seconds, args.out, available)
+        else:
+            jobs += plan_jobs(split, args.hours * share[split], args.seconds, args.out, available, rng)
     done_path = os.path.join(args.out, "pieces.jsonl")
     done = set()
     if os.path.exists(done_path):

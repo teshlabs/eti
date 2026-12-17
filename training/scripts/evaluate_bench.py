@@ -50,12 +50,17 @@ DESC = descendants()
 COL = {n: i for i, n in enumerate(IDS)}
 
 
-def load_split(bench_dir, split, ear, context):
+def load_split(bench_dir, split, ear, context, max_index=None):
     folder = os.path.join(bench_dir, "pieces", split)
     xs, keys, scores, piece_of = [], [], [], []
-    files = sorted(f for f in os.listdir(folder) if f.endswith(".npz"))
+    files = sorted(f for f in os.listdir(folder) if f.endswith(".npz") and (max_index is None or int(f[:-4]) < max_index))
     for i, f in enumerate(files):
-        z = np.load(os.path.join(folder, f))
+        try:
+            z = np.load(os.path.join(folder, f))
+            z["key"]
+        except Exception as e:  # noqa: BLE001  a piece still being written is left out, and said so
+            print(f"left out {split}/{f}: {e!r}", flush=True)
+            continue
         if f"{ear}_emb" not in z:
             continue
         e = z[f"{ear}_emb"].astype(np.float32)
@@ -68,13 +73,16 @@ def load_split(bench_dir, split, ear, context):
             prev = (c[np.arange(n)] - c[lo]) / np.maximum(1, np.arange(n) - lo)[:, None]
             prev[0] = e[0]
             e = np.hstack([e, prev])
-        xs.append(e)
+        # Kept as float16, as stored: the full train split in float32 with its context does not fit beside the renderer.
+        xs.append(e.astype(np.float16))
         keys.append(z["key"][:n].astype(np.float32))
-        scores.append(z["yamnet_scores"][:n].astype(np.float32) if "yamnet_scores" in z else np.zeros((n, 521), np.float32))
+        scores.append(z["yamnet_scores"][:n].astype(np.float16) if "yamnet_scores" in z else np.zeros((n, 521), np.float16))
         piece_of.append(np.full(n, i))
     if not xs:
         return None
-    return np.vstack(xs), np.vstack(keys), np.vstack(scores), np.concatenate(piece_of), files
+    x = np.concatenate(xs)
+    del xs
+    return x, np.vstack(keys), np.concatenate(scores).astype(np.float32), np.concatenate(piece_of), files
 
 
 def truth(key):
@@ -90,15 +98,24 @@ def train_head(x, y, vx, vy, hidden, epochs=60, seed=0, mask=None, vmask=None):
     import torch
 
     torch.manual_seed(seed)
-    # Embeddings are stored as float16; statistics in float64 would make the inputs float64, which torch's float32 layers refuse.
-    mean, std = x.mean(0, dtype=np.float64).astype(np.float32), (x.std(0, dtype=np.float64) + 1e-3).astype(np.float32)
-    xt = torch.from_numpy(((x - mean) / std).astype(np.float32))
+    # Statistics in float64 over chunks; inputs normalised a batch at a time, so the float16 features are never copied whole.
+    total = np.zeros(x.shape[1]); square = np.zeros(x.shape[1])
+    for i in range(0, len(x), 16384):
+        c = x[i : i + 16384].astype(np.float64)
+        total += c.sum(0)
+        square += (c * c).sum(0)
+    mean = (total / len(x)).astype(np.float32)
+    std = (np.sqrt(np.maximum(square / len(x) - mean.astype(np.float64) ** 2, 0)) + 1e-3).astype(np.float32)
+
+    def norm(rows):
+        return torch.from_numpy(((rows.astype(np.float32) - mean) / std).astype(np.float32))
+
     yt = torch.from_numpy(y.astype(np.float32))
     # A mask of 0 leaves a hop out of one entry's loss: present, but too far under the mix to be a fair
     # example either way. Without a mask every hop counts.
-    mt = torch.from_numpy((np.ones(y.shape) if mask is None else mask).astype(np.float32))
-    vmt = torch.from_numpy((np.ones(vy.shape) if vmask is None else vmask).astype(np.float32))
-    vxt = torch.from_numpy(((vx - mean) / std).astype(np.float32))
+    mt = torch.from_numpy((np.ones(y.shape, np.float32) if mask is None else mask).astype(np.float32))
+    vmt = torch.from_numpy((np.ones(vy.shape, np.float32) if vmask is None else vmask).astype(np.float32))
+    vxt = norm(vx)
     vyt = torch.from_numpy(vy.astype(np.float32))
     d = x.shape[1]
     k = y.shape[1]
@@ -117,11 +134,11 @@ def train_head(x, y, vx, vy, hidden, epochs=60, seed=0, mask=None, vmask=None):
     batch = 1024
     for epoch in range(epochs):
         net.train()
-        perm = torch.randperm(len(xt))
-        for i in range(0, len(xt), batch):
+        perm = torch.randperm(len(x))
+        for i in range(0, len(x), batch):
             idx = perm[i : i + batch]
             opt.zero_grad()
-            loss = loss_fn(net(xt[idx]), yt[idx], mt[idx])
+            loss = loss_fn(net(norm(x[idx.numpy()])), yt[idx], mt[idx])
             loss.backward()
             opt.step()
         net.eval()
@@ -263,11 +280,12 @@ def main(argv=None):
                     help="leave out of training (not of scoring) hops where an entry plays more than this many dB under the loudest")
     ap.add_argument("--floor", type=float, default=PRECISION_TARGET, help="validation precision a threshold must reach")
     ap.add_argument("--consistent", action="store_true", help="an entry is claimed only when its family is claimed too")
+    ap.add_argument("--max-index", type=int, default=None, help="only pieces numbered below this (the base bench, without top-up songs)")
     args = ap.parse_args(argv)
     os.makedirs(args.out, exist_ok=True)
-    tr = load_split(args.bench, "train", args.ear, args.context)
-    va = load_split(args.bench, "val", args.ear, args.context)
-    te = load_split(args.bench, "test", args.ear, args.context)
+    tr = load_split(args.bench, "train", args.ear, args.context, args.max_index)
+    va = load_split(args.bench, "val", args.ear, args.context, args.max_index)
+    te = load_split(args.bench, "test", args.ear, args.context, args.max_index)
     ytr, ltr = truth(tr[1])
     yva, lva = truth(va[1])
     yte, lte = truth(te[1])
@@ -306,13 +324,13 @@ def main(argv=None):
     material_all = {n: round(float(ytr[:, COL[n]].sum() + yva[:, COL[n]].sum() + yte[:, COL[n]].sum()) * 0.48 / 3600, 2) for n in IDS}
     before = None
     if args.before:
-        yam = load_split(args.bench, "test", "yamnet", 0)
+        yam = load_split(args.bench, "test", "yamnet", 0, args.max_index)
         before = score(before_reading(args.before, yam[2], yam[0], args.out), yte, lte)
     named = [n for n in IDS if HIER[n]["depth"] != "family" and after[n]["precision"] is not None and after[n]["precision"] >= PRECISION_TARGET
              and after[n]["tp"] >= MIN_TP and (after[n]["recall_near"] or 0) >= RECALL_TARGET]
     with_material = [n for n in IDS if HIER[n]["depth"] != "family" and material[n] > 0]
     conf = confusion(pred, yte, trained)
-    results = {"ear": args.ear, "hidden": args.hidden, "context": args.context, "label_db": args.label_db, "floor": args.floor, "consistent": args.consistent, "val_loss": vloss, "test_hours": hours, "hops": len(te[0]),
+    results = {"ear": args.ear, "hidden": args.hidden, "context": args.context, "label_db": args.label_db, "floor": args.floor, "consistent": args.consistent, "max_index": args.max_index, "val_loss": vloss, "test_hours": hours, "hops": len(te[0]),
                "train_hours": len(tr[0]) * 0.48 / 3600, "val_hours": len(va[0]) * 0.48 / 3600,
                "trained": trained, "thresholds": thresholds, "platt": cal, "ece": calib, "after": after, "before": before,
                "named": named, "with_test_material": with_material, "test_material_hours": material, "all_material_hours": material_all,
