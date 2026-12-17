@@ -3,7 +3,8 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { listFiles } from "./list-files";
-import { createArchiver } from "./archive-dist";
+import { statSync } from "node:fs";
+import { ASSET_FILE_LIMIT_BYTES, ZIP_SKIP_FILES, createArchiver } from "./archive-dist";
 import { UPDATE_ORIGIN } from "../src/lib/update-origin";
 import { versionString } from "../src/lib/update-version";
 
@@ -46,7 +47,11 @@ async function main(): Promise<void> {
   const version = versionString(commitDate(sha), sha);
   const zipPath = new URL(`${version}.zip`, updatesDir);
 
-  await createArchiver(distDir, "updates", zipPath);
+  await createArchiver(distDir, "updates", zipPath, ZIP_SKIP_FILES);
+  const zipBytes = statSync(zipPath).size;
+  if (zipBytes > ASSET_FILE_LIMIT_BYTES) {
+    throw new Error(`The update zip is ${zipBytes} bytes, over Cloudflare's ${ASSET_FILE_LIMIT_BYTES} byte limit per file.`);
+  }
 
   const checksum = createHash("sha256").update(readFileSync(zipPath)).digest("hex");
 
