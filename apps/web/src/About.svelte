@@ -24,6 +24,9 @@
     onUsageToggle,
     onUsageShare,
     onUsageDelete,
+    wrongCount = 0,
+    onWrongShare = () => {},
+    onWrongDelete = () => {},
     isNative,
     updateVersion,
     nativeVersion,
@@ -49,6 +52,10 @@
     onUsageToggle: (on: boolean) => void;
     onUsageShare: () => void;
     onUsageDelete: () => void;
+    /** How many times "That's wrong" was pressed and kept on this phone. */
+    wrongCount?: number;
+    onWrongShare?: () => void;
+    onWrongDelete?: () => void;
     isNative: boolean;
     updateVersion: string;
     nativeVersion: string;
@@ -201,6 +208,14 @@
     {#if usageOn && usageCount > 0}
       <Button onclick={onUsageShare}>Share the numbers</Button>
       <Button variant="danger" onclick={onUsageDelete}>Delete the numbers</Button>
+    {/if}
+    {#if wrongCount > 0}
+      <p class="t-small dim">
+        You said {wrongCount === 1 ? "one suggestion was" : `${wrongCount} suggestions were`} wrong. Etí kept its own words, your reason
+        and the moment on this phone, never the sound. Sharing them is how the advice gets fixed.
+      </p>
+      <Button onclick={onWrongShare}>Share what was wrong</Button>
+      <Button variant="danger-quiet" onclick={onWrongDelete}>Delete what was wrong</Button>
     {/if}
     {#if usageMessage}<p class="t-small" aria-live="polite">{usageMessage}</p>{/if}
   </section>

@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { flushSync, mount, unmount } from "svelte";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { AnalysisFrame } from "@eti/engine";
 import Live from "./Live.svelte";
 import { defaultInputs } from "./lib/setup";
@@ -24,6 +24,13 @@ const frame = (feedback: AnalysisFrame["feedback"]): AnalysisFrame =>
   }) as AnalysisFrame;
 
 const ringing: AnalysisFrame["feedback"] = { timeSeconds: 40, status: "ringing", tones: [{ frequency: 2500, growthDbPerSecond: 12, levelDb: -20 }] } as unknown as AnalysisFrame["feedback"];
+
+// happy-dom's animations reject when a sheet closes mid-rise; a still stand-in keeps the test about the screen.
+beforeAll(() => {
+  Element.prototype.animate = function () {
+    return { cancel() {}, finish() {}, pause() {}, play() {}, reverse() {}, finished: Promise.resolve(), onfinish: null, currentTime: 0 } as unknown as Animation;
+  };
+});
 
 let mounted: ReturnType<typeof mount> | null = null;
 afterEach(() => {
@@ -152,5 +159,34 @@ describe("the colour rule on the Live screen", () => {
     const tileRules = rules.filter((r) => /\.tile/.test(r.selector));
     expect(tileRules.length).toBeGreaterThanOrEqual(3);
     for (const r of tileRules) expect(r.body, r.selector).not.toMatch(/var\(--accent\)/);
+  });
+});
+
+describe("That's wrong", () => {
+  // Handoff item 7: every suggestion has a way to say it is wrong, and the reason is kept for learning.
+  it("is offered under a suggestion, asks why, and hands the reason on with Etí's own words", async () => {
+    const kept: Array<{ problemId: string; reason: string; advice: string }> = [];
+    const card = {
+      problemId: "keys-covering-vocals",
+      title: "The keyboard is covering the voice",
+      advice: { problemId: "keys-covering-vocals", causeId: "c", fix: { control: "channel.fader", action: "down" }, amountDb: 3, limited: false, channel: { n: 7, role: "keys", name: "Keyboard" }, symptom: "", instruction: "Bring the keyboard down a little.", where: "Channel 7, Keyboard: the fader.", numbers: "-3 dB on the fader", reason: "It is covering the voice.", sentence: "", notes: [], steps: [] },
+      severity: 2, confidence: 0.8, fixability: 1, score: 1, state: "todo", before: null, after: null, undo: null, doneAt: null, windowSeconds: null,
+    };
+    const body = show(frame({ timeSeconds: 40, status: "clear", tones: [] }), {
+      onWrong: (e: { problemId: string; reason: string; advice: string }) => kept.push(e),
+      preview: { decision: { status: "advice", headline: "", note: "", cards: [card], noKnob: [], log: [] }, programPresent: true },
+    });
+    const wrong = [...body.querySelectorAll("button")].find((b) => b.textContent?.trim() === "That's wrong");
+    expect(wrong).toBeDefined();
+    wrong!.click();
+    flushSync();
+    await new Promise((r) => setTimeout(r, 0));
+    flushSync();
+    const reason = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "I don't hear that");
+    expect(reason).toBeDefined();
+    reason!.click();
+    flushSync();
+    expect(kept).toHaveLength(1);
+    expect(kept[0]).toMatchObject({ problemId: "keys-covering-vocals", reason: "not-heard", advice: "Bring the keyboard down a little." });
   });
 });

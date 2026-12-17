@@ -20,6 +20,7 @@
   import { closeTopOverlay, overlayCount, resolveBack } from "./lib/back-stack";
   import { backStepFor, type View } from "./lib/navigation";
   import { browserDownload } from "./lib/report-share";
+  import { clearWrong, loadWrong, recordWrong, shareWrong, type WrongEntry } from "./lib/wrong-log";
   import { capturePath, clearUsage, loadUsage, recordUsage, setUsageEnabled, shareUsage, usageEnabled, type CapturePath } from "./lib/usage-log";
   import { readBalanceAdvice, writeBalanceAdvice } from "./lib/balance-advice";
   import { readDeveloperMode, writeDeveloperMode } from "./lib/developer-mode";
@@ -567,11 +568,36 @@
   let usageCount = $state(0);
   let usageMessage = $state("");
 
+  let wrongCount = $state(0);
+
   async function refreshUsage(): Promise<void> {
     const db = await openDb();
     usageOn = await usageEnabled(db);
     usageCount = (await loadUsage(db)).length;
+    wrongCount = (await loadWrong(db)).length;
     db.close();
+  }
+
+  async function keepWrong(entry: WrongEntry): Promise<void> {
+    const db = await openDb();
+    wrongCount = await recordWrong(db, entry);
+    db.close();
+  }
+
+  async function shareWrongLog(): Promise<void> {
+    const db = await openDb();
+    const entries = await loadWrong(db);
+    db.close();
+    const result = await shareWrong(entries, { navigator, download: browserDownload });
+    usageMessage = result === "copied" ? "Copied. Paste it where you want to send it." : result === "downloaded" ? "Saved as a file." : "";
+  }
+
+  async function deleteWrongLog(): Promise<void> {
+    const db = await openDb();
+    await clearWrong(db);
+    db.close();
+    usageMessage = "Deleted.";
+    await refreshUsage();
   }
 
   async function toggleUsage(on: boolean): Promise<void> {
@@ -818,6 +844,9 @@
       onUsageToggle={(on) => void toggleUsage(on)}
       onUsageShare={() => void shareUsageNumbers()}
       onUsageDelete={() => void deleteUsage()}
+      {wrongCount}
+      onWrongShare={() => void shareWrongLog()}
+      onWrongDelete={() => void deleteWrongLog()}
       isNative={Capacitor.isNativePlatform()}
       updateVersion={updateBundleVersion}
       nativeVersion={updateNativeVersion}
@@ -875,6 +904,7 @@
         balance={current?.balance ?? null}
         {balanceAdvice}
         onBalanceLearned={(templates) => current && commit({ ...current, balance: templates })}
+        onWrong={(entry) => void keepWrong(entry)}
         {showNumbers}
         onShowNumbers={setShowNumbers}
         venue={current?.venue ?? "church"}

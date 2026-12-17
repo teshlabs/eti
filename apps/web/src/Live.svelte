@@ -30,6 +30,7 @@
   import type { EnvironmentState } from "./lib/environment";
   import { Banner, Button, Hearing, Icon, Listening, ProgressBar, RoomStrip, Toggle } from "./ui";
   import Sheet from "./ui/Sheet.svelte";
+  import { WRONG_REASONS, buildWrongEntry, type WrongEntry, type WrongReason } from "./lib/wrong-log";
   import { forFixResult, light as hapticDidIt, medium as hapticFeedback } from "./lib/haptics";
 
   let {
@@ -61,6 +62,7 @@
     onAutoMoment,
     onStop,
     onCalibrate,
+    onWrong,
     preview = null,
   }: {
     frame: AnalysisFrame | null;
@@ -100,6 +102,8 @@
     onAutoMoment: () => void;
     onStop: () => void;
     onCalibrate: () => void;
+    /** The volunteer said a suggestion was wrong, and why. The app keeps it on the phone for learning. */
+    onWrong?: (entry: WrongEntry) => void;
     /**
      * Only for the contact sheets: a decision and program state the advisor would reach after minutes of
      * listening, so every Live state can be photographed from one frame. Null in the app.
@@ -206,6 +210,21 @@
     decision = advisor.didIt(now());
   };
   const undone = (): void => void (decision = advisor.undone(now()));
+
+  // "That's wrong": the card the volunteer disagreed with, while the reasons sheet is open.
+  let wrongCard = $state.raw<{ problemId: string; advice: string } | null>(null);
+  let wrongThanks = $state(false);
+  const wrongPicked = (reason: WrongReason): void => {
+    const card = wrongCard;
+    wrongCard = null;
+    if (!card) return;
+    onWrong?.(buildWrongEntry({ nowMs: Date.now(), serviceSeconds: now(), problemId: card.problemId, advice: card.advice, reason, moment: moment?.moment ?? null, profileId: mixer.profileId ?? null }));
+    // A wrong suggestion goes quiet for a while, the same as one the volunteer will not do.
+    decision = advisor.skip(card.problemId, now());
+    wrongThanks = true;
+    // The thank-you is a passing line, not a new state of the screen.
+    setTimeout(() => (wrongThanks = false), 8000);
+  };
 
   const level = $derived(frame ? roomLevel(frame, offsetDb).splA : null);
   // Until recognition has a moment, the plain hearing-safety words apply; after that the words are about the moment.
@@ -365,8 +384,10 @@
         {#if !alarm}
           <Button onclick={() => (learning = learnFromCard(shown, profile))}>Show me where</Button>
         {/if}
+        <Button variant="quiet" onclick={() => { wrongThanks = false; wrongCard = { problemId: shown.problemId, advice: shown.advice.instruction }; }}>That's wrong</Button>
       </div>
     {/if}
+    {#if wrongThanks && !(answer.canDoIt && answer.card)}<p class="t-small dim" aria-live="polite">Noted. Etí leaves that one for now.</p>{/if}
     {#if front?.canUndo}
       <div class="buttons"><Button variant="primary" onclick={undone}>I put it back</Button></div>
     {/if}
@@ -445,6 +466,15 @@
     </footer>
   {/if}
 </section>
+
+<Sheet open={wrongCard !== null} label="What is wrong with it" onclose={() => (wrongCard = null)}>
+  <h2 class="t-card">What is wrong with it?</h2>
+  <p class="t-small dim">{wrongCard?.advice}</p>
+  <div class="buttons" role="group" aria-label="Reasons">
+    {#each WRONG_REASONS as r (r.id)}<Button onclick={() => wrongPicked(r.id)}>{r.label}</Button>{/each}
+  </div>
+  <p class="t-small dim">Kept on this phone with Etí's words and the moment, never the sound. You can share or delete it in About.</p>
+</Sheet>
 
 <Sheet open={evidenceOpen} label="Why Etí says this" onclose={() => (evidenceOpen = false)}>
   <section class="numbers" aria-label="Numbers">
