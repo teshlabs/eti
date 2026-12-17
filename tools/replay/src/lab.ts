@@ -29,7 +29,7 @@ export interface MomentSpan {
 export interface LabOptions {
   /** Calibration offset in dB, from the phone that recorded it. */
   offsetDb: number;
-  moments?: readonly MomentSpan[];
+  moments?: readonly MomentSpan[] | undefined;
   /** Mixer profile id. Default behringer-xr18, Daniel's mixer. */
   profileId?: string;
   /** Channel roles in order, as in the volunteer's Setup. */
@@ -70,7 +70,6 @@ export function replayTimeline(samples: Float32Array, sampleRate: number, option
   const advice: Timeline["advice"] = [];
   const rings: Timeline["rings"] = [];
   const shown = new Set<string>();
-  let decision: DecisionState = decider.state();
   let dose = 0;
   let wasRinging = false;
   for (let start = 0; start + step <= samples.length; start += step) {
@@ -87,7 +86,7 @@ export function replayTimeline(samples: Float32Array, sampleRate: number, option
     if (Math.floor(now) === Math.floor(now - FRAME_SECONDS)) continue;
     // One reading a second, as the app takes them.
     const situation = builder.update({ frame, moment, instruments: null, programPresent: gateState.programPresent, speechModulation: null, offsetDb: options.offsetDb, doseFraction: dose, room: null, mixerKind: profile.kind, gearGeq: true });
-    decision = decider.update({ timeSeconds: now, situation, context: { profile, channels, gear: { geq: true, subAux: true, comp: false }, stageMonitors: 2, moment }, confidence: frame.guard.confidence, momentConfirmed: moment !== null });
+    const decision: DecisionState = decider.update({ timeSeconds: now, situation, context: { profile, channels, gear: { geq: true, subAux: true, comp: false }, stageMonitors: 2, moment }, confidence: frame.guard.confidence, momentConfirmed: moment !== null });
     const front = decision.cards.find((c) => c.state === "todo");
     if (front) {
       const key = `${front.problemId}|${front.advice.instruction}`;
