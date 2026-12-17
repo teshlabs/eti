@@ -1,257 +1,45 @@
-/* Generated from docs/design/v2/tokens.json; theme.test.ts fails if the two drift apart. */
+/* Generated from tokens.ts; theme.test.ts fails if the two drift apart. */
 
-@property --base {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #151412;
-}
-@property --text {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #f3f4f6;
-}
-@property --dim {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #a6a9b2;
-}
-@property --faint {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #6e717a;
-}
-@property --acc {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #e8dcc4;
-}
-@property --accDeep {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #a8946c;
-}
-@property --accText {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #1a1712;
-}
-@property --blobA {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(232,220,196,.10);
-}
-@property --blobB {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(200,180,140,.06);
-}
-@property --g1 {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(255,255,255,.075);
-}
-@property --g2 {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(255,255,255,.045);
-}
-@property --gb {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(255,255,255,.10);
-}
-@property --gh {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(255,255,255,.10);
-}
-@property --gs {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(0,0,0,.22);
-}
-@property --track {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(255,255,255,.10);
-}
-@property --zone {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(255,255,255,.22);
-}
-@property --accSoft {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #e8dcc433;
-}
-@property --hot {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #ffffff;
-}
-@property --well {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(0,0,0,.22);
-}
-@property --bar {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #151412d9;
-}
-@property --glow {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #e8dcc447;
-}
-@property --cap {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(255,255,255,.06);
+[data-theme="Dark"] {
+  --base: #0e0d0b;
+  --surface: #171512;
+  --raised: #201d19;
+  --line: #332e27;
+  --text: #f3efe6;
+  --dim: #b7b0a3;
+  --faint: #948d80;
+  --accent: #ff6a1a;
+  --onAccent: #160a03;
+  --accentSoft: #ff6a1a29;
+  --good: #4ccf7c;
+  --warn: #f2c230;
+  --danger: #ff6a6e;
+  --goodSoft: #4ccf7c24;
+  --warnSoft: #f2c23024;
+  --dangerSoft: #ff6a6e29;
+  --track: #2b2722;
+  --scrim: #000000a6;
 }
 
-[data-theme="Bone"] {
-  --base: #151412;
-  --text: #f3f4f6;
-  --dim: #a6a9b2;
-  --faint: #6e717a;
-  --acc: #e8dcc4;
-  --accDeep: #a8946c;
-  --accText: #1a1712;
-  --blobA: rgba(232,220,196,.10);
-  --blobB: rgba(200,180,140,.06);
-  --g1: rgba(255,255,255,.075);
-  --g2: rgba(255,255,255,.045);
-  --gb: rgba(255,255,255,.10);
-  --gh: rgba(255,255,255,.10);
-  --gs: rgba(0,0,0,.22);
-  --track: rgba(255,255,255,.10);
-  --zone: rgba(255,255,255,.22);
-  --accSoft: #e8dcc433;
-  --hot: #ffffff;
-  --well: rgba(0,0,0,.22);
-  --bar: #151412d9;
-  --glow: #e8dcc447;
-  --cap: rgba(255,255,255,.06);
+[data-theme="Light"] {
+  --base: #f3efe6;
+  --surface: #faf7f1;
+  --raised: #e9e3d7;
+  --line: #cfc7b8;
+  --text: #15130f;
+  --dim: #4c463d;
+  --faint: #665f53;
+  --accent: #a8380a;
+  --onAccent: #ffffff;
+  --accentSoft: #a8380a14;
+  --good: #17622f;
+  --warn: #6f4f00;
+  --danger: #ad1a33;
+  --goodSoft: #17622f1a;
+  --warnSoft: #6f4f001a;
+  --dangerSoft: #ad1a3317;
+  --track: #dcd5c7;
+  --scrim: #15130f73;
 }
 
-[data-theme="Paper"] {
-  --base: #f3eee4;
-  --text: #1c1a17;
-  --dim: #6b645a;
-  --faint: #6b645a;
-  --acc: #1c1a17;
-  --accDeep: #000000;
-  --accText: #f3eee4;
-  --blobA: rgba(200,185,160,.35);
-  --blobB: rgba(220,205,180,.30);
-  --g1: rgba(255,255,255,.55);
-  --g2: rgba(255,255,255,.40);
-  --gb: rgba(40,30,20,.08);
-  --gh: rgba(255,255,255,.6);
-  --gs: rgba(60,40,20,.06);
-  --track: rgba(40,30,20,.09);
-  --zone: rgba(40,30,20,.18);
-  --accSoft: #1c1a1722;
-  --hot: #000000;
-  --well: rgba(40,30,20,.05);
-  --bar: #f3eee4e6;
-  --glow: #1c1a1733;
-  --cap: rgba(255,255,255,.6);
-}
 
-[data-theme="Linen"] {
-  --base: #eee9dd;
-  --text: #22251a;
-  --dim: #62664f;
-  --faint: #62664f;
-  --acc: #5e6b3a;
-  --accDeep: #3b4523;
-  --accText: #f4f1e8;
-  --blobA: rgba(150,160,110,.22);
-  --blobB: rgba(200,190,150,.25);
-  --g1: rgba(255,255,255,.55);
-  --g2: rgba(255,255,255,.40);
-  --gb: rgba(40,30,20,.08);
-  --gh: rgba(255,255,255,.6);
-  --gs: rgba(60,40,20,.06);
-  --track: rgba(40,30,20,.09);
-  --zone: rgba(40,30,20,.18);
-  --accSoft: #5e6b3a22;
-  --hot: #3b4523;
-  --well: rgba(40,30,20,.05);
-  --bar: #eee9dde6;
-  --glow: #5e6b3a33;
-  --cap: rgba(255,255,255,.6);
-}
-
-[data-theme="Mono"] {
-  --base: #0a0a0a;
-  --text: #f3f4f6;
-  --dim: #a6a9b2;
-  --faint: #6e717a;
-  --acc: #f5f5f2;
-  --accDeep: #9a9a96;
-  --accText: #0a0a0a;
-  --blobA: rgba(255,255,255,.06);
-  --blobB: rgba(255,255,255,.03);
-  --g1: rgba(255,255,255,.075);
-  --g2: rgba(255,255,255,.045);
-  --gb: rgba(255,255,255,.10);
-  --gh: rgba(255,255,255,.10);
-  --gs: rgba(0,0,0,.22);
-  --track: rgba(255,255,255,.10);
-  --zone: rgba(255,255,255,.22);
-  --accSoft: #f5f5f233;
-  --hot: #ffffff;
-  --well: rgba(0,0,0,.22);
-  --bar: #0a0a0ad9;
-  --glow: #f5f5f247;
-  --cap: rgba(255,255,255,.06);
-}
-
-/* Switching. With View Transitions the new theme is revealed by a circle from the tap (the clip is
-   animated from script); without them the registered colours blend. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-::view-transition-old(root) {
-  z-index: 0;
-}
-::view-transition-new(root) {
-  z-index: 1;
-}
-:root[data-theme-motion="fade"]::view-transition-old(root) {
-  animation: theme-out 0.15s linear both;
-}
-:root[data-theme-motion="fade"]::view-transition-new(root) {
-  animation: theme-in 0.15s linear both;
-}
-@keyframes theme-out {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes theme-in {
-  from {
-    opacity: 0;
-  }
-}
-:root[data-theme-motion="blend"] {
-  transition:
-    background-color 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
-    color 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-:root[data-theme-motion="blend"] * {
-  transition-property: color, background-color, border-color, box-shadow, fill, stroke;
-  transition-duration: 0.4s;
-  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-@media (prefers-reduced-motion: reduce) {
-  :root[data-theme-motion="blend"] * {
-    transition-duration: 0.15s;
-  }
-}

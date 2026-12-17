@@ -39,3 +39,15 @@ Added by the product redesign (web only this round):
   automatically; the welcome screen should ask EtiBars for the page colour on first paint.
 - Secure storage: accounts live in IndexedDB. Android's WebView storage is private to the app, but when
   the database arrives the session token should move to Android secure storage.
+
+Added by the design v3 round (web only this round; nothing under apps/android was touched):
+- The page colour changed. The new default theme is Dark with base `#0b0d10`; Light is `#f2f4f7`. The
+  Android values still carry the old Graphite `#151412`: `colors_eti.xml` (`eti_base`),
+  `EtiBarsPlugin.java` and `capacitor.config.json` `backgroundColor`. Change all three to `#0b0d10` in
+  the native PR so the splash, the status and navigation bars and the web view's first frame match the
+  app's first paint. The web side already sends the real colour through EtiBars at runtime, so until then
+  only the first fraction of a second can show the old colour.
+- Light theme system bars: the status and navigation icon tone must follow the theme (dark icons on
+  Light). `EtiBars` already takes the tone; check it on a device with Light chosen.
+- The launch splash should use the ear mark on the new base colour (the mark is `ui/Mark.svelte`; the
+  vector is in the `Icon`-style path inside it).

@@ -4,7 +4,7 @@
   import { startCapture, FAILURE_MESSAGES, classifyFailure, type LiveCapture } from "./lib/capture";
   import type { MixerRecord } from "./lib/mixer-setup";
   import { teachSteps, type TeachStep } from "./lib/teach";
-  import { GlassButton, PrimaryButton, StepDots } from "./ui";
+  import { Banner, Button, Steps, TopBar } from "./ui";
 
   let {
     mixer,
@@ -76,66 +76,53 @@
   });
 </script>
 
-<section class="screen k-screen">
-  <header class="topbar">
-    <GlassButton size="icon" label="Back" onclick={onBack}>
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-    </GlassButton>
-    {#if finished}<span class="small dim">Done</span>{:else}<StepDots step={at + 1} total={steps.length} />{/if}
-    <span class="spacer" aria-hidden="true"></span>
+<section class="page">
+  <TopBar onback={onBack}>
+    {#snippet right()}{#if finished}<span class="t-small dim">Done</span>{:else}<Steps step={at + 1} total={steps.length} />{/if}{/snippet}
+  </TopBar>
+
+  <header class="stack">
+    <h1 class="t-title">Teach Etí your band</h1>
+    <p class="t-body dim">Etí learns what each part sounds like in this room, so it can tell when one is too loud. Do it once. It stays on this phone.</p>
   </header>
 
-  <div class="head">
-    <h1 class="title">Teach Etí your band</h1>
-    <p class="lede">Etí learns what each part sounds like in this room, so it can tell when one is too loud. Do it once. It stays on this phone.</p>
-  </div>
-
   {#if saved && at === 0 && !running}
-    <p class="dim">This setup was taught before. Doing it again replaces it.</p>
+    <p class="t-small dim">This setup was taught before. Doing it again replaces it.</p>
   {/if}
 
   {#if step}
     <section class="panel">
-      <h2 class="h2">{step.title}</h2>
-      <p>{step.ask}</p>
-      <div class="bar cap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(fraction * 100)} aria-label="Listening progress">
-        <div class="barfill cap" style:width="{fraction * 100}%"></div>
+      <h2 class="t-card">{step.title}</h2>
+      <p class="t-body">{step.ask}</p>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(fraction * 100)} aria-label="Listening progress">
+        <div class="barfill" style:transform="scaleX({fraction})"></div>
       </div>
-      {#if problem}<p class="notice" role="alert">{problem}</p>{/if}
-      <PrimaryButton size="fix" onclick={record} disabled={running}>{running ? "Listening" : "Start"}</PrimaryButton>
+      {#if problem}<Banner tone="danger">{problem}</Banner>{/if}
+      <Button variant="primary" size="lg" onclick={record} disabled={running} loading={running}>{running ? "Listening" : "Start"}</Button>
       {#if step.optional}
-        <GlassButton size="fix" onclick={skip} disabled={running}>Skip this one</GlassButton>
+        <Button onclick={skip} disabled={running}>Skip this one</Button>
       {/if}
     </section>
   {:else}
     <section class="panel">
-      <h2 class="h2">All done</h2>
-      <p>Etí heard {taught.length} {taught.length === 1 ? "part" : "parts"}. Anything you skipped, it will say Not sure about.</p>
-      <PrimaryButton size="fix" onclick={save} disabled={taught.length === 0}>Save</PrimaryButton>
+      <h2 class="t-card">All done</h2>
+      <p class="t-body">Etí heard {taught.length} {taught.length === 1 ? "part" : "parts"}. Anything you skipped, it will say Not sure about.</p>
+      <Button variant="primary" size="lg" onclick={save} disabled={taught.length === 0}>Save</Button>
     </section>
   {/if}
 </section>
 
 <style>
-  .spacer {
-    width: 44px;
-    height: 44px;
-  }
-  .panel {
-    gap: 12px;
-  }
   .bar {
-    height: 8px;
+    height: 6px;
+    border-radius: 3px;
     background: var(--track);
     overflow: hidden;
   }
   .barfill {
     height: 100%;
-    background: var(--acc);
-    transition: width 0.1s linear;
-  }
-  p {
-    margin: 0;
+    background: var(--text);
+    transform-origin: left;
+    transition: transform 0.1s linear;
   }
 </style>
-

@@ -12,7 +12,7 @@
   import About from "./About.svelte";
   import { Capacitor } from "@capacitor/core";
   import { App as CapacitorApp } from "@capacitor/app";
-  import { Shell, type TabId } from "./ui";
+  import { Banner, Button, Shell, State, type TabId } from "./ui";
   import LearnCatalog from "./LearnCatalog.svelte";
   import ReportsList from "./ReportsList.svelte";
   import Learn from "./Learn.svelte";
@@ -54,7 +54,7 @@
   import Profile from "./Profile.svelte";
   import Home from "./Home.svelte";
   import Report from "./Report.svelte";
-  import type { Moment } from "@eti/ml";
+  import type { InstrumentFrame, Moment } from "@eti/ml";
   import { startRecognition, type Recognition, type RecognitionStatus } from "./lib/recognition";
   import type { CalibrationRecord } from "./lib/calibration";
   import { openDb } from "./lib/db";
@@ -232,7 +232,8 @@
     const stamped = { ...next, updatedAt: Date.now() };
     current = stamped;
     setups = setups.map((s) => (s.id === stamped.id ? stamped : s));
-    void svc?.saveComposed(stamped).catch(() => {
+    // `current` is deep reactive state; IndexedDB cannot clone a reactive proxy, so what is saved is a plain copy.
+    void svc?.saveComposed($state.snapshot(stamped) as SavedSetup).catch(() => {
       storageProblem = "This phone would not let Etí save that change. It will try again with the next one.";
     });
   }
@@ -364,6 +365,7 @@
   let recognitionStatus = $state<RecognitionStatus | "off">("off");
   let momentState = $state.raw<MomentState | null>(null);
   let instrumentState = $state.raw<InstrumentState[] | null>(null);
+  let heardFrame = $state.raw<InstrumentFrame | null>(null);
   const momentTracker = createMomentTracker();
   const instrumentTracker = createInstrumentTracker();
   let stopRecognition: Array<() => void> = [];
@@ -434,7 +436,8 @@
       recognition.onStatus((next) => (recognitionStatus = next)),
       recognition.onResult((summary) => {
         momentState = momentTracker.update(summary.timeSeconds, summary.moment);
-        instrumentState = instrumentTracker.update(summary.timeSeconds, summary.instruments);
+        instrumentState = instrumentTracker.update(summary.timeSeconds, summary.instrumentFrame);
+        heardFrame = summary.instrumentFrame;
       }),
     ];
   }
@@ -642,6 +645,7 @@
     recognitionStatus = "off";
     momentState = null;
     instrumentState = null;
+    heardFrame = null;
     // Save the end of any recording before the microphone goes away.
     await recordings?.stopRecording();
     const path = usagePath();
@@ -841,6 +845,7 @@
         onCopySetup={copySetup}
         onDeleteSetup={(id) => void removeSetup(id)}
         venueName={venue?.name ?? ""}
+        {storageProblem}
         onVenues={() => go("profile")}
         mixerLine={mixerLineOf(mixer)}
         setupLine={current ? inputSummary(current.inputs, current.mainWord) : ""}
@@ -878,6 +883,7 @@
         {room}
         moment={momentState}
         instruments={instrumentState}
+        {heardFrame}
         recognition={recognitionStatus}
         log={serviceLog}
         {startDose}
@@ -892,18 +898,20 @@
         onCalibrate={() => go("calibrate")}
       />
       {#snippet failed(_error, reset)}
-        <section class="card" role="alert">
-          <h2>Starting the screen again</h2>
-          <p class="dim">Something went wrong on this screen. Your service is kept and the listening has not stopped.</p>
-          <button class="primary" onclick={() => screenFailed(_error, reset)}><span class="title">Carry on</span></button>
-        </section>
+        <div class="page">
+          <State kind="error" title="Starting the screen again">
+            Something went wrong on this screen. Your service is kept and the listening has not stopped.
+            {#snippet action()}<Button variant="primary" onclick={() => screenFailed(_error, reset)}>Carry on</Button>{/snippet}
+          </State>
+        </div>
       {/snippet}
     </svelte:boundary>
-    {#if notice}<p class="dim small" role="status">{notice}</p>{/if}
+    <div class="page extras">
+    {#if notice}<Banner tone="info">{notice}</Banner>{/if}
 
     {#if showNumbers || report.processingOff !== true}
-    <section class="card">
-      <h2>Is the phone changing the sound?</h2>
+    <section class="panel card">
+      <h2 class="t-card">Is the phone changing the sound?</h2>
       <p class:warn={report.processingOff === false}>
         {#if report.processingOff === true}
           No. Echo cancellation, noise suppression and auto gain are all off.
@@ -922,10 +930,10 @@
     {/if}
 
     {#if showNumbers && numbers.length > 0}
-      <details class="card" bind:open={numbersOpen}>
+      <details class="panel card" bind:open={numbersOpen}>
         <summary>
           <span>Numbers</span>
-          <span class="hint dim small">
+          <span class="hint dim t-small">
             {numbersOpen ? "Tap to hide" : "Tap to show"}
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d={numbersOpen ? "M3 10l5-5 5 5" : "M3 6l5 5 5-5"} />
@@ -937,16 +945,17 @@
             <dt>{row.label}</dt><dd>{row.value}</dd>
           {/each}
         </dl>
-        <p class="dim small wrap">Asked for: {JSON.stringify(RAW_CONSTRAINTS)}</p>
+        <p class="dim t-small wrap">Asked for: {JSON.stringify(RAW_CONSTRAINTS)}</p>
       </details>
     {/if}
+    </div>
 
   {/if}
 
   {#if developerMode && view === "main"}
     <Recordings bind:this={recordings} {capture} />
     {#if screen === "idle"}
-      <button class="secondary" onclick={() => go("label")}>Label recorded clips</button>
+      <div class="page"><Button variant="secondary" onclick={() => go("label")}>Label recorded clips</Button></div>
     {/if}
   {/if}
 </main>
@@ -954,114 +963,20 @@
 {/if}
 
 <style>
-  .boot {
-    min-height: 100dvh;
-    background: var(--bg, transparent);
-  }
-  main {
-    max-width: 430px;
-    margin: 0 auto;
-    padding: 16px 20px 32px;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    min-height: 100dvh;
-  }
-  h2 {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 600;
-  }
-  p {
-    margin: 0;
-  }
-  .dim {
-    color: var(--dim);
-  }
-  .wrap {
-    overflow-wrap: anywhere;
-  }
-  .small {
-    font-size: 13px;
-    line-height: 18px;
-  }
-  button {
-    min-height: 56px;
-    border-radius: 14px;
-    padding: 12px 18px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    text-align: left;
-    cursor: pointer;
-  }
-  button.primary {
-    min-height: 64px;
-    border: 0;
-    background: var(--accent);
-    color: var(--bg);
-  }
-  button.primary:disabled {
-    opacity: 0.7;
-    cursor: default;
-  }
-  button.secondary {
-    border: 1.5px solid var(--border-strong);
-    background: transparent;
-    color: var(--text);
-    font-weight: 600;
-  }
-  .title {
-    font-size: 18px;
-    font-weight: 600;
-  }
-  .card {
-    background: var(--panel);
-    border-radius: 14px;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  summary {
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    list-style: none;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  details.card {
-    padding-block: 4px;
-  }
-  details.card[open] {
-    padding-bottom: 16px;
-  }
-  summary::-webkit-details-marker {
-    display: none;
-  }
-  .hint {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 400;
-  }
-  dl {
-    margin: 0;
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 8px 12px;
-    font-size: 15px;
-  }
-  dt {
-    color: var(--dim);
-  }
-  dd {
-    margin: 0;
-    text-align: right;
-  }
-  .warn {
-    color: var(--accent);
-  }
+  .boot { min-height: 100dvh; background: var(--base); }
+  main { min-height: 100dvh; }
+  p { margin: 0; }
+  .wrap { overflow-wrap: anywhere; }
+  .card { padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3); }
+  h2 { margin: 0; }
+  summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; list-style: none; font-weight: 600; cursor: pointer; }
+  details.card { padding-block: var(--s1); }
+  details.card[open] { padding-bottom: var(--s4); }
+  summary::-webkit-details-marker { display: none; }
+  .hint { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 400; }
+  dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: var(--s2) var(--s3); font-size: 15px; }
+  dt { color: var(--dim); }
+  dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .warn { color: var(--warn); font-weight: 600; }
+  .extras { padding-top: 0; }
 </style>

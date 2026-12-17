@@ -2,7 +2,7 @@
   import { createTapCounter, tapHint } from "./lib/developer-mode";
   import Appearance from "./Appearance.svelte";
   import { describeSpeed, runSpeedTest } from "./lib/speed-test";
-  import { GlassButton } from "./ui";
+  import { Button, ListGroup, ListRow, SectionHeader, Toggle, TopBar } from "./ui";
 
   let {
     version,
@@ -84,151 +84,80 @@
   }
 </script>
 
-<section class="screen k-screen stack">
-  <header class="topbar">
-    <GlassButton size="icon" label="Back" onclick={onBack}>
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-    </GlassButton>
-    <span class="spacer" aria-hidden="true"></span>
-  </header>
-  <section class="head">
-    <h1 class="title">About Etí</h1>
-    <p class="lede dim">
+<section class="page about">
+  <TopBar title="About" onback={onBack} />
+  <header class="stack">
+    <h1 class="t-title">About Etí</h1>
+    <p class="t-body dim">
       Etí listens to the room from where the congregation sits and tells the person at the mixer what to change. Sound
       stays on this phone.
     </p>
-  </section>
+  </header>
   <Appearance />
-  <button type="button" class="g row" onclick={tapVersion} aria-label="Version {version}">
-    <span class="dim">Version</span>
-    <span>{version}</span>
-  </button>
-  {#if hint}<p class="dim small" aria-live="polite">{hint}</p>{/if}
+
+  <section class="stack">
+    <SectionHeader title="This phone" />
+    <ListGroup label="This phone">
+      <ListRow title="Version" value={version} onclick={tapVersion} />
+      <Toggle label="Show numbers" detail="Levels and bands, for those who want them" checked={showNumbers} onchange={onShowNumbers} />
+      <ListRow title="Calibrate level readings" value={calibrated ? "Done" : "Not done"} chevron onclick={onCalibrate} />
+    </ListGroup>
+    {#if hint}<p class="t-small dim" aria-live="polite">{hint}</p>{/if}
+  </section>
+
   {#if isNative}
-    <div class="g card">
-      <h2>Updates</h2>
-      <div class="row nobg">
-        <span class="dim">Bundle</span>
-        <span>{updateVersion}</span>
-      </div>
-      <div class="row nobg">
-        <span class="dim">App</span>
-        <span>{nativeVersion || "Unknown"}</span>
-      </div>
-      <div class="row nobg">
-        <span class="dim">Last checked</span>
-        <span>{updateChecked}</span>
-      </div>
-      {#if updateMessage}<p class="dim small" aria-live="polite">{updateMessage}</p>{/if}
-      <GlassButton size="fix" onclick={onCheckUpdate} disabled={updateChecking}>{updateChecking ? "Checking" : "Check now"}</GlassButton>
-    </div>
+    <section class="stack">
+      <SectionHeader title="Updates" />
+      <ListGroup label="Updates">
+        <ListRow title="Bundle" value={updateVersion} />
+        <ListRow title="App" value={nativeVersion || "Unknown"} />
+        <ListRow title="Last checked" value={updateChecked} />
+      </ListGroup>
+      {#if updateMessage}<p class="t-small dim" aria-live="polite">{updateMessage}</p>{/if}
+      <Button onclick={onCheckUpdate} loading={updateChecking} disabled={updateChecking}>{updateChecking ? "Checking" : "Check now"}</Button>
+    </section>
   {/if}
-  <button type="button" class="g row" role="switch" aria-checked={showNumbers} onclick={() => onShowNumbers(!showNumbers)}>
-    <span>Show numbers</span>
-    <span class:on={showNumbers}>{showNumbers ? "On" : "Off"}</span>
-  </button>
-  <button type="button" class="g row" onclick={onCalibrate}>
-    <span>Calibrate level readings</span>
-    <span class="dim">{calibrated ? "Done" : "Not done"}</span>
-  </button>
-  <div class="g card">
-    <h2>Help improve Etí</h2>
-    <p class="dim small">
+
+  <section class="stack">
+    <SectionHeader title="Help improve Etí" />
+    <p class="t-small dim">
       Off unless you turn it on. When it is on, Etí keeps a few numbers about each service on this phone: the day, how
       long it ran, how much of it was in the good range, how many rings, and how many fixes helped. It never keeps
       sound, names, notes or where you are. Nothing is sent anywhere; you choose whether to share the numbers.
     </p>
-    <GlassButton size="fix" onclick={() => onUsageToggle(!usageOn)}>
-      <span role="switch" aria-checked={usageOn}>{usageOn ? "On. Tap to turn off" : "Off. Tap to turn on"}</span>
-    </GlassButton>
-    {#if usageOn}
-      <p class="dim small">{usageCount === 0 ? "Nothing kept yet." : `${usageCount} ${usageCount === 1 ? "service" : "services"} kept.`}</p>
-      {#if usageCount > 0}
-        <GlassButton size="fix" onclick={onUsageShare}>Share the numbers</GlassButton>
-        <GlassButton size="fix" onclick={onUsageDelete}>Delete the numbers</GlassButton>
-      {/if}
+    <ListGroup label="Help improve Etí">
+      <Toggle label="Keep service numbers" detail={usageOn ? (usageCount === 0 ? "Nothing kept yet." : `${usageCount} ${usageCount === 1 ? "service" : "services"} kept.`) : undefined} checked={usageOn} onchange={onUsageToggle} />
+    </ListGroup>
+    {#if usageOn && usageCount > 0}
+      <Button onclick={onUsageShare}>Share the numbers</Button>
+      <Button variant="danger" onclick={onUsageDelete}>Delete the numbers</Button>
     {/if}
-    {#if usageMessage}<p aria-live="polite">{usageMessage}</p>{/if}
-  </div>
+    {#if usageMessage}<p class="t-small" aria-live="polite">{usageMessage}</p>{/if}
+  </section>
+
   {#if developerMode}
-    <div class="g card">
-      <h2>Developer mode is on</h2>
-      <p class="dim small">Shows tools for testing, such as recording a service. Ordinary users do not need it.</p>
-      <h2>Balance advice</h2>
-      <p class="dim small">Lets the taught balance of the band drive advice. Off by default: it is not accurate enough yet, so Etí says Not sure about balance.</p>
-      <label class="switch-row"><input type="checkbox" checked={balanceAdvice} onchange={(e) => onBalanceAdvice(e.currentTarget.checked)} /> Use balance for advice</label>
-      <h2>Speed test</h2>
-      <p class="dim small">Times the measuring engine on 10 seconds of noise. The audio thread must stay under 30% of real time.</p>
-      <GlassButton size="fix" onclick={speedTest} disabled={testing}>{testing ? "Running" : "Run speed test"}</GlassButton>
-      {#if speed}<p aria-live="polite">{speed}</p>{/if}
-      <GlassButton size="fix" onclick={onDisableDeveloper}>Turn developer mode off</GlassButton>
-    </div>
+    <section class="stack">
+      <SectionHeader title="Developer mode is on" />
+      <p class="t-small dim">Shows tools for testing, such as recording a service. Ordinary users do not need it.</p>
+      <ListGroup label="Developer">
+        <Toggle label="Use balance for advice" detail="Lets the taught balance of the band drive advice. Off by default: it is not accurate enough yet, so Etí says Not sure about balance." checked={balanceAdvice} onchange={onBalanceAdvice} />
+      </ListGroup>
+      <p class="t-small dim">Speed test: times the measuring engine on 10 seconds of noise. The audio thread must stay under 30% of real time.</p>
+      <Button onclick={speedTest} loading={testing}>{testing ? "Running" : "Run speed test"}</Button>
+      {#if speed}<p class="t-small" aria-live="polite">{speed}</p>{/if}
+      <Button onclick={onDisableDeveloper}>Turn developer mode off</Button>
+    </section>
   {/if}
-  <div class="g card">
-    <h2>What Etí cannot hear yet</h2>
-    <p class="dim small">How loud each instrument is against the others (balance) is not reliable enough yet, so Etí says Not sure about it instead of guessing. Level, tone, feedback and clarity are measured from the room.</p>
-  </div>
-  <p class="dim small center">Etí by Tesh Labs</p>
+
+  <section class="stack">
+    <SectionHeader title="What Etí cannot hear yet" />
+    <p class="t-small dim">How loud each instrument is against the others (balance) is not reliable enough yet, so Etí says Not sure about it instead of guessing. Level, tone, feedback and clarity are measured from the room.</p>
+  </section>
+  <p class="t-small dim center">Etí by Tesh Labs</p>
 </section>
 
 <style>
-  .stack {
-    gap: 14px;
-  }
-  .spacer {
-    width: 44px;
-    height: 44px;
-  }
-  h2 {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 600;
-  }
-  p {
-    margin: 0;
-  }
-  .small {
-    font-size: 13px;
-    line-height: 18px;
-  }
   .center {
     text-align: center;
   }
-  .row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-radius: 24px;
-    min-height: 60px;
-    padding: 0 18px;
-    font: inherit;
-    color: var(--text);
-    cursor: pointer;
-  }
-  .row span.on {
-    color: var(--acc);
-    font-weight: 600;
-  }
-  .row.nobg {
-    min-height: auto;
-    padding: 0;
-    cursor: default;
-  }
-  .card {
-    border-radius: 24px;
-    padding: 16px 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .card :global(button) {
-    width: 100%;
-  }
-  .switch-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 15px;
-  }
 </style>
-

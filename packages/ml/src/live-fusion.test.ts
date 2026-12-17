@@ -1,0 +1,153 @@
+import { describe, expect, it } from "vitest";
+import { classIndex } from "./classes";
+import { EMBEDDING_SIZE } from "./recognise";
+import { readEntries } from "./entry-rules";
+import { createFusedReader, headProbabilities, readFused, readHeaded, rulesCalibration, type HeadWeights, type LiveCalibration } from "./live-fusion";
+import { mlpProbabilities } from "./head-mlp";
+
+// A head with one weight row per id: the first embedding number decides it, so a test can switch an entry on and off.
+const head = (ids: string[]): HeadWeights => ({ ids, weights: ids.map(() => [8, ...new Array<number>(EMBEDDING_SIZE - 1).fill(0)]), bias: ids.map(() => -4) });
+const embedding = (v: number): Float32Array => {
+  const e = new Float32Array(EMBEDDING_SIZE);
+  e[0] = v;
+  return e;
+};
+const quiet = (): Float32Array => new Float32Array(521);
+
+describe("headProbabilities", () => {
+  it("is a logistic over the embedding, per id", () => {
+    const p = headProbabilities(head(["kick", "snare"]), embedding(1));
+    expect(p["kick"]).toBeCloseTo(1 / (1 + Math.exp(-4)), 6);
+    expect(Object.keys(p)).toEqual(["kick", "snare"]);
+    expect(headProbabilities(head(["kick"]), embedding(0))["kick"]).toBeLessThan(0.05);
+  });
+  it("tolerates an embedding shorter than the weights", () => {
+    expect(() => headProbabilities(head(["kick"]), new Float32Array(4))).not.toThrow();
+  });
+});
+
+describe("readFused", () => {
+  const cal: LiveCalibration = { bench: "test", entries: { kick: { fusedAt: 0.6 } }, head: head(["kick"]) };
+
+  it("claims an entry the head is sure of, and says it is calibrated", () => {
+    const frame = readFused(quiet(), { kick: 0.95 }, 1, cal);
+    const kick = frame.playing.find((d) => d.id === "kick");
+    expect(kick?.calibrated).toBe(true);
+    expect(kick?.confidence).toBeGreaterThanOrEqual(0.6);
+  });
+  it("does not claim it when the head is not sure enough", () => {
+    expect(readFused(quiet(), { kick: 0.2 }, 1, cal).playing.find((d) => d.id === "kick")).toBeUndefined();
+  });
+  it("falls back to the rules when there is no head output, and for entries the bench did not measure", () => {
+    const frame = readFused(quiet(), null, 1, cal);
+    expect(frame.playing).toEqual([]);
+  });
+  it("lets the deepest claim in a chain stand for it, so a kick does not also list Drums", () => {
+    const both: LiveCalibration = { bench: "test", entries: { kick: { fusedAt: 0.6 }, drums: { fusedAt: 0.6 } }, head: head(["kick", "drums"]) };
+    const frame = readFused(quiet(), { kick: 0.95, drums: 0.95 }, 1, both);
+    expect(frame.playing.map((d) => d.id)).toEqual(["kick"]);
+  });
+  it("keeps the rules reading for an entry with no fused threshold", () => {
+    const rulesOnly: LiveCalibration = { bench: "test", entries: { kick: { presentAt: 0.1, platt: { a: 1, b: 0 } } } };
+    const scores = quiet();
+    scores[classIndex("Bass drum")] = 0.9;
+    const frame = readFused(scores, { kick: 0.95 }, 1, rulesOnly);
+    // The head is ignored for an entry nobody measured it on.
+    expect(frame.playing.every((d) => d.calibrated === false || d.id === "kick")).toBe(true);
+  });
+  it("hands the rules part of a calibration to the rules reader", () => {
+    const rules = rulesCalibration({ bench: "b", entries: { a: { presentAt: 0.2, platt: { a: 1, b: 0 } }, b: { fusedAt: 0.5 } } });
+    expect(Object.keys(rules.entries)).toEqual(["a"]);
+  });
+});
+
+describe("createFusedReader", () => {
+  const cal: LiveCalibration = { bench: "test", entries: { kick: { fusedAt: 0.6 } }, head: head(["kick"]) };
+
+  it("reads the head from the embedding", () => {
+    const reader = createFusedReader(cal, 1);
+    // The first frame of anything is the family; the part follows once it has held.
+    reader.read(quiet(), embedding(1), 1);
+    expect(reader.read(quiet(), embedding(1), 2).playing.map((d) => d.id)).toContain("kick");
+    expect(reader.read(quiet(), embedding(0), 3).playing).toEqual([]);
+  });
+  it("shows a deeper name only after it has held, and a shallower one at once", () => {
+    const reader = createFusedReader(cal, 3);
+    const depths: string[] = [];
+    for (let t = 0; t < 4; t++) depths.push(reader.read(quiet(), embedding(1), t).playing[0]?.depth ?? "none");
+    // A kick is a part of the drum kit: the first frames say Drums (the family), then the part.
+    expect(depths[0]).toBe("family");
+    expect(depths[3]).toBe("part");
+  });
+  it("starts again from the family after it has gone quiet", () => {
+    const reader = createFusedReader(cal, 2);
+    for (let t = 0; t < 3; t++) reader.read(quiet(), embedding(1), t);
+    reader.read(quiet(), embedding(0), 4);
+    expect(reader.read(quiet(), embedding(1), 5).playing[0]?.depth).toBe("family");
+  });
+});
+
+describe("round 3: the trained head decides what it was calibrated for", () => {
+  const meta = (thresholds: Record<string, number | null>) => ({
+    format: "eti-mlp-head" as const, version: 1 as const, ear: "yamnet", ids: Object.keys(thresholds), embedding: 1, hidden: 1, context: 2, platt: {}, thresholds,
+  });
+  // A head with one input: hidden = relu(x), logit = 4 * hidden - 2, so x = 1 gives p ~ 0.88 and x = 0 gives p ~ 0.12.
+  const mlp = (thresholds: Record<string, number | null>) => {
+    const m = meta(thresholds);
+    const k = m.ids.length;
+    return {
+      meta: m,
+      mean: new Float32Array(2),
+      std: new Float32Array([1, 1]),
+      w1: new Float32Array([1, 0]),
+      b1: new Float32Array([0]),
+      w2: new Float32Array(new Array<number>(k).fill(4)),
+      b2: new Float32Array(new Array<number>(k).fill(-2)),
+    };
+  };
+  const cal: LiveCalibration = { bench: "test", entries: {} };
+
+  it("claims an entry above its threshold and leaves it out below", () => {
+    const head = mlp({ shaker: 0.5 });
+    const loud = readHeaded(quiet(), mlpProbabilities(head, [1, 1]), 1, cal, head);
+    expect(loud.playing.map((d) => d.id)).toEqual(["shaker"]);
+    expect(loud.playing[0]!.confidence).toBeCloseTo(1 / (1 + Math.exp(-2)), 3);
+    const soft = readHeaded(quiet(), mlpProbabilities(head, [0, 0]), 1, cal, head);
+    expect(soft.playing).toHaveLength(0);
+  });
+
+  it("with consistency on, claims an entry only when its family is claimed too", () => {
+    const head = mlp({ percussion: 0.5, shaker: 0.5 });
+    const probs = { percussion: 0.3, shaker: 0.9 };
+    expect(readHeaded(quiet(), probs, 1, cal, head).playing.map((d) => d.id)).toEqual(["shaker"]);
+    const strict = { ...head, meta: { ...head.meta, consistent: true } };
+    expect(readHeaded(quiet(), probs, 1, cal, strict).playing).toHaveLength(0);
+    expect(readHeaded(quiet(), { percussion: 0.6, shaker: 0.9 }, 1, cal, strict).playing.map((d) => d.id)).toEqual(["shaker"]);
+    // A family the head never claims does not block its entries.
+    const open = { ...strict, meta: { ...strict.meta, thresholds: { percussion: null, shaker: 0.5 } } };
+    expect(readHeaded(quiet(), probs, 1, cal, open).playing.map((d) => d.id)).toEqual(["shaker"]);
+  });
+
+  it("leaves the entries in rulesFor to the round 2 rules", () => {
+    const head = mlp({ shaker: 0.5 });
+    expect(readHeaded(quiet(), { shaker: 0.9 }, 1, cal, head).playing.map((d) => d.id)).toEqual(["shaker"]);
+    const ruled = { ...head, meta: { ...head.meta, rulesFor: ["shaker"] } };
+    // The rules hear nothing in silence, so the head's confident shaker is not said.
+    expect(readHeaded(quiet(), { shaker: 0.9 }, 1, cal, ruled).playing).toHaveLength(0);
+  });
+
+  it("leaves an entry it can never claim (null threshold) to the rules instead of silencing it", () => {
+    const head = mlp({ shaker: null });
+    const withRules = readHeaded(quiet(), { shaker: 0.9 }, 1, cal, head);
+    expect(withRules).toEqual({ ...readEntries(quiet(), 1, rulesCalibration(cal)), timeSeconds: 1 });
+  });
+
+  it("never claims an entry whose threshold is null (it never reached the precision target)", () => {
+    expect(createFusedReader(cal, 1, mlp({ shaker: null })).read(quiet(), [1], 1).playing).toHaveLength(0);
+  });
+
+  it("without the head, reads exactly as round 2 did", () => {
+    const withHead = createFusedReader(cal, 1, null).read(quiet(), null, 1);
+    expect(withHead).toEqual(readFused(quiet(), null, 1, cal));
+  });
+});

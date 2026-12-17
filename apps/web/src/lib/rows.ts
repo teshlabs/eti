@@ -1,5 +1,4 @@
 import type { AnalysisFrame, InstrumentState } from "@eti/engine";
-import type { Instrument } from "@eti/ml";
 import { countOf, hasAny, type InputsRecord } from "./setup";
 import { TOLERANCE_DB, kickWord, toneView } from "./tone";
 
@@ -33,31 +32,33 @@ interface RowDef {
   /** The catalogue items that put this row on screen. */
   items: readonly string[];
   /** What Etí listens for to tell whether it is playing. Any one of these counts. */
-  hears: readonly Instrument[];
+  /** Church instrument entries (packages/ml/src/instruments.ts) whose playing means this row is playing. */
+  hears: readonly string[];
 }
 
 const clamp = (n: number, lo = 0, hi = 100): number => Math.max(lo, Math.min(hi, n));
 
 const VOICES: RowDef[] = [
-  { id: "main-voice", name: "Main voice", items: ["main-voice"], hears: ["speech", "singing"] },
-  { id: "backing", name: "Backing voices", items: ["backing-voices"], hears: ["singing"] },
+  { id: "main-voice", name: "Main voice", items: ["main-voice"], hears: ["speech", "lead-vocal"] },
+  { id: "backing", name: "Backing voices", items: ["backing-voices"], hears: ["backing-vocals"] },
   { id: "choir", name: "Choir", items: ["choir"], hears: ["choir"] },
 ];
 const BAND: RowDef[] = [
-  { id: "keys", name: "Keyboard or piano", items: ["keys"], hears: ["keys", "piano"] },
+  { id: "keys", name: "Keyboard or piano", items: ["keys"], hears: ["acoustic-piano", "electric-piano", "synth-pad", "synth-lead"] },
   { id: "organ", name: "Organ", items: ["organ"], hears: ["organ"] },
-  { id: "kit", name: "Drums", items: ["kick", "snare", "hihat", "toms", "overheads", "drums-unsplit"], hears: ["kit"] },
-  { id: "talking", name: "Talking drum", items: ["talking-drum"], hears: ["talking"] },
-  { id: "perc", name: "Percussion", items: ["congas", "djembe", "shekere"], hears: ["perc"] },
-  { id: "guitar", name: "Guitar", items: ["electric-guitar", "acoustic-guitar"], hears: ["guitar"] },
-  { id: "violin", name: "Violin and cello", items: ["violin", "cello"], hears: ["violin"] },
-  { id: "horns", name: "Brass and wind", items: ["trumpet", "saxophone", "trombone", "flute"], hears: ["horns"] },
+  { id: "kit", name: "Drums", items: ["kick", "snare", "hihat", "toms", "overheads", "drums-unsplit"], hears: ["drums"] },
+  { id: "talking", name: "Talking drum", items: ["talking-drum"], hears: ["talking-drum"] },
+  { id: "perc", name: "Percussion", items: ["congas", "djembe", "shekere"], hears: ["percussion"] },
+  { id: "guitar", name: "Guitar", items: ["electric-guitar", "acoustic-guitar"], hears: ["guitars"] },
+  { id: "violin", name: "Violin and cello", items: ["violin", "cello"], hears: ["strings"] },
+  { id: "horns", name: "Brass and wind", items: ["trumpet", "saxophone", "trombone", "flute"], hears: ["horns", "woodwind"] },
 ];
 
 function presence(def: RowDef, instruments: readonly InstrumentState[] | null): MeterRow {
   const found = def.hears.map((h) => instruments?.find((i) => i.id === h)).filter((i): i is InstrumentState => i !== undefined);
   const base = { id: def.id, name: def.name, bar: null };
-  if (def.hears.length === 1 && def.hears[0] === "talking") return { ...base, state: "Not sure", note: "Etí cannot pick out a talking drum yet." };
+  // Only the pitch glide tells a talking drum from other drums, so its absence is never a sure "Not playing".
+  if (def.hears.length === 1 && def.hears[0] === "talking-drum" && !found.some((i) => i.present === true)) return { ...base, state: "Not sure", note: "Etí hears a talking drum only when it bends its pitch." };
   if (found.length === 0 || found.every((i) => i.present === null)) return { ...base, state: "Not sure", note: "Etí is not listening for this yet." };
   if (found.some((i) => i.present === true)) return { ...base, state: "Not sure", note: "Playing. Etí cannot tell how loud it is on its own yet." };
   return { ...base, state: "Not playing", note: null };
@@ -95,7 +96,7 @@ export function liveRows(input: { setup: InputsRecord; instruments: readonly Ins
     }
   }
   if (hasAny(setup, ["kick", "drums-unsplit"])) {
-    const kit = instruments?.find((i) => i.id === "kit");
+    const kit = instruments?.find((i) => i.id === "drums");
     if (frame && frame.lowEnd.kickCount > 0) {
       const word = kickWord(frame.lowEnd.punchDb, frame.lowEnd.kickCount);
       low.push({

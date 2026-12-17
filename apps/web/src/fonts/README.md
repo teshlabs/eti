@@ -1,3 +1,9 @@
-Inter 4.0 (November 2023), static files from the official rsms/inter v4.0 release (web/Inter-*.woff2),
-cut to the latin range with fonttools (pyftsubset, all layout features kept, hinting kept), weights 400
-to 800. Not the variable or optical-size files: the design pictures were drawn with these. Licence: OFL.txt.
+Two open-licence families, chosen in round 3 (docs/design-v3.md, "Type"):
+
+- Archivo (Omnibus-Type), weights 400, 600 and 700, for every word in the interface. A grotesque drawn for
+  print and screens, with tabular figures (font-variant-numeric: tabular-nums). Licence: OFL-Archivo.txt.
+- IBM Plex Mono (IBM), weights 400 and 600, for readings: dB, Hz, percentages, channel numbers, labels.
+  Licence: OFL-IBM-Plex-Mono.txt.
+
+Files are the latin subsets published by Fontsource (@fontsource/archivo 5.3.1, @fontsource/ibm-plex-mono
+5.3.2), unchanged. The earlier Inter files were removed with the move; git history keeps them.

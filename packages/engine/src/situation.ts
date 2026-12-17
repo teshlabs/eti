@@ -1,4 +1,5 @@
 import type { Instrument, Moment } from "@eti/ml";
+import { BEAT_ENTRIES, DOMINANT_ROLE_OF, VOICE_ENTRIES, bankInstruments } from "./entry-roles";
 import type { Situation } from "@eti/knowledge";
 import type { AnalysisFrame } from "./pipeline";
 import type { InstrumentState } from "./instrument-tracker";
@@ -78,14 +79,13 @@ const HANDLING_THUMP_HOLD_SECONDS = 3;
 const RAW_WHEN_CLOSED: ReadonlySet<string> = new Set(["level.spl_a", "level.dbfs", "level.dose_fraction", "guard.confidence"]);
 const RAW_FLAGS_WHEN_CLOSED: ReadonlySet<string> = new Set(["ears.high", "level.clipping", "feedback.ringing", "feedback.building", "guard.handling_thumps", "mixer.analog", "mixer.digital", "gear.geq"]);
 
-const ROLE_OF: Partial<Record<Instrument, string>> = { keys: "keys", piano: "piano", organ: "organ", kit: "kit", perc: "perc", bass: "bass", guitar: "guitar", violin: "violin", horns: "horns" };
 
 /** The instrument that stands out most in the class scores. Used to say which channel to touch for a band-wide problem. */
 export function dominantRole(instruments: readonly InstrumentState[] | null): string | null {
   if (!instruments) return null;
   let best: { role: string; score: number } | null = null;
   for (const i of instruments) {
-    const role = ROLE_OF[i.id];
+    const role = DOMINANT_ROLE_OF[i.id];
     if (role && i.present === true && (best === null || i.score > best.score)) best = { role, score: i.score };
   }
   return best?.role ?? null;
@@ -122,9 +122,9 @@ export function createSituationBuilder(): SituationBuilder {
       // Low thumps: counted while a voice is heard, handling noise when none is and no kit explains them.
       // With no recogniser running there is nobody to ask, so every thump counts as before and none is called handling.
       const voiceKnown = input.instruments !== null;
-      const heardNow = (id: Instrument): boolean => input.instruments?.find((i) => i.id === id)?.present === true;
-      const voiceHeard = heardNow("speech") || heardNow("singing") || heardNow("choir");
-      const kitHeard = heardNow("kit") || heardNow("perc");
+      const heardNow = (id: string): boolean => input.instruments?.find((i) => i.id === id)?.present === true;
+      const voiceHeard = VOICE_ENTRIES.some(heardNow);
+      const kitHeard = BEAT_ENTRIES.some(heardNow);
       const newKicks = lastKickCount === null ? 0 : Math.max(0, frame.lowEnd.kickCount - lastKickCount);
       lastKickCount = frame.lowEnd.kickCount;
       if (newKicks > 0) {
@@ -236,9 +236,9 @@ export function createSituationBuilder(): SituationBuilder {
       metrics["balance.confidence"] = input.balance?.confidence ?? null;
       metrics["balance.dominance_db"] = bal ? (bal.dominant?.overDb ?? 0) : null;
       for (const g of BALANCE_GROUPS) metrics[`balance.${g}_off_db`] = bal ? (bal.offDb[g] ?? null) : null;
-      const present = (id: Instrument): boolean => input.instruments?.find((i) => i.id === id)?.present === true;
-      const keysPlaying = present("keys") || present("piano") || present("organ");
-      const voicePlaying = present("singing") || present("speech");
+      const present = (id: string): boolean => input.instruments?.find((i) => i.id === id)?.present === true;
+      const keysPlaying = present("keys");
+      const voicePlaying = present("lead-vocal") || present("backing-vocals") || present("speech");
       const body = metrics["zone.body.dev_db"];
       // Approximation: keys and a voice together with the body and low-middle zones running high means keys are filling the voice range.
       metrics["band.vocal_cover_db"] = keysPlaying && voicePlaying && body !== null && body !== undefined ? Math.max(body, warmth ?? -99) : null;
@@ -258,8 +258,7 @@ export function createSituationBuilder(): SituationBuilder {
         thumps.clear();
       }
 
-      const instruments: Partial<Record<Instrument, boolean | null>> = {};
-      for (const i of input.instruments ?? []) instruments[i.id] = i.present;
+      const instruments: Partial<Record<Instrument, boolean | null>> = bankInstruments(input.instruments);
       return { metrics, flags, moment, instruments, programPresent: open };
     },
     reset() {

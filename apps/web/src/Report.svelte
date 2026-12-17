@@ -2,7 +2,7 @@
   import { momentWord, type VenueType } from "./lib/venue";
   import { formatClock, formatDuration, type ServiceReport } from "@eti/engine";
   import { browserDownload, savePdf, shareReport } from "./lib/report-share";
-  import { GlassButton, PrimaryButton } from "./ui";
+  import { Button, ListGroup, ListRow, SectionHeader, TopBar } from "./ui";
 
   let { report, churchName, venue = "church", onDone }: { report: ServiceReport; churchName: string; venue?: VenueType; onDone: () => void } = $props();
   const segLabel = (s: ServiceReport["segments"][number]): string => (s.moment ? momentWord(s.moment, venue) : s.label);
@@ -28,7 +28,7 @@
     return { path, bands, loudest, strip, lo, hi };
   });
 
-  const resultColour = (r: string): string => (r === "Helped" ? "#6fd08c" : r === "Worse" ? "var(--acc)" : "var(--dim)");
+  const resultColour = (r: string): string => (r === "Helped" ? "var(--good)" : r === "Worse" ? "var(--warn)" : "var(--dim)");
 
   async function send(): Promise<void> {
     const result = await shareReport(report, churchName, { navigator, download: browserDownload });
@@ -40,202 +40,140 @@
   }
 </script>
 
-<section class="screen k-screen report">
-  <header class="topbar">
-    <GlassButton size="pill" onclick={onDone}>Done</GlassButton>
-    <span class="dim">{date} · {formatDuration(report.durationSeconds)}</span>
-  </header>
+<section class="page report">
+  <TopBar title="{date} · {formatDuration(report.durationSeconds)}">
+    {#snippet right()}<Button variant="quiet" size="sm" full={false} onclick={onDone}>Done</Button>{/snippet}
+  </TopBar>
 
-  <section class="head">
-    <span class="kicker">Service report</span>
-    <h1 class="title">{report.headline}</h1>
-    <p class="dim">{report.summary}</p>
-  </section>
+  <header class="stack">
+    <p class="t-label dim">Service report</p>
+    <h1 class="t-title">{report.headline}</h1>
+    <p class="t-body dim">{report.summary}</p>
+  </header>
 
   <section class="stats">
     {#each report.stats as s (s.label)}
-      <div class="g stat">
-        <span class="value">{s.value}</span>
-        <span class="label">{s.label}</span>
+      <div class="stat">
+        <span class="value num">{s.value}</span>
+        <span class="t-small dim">{s.label}</span>
       </div>
     {/each}
   </section>
 
-  <section class="block">
+  <section class="stack">
     <div class="head2">
-      <h2>How loud, all service</h2>
-      {#if chart}<span class="small dim">Band = good range</span>{/if}
+      <h2 class="t-card">How loud, all service</h2>
+      {#if chart}<span class="t-small dim">Band = good range</span>{/if}
     </div>
     {#if chart}
       <svg width="100%" viewBox="0 0 350 110" role="img" aria-label={report.loudestSentence}>
         {#each chart.bands as b, i (i)}<rect x={b.x} y={b.y} width={b.w} height={b.h} fill="var(--track)" />{/each}
         <path d={chart.path} fill="none" stroke="var(--text)" stroke-width="2" />
-        {#if chart.loudest}<circle cx={chart.loudest.x} cy={chart.loudest.y} r="5" fill="none" stroke="var(--acc)" stroke-width="2" />{/if}
-        <line x1="0" y1="96" x2="350" y2="96" stroke="var(--zone)" />
-        {#each chart.strip as s, i (i)}<rect x={s.x} y="100" width={s.w} height="8" fill={s.dark ? "var(--dim)" : "var(--track)"} />{/each}
+        {#if chart.loudest}<circle cx={chart.loudest.x} cy={chart.loudest.y} r="5" fill="none" stroke="var(--text)" stroke-width="2" />{/if}
+        <line x1="0" y1="96" x2="350" y2="96" stroke="var(--faint)" />
+        {#each chart.strip as s, i (i)}<rect x={s.x} y="100" width={s.w} height="8" fill={s.dark ? "var(--faint)" : "var(--track)"} />{/each}
       </svg>
-      <div class="legend">
+      <div class="legend t-small dim">
         {#each report.segments as s, i (i)}<span style:flex={Math.max(1, Math.round(s.to - s.from))}>{segLabel(s)}</span>{/each}
       </div>
     {/if}
-    <p>{report.loudestSentence}</p>
+    <p class="t-body">{report.loudestSentence}</p>
   </section>
 
-  <section class="block">
-    <h2>What was fixed</h2>
+  <section class="stack">
+    <SectionHeader title="What was fixed" />
     {#if report.fixes.length === 0}
-      <p class="dim">Nothing needed fixing.</p>
+      <p class="t-body dim">Nothing needed fixing.</p>
+    {:else}
+      <ListGroup label="What was fixed">
+        {#each report.fixes as f, i (i)}
+          <div class="lr fix" role="listitem">
+            <span class="t-small dim num when">{formatClock(f.t)}</span>
+            <span class="what">{f.what}</span>
+            <span class="t-small result" style:color={resultColour(f.result)}>{f.result}</span>
+          </div>
+        {/each}
+      </ListGroup>
     {/if}
-    {#each report.fixes as f, i (i)}
-      <div class="fix">
-        <span class="when">{formatClock(f.t)}</span>
-        <span>{f.what}</span>
-        <span class="result" style:color={resultColour(f.result)}>{f.result}</span>
-      </div>
-    {/each}
   </section>
 
-  <section class="g next">
-    <h2>For next Sunday</h2>
+  <section class="panel next">
+    <h2 class="t-card">For next Sunday</h2>
     {#if report.nextSunday.length === 0}
-      <p class="dim">Nothing to plan for.</p>
+      <p class="t-body dim">Nothing to plan for.</p>
     {:else}
-      <ol>
+      <ol class="t-body">
         {#each report.nextSunday as note, i (i)}<li>{note}</li>{/each}
       </ol>
     {/if}
-    <span class="small dim">Saved. The app starts next Sunday with these in mind.</span>
+    <span class="t-small dim">Saved. The app starts next Sunday with these in mind.</span>
   </section>
 
-  <section class="ears">
-    <h2>Ears in the room</h2>
-    <p>{report.ears.sentence}</p>
+  <section class="stack">
+    <h2 class="t-card">Ears in the room</h2>
+    <p class="t-body">{report.ears.sentence}</p>
   </section>
 
-  <div class="actions">
-    <PrimaryButton size="fix" onclick={send}>Send to head of media</PrimaryButton>
-    <GlassButton size="fix" onclick={pdf}>Save as PDF</GlassButton>
-    {#if sendNote}<p class="small dim" role="status">{sendNote}</p>{/if}
+  <div class="stack">
+    <Button variant="primary" size="lg" onclick={send}>Send to head of media</Button>
+    <Button onclick={pdf}>Save as PDF</Button>
+    {#if sendNote}<p class="t-small dim" role="status">{sendNote}</p>{/if}
   </div>
 </section>
 
 <style>
-  .report {
-    gap: 18px;
-  }
-  .kicker {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--dim);
-  }
-  h2 {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 600;
-  }
-  p {
-    margin: 0;
-    font-size: 15px;
-    line-height: 20px;
-  }
-  .small {
-    font-size: 13px;
-  }
   .stats {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: var(--s3);
   }
   .stat {
-    border-radius: 20px;
-    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    padding: var(--s3) var(--s4);
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--s1);
   }
   .value {
     font-size: 28px;
-    line-height: 38px;
-    font-weight: 600;
-  }
-  .label {
-    font-size: 14px;
-    line-height: 18px;
-    color: var(--dim);
-  }
-  .block {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    border-top: 1px solid var(--track);
-    padding-top: 14px;
+    line-height: 32px;
+    font-weight: 700;
   }
   .head2 {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
+    gap: var(--s3);
   }
   .legend {
     display: flex;
-    font-size: 12px;
-    color: var(--dim);
     gap: 2px;
   }
   .legend span {
     overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
-    text-overflow: clip;
   }
   .fix {
-    display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) auto;
-    gap: 8px;
+    display: flex;
     align-items: baseline;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--track);
-    font-size: 15px;
-    line-height: 20px;
+    gap: var(--s3);
+    min-height: 56px;
+    padding: var(--s3) var(--s4);
   }
-  .when {
-    font-size: 14px;
-    color: var(--dim);
+  .what {
+    flex: 1;
   }
   .result {
-    font-size: 14px;
     font-weight: 600;
-  }
-  .next {
-    border-radius: 24px;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
   }
   ol {
     margin: 0;
-    padding: 0 0 0 20px;
+    padding-left: var(--s5);
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    font-size: 15px;
-    line-height: 21px;
-  }
-  .ears {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    border-top: 1px solid var(--track);
-    padding-top: 14px;
-  }
-  .actions {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  @media print {
-    .actions,
-    .topbar :global(button) {
-      display: none;
-    }
+    gap: var(--s2);
   }
 </style>

@@ -89,7 +89,7 @@ describe("the moment chip opens one sheet with both choices", () => {
   it("opens on tap, offers the moments and End service, and End service calls onStop", () => {
     const onStop = vi.fn();
     const body = show({ onStop });
-    const chip = body.querySelector<HTMLButtonElement>(".pill")!;
+    const chip = body.querySelector<HTMLButtonElement>(".momentchip")!;
     chip.click();
     flushSync();
     // The sheet is now the shared bottom Sheet (a dialog), replacing the old inline card.
@@ -97,7 +97,7 @@ describe("the moment chip opens one sheet with both choices", () => {
     expect(sheet).not.toBeNull();
     expect(sheet!.textContent).toContain("End service");
 
-    const end = [...sheet!.querySelectorAll("button")].find((b) => b.textContent === "End service")!;
+    const end = [...sheet!.querySelectorAll("button")].find((b) => b.textContent?.trim() === "End service")!;
     end.click();
     flushSync();
     expect(onStop).toHaveBeenCalledTimes(1);
@@ -127,7 +127,8 @@ describe("haptics", () => {
 
   it("gives a light tap when the volunteer says they did it", () => {
     const body = show({ frame: { ...calmFrame, feedback: ringing } });
-    const did = [...body.querySelectorAll("button")].find((b) => b.textContent?.includes("I did it"));
+    // During feedback the button names the action that was asked for.
+    const did = [...body.querySelectorAll("button")].find((b) => b.textContent?.includes("I turned it down"));
     expect(did).toBeTruthy();
     did!.click();
     flushSync();
@@ -138,5 +139,18 @@ describe("haptics", () => {
     show({ frame: { ...calmFrame, feedback: ringing } });
     const calls = (Haptics.impact as ReturnType<typeof vi.fn>).mock.calls.filter((c) => c[0]?.style === "MEDIUM");
     expect(calls.length).toBe(1);
+  });
+});
+
+describe("evidence is one tap away", () => {
+  it("opens the numbers behind the answer in a sheet, without turning Show numbers on", () => {
+    const body = show();
+    expect(body.querySelector('[aria-label="Numbers"]')).toBeNull();
+    const why = [...body.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Why Etí says this")!;
+    why.click();
+    flushSync();
+    const sheet = body.querySelector('[role="dialog"][aria-label="Why Etí says this"]');
+    expect(sheet).not.toBeNull();
+    expect(sheet!.querySelector('[aria-label="Numbers"]')).not.toBeNull();
   });
 });

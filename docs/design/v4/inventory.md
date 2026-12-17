@@ -1,68 +1,81 @@
 # Inventory: every screen, state, control and flow in apps/web
 
-Written before the redesign work, as the prompt requires. Column "Now" is where it lives today and
-is what exists in this branch. "New place" says where it lives after the product redesign. "Status"
-is `kept` (unchanged and verified by the existing tests), `added` (new in this round) or `open`
-(redesign of its look not done in this round; it is unchanged and still works).
+Written before the redesign work, as the prompt requires, and ticked at the end of it. Every line was
+checked again against the finished screens. A tick means: it still exists, it is drawn in design v3
+(docs/design-v3.md), it appears in the contact sheets (docs/design/v4/contact-sheets, both themes, 360
+and 412 px wide) or is covered by a test, and its existing behaviour tests pass.
 
-Rule: nothing is dropped. Every line below was checked against src/App.svelte views and each
-screen's file at the time of writing.
+`[x]` done and checked. `moved` says where an item changed place. Nothing was dropped.
 
 ## Before Home (all new in this round)
 | Item | New place | Status |
 | --- | --- | --- |
-| Welcome: ear mark, one sentence, Google, email, create, guest | Gate.svelte step "welcome" | added |
-| Sign in with email, wrong-password message | Gate step "signin" | added |
-| Create account, name, email, password with strength hint, show or hide | Gate step "create" | added |
-| Forgot password, honest about what is possible now | Gate step "forgot" | added |
-| Bring this phone's earlier venues into the account | Gate step "bring" | added |
-| Name the first venue, choose its kind | Gate step "venue", then straight into Setup | added |
-| Profile: name, how signed in, venues, appearance, sign out, delete account | Profile.svelte, reached from the Venue row on Home | added |
-| Venue switcher: switch, add, rename, copy, delete with confirmation | Profile.svelte, venue list | added |
+| Welcome: ear mark, one sentence, Google, email, create, guest | Gate.svelte step "welcome" | [x] added |
+| Sign in with email, wrong-password message | Gate step "signin" | [x] added |
+| Create account, name, email, password with strength hint, show or hide | Gate step "create" | [x] added |
+| Forgot password, honest about what is possible now | Gate step "forgot" | [x] added |
+| Bring this phone's earlier venues into the account | Gate step "bring" | [x] added |
+| Name the first venue, choose its kind | Gate step "venue", then straight into Setup | [x] added |
+| Profile: name, how signed in, venues, appearance, sign out, delete account | Profile.svelte, reached from the Venue row on Home | [x] added |
+| Venue switcher: switch, add, rename, copy, delete with confirmation | Profile.svelte, venue list | [x] added |
 
 ## Screens that existed
 | Screen | File | What it holds | New place | Status |
 | --- | --- | --- | --- | --- |
-| Home | Home.svelte | Setup list, in-use mark, change/add/rename/copy/delete setup, soundcheck, listen, resume, finish leftover service, last Sunday's notes, battery warning, room line, About | same, plus a Venue row above the setups (delete setup now hidden when it is the venue's only one) | kept, extended |
-| Live: idle, asking for the microphone, failed | Home + App.svelte | Start listening, permission and failure messages | same | kept |
-| Live: listening, a fix, feedback, all good, numbers | Live.svelte | answer card, Do this now, I did it, Show me where, I put it back, checking progress, tiles, engineer numbers, bands, moment sheet, End service, notices | same, plus a Hearing strip fed by the instrument contract | kept, extended |
-| Setup and its steps | Setup.svelte | name, kind, main-speakers word, typical band, inputs, connections | same; its venue and speaker-word fields now edit the venue | kept |
-| Mixer | Mixer.svelte | desk choice, channels, monitor feeds | same | kept |
-| Soundcheck and result | Soundcheck.svelte | phone check, sweep, findings | same | kept |
-| Calibrate | Calibrate.svelte | phone level offset | same; offset now saved on the venue | kept |
-| Learn catalogue and topic | LearnCatalog.svelte, Learn.svelte | topics | same | kept |
-| Teach | Teach.svelte | tap to teach | same | kept |
-| Mark, Labelling | Mark.svelte, Labelling.svelte | moments, labels | same | kept |
-| Recordings | Recordings.svelte | session recordings | same | kept |
-| Reports list, a Report | ReportsList.svelte, Report.svelte | past services | same | kept |
-| About | About.svelte | version, numbers switch, balance advice, developer mode, usage log, updates, Appearance | same, plus a link back from Profile | kept |
-| Appearance | Appearance.svelte | four themes and follow-the-phone | shown in About and in Profile | kept |
-| Design check | DesignCheck.svelte | dev-only reference viewer | same | kept |
+| Home | Home.svelte | Setup list, in-use mark, change/add/rename/copy/delete setup, soundcheck, listen, resume, finish leftover service, last Sunday's notes, battery warning, room line, About | same, plus a Venue row above the setups (delete setup now hidden when it is the venue's only one) | [x] kept, extended |
+| Live: idle, asking for the microphone, failed | Home + App.svelte | Start listening, permission and failure messages | same | [x] kept |
+| Live: listening, a fix, feedback, all good, numbers | Live.svelte | answer card, Do this now, I did it, Show me where, I put it back, checking progress, tiles, engineer numbers, bands, moment sheet, End service, notices | same, plus a Hearing strip fed by the instrument contract | [x] kept, extended |
+| Setup and its steps | Setup.svelte | name, kind, main-speakers word, typical band, inputs, connections | same; its venue and speaker-word fields now edit the venue | [x] kept |
+| Mixer | Mixer.svelte | desk choice, channels, monitor feeds | same | [x] kept |
+| Soundcheck and result | Soundcheck.svelte | phone check, sweep, findings | same | [x] kept |
+| Calibrate | Calibrate.svelte | phone level offset | same; offset now saved on the venue | [x] kept |
+| Learn catalogue and topic | LearnCatalog.svelte, Learn.svelte | topics | same | [x] kept |
+| Teach | Teach.svelte | tap to teach | same | [x] kept |
+| Mark, Labelling | Mark.svelte, Labelling.svelte | moments, labels | same | [x] kept |
+| Recordings | Recordings.svelte | session recordings | same | [x] kept |
+| Reports list, a Report | ReportsList.svelte, Report.svelte | past services | same | [x] kept |
+| About | About.svelte | version, numbers switch, balance advice, developer mode, usage log, updates, Appearance | same, plus a link back from Profile | [x] kept |
+| Appearance | Appearance.svelte | Dark, Light, Match the phone (old four themes map to these) | shown in About and in Profile | [x] kept, changed |
+| Design check | DesignCheck.svelte | dev-only; now the component library in both themes (ui/Gallery.svelte) instead of reference pictures | same route, #/design-check | [x] kept, changed |
 
 ## States
 | State | Where | Status |
 | --- | --- | --- |
-| Microphone permission denied | Live notices (micPermission) | kept |
-| Low battery | Home battery warning, Live notices | kept |
-| Offline | Live "offline" notice; Gate says Google needs the internet | kept, extended |
-| Engine restart, watchdog | Live notices | kept |
-| Screen failure boundary | App.svelte `svelte:boundary` | kept |
-| Storage unavailable or full | App.svelte: "This phone would not let Etí save" | added |
-| Empty venue list, empty setup list | Gate (first venue) | added |
-| Update available, checking, failed | About | kept |
+| Microphone permission denied | Live notices (micPermission) | [x] kept |
+| Low battery | Home battery warning, Live notices | [x] kept |
+| Offline | Live "offline" notice; Gate says Google needs the internet | [x] kept, extended |
+| Engine restart, watchdog | Live notices | [x] kept |
+| Screen failure boundary | App.svelte `svelte:boundary` | [x] kept, redrawn |
+| Storage unavailable or full | App.svelte: "This phone would not let Etí save" | [x] added |
+| Empty venue list, empty setup list | Gate (first venue) | [x] added |
+| Update available, checking, failed | About | [x] kept |
 
 ## Settings and flows
 | Item | Where | Status |
 | --- | --- | --- |
-| Show numbers (engineer mode) | About, App | kept |
-| Balance advice on or off | About | kept |
-| Developer mode, usage log share and delete | About | kept |
-| Self-update, native version | About, self-update.ts | kept |
-| Setups from before accounts | imported once into a venue each, ids unchanged so past services still match | added |
-| Hardware back button | back-stack.ts, navigation.ts ("profile" returns to Home) | kept, extended |
+| Show numbers (engineer mode) | About, App | [x] kept |
+| Balance advice on or off | About | [x] kept |
+| Developer mode, usage log share and delete | About | [x] kept |
+| Self-update, native version | About, self-update.ts | [x] kept |
+| Setups from before accounts | imported once into a venue each, ids unchanged so past services still match | [x] added |
+| Hardware back button | back-stack.ts, navigation.ts ("profile" returns to Home) | [x] kept, extended |
 
-## What was not redesigned in this round
-The visual redesign of every existing screen (new type scale, component library under ui/, the
-Live screen's new layout, contact sheets for all states in all four themes) was not done. Every
-screen above marked `kept` still renders exactly as before and its tests and design-check
-references still pass. See docs/design-v3.md for what is decided and what is open.
+## Moved or changed on purpose
+| Item | Old | New | Why |
+| --- | --- | --- | --- |
+| Themes | Bone, Paper, Linen, Mono | Dark, Light, Match the phone | design v3; saved choices move to the nearest new theme |
+| Design check | reference pictures, wipe slider | component library, every state | the pictures were for the old identity |
+| Setup name | typed in the first field of Setup | the same field, saved as it is typed | unchanged behaviour, tested |
+| Storage problem message | only in Profile | also at the top of Home | a volunteer never opens Profile to find out |
+| Per-screen glass classes (`.panel`, `.btn`, `.choice` and the rest of app.css) | app.css | ui/kit.css and ui/ components | one library |
+
+## Found and fixed while checking
+- Edits to a setup were not reaching the phone's database: the reactive copy could not be cloned by
+  IndexedDB, so everything typed in Setup, Mixer and Teach was kept for the visit only. Now a plain copy
+  is saved (App.svelte `commit`); an end-to-end test reloads after an edit and reads it back.
+- The shell's screen panes had `will-change: transform`, which made them the box that fixed elements
+  position against, so the moment sheet opened below the visible screen. Removed; a test guards it and
+  the Live end-to-end test opens the sheet and ends the service.
+
+## Not done
+Only what docs/design-v3.md "Honest gaps" and docs/later.md list.

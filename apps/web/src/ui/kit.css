@@ -1,112 +1,183 @@
 /*
- * The kit's shared styles: the glass, the motion and the reduced-motion rules, all in one place.
- * Colours come from the theme tokens. The few values below that do not change with the theme
- * (highlights, shades, the brand mark) are named here once so no component carries a colour literal.
+ * Etí design v3: the shared rules. Colours come only from the theme tokens (theme/theme.css).
+ * Everything here is a decision in docs/design-v3.md: an 8 px grid, six type sizes, three weights,
+ * hairline panels instead of glass, and motion on transform and opacity only.
  */
 :root {
+  /* 8 px grid (4 px for the smallest gaps). */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  /* Corners: controls, panels, sheets. */
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  /* One column, never stretched on a tablet or desktop. */
+  --column: 480px;
+  --margin: 16px;
+  /* The one easing curve, and the press that answers a finger on the first frame. */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --orb-hi: rgba(255, 255, 255, 0.28);
-  --orb-hi-clear: rgba(255, 255, 255, 0);
-  --orb-shade: rgba(0, 0, 0, 0.18);
-  --lift-sm: rgba(0, 0, 0, 0.2);
-  --lift: rgba(0, 0, 0, 0.25);
-  --brand-tile: #0e0e0c;
-  --brand-mark: #ecebe6;
+  --touch: 44px;
+  --font: Archivo, system-ui, sans-serif;
+  /* Readings (dB, Hz, percentages, channel numbers) and small labels: a meter-bridge face. */
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
-.k-screen {
+html,
+body {
+  margin: 0;
+  background: var(--base);
   color: var(--text);
-  font-family: Inter, "SF Pro Display", system-ui, sans-serif;
-  font-size: 16px;
-  /* Inter's own line height (ascent plus descent, 1.21 em) unrounded. 'normal' rounds ascent and descent to whole pixels
-     per platform, which moves every line of a screen by up to a pixel and drifts the layout from the pictures. */
-  line-height: 1.21;
-  letter-spacing: -0.01em;
-  /* Only live numbers (the .num class) use tabular figures. Turned on for all text it changes Inter's word spacing. */
-  font-variant-numeric: normal;
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
 }
-
-.k-screen button {
-  line-height: 1.21;
-}
-
-.g {
-  /* The pictures are drawn with the browser defaults: links and blocks add their border to their size, buttons do not. */
-  box-sizing: content-box;
-  background: linear-gradient(180deg, var(--g1), var(--g2));
-  /* The prefixed one must come first. The CSS minifier keeps only the last of a pair and Chrome ignores the prefixed one. */
-  -webkit-backdrop-filter: blur(18px) saturate(120%);
-  backdrop-filter: blur(18px) saturate(120%);
-  border: 1px solid var(--gb);
-  box-shadow:
-    inset 0 1px 0 var(--gh),
-    0 6px 18px var(--gs);
-}
-button.g {
+* {
   box-sizing: border-box;
 }
-/* Blur is costly; inside a scrolling list it falls back to the solid colour. */
-.g.flat {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  background: var(--g1);
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
 }
-.cap {
-  border-radius: 999px;
+button {
+  line-height: inherit;
 }
+
+/* Type scale: 40 brand, 28 screen title, 20 card title, 17 body and controls, 14 secondary, 12 labels. */
+.t-brand {
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.t-title {
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+.t-card {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  margin: 0;
+}
+.t-body {
+  font-size: 17px;
+  line-height: 24px;
+  margin: 0;
+}
+.t-small {
+  font-size: 14px;
+  line-height: 20px;
+  margin: 0;
+}
+/* Labels read like the legend on a meter bridge: mono, spaced capitals, never the thing to act on. */
+.t-label {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 0;
+}
+.dim {
+  color: var(--dim);
+}
+/* Live numbers hold their width so they never jitter as they change. */
 .num {
+  font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
 }
 
-@keyframes blobA {
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(30px, 40px) scale(1.12);
-  }
+/* A page: one centred column, 16 px margins, clear of the notch and the home bar. */
+.page {
+  width: 100%;
+  max-width: var(--column);
+  margin: 0 auto;
+  padding: var(--s2) var(--margin) var(--s5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
 }
-@keyframes blobB {
-  0%,
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(-40px, -30px) scale(1.08);
-  }
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
 }
-@keyframes breathe {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.045);
-  }
+.stack-lg {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
 }
-@keyframes ring {
-  0% {
-    transform: scale(0.9);
-    opacity: 0.55;
-  }
-  100% {
-    transform: scale(1.35);
-    opacity: 0;
-  }
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
 }
-@keyframes slide {
-  0%,
-  15% {
-    transform: translateY(-28px);
-  }
-  60%,
-  100% {
-    transform: translateY(0);
-  }
+.grow {
+  flex: 1;
+  min-width: 0;
 }
-/* The source fills a width; this does the same with a transform so it stays on the compositor. */
+
+/* A panel: a flat surface with a hairline edge. Never nested in another panel. */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: var(--s4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Press: any button or link answers on the first frame, on the compositor. */
+button,
+a {
+  transition: transform 0.15s var(--ease-out), opacity 0.15s var(--ease-out);
+}
+button:active:not(:disabled),
+a:active,
+.force-press {
+  transform: scale(0.98);
+}
+/* Only the component gallery uses this: it shows the focus ring without needing a real focus. */
+.force-focus {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
 @keyframes fill {
   from {
     transform: scaleX(0);
@@ -118,53 +189,29 @@ button.g {
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.98);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
-
-.k-bA {
-  animation: blobA 14s ease-in-out infinite;
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
-.k-bB {
-  animation: blobB 17s ease-in-out infinite;
-}
-.k-br {
-  animation: breathe 3.4s ease-in-out infinite;
-}
-.k-rg {
-  animation: ring 3.4s ease-out infinite;
-}
-.k-rg2 {
-  animation: ring 3.4s ease-out 1.7s infinite;
-}
-.k-fast .k-rg,
-.k-fast .k-rg2,
-.k-fast .k-br {
-  animation-duration: 1.1s;
-}
-.k-sl {
-  animation: slide 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .k-fl {
   transform-origin: left;
   animation: fill linear forwards;
 }
 .k-rs {
-  animation: rise 0.4s var(--ease-out) both;
-}
-
-/* Press: any button or link. */
-button,
-a {
-  transition: transform 0.15s var(--ease-out);
-}
-button:active,
-a:active {
-  transform: scale(0.96);
+  animation: rise 0.32s var(--ease-out) both;
 }
 
 /* Animations stop while the app is hidden, so nothing runs in the background. */
@@ -174,33 +221,17 @@ a:active {
   animation-play-state: paused !important;
 }
 
-/* Reduced motion, for everything in the kit: no drift, rings, breathing or fader slide; fades only. */
+/* Reduced motion, for everything in the kit: no drift or pulse; fades only. */
 @media (prefers-reduced-motion: reduce) {
-  .k-bA,
-  .k-bB,
-  .k-br,
-  .k-sl {
-    animation: none;
-  }
-  .k-rg,
-  .k-rg2 {
-    animation: none;
-    opacity: 0;
-  }
   .k-rs {
     animation-name: fade-in;
     animation-duration: 0.15s;
   }
-  button:active,
+  button:active:not(:disabled),
   a:active {
     transform: none;
   }
   .k-ease {
     transition-duration: 0.15s !important;
-  }
-}
-@keyframes fade-in {
-  from {
-    opacity: 0;
   }
 }

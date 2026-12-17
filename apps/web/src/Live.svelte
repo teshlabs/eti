@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { loudnessForMoment, type AnalysisFrame, type GuardIssue, type InstrumentState, type MomentState } from "@eti/engine";
-  import { frameFromReadings, type Moment } from "@eti/ml";
+  import { loudnessForMoment, withVenueEvidence, type AnalysisFrame, type GuardIssue, type InstrumentState, type MomentState } from "@eti/engine";
+  import { emptyFrame, instrumentNode, pathTo, type InstrumentFrame, type Moment } from "@eti/ml";
   import type { RecognitionStatus } from "./lib/recognition";
   import { loudnessSentence, momentButtons, momentLabel } from "./lib/moments";
   import type { VenueType } from "./lib/venue";
@@ -19,7 +19,6 @@
   } from "./lib/live";
   import { TOLERANCE_DB, toneView } from "./lib/tone";
   import { answerFor, feedbackWatchWord, bandLines, numberLines, numbersHeading, readingsWait, rtaView, tilesFor, type Tile } from "./lib/answer";
-  import Mark from "./Mark.svelte";
   import Learn from "./Learn.svelte";
   import { clarityAdvice, createClarityTracker, type BalanceTemplates, type ClarityReading } from "@eti/engine";
   import { createAdvisor } from "./lib/advisor";
@@ -29,7 +28,7 @@
   import type { RoomRecord } from "./lib/room-store";
   import { advicePaused, liveNotices, splitNotices, type DecisionState, type ServiceLog, type WatchdogState } from "@eti/engine";
   import type { EnvironmentState } from "./lib/environment";
-  import { Header, GlassButton, Hearing, Orb, Pill, PrimaryButton, Progress } from "./ui";
+  import { Banner, Button, Hearing, Icon, Listening, ProgressBar, RoomStrip, Toggle } from "./ui";
   import Sheet from "./ui/Sheet.svelte";
   import { forFixResult, light as hapticDidIt, medium as hapticFeedback } from "./lib/haptics";
 
@@ -49,6 +48,7 @@
     room,
     moment,
     instruments,
+    heardFrame = null,
     recognition,
     log,
     startDose,
@@ -61,6 +61,7 @@
     onAutoMoment,
     onStop,
     onCalibrate,
+    preview = null,
   }: {
     frame: AnalysisFrame | null;
     offsetDb: number | null;
@@ -82,6 +83,8 @@
     room: RoomRecord | null;
     moment: MomentState | null;
     instruments: InstrumentState[] | null;
+    /** What the recogniser heard, through the instrument contract with fusion. When absent, Hearing reads the older readings. */
+    heardFrame?: InstrumentFrame | null;
     recognition: RecognitionStatus | "off";
     /** The service so far. It lives in the app so this screen can be rebuilt without losing it. */
     log: ServiceLog | null;
@@ -97,6 +100,11 @@
     onAutoMoment: () => void;
     onStop: () => void;
     onCalibrate: () => void;
+    /**
+     * Only for the contact sheets: a decision and program state the advisor would reach after minutes of
+     * listening, so every Live state can be photographed from one frame. Null in the app.
+     */
+    preview?: { decision: DecisionState; programPresent: boolean } | null;
   } = $props();
 
   // Hearing dose builds up over the whole service, longer than the engine's one-hour
@@ -137,6 +145,10 @@
     // The advisor goes first: its gate feeds the ambient floor that the words measure reads.
     decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer, mainWord, balance, balanceAdvice });
     programPresent = advisor.program().programPresent;
+    if (preview) {
+      decision = preview.decision;
+      programPresent = preview.programPresent;
+    }
     extraIssues = advisor.extraGuardIssues();
     // The words tile reads the speech level and the pauses between phrases while someone is speaking.
     clarity = clarityTracker.update({
@@ -208,7 +220,16 @@
   const confidence = $derived(frame ? confidenceWord(frame.guard.confidence) : null);
 
   const tone = $derived(frame ? toneView(frame.bands.centres, frame.bands.levelsDb) : null);
-  const heard = $derived(instruments ? frameFromReadings(frame?.timeSeconds ?? 0, instruments) : null);
+  // Without the recogniser's own frame, the tracked entries stand in: the deepest playing entry of each chain, as the frame would name it.
+  const heard = $derived.by((): InstrumentFrame | null => {
+    // The line check's taught inputs can settle a family the recogniser left as not sure, at this venue only.
+    if (heardFrame) return balance ? withVenueEvidence(heardFrame, advisor.balanceReading()) : heardFrame;
+    if (!instruments) return null;
+    if (instruments.every((i) => i.present === null)) return emptyFrame(frame?.timeSeconds ?? 0, true);
+    const on = instruments.filter((i) => i.present === true && instrumentNode(i.id));
+    const deepest = on.filter((i) => !on.some((o) => o.id !== i.id && pathTo(o.id).some((n) => n.id === i.id)));
+    return { ...emptyFrame(frame?.timeSeconds ?? 0, false), playing: deepest.map((i) => ({ id: i.id, depth: instrumentNode(i.id)!.depth, confidence: i.score, levelDb: null, calibrated: false })) };
+  });
   const groups = $derived(liveRows({ setup, instruments, frame, programPresent }));
   const momentNote = $derived(
     moment === null || moment.moment === null
@@ -254,539 +275,502 @@
     const wanted = id === "voice" ? ["Voices"] : id === "band" ? ["Band"] : id === "low" ? ["Low end"] : [];
     return groups.filter((g) => wanted.includes(g.title)).flatMap((g) => g.rows.map((r) => `${r.name}: ${r.state}`));
   };
-  const momentWordNow = $derived(moment?.moment ? momentLabel(moment.moment, venue) : "Listening");
+  // The room's real spectrum drives the living indicator; with no frame yet it breathes on its own.
+  const bars = $derived(frame ? frame.bands.levelsDb.map((db) => Math.min(1, Math.max(0, (db + 80) / 50))) : null);
+  const momentWordNow = $derived(moment?.moment ? momentLabel(moment.moment, venue) : "Moment not set");
+  const alarm = $derived(answer.kind === "feedback");
+  // The answer already says "Hold the phone still"; the notice saying "Hold still" above it would only repeat it.
+  const primaryNotice = $derived(split.primary && !(split.primary.id === "hold-still" && answer.kind === "hold") ? split.primary : null);
+  const holdNote = $derived(answer.kind === "hold" ? (notices.find((n) => n.id === "hold-still")?.body ?? null) : null);
+  // Loud for how long, in plain words. Without calibration the phone cannot say, and it says what to do instead.
+  const exposure = $derived(offsetDb === null ? "Calibrate the phone to see this" : `${earsWord(shownDose)}, ${earsNote(shownDose).toLowerCase()}`);
+  let evidenceOpen = $state(false);
 </script>
 
 {#if learning}
   <Learn topic={learning} onBack={() => (learning = null)} />
 {:else}
-<section class="live" class:saving>
-  <Header title={setupName} sub={frame ? listeningLabel(frame.timeSeconds) : "Starting"} moment={momentWordNow} onmoment={() => (sheetOpen = !sheetOpen)} />
+<section class="page live" class:saving class:alarm>
+  {#if alarm}<div class="hazard" aria-hidden="true"></div>{/if}
+  <header class="head">
+    <div class="who">
+      <h1 class="t-small setupname">{setupName}</h1>
+      <button type="button" class="momentchip t-label" aria-haspopup="dialog" aria-expanded={sheetOpen} onclick={() => (sheetOpen = !sheetOpen)}>
+        {momentWordNow}<span class="sr-only">. Change what is happening now, or end the service</span>
+      </button>
+    </div>
+    <Listening {bars} active={micPermission !== "denied"} word={alarm ? "Watching" : frame ? listeningLabel(frame.timeSeconds) : "Starting"} />
+  </header>
 
   <Sheet open={sheetOpen} label="What is happening now" onclose={() => (sheetOpen = false)}>
-    <div class="moment-grid">
+    <div class="moment-grid" role="group" aria-label="Moment in the service">
       {#each momentButtons(venue) as b (b.id)}
         <button type="button" class="moment" aria-pressed={moment?.moment === b.id} onclick={() => { onPickMoment(b.id); sheetOpen = false; }}>{b.label}</button>
       {/each}
     </div>
-    <span class="small dim">{momentNote}</span>
+    <p class="t-small dim">{momentNote}</p>
     {#if moment?.status === "manual"}
-      <button type="button" class="textbtn" onclick={() => { onAutoMoment(); sheetOpen = false; }}>
+      <Button variant="quiet" onclick={() => { onAutoMoment(); sheetOpen = false; }}>
         Go back to automatic{moment.automatic ? ` (Etí hears ${momentLabel(moment.automatic, venue).toLowerCase()})` : ""}
-      </button>
+      </Button>
     {/if}
-    <button type="button" class="end" onclick={() => { sheetOpen = false; onStop(); }}>End service</button>
+    <Button variant="danger" onclick={() => { sheetOpen = false; onStop(); }}>End service</Button>
   </Sheet>
 
-  {#if split.primary}
-    {@const n = split.primary}
-    <section class="g notice" class:urgent={n.urgent} aria-live="polite">
-      <p class="when small dim">{n.when}</p>
-      <p class="notice-title">{n.title}</p>
-      <p class="dim body">{n.body}</p>
+  {#if primaryNotice && !alarm}
+    {@const n = primaryNotice}
+    <section class="notice" class:urgent={n.urgent} aria-live="polite">
+      <p class="t-label dim">{n.when}</p>
+      <p class="notice-title t-card">{n.title}</p>
+      <p class="t-small dim">{n.body}</p>
       {#if n.action}
-        <GlassButton size="fix" onclick={() => onNotice(n.action!.id)}>{n.action.label}</GlassButton>
+        <Button onclick={() => onNotice(n.action!.id)}>{n.action.label}</Button>
       {/if}
     </section>
   {/if}
 
-  <!-- Sounding good sits straight on the aura, no card; every other answer gets the glass card the pictures show it in. -->
-  <section class="answer" class:g={answer.kind !== "good"} class:good={answer.kind === "good"} class:act={answer.act} class:feedback={answer.kind === "feedback"} aria-live="polite">
+  <!-- The answer is the first thing and the biggest: whether things are fine, and if not, the one thing to do. -->
+  <section class="answer {answer.kind}" class:act={answer.act} aria-live={alarm ? "assertive" : "polite"}>
     {#if answer.kind === "fix"}
-      <Pill>Do this now</Pill>
-    {:else if answer.kind === "feedback"}
-      <div class="row">
-        <Orb size={64} fast />
-        <span class="feedback-label"><span class="tag">Feedback</span>{#if answer.note}{answer.note}{/if}</span>
-      </div>
+      <p class="t-label tag">Do this now</p>
+    {:else if alarm}
+      <p class="tag danger"><span class="octagon" aria-hidden="true"><Icon name="alert" size={24} /></span><span class="t-card">Feedback{#if answer.note}<span class="tagnote t-small">{answer.note}</span>{/if}</span></p>
     {:else if answer.kind === "good"}
-      <Orb size={196} check />
+      <span class="okmark"><Icon name="check" size={28} label="All good" /></span>
     {:else if answer.kind === "result"}
-      <Orb size={58} check={front?.tone === "good"} />
+      <span class="okmark" class:no={front?.tone !== "good"}>{#if front?.tone === "good"}<Icon name="check" size={28} label="Better" />{:else}<Icon name="alert" size={28} label="Not better" />{/if}</span>
     {:else if answer.kind === "checking" && front}
-      <span class="small dim">Checking</span>
+      <p class="t-label tag">Checking</p>
     {/if}
-    <h1>{answer.text}</h1>
+    <p class="answer-text" role="heading" aria-level="1">{answer.text}</p>
     {#if answer.kind === "checking" && front?.card.windowSeconds}
-      <Progress windowMs={front.card.windowSeconds * 1000} />
+      <ProgressBar windowMs={front.card.windowSeconds * 1000} />
     {/if}
-    {#if answer.where}<p class="where">{answer.where}</p>{/if}
-    {#if answer.card && answer.canDoIt}<p class="why dim">{answer.card.advice.reason}</p>{/if}
-    {#if showNumbers && answer.card?.advice.numbers}<p class="engineer">{answer.card.advice.numbers}</p>{/if}
-    {#if answer.note && answer.kind !== "feedback"}
-      <p class="listening"><span class="progress" aria-hidden="true"></span>{answer.note}</p>
+    {#if answer.where || (answer.card && answer.canDoIt) || (showNumbers && answer.card?.advice.numbers)}
+      <dl class="spec">
+        {#if answer.where}<dt class="t-label dim">Where</dt><dd class="t-body where">{answer.where}</dd>{/if}
+        {#if answer.card && answer.canDoIt}<dt class="t-label dim">Why</dt><dd class="t-body">{answer.card.advice.reason}</dd>{/if}
+        {#if showNumbers && answer.card?.advice.numbers}<dt class="t-label dim">Numbers</dt><dd class="t-small dim engineer num">{answer.card.advice.numbers}</dd>{/if}
+      </dl>
+    {/if}
+    {#if holdNote}<p class="t-small dim">{holdNote}</p>{/if}
+    {#if answer.note && !alarm}
+      <p class="t-small dim listening">{answer.note}</p>
     {/if}
     {#if answer.canDoIt && answer.card}
       {@const shown = answer.card}
       <div class="buttons">
-        <PrimaryButton size={answer.kind === "feedback" ? "feedback" : "fix"} onclick={didIt}>I did it</PrimaryButton>
-        {#if answer.kind !== "feedback"}
-          <GlassButton size="fix" onclick={() => (learning = learnFromCard(shown, profile))}>Show me where</GlassButton>
+        <Button variant={alarm ? "danger" : "primary"} size="lg" onclick={didIt}>{alarm ? "I turned it down" : "I did it"}</Button>
+        {#if !alarm}
+          <Button onclick={() => (learning = learnFromCard(shown, profile))}>Show me where</Button>
         {/if}
       </div>
     {/if}
     {#if front?.canUndo}
-      <div class="buttons"><PrimaryButton onclick={undone}>I put it back</PrimaryButton></div>
+      <div class="buttons"><Button variant="primary" onclick={undone}>I put it back</Button></div>
     {/if}
-    {#if waitingCount > 0 && answer.kind === "fix"}<p class="small dim">{waitingCount === 1 ? "One more after this." : `${waitingCount} more after this.`}</p>{/if}
-    {#if fixNote && answer.kind === "good"}<p class="small dim">{fixNote}</p>{/if}
+    {#if waitingCount > 0 && answer.kind === "fix"}<p class="t-small dim">{waitingCount === 1 ? "One more after this." : `${waitingCount} more after this.`}</p>{/if}
+    {#if fixNote && answer.kind === "good"}<p class="t-small dim">{fixNote}</p>{/if}
+    {#if waiting}<p class="t-small dim wait-note">{waiting.note}</p>{/if}
   </section>
-  {#if split.notes.filter((n) => n.id !== "offline").length > 0}
-    <p class="small dim notes">{split.notes.filter((n) => n.id !== "offline").map((n) => n.title).join(" · ")}</p>
-  {/if}
 
-  <Hearing frame={heard} />
+  {#if !alarm}
+    {#if split.notes.filter((n) => n.id !== "offline").length > 0}
+      <p class="t-small dim notes">{split.notes.filter((n) => n.id !== "offline").map((n) => n.title).join(" · ")}</p>
+    {/if}
 
-  <section class="tiles" class:wait={waiting !== null} aria-label="How it sounds">
-    {#each tiles as tile (tile.id)}
-      <button type="button" class="g tile" class:off={tile.state === "off"} aria-expanded={openTile === tile.id} onclick={() => (openTile = openTile === tile.id ? null : tile.id)}>
-        <span class="tile-name">{tile.name}</span>
-        <span class="tile-word">{tile.word}</span>
-        {#if tile.bar}
-          <span class="bar-track" aria-hidden="true">
-            <span class="bar-zone" style:left="{tile.bar.zoneLeft}%" style:width="{tile.bar.zoneWidth}%"></span>
-            <span class="bar-level" style:left="{tile.bar.level}%"></span>
-          </span>
-        {/if}
-      </button>
-    {/each}
-  </section>
-  {#if waiting}<p class="small dim wait-note">{waiting.note}</p>{/if}
-  {#if decision.noKnob.length > 0}
-    <!-- No picture shows this list; it folds into its own tap-to-expand row, like the tiles, rather than sitting as its own row of buttons on the resting screen. -->
-    <button type="button" class="no-knob-toggle dim" aria-expanded={noKnobOpen} onclick={() => (noKnobOpen = !noKnobOpen)}>
-      {decision.noKnob.length === 1 ? "One thing with no control to fix it" : `${decision.noKnob.length} things with no control to fix them`}
-    </button>
-    {#if noKnobOpen}
-      <section class="detail" aria-live="polite">
-        {#each decision.noKnob as item (item.problemId)}
-          <button type="button" class="no-knob dim" onclick={() => (learning = learnFromNoKnob(item))}>{item.title}. {item.note}.</button>
+    <Hearing frame={heard} />
+
+    {#if programPresent}
+      <section class="tiles" class:wait={waiting !== null} aria-label="How it sounds">
+        {#each tiles as tile (tile.id)}
+          <button type="button" class="tile" class:off={tile.state === "off"} aria-expanded={openTile === tile.id} onclick={() => (openTile = openTile === tile.id ? null : tile.id)}>
+            <RoomStrip label={tile.name} word={tile.word} at={tile.bar ? tile.bar.level : null} off={tile.state === "off"} zoneLeft={tile.bar?.zoneLeft ?? 34} zoneWidth={tile.bar?.zoneWidth ?? 32} />
+          </button>
         {/each}
       </section>
     {/if}
-  {/if}
-  {#if openTile}
-    <section class="detail" aria-live="polite">
-      {#if openTile === "loud"}
-        <p>{programPresent ? (word ?? "Waiting for sound.") : "Nothing playing."}</p>
-        {#if level !== null}<p class="engineer">{Math.round(level)} dB(A) now{programPresent ? "" : ", room noise"}</p>{:else}<button class="textbtn" onclick={onCalibrate}>{offsetDb === null ? "Calibrate to see dB" : "Waiting for sound"}</button>{/if}
-      {:else if openTile === "words"}
-        {#if clarity && clarity.word !== "Clear"}<p>{clarityAdvice(clarity.cause, mainWord)}</p>{:else if clarity}<p>People in the seats should follow the words.</p>{:else}<p class="dim">Etí listens for a few phrases first.</p>{/if}
-        {#if showNumbers && tiles.find((x) => x.id === "words")?.engineer}<p class="engineer">{tiles.find((x) => x.id === "words")?.engineer}</p>{/if}
-      {:else}
-        {#each tileRows(openTile) as r (r)}<p>{r}</p>{:else}<p class="dim">Nothing counted for this in Setup.</p>{/each}
-        {#if openTile === "low" && tone && programPresent}<p class="engineer">Low zone {tone.zones[0]!.deviationDb >= 0 ? "+" : ""}{tone.zones[0]!.deviationDb.toFixed(1)} dB from the target</p>{/if}
+    {#if decision.noKnob.length > 0}
+      <button type="button" class="no-knob-toggle t-small dim" aria-expanded={noKnobOpen} onclick={() => (noKnobOpen = !noKnobOpen)}>
+        {decision.noKnob.length === 1 ? "One thing with no control to fix it" : `${decision.noKnob.length} things with no control to fix them`}
+      </button>
+      {#if noKnobOpen}
+        <section class="detail" aria-live="polite">
+          {#each decision.noKnob as item (item.problemId)}
+            <button type="button" class="no-knob t-small dim" onclick={() => (learning = learnFromNoKnob(item))}>{item.title}. {item.note}.</button>
+          {/each}
+        </section>
       {/if}
-    </section>
+    {/if}
+    {#if openTile && programPresent}
+      <section class="detail" aria-live="polite">
+        {#if openTile === "loud"}
+          <p class="t-body">{word ?? "Waiting for sound."}</p>
+          {#if level !== null}<p class="t-small dim engineer num">{Math.round(level)} dB(A) now</p>{:else}<Button variant="quiet" size="sm" onclick={onCalibrate}>{offsetDb === null ? "Calibrate to see dB" : "Waiting for sound"}</Button>{/if}
+        {:else if openTile === "words"}
+          {#if clarity && clarity.word !== "Clear"}<p class="t-body">{clarityAdvice(clarity.cause, mainWord)}</p>{:else if clarity}<p class="t-body">People in the seats should follow the words.</p>{:else}<p class="t-body dim">Etí listens for a few phrases first.</p>{/if}
+          {#if showNumbers && tiles.find((x) => x.id === "words")?.engineer}<p class="t-small dim engineer num">{tiles.find((x) => x.id === "words")?.engineer}</p>{/if}
+        {:else}
+          {#each tileRows(openTile) as r (r)}<p class="t-body">{r}</p>{:else}<p class="t-body dim">Nothing counted for this in Setup.</p>{/each}
+          {#if openTile === "low" && tone}<p class="t-small dim engineer num">Low zone {tone.zones[0]!.deviationDb >= 0 ? "+" : ""}{tone.zones[0]!.deviationDb.toFixed(1)} dB from the target</p>{/if}
+        {/if}
+      </section>
+    {/if}
   {/if}
 
   <section class="lines">
-    <div class="line-row" class:wait={waiting !== null}>
-      <span class="line-name">Ears</span>
-      <span class="line-word">{offsetDb === null ? "Needs calibration" : `${earsWord(shownDose)}, ${earsNote(shownDose).toLowerCase()}`}</span>
-    </div>
+    {#if !alarm}
+      <div class="line-row" class:wait={waiting !== null}>
+        <span class="t-small dim line-name">Loud for how long</span>
+        <span class="line-word">{exposure}</span>
+      </div>
+    {/if}
     <div class="line-row">
-      <span class="line-name">Feedback watch</span>
+      <span class="t-small dim line-name">Feedback watch</span>
       <span class="line-word" class:act={feedback?.needsAction}>{watch}</span>
     </div>
   </section>
 
-  {#if showNumbers}
-    <section class="numbers" aria-label="Numbers">
-      <h2>{numbersHeading(programPresent)}</h2>
-      <dl>
-        {#each numbers as row, i (i)}<dt>{row.label}</dt><dd>{row.value}{#if row.note}<span class="small dim note">{row.note}</span>{/if}</dd>{/each}
-      </dl>
-      <h3>Spectrum, raw</h3>
-      <p class="small dim">Third-octave levels with the energy summed across each band, as the mic hears them. Only DC and sub-20 Hz are removed.</p>
-      <dl>
-        {#each bandRows as row (row.hz)}<dt>{row.hz} Hz</dt><dd>{row.value}</dd>{/each}
-      </dl>
-      {#if rta}
-        <svg width="100%" viewBox="0 0 350 110" role="img" aria-label="Third-octave curve against the target">
-          {#if programPresent}<path d={line(rta.filter((p) => !Number.isNaN(p.targetDb)).map((p) => ({ hz: p.hz, v: p.targetDb })))} fill="none" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="5 5" />{/if}
-          <path d={line(rta.map((p) => ({ hz: p.hz, v: p.levelDb })))} fill="none" stroke="var(--text)" stroke-width="2" />
-        </svg>
-        <p class="small dim">{programPresent ? "Line is the room, dashes are the target. 50 Hz to 20 kHz." : "Room noise: nothing is playing, so there is no target. 50 Hz to 20 kHz."}</p>
-      {/if}
-      <p class="small dim">{note ?? (confidence ? `Etí's confidence is ${confidence.toLowerCase()}.` : "")}</p>
-    </section>
+  {#if !alarm}
+    <footer class="foot">
+      <button type="button" class="evidence t-small" aria-haspopup="dialog" onclick={() => (evidenceOpen = true)}>Why Etí says this</button>
+      <Toggle label="Show numbers" checked={showNumbers} onchange={onShowNumbers} />
+    </footer>
   {/if}
-
-  <footer class="foot">
-    <button type="button" class="switch-row" role="switch" aria-checked={showNumbers} onclick={() => onShowNumbers(!showNumbers)}>
-      <span>Show numbers</span>
-      <span class="switch" class:on={showNumbers} aria-hidden="true"><span class="knob"></span></span>
-    </button>
-  </footer>
 </section>
+
+<Sheet open={evidenceOpen} label="Why Etí says this" onclose={() => (evidenceOpen = false)}>
+  <section class="numbers" aria-label="Numbers">
+    <h2 class="t-card">{numbersHeading(programPresent)}</h2>
+    <p class="t-small dim">{note ?? (confidence ? `Etí's confidence is ${confidence.toLowerCase()}.` : "Etí has not heard enough yet.")}</p>
+    <dl class="nums">
+      {#each numbers as row, i (i)}<dt>{row.label}</dt><dd class="num">{row.value}{#if row.note}<span class="t-small dim note">{row.note}</span>{/if}</dd>{/each}
+    </dl>
+    {#if rta}
+      <svg width="100%" viewBox="0 0 350 110" role="img" aria-label="Third-octave curve against the target">
+        {#if programPresent}<path d={line(rta.filter((p) => !Number.isNaN(p.targetDb)).map((p) => ({ hz: p.hz, v: p.targetDb })))} fill="none" stroke="var(--faint)" stroke-width="1.5" stroke-dasharray="5 5" />{/if}
+        <path d={line(rta.map((p) => ({ hz: p.hz, v: p.levelDb })))} fill="none" stroke="var(--text)" stroke-width="2" />
+      </svg>
+      <p class="t-small dim">{programPresent ? "Line is the room, dashes are the target. 50 Hz to 20 kHz." : "Room noise: nothing is playing, so there is no target. 50 Hz to 20 kHz."}</p>
+    {/if}
+    <h3 class="t-label dim">Spectrum, raw</h3>
+    <p class="t-small dim">Third-octave levels with the energy summed across each band, as the mic hears them. Only DC and sub-20 Hz are removed.</p>
+    <dl class="nums">
+      {#each bandRows as row (row.hz)}<dt>{row.hz} Hz</dt><dd class="num">{row.value}</dd>{/each}
+    </dl>
+  </section>
+</Sheet>
 {/if}
 
 <style>
-  .numbers dd .note {
-    display: block;
-  }
-
   .live {
+    padding-top: var(--s2);
+    position: relative;
+  }
+  /* Saving battery stops motion (see kit.css data-hidden rules); it never greys the screen out. */
+  .live.saving :global(.b) {
+    animation: none;
+  }
+  /* Feedback takes the whole screen: the page itself turns to the danger tint and only the fix remains. */
+  .live.alarm {
+    background: var(--dangerSoft);
+    min-height: 100dvh;
+  }
+  .hazard {
+    height: 8px;
+    margin: calc(var(--s2) * -1) calc(var(--margin) * -1) 0;
+    background: var(--danger);
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    min-height: 56px;
+  }
+  .head :global(.li) {
+    flex: 0 0 auto;
+    width: 132px;
+  }
+  .who {
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 18px;
-    padding: 0 16px 24px;
+    align-items: flex-start;
   }
-  .live.saving {
-    filter: brightness(0.7);
+  .setupname {
+    font-weight: 600;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+  .momentchip {
+    min-height: 44px;
+    margin: -12px 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--dim);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--line);
+    cursor: pointer;
+    text-align: left;
   }
   .moment-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: var(--s2);
   }
   .moment {
-    min-height: 44px;
-    border-radius: 12px;
-    border: 1.5px solid var(--border-strong);
+    min-height: 48px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--faint);
     background: transparent;
     color: var(--text);
-    font: inherit;
-    letter-spacing: inherit;
-    font-size: 15px;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
   }
   .moment[aria-pressed="true"] {
     background: var(--text);
-    color: var(--bg);
     border-color: var(--text);
-  }
-  .textbtn {
-    align-self: flex-start;
-    min-height: 44px;
-    padding: 0;
-    background: transparent;
-    border: 0;
-    color: var(--text);
-    font: inherit;
-    letter-spacing: inherit;
-    font-size: 15px;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-  .end {
-    align-self: flex-start;
-    min-height: 44px;
-    padding: 0 16px;
-    border-radius: 999px;
-    border: 1.5px solid var(--border-strong);
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    letter-spacing: inherit;
-    font-size: 15px;
-    cursor: pointer;
+    color: var(--base);
   }
   .notice {
-    border-radius: 24px;
-    padding: 16px 18px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: var(--s3) 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--s2);
   }
   .notice.urgent {
-    border-color: var(--acc);
+    border-top: 2px solid var(--warn);
+  }
+  .notice.urgent .t-label {
+    color: var(--warn);
   }
   .notice-title {
     margin: 0;
-    font-size: 17px;
-    font-weight: 600;
   }
+
+  /* The answer: no box. Its label and its size say what kind of answer it is. */
   .answer {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--s3);
+    padding-top: var(--s2);
   }
-  .answer.g {
-    border-radius: 32px;
-    padding: 22px 20px 20px;
-  }
-  .answer.good {
-    align-items: center;
-    text-align: center;
-    padding: 10px 4px 4px;
-  }
-  .answer h1 {
+  .answer-text {
     margin: 0;
-    font-size: 30px;
-    line-height: 1.1;
+    font-size: 34px;
+    line-height: 38px;
     font-weight: 700;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.015em;
   }
-  .answer.good h1 {
-    font-size: 36px;
-    margin-top: 8px;
+  .answer.good .answer-text,
+  .answer.waiting .answer-text,
+  .answer.cooling .answer-text,
+  .answer.unsure .answer-text,
+  .answer.hold .answer-text {
+    font-size: 28px;
+    line-height: 32px;
   }
-  .answer.act h1 {
-    color: var(--acc);
-  }
-  .row {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-  .feedback-label {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 15px;
+  .answer.feedback .answer-text {
+    font-size: 40px;
+    line-height: 44px;
   }
   .tag {
-    font-size: 13px;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    color: var(--accent);
+  }
+  .tag.danger {
+    color: var(--danger);
+  }
+  .tag.danger .t-card {
+    color: var(--danger);
     font-weight: 700;
-    color: var(--acc);
   }
-  .when {
+  /* An octagon, so the warning reads by shape as well as colour. */
+  .octagon {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--danger);
+    color: var(--base);
+    clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+  }
+  .tagnote {
+    margin-left: var(--s2);
+    font-weight: 400;
+    color: var(--dim);
+  }
+  .okmark {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid var(--good);
+    color: var(--good);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .okmark.no {
+    border-color: var(--warn);
+    color: var(--warn);
+    border-radius: 0;
+    transform: rotate(45deg) scale(0.82);
+  }
+  .okmark.no :global(svg) {
+    transform: rotate(-45deg);
+  }
+  .spec {
     margin: 0;
-    font-size: 13px;
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: var(--s2) var(--s3);
+    align-items: baseline;
   }
-  .body,
-  .where,
-  .why {
+  .spec dt {
     margin: 0;
-    font-size: 16px;
-    line-height: 22px;
   }
-  .answer.good .where,
-  .answer.good .why {
-    text-align: center;
+  .spec dd {
+    margin: 0;
   }
   .where {
-    padding: 14px;
-    border-radius: 24px;
-    background: var(--well, rgba(0, 0, 0, 0.1));
-    border: 1px solid var(--border);
-  }
-  .engineer {
-    margin: 0;
-    font-size: 15px;
-    line-height: 20px;
-    color: var(--dim);
-    font-variant-numeric: tabular-nums;
-  }
-  .listening {
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 16px;
-    color: var(--dim);
-  }
-  /* A steady line, not a spinner: it only says the ears are on, and it does not move with the sound. */
-  .progress {
-    display: inline-block;
-    width: 28px;
-    height: 2px;
-    background: var(--dim);
+    font-weight: 600;
   }
   .buttons {
     display: flex;
-    gap: 10px;
-  }
-  .buttons > :global(*) {
-    flex: 1;
-  }
-  .no-knob-toggle {
-    align-self: flex-start;
-    min-height: 44px;
-    text-align: left;
-    background: transparent;
-    border: 0;
-    padding: 0 2px;
-    font: inherit;
-    letter-spacing: inherit;
-    font-size: 14px;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-  .no-knob {
-    min-height: 44px;
-    text-align: left;
-    background: transparent;
-    border: 0;
-    padding: 0 2px;
-    font: inherit;
-    letter-spacing: inherit;
-    font-size: 14px;
-    text-decoration: underline;
-    cursor: pointer;
+    flex-direction: column;
+    gap: var(--s2);
+    margin-top: var(--s2);
+    align-self: stretch;
   }
   .notes {
-    margin: -4px 0 0;
+    margin: 0;
   }
+  .wait-note {
+    margin: 0;
+  }
+
   .tiles {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: var(--s3);
   }
   .tile {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    min-height: 96px;
-    padding: 14px 14px 15px;
-    border-radius: 24px;
+    padding: 0;
     border: 0;
-    color: var(--text);
-    font: inherit;
-    letter-spacing: inherit;
+    background: transparent;
     text-align: left;
     cursor: pointer;
+    border-radius: var(--r-md);
+    min-width: 0;
   }
-  .tile-name {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--dim);
+  .tiles.wait .tile {
+    opacity: 0.55;
   }
-  .tile-word {
-    font-size: 19px;
-    line-height: 24px;
-    font-weight: 500;
+  .no-knob-toggle {
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
-  /* Orange is for asking the volunteer to act. A tile word is a reading, so it is never orange; off-target is told by weight. */
-  .tile.off .tile-word {
-    font-weight: 700;
-  }
-  /* Stepped back, not hidden: still readable at 4.5 to 1, but plainly not the thing to look at. */
-  .tiles.wait,
-  .line-row.wait {
-    opacity: 0.6;
-  }
-  .bar-track {
-    position: relative;
-    align-self: stretch;
-    height: 8px;
-    margin-top: auto;
-    background: var(--track);
-    border-radius: 4px;
-  }
-  .bar-zone {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    background: var(--zone);
-    border-radius: 4px;
-  }
-  .bar-level {
-    position: absolute;
-    top: -3px;
-    width: 14px;
-    height: 14px;
-    margin-left: -7px;
-    background: var(--acc);
-    border-radius: 50%;
-    box-shadow: 0 0 0 3px var(--base, var(--bg));
-    transition: left 0.6s var(--ease-out, ease);
+  .no-knob {
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    padding: 0;
+    cursor: pointer;
   }
   .detail {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-  }
-  .detail p {
-    margin: 0;
-    font-size: 16px;
+    gap: var(--s2);
+    border-top: 1px solid var(--line);
+    padding-top: var(--s3);
   }
   .lines {
-    display: flex;
-    flex-direction: column;
+    border-top: 1px solid var(--line);
   }
   .line-row {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
-    padding: 14px 0;
-    border-top: 1px solid var(--rule);
-    font-size: 16px;
+    align-items: baseline;
+    gap: var(--s3);
+    min-height: 48px;
+    padding: var(--s3) 0;
   }
-  .line-name {
-    color: var(--dim);
+  .line-row + .line-row {
+    border-top: 1px solid var(--line);
+  }
+  .line-row.wait {
+    opacity: 0.55;
   }
   .line-word {
     text-align: right;
-    font-variant-numeric: tabular-nums;
+    font-weight: 600;
   }
   .line-word.act {
-    color: var(--acc);
+    color: var(--danger);
+  }
+  .foot {
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+  }
+  .evidence {
+    min-height: 48px;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    text-align: left;
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
   }
   .numbers {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    border-top: 1px solid var(--rule);
-    padding-top: 16px;
+    gap: var(--s2);
+    padding-bottom: var(--s3);
   }
-  .numbers h2 {
+  .numbers h2,
+  .numbers h3,
+  .numbers p {
     margin: 0;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--dim);
   }
-  .numbers dl {
+  .nums {
+    margin: 0;
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 8px 12px;
-    margin: 0;
-    font-size: 15px;
-    font-variant-numeric: tabular-nums;
+    gap: var(--s2) var(--s3);
+    font-size: 14px;
   }
-  .numbers dt {
+  .nums dt {
     color: var(--dim);
   }
-  .numbers dd {
+  .nums dd {
     margin: 0;
     text-align: right;
   }
-  .foot {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 12px;
-    padding-top: 8px;
-  }
-  .switch-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 44px;
-    background: transparent;
-    border: 0;
-    color: var(--text);
-    font: inherit;
-    letter-spacing: inherit;
-    font-size: 15px;
-    cursor: pointer;
-    padding: 0;
-  }
-  .switch {
-    position: relative;
-    width: 44px;
-    height: 26px;
-    border-radius: 999px;
-    background: var(--track);
-    flex: none;
-  }
-  /* The switch is a setting, not an alert, so it is light and not orange. */
-  .switch.on {
-    background: var(--text);
-  }
-  .switch .knob {
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: var(--bg);
-  }
-  .switch.on .knob {
-    left: 21px;
+  .nums dd .note {
+    display: block;
   }
 </style>

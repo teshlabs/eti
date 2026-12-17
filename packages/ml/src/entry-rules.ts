@@ -1,4 +1,5 @@
 import { classIndices, groupScore } from "./classes";
+import { applyPlatt, type Platt } from "./fusion";
 import { emptyFrame, instrumentNode, type FamilyId, type InstrumentDetection, type InstrumentFrame } from "./instruments";
 
 /**
@@ -64,6 +65,16 @@ const FAMILY_RULES: readonly (Rule & { family: FamilyId })[] = [
   { id: "voices", family: "voices", classes: ["Singing", "Choir", "Vocal music", "Speech"], presentAt: 0.3 },
 ];
 
+/**
+ * What Etí Church Bench chose for entries that had enough test material: the class score from which
+ * the entry is claimed (picked on the validation split) and the Platt scaling that turns that score
+ * into a probability that was right as often as it claimed (fitted on the same split).
+ */
+export interface EntryCalibration {
+  bench: string;
+  entries: Record<string, { presentAt: number; platt: Platt }>;
+}
+
 /** A score this high is worth saying "not sure" about, never "playing". */
 export const NOT_SURE_FROM = 0.12;
 /** Two instruments of one family closer than this are not told apart: the family is reported instead. */
@@ -73,8 +84,25 @@ const prep = <T extends Rule>(rules: readonly T[]) => rules.map((r) => ({ ...r, 
 const INSTRUMENTS = prep(INSTRUMENT_RULES);
 const FAMILIES = prep(FAMILY_RULES);
 
+/**
+ * The raw evidence behind each entry for one frame: the loudest class in its group, per entry id, for
+ * instrument rules and family rules alike. Etí Church Bench reads this to choose thresholds and fit
+ * calibration, so what is measured is exactly what the rules read.
+ */
+export function entryScores(scores: Float32Array): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const r of INSTRUMENTS) out[r.id] = groupScore(scores, r.indices);
+  for (const r of FAMILIES) out[r.id] = groupScore(scores, r.indices);
+  return out;
+}
+
 /** One frame of YAMNet class scores, read as the church instrument contract. */
-export function readEntries(scores: Float32Array, timeSeconds: number): InstrumentFrame {
+export function readEntries(scores: Float32Array, timeSeconds: number, calibration?: EntryCalibration): InstrumentFrame {
+  const at = (r: Rule): number => calibration?.entries[r.id]?.presentAt ?? r.presentAt;
+  const sure = (r: Rule, score: number): { confidence: number; calibrated: boolean } => {
+    const c = calibration?.entries[r.id];
+    return c ? { confidence: clamp(applyPlatt(score, c.platt)), calibrated: true } : { confidence: clamp(score), calibrated: false };
+  };
   const hits = INSTRUMENTS.map((r) => ({ r, node: instrumentNode(r.id), score: groupScore(scores, r.indices) }));
   const playing: InstrumentDetection[] = [];
   const unsure = new Set<FamilyId>();
@@ -83,7 +111,7 @@ export function readEntries(scores: Float32Array, timeSeconds: number): Instrume
   for (const family of new Set(hits.map((h) => h.node?.family))) {
     if (!family) continue;
     const inFamily = hits.filter((h) => h.node?.family === family).sort((a, b) => b.score - a.score);
-    const over = inFamily.filter((h) => h.score >= h.r.presentAt);
+    const over = inFamily.filter((h) => h.score >= at(h.r));
     const top = over[0];
     if (!top) continue;
     const rival = over[1];
@@ -93,7 +121,7 @@ export function readEntries(scores: Float32Array, timeSeconds: number): Instrume
     for (const h of over) {
       // Several different families of sound can play at once, and so can several instruments of one family that
       // are clearly apart (piano under an organ); only near-ties are held back above.
-      playing.push({ id: h.r.id, depth: "instrument", confidence: clamp(h.score), levelDb: null, calibrated: false });
+      playing.push({ id: h.r.id, depth: "instrument", ...sure(h.r, h.score), levelDb: null });
     }
     claimedFamilies.add(family);
   }
@@ -101,8 +129,8 @@ export function readEntries(scores: Float32Array, timeSeconds: number): Instrume
   for (const f of FAMILIES) {
     if (claimedFamilies.has(f.family)) continue;
     const score = groupScore(scores, f.indices);
-    if (score >= f.presentAt) {
-      playing.push({ id: f.id, depth: "family", confidence: clamp(score), levelDb: null, calibrated: false });
+    if (score >= at(f)) {
+      playing.push({ id: f.id, depth: "family", ...sure(f, score), levelDb: null });
       claimedFamilies.add(f.family);
     }
   }

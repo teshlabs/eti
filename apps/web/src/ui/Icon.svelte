@@ -1,0 +1,35 @@
+<script module lang="ts">
+  export type IconName = "back" | "close" | "check" | "alert" | "chevron" | "plus" | "minus" | "mic" | "eye" | "eye-off" | "live" | "setup" | "learn" | "reports" | "up" | "down" | "dots" | "info";
+</script>
+
+<script lang="ts">
+  /**
+   * The few glyphs the app needs, drawn once on a 24 px grid with a 2 px round stroke. They carry
+   * meaning (back, close, check, warning) next to a word, never decoration on their own.
+   */
+  const PATHS: Record<IconName, string> = {
+    back: "M15 5l-7 7 7 7",
+    close: "M6 6l12 12M18 6L6 18",
+    check: "M5 12.5l4.2 4.2L19 7",
+    alert: "M12 8v5M12 16.5v.5M10.3 4.2L2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z",
+    chevron: "M9 5l7 7-7 7",
+    plus: "M12 5v14M5 12h14",
+    minus: "M5 12h14",
+    mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4",
+    eye: "M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
+    "eye-off": "M3 3l18 18M10.6 6a9.6 9.6 0 0 1 1.4-.1c6.5 0 10 6.1 10 6.1a17 17 0 0 1-3.2 3.9M6.6 7.6A17 17 0 0 0 2 12s3.5 6.5 10 6.5a9.7 9.7 0 0 0 4-.9",
+    live: "M3 12h3l3-7 4 14 3-9 2 2h3",
+    setup: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4",
+    learn: "M4 5h7a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4zM20 5h-4a3 3 0 0 0-3 3",
+    reports: "M5 20V10M10 20V4M15 20v-7M20 20v-4",
+    up: "M12 19V5M6 11l6-6 6 6",
+    down: "M12 5v14M6 13l6 6 6-6",
+    dots: "M5 12h.01M12 12h.01M19 12h.01",
+    info: "M12 11v6M12 7.5v.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",
+  };
+  let { name, size = 24, label }: { name: IconName; size?: number; label?: string } = $props();
+</script>
+
+<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : "true"}>
+  <path d={PATHS[name]} />
+</svg>

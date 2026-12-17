@@ -3,11 +3,13 @@
   import { countOf, defaultInputs, drumsNeedSplit, inputTotals, withAdded, withConnection, withCount, withExtra, withTypicalBand, type InputsRecord } from "./lib/setup";
   import { cleanName, type Setup } from "./lib/setups";
   import { MAIN_WORDS, VENUES, VENUE_LABEL } from "./lib/venue";
-  import { Chip, GlassButton, PrimaryButton, StepDots } from "./ui";
+  import { ActionBar, Banner, Button, Chip, Segmented, Steps, TextField, TopBar } from "./ui";
 
   let { value, onChange, onNext, onBack }: { value: Setup; onChange: (next: Setup) => void; onNext: () => void; onBack: () => void } = $props();
 
   const totals = $derived(inputTotals(value.inputs));
+  // svelte-ignore state_referenced_locally
+  let nameField = $state(value.name);
   let adding = $state(false);
   let extraName = $state("");
 
@@ -35,36 +37,25 @@
   const otherCategories = INPUT_CATEGORIES.slice(1);
 </script>
 
-<section class="screen k-screen">
-  <header class="topbar">
-    <GlassButton size="icon" label="Back" onclick={onBack}>
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-    </GlassButton>
-    <StepDots step={1} />
-    <span class="spacer" aria-hidden="true"></span>
+<section class="page setup">
+  <TopBar onback={onBack}>
+    {#snippet right()}<Steps step={1} />{/snippet}
+  </TopBar>
+
+  <header class="stack">
+    <h1 class="t-title">What is on your stage?</h1>
+    <p class="t-body dim">Tap what you have. Tap again for more than one.</p>
   </header>
 
-  <section class="head">
-    <h1 class="title">What is on your stage?</h1>
-    <p class="lede dim">Tap what you have. Tap again for more than one.</p>
+  <TextField label="Name of this setup" id="setup-name" bind:value={nameField} autocomplete="off" oninput={() => onChange({ ...value, name: nameField })} onblur={() => { nameField = cleanName(nameField, value.name); onChange({ ...value, name: nameField }); }} />
+
+  <section class="stack">
+    <h2 class="t-card">What kind of place</h2>
+    <Segmented label="What kind of place" options={VENUES.map((v) => ({ value: v, label: VENUE_LABEL[v] }))} value={value.venue} onchange={(venue) => onChange({ ...value, venue })} />
   </section>
 
-  <div class="namefield">
-    <label class="label" for="setup-name">Name of this setup</label>
-    <input id="setup-name" class="field" value={value.name} maxlength="40" autocomplete="off" oninput={(e) => onChange({ ...value, name: e.currentTarget.value })} onblur={(e) => onChange({ ...value, name: cleanName(e.currentTarget.value, value.name) })} />
-  </div>
-
-  <section class="section">
-    <h2 class="h3">What kind of place</h2>
-    <div class="chip-row" role="radiogroup" aria-label="What kind of place">
-      {#each VENUES as venue (venue)}
-        <button class="pillbtn" class:on={value.venue === venue} role="radio" aria-checked={value.venue === venue} onclick={() => onChange({ ...value, venue })}>{VENUE_LABEL[venue]}</button>
-      {/each}
-    </div>
-  </section>
-
-  <section class="section">
-    <h2 class="h3">What do you call the main speakers?</h2>
+  <section class="stack">
+    <h2 class="t-card">What do you call the main speakers?</h2>
     <div class="chip-row" role="radiogroup" aria-label="What you call the main speakers">
       {#each MAIN_WORDS as word (word)}
         <button class="pillbtn" class:on={value.mainWord === word} role="radio" aria-checked={value.mainWord === word} onclick={() => onChange({ ...value, mainWord: word })}>{word}</button>
@@ -73,27 +64,27 @@
   </section>
 
   {#if showQuickFill}
-    <button class="btn outline" onclick={() => changeInputs(withTypicalBand(value.inputs))}>Fill in a typical church band</button>
+    <Button onclick={() => changeInputs(withTypicalBand(value.inputs))}>Fill in a typical church band</Button>
   {/if}
 
-  <section class="g cap totals" aria-live="polite">
-    <span class="dim">On your stage</span>
-    <span class="num big">{totals.inputs} inputs</span>
+  <section class="totals" aria-live="polite">
+    <span class="t-small dim">On your stage</span>
+    <span class="num total">{totals.inputs} inputs</span>
   </section>
 
   {#if drumsNeedSplit(value.inputs)}
-    <p class="notice" role="status">Tell Etí which drum mics you have.</p>
+    <Banner tone="warn">Tell Etí which drum mics you have.</Banner>
   {/if}
 
-  <section class="section">
-    <h2 class="h3 group-title">Voices</h2>
+  <section class="stack">
+    <h2 class="t-label dim">Voices</h2>
     <div class="chip-wrap">
       <Chip name={mainVoice.name} detail="pastor and lead" fixed />
     </div>
   </section>
 
-  <section class="section">
-    <h2 class="h3 group-title">More voices</h2>
+  <section class="stack">
+    <h2 class="t-label dim">More voices</h2>
     <div class="chip-wrap">
       {#each moreVoices as item (item.id)}
         {@const n = countOf(value.inputs, item.id)}
@@ -103,8 +94,8 @@
   </section>
 
   {#each otherCategories as category (category.id)}
-    <section class="section">
-      <h2 class="h3 group-title">{category.title}</h2>
+    <section class="stack">
+      <h2 class="t-label dim">{category.title}</h2>
 
       {#if category.id === "drums" && drumsNeedSplit(value.inputs)}
         {@const n = countOf(value.inputs, UNSPLIT_DRUMS.id)}
@@ -135,184 +126,68 @@
   {/each}
 
   {#if adding}
-    <form class="add" onsubmit={(e) => { e.preventDefault(); addExtra(); }}>
-      <label class="h3" for="extra">What is it called?</label>
-      <input id="extra" class="field" bind:value={extraName} maxlength="30" placeholder="Harp" autocomplete="off" />
-      <div class="two">
-        <PrimaryButton size="fix">Add</PrimaryButton>
-        <GlassButton size="fix" onclick={() => { adding = false; extraName = ""; }}>Cancel</GlassButton>
-      </div>
+    <form class="panel" onsubmit={(e) => { e.preventDefault(); addExtra(); }}>
+      <TextField label="What is it called?" id="extra" bind:value={extraName} autocomplete="off" hint="For example: Harp" />
+      <Button variant="primary" type="submit">Add</Button>
+      <Button onclick={() => { adding = false; extraName = ""; }}>Cancel</Button>
     </form>
   {:else}
-    <button class="btn dashed" onclick={() => (adding = true)}>+ Add something else</button>
+    <Button onclick={() => (adding = true)}>Add something else</Button>
   {/if}
-
-  <div class="spacer-bottom" aria-hidden="true"></div>
 </section>
 
-<div class="bar g cap">
-  <GlassButton size="ghost" onclick={() => changeInputs(defaultInputs())}>Start over</GlassButton>
-  <PrimaryButton size="bar" onclick={onNext}>Next: your mixer</PrimaryButton>
-</div>
+<ActionBar>
+  <Button variant="quiet" full={false} onclick={() => changeInputs(defaultInputs())}>Start over</Button>
+  <Button variant="primary" onclick={onNext}>Next: your mixer</Button>
+</ActionBar>
 
 <style>
-  .screen {
-    padding: 0 16px 110px;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-  }
-  .topbar {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 16px 0 0;
-  }
-  .spacer {
-    width: 44px;
-  }
-  .head {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding-top: 6px;
-  }
-  .title {
-    margin: 0;
-    font-size: 30px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-  .lede {
-    margin: 0;
-    font-size: 14px;
-  }
-  .namefield {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .label {
-    font-size: 13px;
-    color: var(--dim);
-  }
-  .field {
-    min-height: 48px;
-    border-radius: 12px;
-    border: 1.5px solid var(--border-strong);
-    background: transparent;
-    color: var(--text);
-    padding: 0 14px;
-    font: inherit;
-    font-size: 16px;
-  }
-  .section {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .h3 {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--dim);
-  }
-  .group-title {
-    margin-bottom: 2px;
+  .setup {
+    padding-bottom: 112px;
   }
   .chip-row,
   .chip-wrap {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--s2);
   }
   .pillbtn {
     min-height: 44px;
-    padding: 0 16px;
-    border-radius: 999px;
-    border: 1.5px solid var(--border-strong);
-    background: none;
-    color: var(--text);
-    font: inherit;
-    cursor: pointer;
-  }
-  .pillbtn.small {
-    min-height: 44px;
-    font-size: 14px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .pillbtn.on {
-    background: var(--text);
-    color: var(--bg);
-    border-color: var(--text);
-  }
-  .connect {
-    display: flex;
-    gap: 8px;
-  }
-  .totals {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 18px;
-    border-radius: 999px;
-  }
-  .big {
-    font-size: 20px;
-    font-weight: 700;
-  }
-  .notice {
-    margin: 0;
-    border: 1px solid var(--acc);
-    border-radius: 14px;
-    padding: 12px 16px;
-    color: var(--acc);
-  }
-  .btn {
-    min-height: 48px;
-    border-radius: 12px;
-    border: 1.5px solid var(--border-strong);
+    padding: 0 var(--s4);
+    border-radius: var(--r-md);
+    border: 1px solid var(--faint);
     background: transparent;
     color: var(--text);
-    font: inherit;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
   }
-  .btn.dashed {
-    border-style: dashed;
-    align-self: flex-start;
-    padding: 0 16px;
-  }
-  .btn.outline {
-    padding: 0 16px;
-  }
-  .add {
+  .pillbtn.small {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
+    align-items: center;
+    gap: var(--s1);
   }
-  .two {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+  .pillbtn.on {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--base);
   }
-  .spacer-bottom {
-    height: 4px;
-  }
-  .bar {
-    position: fixed;
-    left: 16px;
-    right: 16px;
-    bottom: calc(22px + env(safe-area-inset-bottom, 0px));
-    max-width: calc(min(520px, 100vw) - 32px);
-    margin: 0 auto;
-    padding: 6px;
-    border-radius: 999px;
+  .connect {
     display: flex;
-    gap: 6px;
+    gap: var(--s2);
+  }
+  .totals {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    min-height: 48px;
+    padding: 0 var(--s4);
+  }
+  .total {
+    font-size: 20px;
+    font-weight: 700;
   }
 </style>

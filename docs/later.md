@@ -31,7 +31,14 @@ phone and a church PA, so redesign it around that:
 ## Hearing the balance: after PR 6
 
 - A learned balance head. A small network that reads the same spectrum and predicts each input's level directly, trained on multitrack stem datasets mixed at random gains. Check each dataset's licence for training and for shipping the weights before using it; MUSDB18 and similar sets are restricted to research use in places, and church music is not well covered by any of them. Needs recordings from Daniel's church with the stems.
-- Benchmark EfficientAT MobileNet against YAMNet on the S21 FE for recognition accuracy and time per frame, since a better recogniser also helps the balance gate.
+- Benchmark EfficientAT MobileNet against YAMNet on the S21 FE for recognition accuracy and time per frame, since a better recogniser also helps the balance gate. Round 3 measured it on the build machine and on Etí Church Bench (docs/decisions/0003-efficientat-ear.md); the phone figures (time per patch, memory) are still to take, with Chrome remote debugging, and the start-up timing decides per phone until then.
+- Round 3 follow-ups for instrument recognition (numbers in docs/church-bench-results.md):
+  - Move the moments onto mn10's own AudioSet scores so YAMNet can be dropped; that removes one model's time and about 118 MB.
+  - Real church recordings, consented, labelled per hop: the bench is rendered and its talking drum, choir, backing vocals and congregation are built from substitute recordings.
+  - Material for electronic kit, flugelhorn and a plain hand drum (none in open-licence sources found this round); more gong and crowd (under 2 hours each).
+  - The talking-drum glide check is wired but off: in full mixes the pitch tracker locks onto other instruments. A source-separated low band, or a head trained on real talking drum, would be the next try.
+  - Venue line-check templates settle not-sure families; measure that on recorded line checks once Daniel records some.
+  - A phone memory test for the 150 MB budget: nothing holds it today, and YAMNet alone adds about 118 MB on the build machine.
 - Learning the templates from the service itself, with no teaching step, by finding moments when one input plays alone.
 - Teaching on the Home screen as a one-tap "Teach again" for when the band changes.
 - Field check: teach a real band, then raise one fader by 6 dB; the estimate for that part should move by about 6 dB within 2 dB.
@@ -177,3 +184,17 @@ A service that starts in loud worship no longer leaves the gate shut: with no kn
 - A full Live session end-to-end test through a fix and its check.
 - Server verification of Google ID tokens, password reset by email, and sync, with the database (docs/accounts-and-venues.md).
 - Etí Church Bench and everything that depends on it (docs/instrument-recognition.md, "Not done").
+
+## From the design v3 round
+- Contact sheets are made in Chromium on Linux only. Compare them with a real phone in both themes at
+  360 and 412 px wide, and with the system font scale at 130 percent.
+- A dark and a light launch splash (native, see native-batch.md).
+- The Live screen reads the fused instrument frame in the Hearing strip only. The advice engine still
+  reads the older 13 groups; moving it to the contract belongs with the next recognition phase and
+  needs the replay evaluation to be rebuilt on the contract.
+- More bench material for the 14 entries with no test material, and a real church recording
+  (docs/recording-guide-instruments.md). Until then Etí names only the six entries that measured at 70
+  percent precision or better.
+- Physics cues (talking drum, shekere) are not wired into the live reading; wire entry by entry once
+  the bench has material for them.
+- Tablet layout is a centred 480 px column; a two-pane layout for tablets and desktops is not built.

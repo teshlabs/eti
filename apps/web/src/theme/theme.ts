@@ -1,4 +1,4 @@
-import { BASE, DEFAULT_CHOICE, THEMES, isThemeChoice, resolveTheme, type ThemeChoice, type ThemeKey } from "./tokens";
+import { BASE, DEFAULT_CHOICE, THEMES, isThemeChoice, migrateChoice, resolveTheme, type ThemeChoice, type ThemeKey } from "./tokens";
 
 /**
  * The theme store. It only ever changes attributes on the document element, so a switch can never
@@ -14,7 +14,8 @@ const EASE = "cubic-bezier(.2,.8,.2,1)";
 export function readThemeChoice(storage: Pick<Storage, "getItem">): ThemeChoice {
   try {
     const saved = storage.getItem(THEME_STORAGE_KEY);
-    return isThemeChoice(saved) ? saved : DEFAULT_CHOICE;
+    // Someone who chose one of the four earlier themes lands on the nearest of the two new ones.
+    return isThemeChoice(saved) ? saved : migrateChoice(saved);
   } catch {
     // Blocked storage falls back to the default rather than stopping the app.
     return DEFAULT_CHOICE;
