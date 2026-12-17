@@ -28,6 +28,7 @@
       <Button variant="secondary">Secondary</Button>
       <Button variant="quiet">Quiet</Button>
       <Button variant="danger">Danger</Button>
+      <Button variant="danger-quiet">Danger, quiet</Button>
       <Button variant="secondary" size="sm" full={false}>Small</Button>
     </div>
     <div class="row">

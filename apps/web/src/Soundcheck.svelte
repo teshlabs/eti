@@ -203,14 +203,14 @@
 </div>
 
 <ActionBar>
-  <Button variant="quiet" full={false} onclick={skip}>Skip the room check</Button>
+  <Button variant="quiet" full={false} onclick={skip}>Skip check</Button>
   <Button variant="primary" onclick={onStartListening}>Start listening</Button>
 </ActionBar>
 
 <style>
   .block { display: grid; gap: var(--s3); padding: var(--s4); }
   .line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); }
-  .state { font-size: 14px; font-weight: 600; }
+  .state { font-size: 14px; font-weight: 600; white-space: nowrap; }
   .state.warn { color: var(--warn); }
   .state.dim { font-weight: 400; }
   p { margin: 0; }

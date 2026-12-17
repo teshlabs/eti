@@ -4,7 +4,7 @@
 
   /**
    * The button. One primary (the accent, meaning "act on this") per screen; secondary for the other
-   * choices, quiet for the least important, danger for what cannot be undone. States: rest, pressed
+   * choices, quiet for the least important, danger for what cannot be undone, danger-quiet for the way into it. States: rest, pressed
    * (a small shrink on the first frame), focused (accent ring), disabled (dim, no press) and loading
    * (the label stays, a bar runs under it, and the press is ignored so it cannot be sent twice).
    */
@@ -20,7 +20,7 @@
     onclick,
     children,
   }: {
-    variant?: "primary" | "secondary" | "quiet" | "danger";
+    variant?: "primary" | "secondary" | "quiet" | "danger" | "danger-quiet";
     size?: "lg" | "md" | "sm";
     full?: boolean;
     loading?: boolean;
@@ -106,6 +106,13 @@
     background: var(--danger);
     color: var(--base);
     border-color: var(--danger);
+  }
+  /* The way into something that cannot be undone, on a screen about other things: red words only. The
+     solid danger button waits in the dialog that asks again. */
+  .danger-quiet {
+    background: transparent;
+    color: var(--danger);
+    font-weight: 600;
   }
   .btn:disabled {
     opacity: 0.45;

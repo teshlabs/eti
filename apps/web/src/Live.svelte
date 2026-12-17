@@ -296,7 +296,7 @@
   <header class="head">
     <div class="who">
       <h1 class="setupname">{setupName}</h1>
-      <Listening {bars} count={6} active={micPermission !== "denied"} word={alarm ? "Watching" : frame ? listeningLabel(frame.timeSeconds) : "Starting"} />
+      <Listening {bars} count={6} active={micPermission !== "denied"} word={micPermission === "denied" ? "Mic off" : alarm ? "Watching" : frame ? listeningLabel(frame.timeSeconds) : "Starting"} />
     </div>
     <button type="button" class="momentchip" aria-haspopup="dialog" aria-expanded={sheetOpen} onclick={() => (sheetOpen = !sheetOpen)}>
       {momentWordNow}<Icon name="caret" size={18} /><span class="sr-only">. Change what is happening now, or end the service</span>
@@ -335,7 +335,7 @@
     {#if answer.kind === "fix"}
       <p class="t-label tag"><span class="dot" aria-hidden="true"></span>Do this now</p>
     {:else if alarm}
-      <p class="tag danger"><span class="octagon" aria-hidden="true"><Icon name="alert" size={24} /></span><span class="t-card">Feedback{#if answer.note}<span class="tagnote t-small">{answer.note}</span>{/if}</span></p>
+      <p class="tag danger"><span class="octagon" aria-hidden="true"><Icon name="alert" size={24} /></span><span class="t-card">Act now{#if answer.note}<span class="tagnote t-small">{answer.note}</span>{/if}</span></p>
     {:else if answer.kind === "good"}
       <span class="okmark"><Icon name="check" size={28} label="All good" /></span>
     {:else if answer.kind === "result"}
@@ -782,23 +782,32 @@
     box-shadow: none;
     border-color: color-mix(in srgb, var(--danger) 30%, transparent);
   }
+  /* The value keeps to one line; when label and value do not fit side by side the value moves under
+     the label, still right-aligned, instead of breaking mid-phrase. */
   .line-row {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: baseline;
-    gap: var(--s3);
+    column-gap: var(--s3);
+    row-gap: var(--s1);
     min-height: 48px;
     padding: var(--s3) 0;
   }
   .line-row + .line-row {
     border-top: 1px solid var(--line);
   }
+  .line-name {
+    white-space: nowrap;
+  }
   .line-row.wait {
     opacity: 0.55;
   }
   .line-word {
+    margin-left: auto;
     text-align: right;
     font-weight: 600;
+    white-space: nowrap;
   }
   .line-word.act {
     color: var(--danger);

@@ -95,6 +95,17 @@ describe("an uncalibrated phone", () => {
   });
 });
 
+describe("the microphone is off", () => {
+  // Round 4 bug: with the microphone permission refused, the head still said Listening beside the
+  // banner that says Etí cannot hear the room.
+  it("does not say Listening in the head", () => {
+    const body = show(frame({ timeSeconds: 40, status: "clear", tones: [] }), { micPermission: "denied" });
+    const head = body.querySelector("header")!;
+    expect(head.textContent).not.toMatch(/Listening/);
+    expect(head.textContent).toMatch(/Mic off/);
+  });
+});
+
 describe("the colour rule on the Live screen", () => {
   it("with feedback ringing, the danger takes the screen: the answer and the Feedback watch line, and no tiles at all", () => {
     const body = show(frame(ringing));

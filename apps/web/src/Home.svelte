@@ -275,6 +275,7 @@
   }
   .room {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: var(--s3);
@@ -282,6 +283,7 @@
     padding-top: var(--s2);
   }
   .link {
+    white-space: nowrap;
     min-height: var(--touch);
     padding: 0;
     border: 0;

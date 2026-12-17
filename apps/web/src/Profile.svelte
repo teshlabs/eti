@@ -116,7 +116,7 @@
     <Button onclick={onAbout}>About Etí and settings</Button>
     {#if account}
       <Button onclick={onSignOut}>Sign out</Button>
-      <Button variant="danger" onclick={() => begin({ kind: "deleteAccount" })}>Delete account</Button>
+      <Button variant="danger-quiet" onclick={() => begin({ kind: "deleteAccount" })}>Delete account</Button>
     {/if}
   </section>
 </section>
