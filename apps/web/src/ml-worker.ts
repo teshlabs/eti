@@ -3,6 +3,7 @@
 import * as ort from "onnxruntime-web/wasm";
 import wasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
 import {
+  createEfficientAtEar,
   createRecogniser,
   createYamnetRunner,
   EMBEDDING_SIZE,
@@ -15,7 +16,11 @@ import {
   type MlpHeadMeta,
   type OrtLike,
   type RhythmFeatures,
+  type SecondEar,
 } from "@eti/ml";
+
+/** Ears the head may be trained on besides YAMNet, with their embedding sizes. The file sits beside yamnet.onnx. */
+const SECOND_EARS: Record<string, number> = { mn04: 384, mn05: 480, mn10: 960 };
 
 export interface MlInit {
   type: "init";
@@ -75,10 +80,23 @@ async function loadHead(url: string | undefined): Promise<MlpHead | undefined> {
     const metaResponse = await fetch(url);
     if (!metaResponse.ok) return undefined;
     const meta = (await metaResponse.json()) as MlpHeadMeta & { weights?: string };
-    if (meta.ear !== "yamnet" || meta.embedding !== EMBEDDING_SIZE) return undefined;
+    const size = meta.ear === "yamnet" ? EMBEDDING_SIZE : SECOND_EARS[meta.ear];
+    if (size === undefined || meta.embedding !== size) return undefined;
     const weights = await fetch(new URL(meta.weights ?? url.replace(/\.json$/, ".bin"), new URL(url, self.location.href)).href);
     if (!weights.ok) return undefined;
     return parseMlpHead(meta, await weights.arrayBuffer());
+  } catch {
+    return undefined;
+  }
+}
+
+/** The head's own ear, when it is not YAMNet. Any failure drops the head, so the round 2 reading runs instead. */
+async function loadSecondEar(head: MlpHead, headUrl: string): Promise<SecondEar | null | undefined> {
+  if (head.meta.ear === "yamnet") return null;
+  try {
+    const response = await fetch(new URL(`${head.meta.ear}.onnx`, new URL(headUrl, self.location.href)).href);
+    if (!response.ok) return undefined;
+    return await createEfficientAtEar(ort as unknown as OrtLike, new Uint8Array(await response.arrayBuffer()));
   } catch {
     return undefined;
   }
@@ -94,13 +112,16 @@ async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl }: Ml
     const model = new Uint8Array(await response.arrayBuffer());
     const runner = await createYamnetRunner(ort as unknown as OrtLike, model);
     const calibration = await loadCalibration(calibrationUrl);
-    const head = calibration ? await loadHead(headUrl) : undefined;
+    let head = calibration ? await loadHead(headUrl) : undefined;
+    const secondEar = head && headUrl ? await loadSecondEar(head, headUrl) : undefined;
+    if (secondEar === undefined) head = undefined;
     const recogniser = createRecogniser({
       inputRate,
       infer: runner.infer,
       now: () => performance.now(),
       ...(calibration ? { calibration } : {}),
       ...(head ? { head, physicsCutoff: head.meta.physicsCutoff ?? null } : {}),
+      ...(secondEar ? { secondEar } : {}),
       onFrame: (frame) =>
         scope.postMessage({
           type: "result",

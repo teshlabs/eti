@@ -48,6 +48,24 @@ def ear_outputs(sess, wave16):
     return sc, em
 
 
+def efficientat_session(ear):
+    import onnxruntime as ort
+
+    o = ort.SessionOptions()
+    o.intra_op_num_threads = 4
+    return ort.InferenceSession(os.path.join(os.environ.get("ETI_MODELS", "/home/user/data/models"), f"{ear}.onnx"), o)
+
+
+def efficientat_embeddings(sess, wave16, hops):
+    """EfficientAT on the same hops YAMNet reads: 0.96 s windows every 0.48 s, at 32 kHz, as render_bench.py embeds."""
+    a = resample_poly(wave16, 2, 1).astype(np.float32)
+    a = a / max(1e-9, float(np.max(np.abs(a)))) * 0.5
+    win, hop = 30720, 15360
+    a = np.pad(a, (0, win))
+    frames = np.stack([a[i * hop : i * hop + win] for i in range(hops)]).astype(np.float32)
+    return np.vstack([sess.run(["embeddings"], {"audio": frames[i : i + 16]})[0] for i in range(0, hops, 16)])
+
+
 def with_context(e, context):
     n = len(e)
     c = np.cumsum(np.vstack([np.zeros((1, e.shape[1]), np.float32), e]), axis=0)
@@ -75,7 +93,13 @@ class Head:
             if t is None:
                 continue
             a, b = self.r["platt"][n]
-            pred[:, ev.COL[n]] = 1 / (1 + np.exp(-(a * z[:, k] + b))) >= t
+            pred[:, ev.COL[n]] = 1 / (1 + np.exp(-np.clip(a * z[:, k] + b, -50, 50))) >= t
+        if self.r.get("consistent"):
+            for depth in ("instrument", "part"):
+                for n in self.ids:
+                    par = ev.HIER[n]["parent"]
+                    if ev.HIER[n]["depth"] == depth and par in self.ids and self.r["thresholds"].get(par) is not None:
+                        pred[:, ev.COL[n]] &= pred[:, ev.COL[par]]
         return up(pred)
 
 
@@ -150,8 +174,9 @@ def main(argv=None):
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args(argv)
     head = Head(args.head)
-    assert head.r["ear"] == "yamnet", "the real-music check runs the shipped ear"
     sess = yamnet_session()
+    # YAMNet always runs: the before reading needs it. The head's own ear runs too when it is another one.
+    other = None if head.r["ear"] == "yamnet" else efficientat_session(head.r["ear"])
     work = tempfile.mkdtemp()
     report = {}
     for name, source in (("OpenMIC-2018 test", openmic(args.openmic) if os.path.exists(args.openmic) else iter(())),
@@ -163,7 +188,8 @@ def main(argv=None):
             sc, em = ear_outputs(sess, audio)
             if sc is None:
                 continue
-            rows.append([labels, {"after": clip_claims(head.claims(em))}])
+            ear_emb = em if other is None else efficientat_embeddings(other, audio, len(em))
+            rows.append([labels, {"after": clip_claims(head.claims(ear_emb))}])
             spans.append((len(np.concatenate(scores_all)) if scores_all else 0, len(sc)))
             scores_all.append(sc)
             emb_all.append(em)

@@ -43,3 +43,39 @@ describe("the live recogniser with a calibration", () => {
     expect(frames.every((f) => f.instrumentFrame.playing.every((d) => !d.calibrated))).toBe(true);
   });
 });
+
+describe("a second ear for the head", () => {
+  // One-input head: claims shaker when the second ear's first number is 1.
+  const head = {
+    meta: { format: "eti-mlp-head" as const, version: 1 as const, ear: "mn04", ids: ["shaker"], embedding: 1, hidden: 1, context: 2, platt: {}, thresholds: { shaker: 0.5 } },
+    mean: new Float32Array(2),
+    std: new Float32Array([1, 1]),
+    w1: new Float32Array([1, 0]),
+    b1: new Float32Array([0]),
+    w2: new Float32Array([4]),
+    b2: new Float32Array([-2]),
+  };
+
+  it("feeds the head its own ear's embedding, on a window scaled as the bench scaled it", async () => {
+    const windows: Float32Array[] = [];
+    const got: RecogFrame[] = [];
+    const rec = createRecogniser({
+      inputRate: 16000,
+      infer: infer(0),
+      calibration: { bench: "test", entries: {} },
+      head,
+      secondEar: { rate: 32000, window: 30720, embed: async (w) => (windows.push(w), new Float32Array([1])) },
+      onFrame: (f) => got.push(f),
+    });
+    const tone = new Float32Array(1600).map((_, i) => 0.01 * Math.sin((2 * Math.PI * 440 * i) / 16000));
+    for (let i = 0; i < 60; i++) {
+      rec.push(tone);
+      await rec.settle();
+    }
+    expect(windows.length).toBe(got.length);
+    expect(windows[0]?.length).toBe(30720);
+    const last = windows[windows.length - 1] as Float32Array;
+    expect(Math.max(...last.map(Math.abs))).toBeCloseTo(0.5, 2);
+    expect(got[got.length - 1]?.instrumentFrame.playing.map((d) => d.id)).toEqual(["shaker"]);
+  });
+});

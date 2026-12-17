@@ -36,3 +36,26 @@ export async function createYamnetRunner(ort: OrtLike, model: Uint8Array): Promi
     dispose: () => session.release(),
   };
 }
+
+/** EfficientAT's input: 0.96 s of raw audio at 32 kHz, the window YAMNet's patch covers. */
+export const EFFICIENTAT_RATE = 32000;
+export const EFFICIENTAT_WINDOW = 30720;
+
+/**
+ * Runs an EfficientAT ONNX file (mn04, mn05 or mn10, MIT licensed) as the head's second ear. Only the
+ * embedding is used: the moments and the round 2 rules keep reading YAMNet.
+ */
+export async function createEfficientAtEar(ort: OrtLike, model: Uint8Array): Promise<{ rate: number; window: number; embed(window: Float32Array): Promise<Float32Array>; dispose(): Promise<void> }> {
+  const session = await ort.InferenceSession.create(model, { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
+  return {
+    rate: EFFICIENTAT_RATE,
+    window: EFFICIENTAT_WINDOW,
+    async embed(window) {
+      const output = await session.run({ audio: new ort.Tensor("float32", window, [1, EFFICIENTAT_WINDOW]) });
+      const embeddings = output["embeddings"]?.data;
+      if (!(embeddings instanceof Float32Array)) throw new Error("The second ear did not return embeddings");
+      return embeddings;
+    },
+    dispose: () => session.release(),
+  };
+}
