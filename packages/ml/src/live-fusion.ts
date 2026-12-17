@@ -4,6 +4,43 @@ import { atDepth, emptyFrame, instrumentNode, pathTo, type InstrumentDetection, 
 import { createContext, mlpProbabilities, type MlpHead } from "./head-mlp";
 
 /**
+ * Round 4: the music head's verdict on the entries in its `takes`, laid over a frame from the church
+ * reading. It mirrors training/scripts/music_head.py's with_music: the taken entries' columns are
+ * replaced and the rest keep the church reading. A dropped claim leaves its nearest ancestor that the
+ * music head does not take, because in the church reading that ancestor was claimed with it.
+ */
+export function withMusic(frame: InstrumentFrame, probs: Record<string, number>, music: MlpHead): InstrumentFrame {
+  const takes = new Set((music.meta.takes ?? []).filter((id) => instrumentNode(id) && typeof music.meta.thresholds[id] === "number"));
+  if (takes.size === 0) return frame;
+  const claimed: InstrumentDetection[] = [];
+  for (const d of frame.playing) {
+    if (!takes.has(d.id)) {
+      claimed.push(d);
+      continue;
+    }
+    const kept = pathTo(d.id)
+      .slice(0, -1)
+      .reverse()
+      .find((n) => !takes.has(n.id));
+    if (kept) claimed.push(atDepth(d, kept.depth));
+  }
+  for (const id of takes) {
+    const threshold = music.meta.thresholds[id] as number;
+    const p = probs[id];
+    const node = instrumentNode(id);
+    if (node && p !== undefined && p >= threshold) claimed.push({ id, depth: node.depth, confidence: Math.min(1, p), levelDb: null, calibrated: true });
+  }
+  // One claim per id, the most confident; then drop any claim a deeper one already implies.
+  const best = new Map<string, InstrumentDetection>();
+  for (const d of claimed) if ((best.get(d.id)?.confidence ?? -1) < d.confidence) best.set(d.id, d);
+  const unique = [...best.values()];
+  const playing = unique.filter((d) => !unique.some((o) => o.id !== d.id && pathTo(o.id).some((n) => n.id === d.id)));
+  playing.sort((a, b) => b.confidence - a.confidence);
+  const unsure = frame.unsure.filter((f) => !playing.some((d) => instrumentNode(d.id)?.family === f));
+  return { ...frame, playing, unsure };
+}
+
+/**
  * The live recogniser's reading once Etí Church Bench has chosen what to trust. Each entry the bench
  * could measure is decided by fusing the rules (class scores, calibrated) with a small trained head
  * over YAMNet's embedding; entries it could not measure keep the rules alone. Nothing here runs
@@ -125,9 +162,12 @@ export function readHeaded(scores: Float32Array, probs: Record<string, number>, 
  * frames, so a chip never flickers between depths, while a shallower one is taken at once, so Etí
  * never says more than it knows.
  */
-export function createFusedReader(cal: LiveCalibration, holdFrames = 3, mlp: MlpHead | null = null) {
+export function createFusedReader(cal: LiveCalibration, holdFrames = 3, mlp: MlpHead | null = null, music: MlpHead | null = null) {
   const smoother = createDepthSmoother(holdFrames);
   const context = mlp ? createContext(mlp.meta.embedding, mlp.meta.context) : null;
+  // The music head hears the same embedding as the main head (the worker only pairs heads on one ear),
+  // but keeps its own context mean, since its context length may differ.
+  const musicContext = music ? createContext(music.meta.embedding, music.meta.context) : null;
   let shownIds = new Set<string>();
   return {
     read(scores: Float32Array, embedding: ArrayLike<number> | null, timeSeconds: number): InstrumentFrame {
@@ -137,6 +177,7 @@ export function createFusedReader(cal: LiveCalibration, holdFrames = 3, mlp: Mlp
         const head = embedding && cal.head ? headProbabilities(cal.head, embedding) : null;
         raw = readFused(scores, head, timeSeconds, cal);
       }
+      if (music && musicContext && embedding && embedding.length === music.meta.embedding) raw = withMusic(raw, mlpProbabilities(music, musicContext.next(embedding)), music);
       const seen = new Set<string>();
       const playing: InstrumentDetection[] = [];
       for (const d of raw.playing) {
@@ -151,6 +192,7 @@ export function createFusedReader(cal: LiveCalibration, holdFrames = 3, mlp: Mlp
     },
     reset(): void {
       context?.reset();
+      musicContext?.reset();
       for (const id of shownIds) smoother.update(id, null);
       shownIds = new Set();
     },

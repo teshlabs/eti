@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitsBudget } from "./runner";
+import { fitsBudget, musicHeadFor } from "./runner";
 
 describe("fitsBudget", () => {
   it("goes by the median, so one slow run does not decide", () => {
@@ -21,5 +21,13 @@ describe("memoryAllowsSecondEar", () => {
     expect(memoryAllowsSecondEar(3)).toBe(false);
     expect(memoryAllowsSecondEar(4)).toBe(true);
     expect(memoryAllowsSecondEar(undefined)).toBe(true);
+  });
+});
+
+describe("musicHeadFor", () => {
+  it("picks the music head on the ear the church head runs on", () => {
+    expect(musicHeadFor("/models/music-head.json", "mn10")).toBe("/models/music-head.json");
+    expect(musicHeadFor("/models/music-head.json", "yamnet")).toBe("/models/music-head-yamnet.json");
+    expect(musicHeadFor("/models/music-head.json", null)).toBeUndefined();
   });
 });

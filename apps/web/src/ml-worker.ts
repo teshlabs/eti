@@ -8,6 +8,7 @@ import {
   createYamnetRunner,
   fitsBudget,
   memoryAllowsSecondEar,
+  musicHeadFor,
   EFFICIENTAT_WINDOW,
   EMBEDDING_SIZE,
   parseMlpHead,
@@ -36,6 +37,11 @@ export interface MlInit {
   headUrl?: string;
   /** A head on YAMNet's own embedding, used when the main head's second ear is too slow on this phone. */
   fallbackHeadUrl?: string;
+  /**
+   * Round 4's music head. The worker loads the one on the ear the church head ended up on: this file for
+   * the second ear, its "-yamnet" twin for YAMNet. Missing or mismatched: the round 3 reading, unchanged.
+   */
+  musicHeadUrl?: string;
 }
 
 /** What the page needs from one result. The 521 scores and the embedding stay in the worker. */
@@ -121,7 +127,7 @@ async function timeBothEars(infer: (patches: Float32Array, count: number) => Pro
   return times;
 }
 
-async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl, fallbackHeadUrl }: MlInit): Promise<void> {
+async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl, fallbackHeadUrl, musicHeadUrl }: MlInit): Promise<void> {
   try {
     ort.env.wasm.wasmPaths = { wasm: wasmUrl };
     // One thread: the page is not cross-origin isolated, and the model is small enough for it.
@@ -142,6 +148,12 @@ async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl, fall
       if (head && head.meta.ear !== "yamnet") head = undefined;
       secondEar = head ? null : undefined;
     }
+    // The music head must hear exactly what the church head hears, so it is paired by ear and never
+    // brings a second ear of its own.
+    const ear = secondEar ? (head?.meta.ear ?? null) : "yamnet";
+    const musicUrl = musicHeadUrl && calibration ? musicHeadFor(musicHeadUrl, ear) : undefined;
+    const loadedMusic = musicUrl ? await loadHead(musicUrl) : undefined;
+    const music = loadedMusic && loadedMusic.meta.ear === ear && (loadedMusic.meta.takes?.length ?? 0) > 0 ? loadedMusic : undefined;
     const recogniser = createRecogniser({
       inputRate,
       infer: runner.infer,
@@ -149,6 +161,7 @@ async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl, fall
       ...(calibration ? { calibration } : {}),
       ...(head ? { head, physicsCutoff: head.meta.physicsCutoff ?? null } : {}),
       ...(secondEar ? { secondEar } : {}),
+      ...(music ? { music } : {}),
       onFrame: (frame) =>
         scope.postMessage({
           type: "result",

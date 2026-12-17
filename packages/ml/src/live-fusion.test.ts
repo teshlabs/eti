@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { classIndex } from "./classes";
 import { EMBEDDING_SIZE } from "./recognise";
 import { readEntries } from "./entry-rules";
-import { createFusedReader, headProbabilities, readFused, readHeaded, rulesCalibration, type HeadWeights, type LiveCalibration } from "./live-fusion";
-import { mlpProbabilities } from "./head-mlp";
+import { createFusedReader, headProbabilities, readFused, readHeaded, rulesCalibration, withMusic, type HeadWeights, type LiveCalibration } from "./live-fusion";
+import { mlpProbabilities, type MlpHead } from "./head-mlp";
+import { emptyFrame, type InstrumentFrame } from "./instruments";
 
 // A head with one weight row per id: the first embedding number decides it, so a test can switch an entry on and off.
 const head = (ids: string[]): HeadWeights => ({ ids, weights: ids.map(() => [8, ...new Array<number>(EMBEDDING_SIZE - 1).fill(0)]), bias: ids.map(() => -4) });
@@ -149,5 +150,77 @@ describe("round 3: the trained head decides what it was calibrated for", () => {
   it("without the head, reads exactly as round 2 did", () => {
     const withHead = createFusedReader(cal, 1, null).read(quiet(), null, 1);
     expect(withHead).toEqual(readFused(quiet(), null, 1, cal));
+  });
+});
+
+describe("withMusic (round 4 music head)", () => {
+  // One input number: x = 1 gives p ~ 0.88 for every id, x = 0 gives p ~ 0.12.
+  const music = (thresholds: Record<string, number | null>, takes?: string[]): MlpHead => {
+    const ids = Object.keys(thresholds);
+    return {
+      meta: { format: "eti-mlp-head", version: 1, ear: "yamnet", ids, embedding: 1, hidden: 1, context: 2, platt: {}, thresholds, ...(takes ? { takes } : {}) },
+      mean: new Float32Array(2),
+      std: new Float32Array([1, 1]),
+      w1: new Float32Array([1, 0]),
+      b1: new Float32Array([0]),
+      w2: new Float32Array(new Array<number>(ids.length).fill(4)),
+      b2: new Float32Array(new Array<number>(ids.length).fill(-2)),
+    };
+  };
+  const frame = (ids: Array<[string, "family" | "instrument" | "part", number]>): InstrumentFrame => ({
+    ...emptyFrame(5, false),
+    playing: ids.map(([id, depth, confidence]) => ({ id, depth, confidence, levelDb: null, calibrated: true })),
+  });
+
+  it("changes nothing when the head takes no entry", () => {
+    const f = frame([["acoustic-piano", "instrument", 0.9]]);
+    expect(withMusic(f, { "acoustic-piano": 0.01 }, music({ "acoustic-piano": 0.5 }))).toBe(f);
+    expect(withMusic(f, { "acoustic-piano": 0.01 }, music({ "acoustic-piano": 0.5 }, []))).toBe(f);
+  });
+
+  it("claims a taken entry the church reading missed", () => {
+    const out = withMusic(frame([["lead-vocal", "instrument", 0.8]]), { organ: 0.9 }, music({ organ: 0.5 }, ["organ"]));
+    expect(out.playing.map((d) => d.id).sort()).toEqual(["lead-vocal", "organ"]);
+  });
+
+  it("drops a taken entry it does not hear, keeping the family the church reading also claimed", () => {
+    const out = withMusic(frame([["acoustic-piano", "instrument", 0.9]]), { "acoustic-piano": 0.2 }, music({ "acoustic-piano": 0.5 }, ["acoustic-piano"]));
+    expect(out.playing.map((d) => [d.id, d.depth])).toEqual([["keys", "family"]]);
+  });
+
+  it("drops the family too when it takes the family and does not hear it", () => {
+    const head = music({ keys: 0.5, "acoustic-piano": 0.5 }, ["keys", "acoustic-piano"]);
+    const out = withMusic(frame([["acoustic-piano", "instrument", 0.9]]), { keys: 0.1, "acoustic-piano": 0.1 }, head);
+    expect(out.playing).toHaveLength(0);
+  });
+
+  it("leaves entries it does not take alone, even when it hears them", () => {
+    const out = withMusic(frame([]), { organ: 0.99, "acoustic-piano": 0.99 }, music({ organ: 0.5, "acoustic-piano": 0.5 }, ["organ"]));
+    expect(out.playing.map((d) => d.id)).toEqual(["organ"]);
+  });
+
+  it("never takes an entry whose threshold is null or that is not in the hierarchy", () => {
+    const f = frame([["organ", "instrument", 0.7]]);
+    expect(withMusic(f, { organ: 0.01 }, music({ organ: null }, ["organ"]))).toBe(f);
+    expect(withMusic(f, { "not-an-entry": 0.99 }, music({ "not-an-entry": 0.5 }, ["not-an-entry"]))).toBe(f);
+  });
+
+  it("keeps the deeper claim when both readings name the same family", () => {
+    const out = withMusic(frame([["keys", "family", 0.6]]), { organ: 0.9 }, music({ organ: 0.5 }, ["organ"]));
+    expect(out.playing.map((d) => d.id)).toEqual(["organ"]);
+    expect(out.unsure).not.toContain("keys");
+  });
+
+  it("is laid over the fused reading by the live reader, and off without the head", () => {
+    const cal: LiveCalibration = { bench: "test", entries: {} };
+    const withHead = createFusedReader(cal, 1, null, music({ organ: 0.5 }, ["organ"]));
+    const without = createFusedReader(cal, 1, null);
+    const e = new Float32Array([1]);
+    // The depth smoother shows the family first and the instrument once the claim has held.
+    expect(withHead.read(quiet(), e, 1).playing.map((d) => d.id)).toEqual(["keys"]);
+    expect(withHead.read(quiet(), e, 2).playing.map((d) => d.id)).toEqual(["organ"]);
+    expect(without.read(quiet(), e, 1).playing).toHaveLength(0);
+    // An embedding of another size (another ear) leaves the music head out rather than misread it.
+    expect(createFusedReader(cal, 1, null, music({ organ: 0.5 }, ["organ"])).read(quiet(), new Float32Array(4), 1).playing).toHaveLength(0);
   });
 });

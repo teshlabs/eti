@@ -81,6 +81,11 @@ export interface RecogniserOptions {
   physicsCutoff?: number | null;
   /** The head's own ear when it is not YAMNet. Absent: YAMNet's embedding feeds the head. */
   secondEar?: SecondEar;
+  /**
+   * Round 4's music head, on the same ear as `head` (or YAMNet when there is no head). It decides only
+   * the entries in its `takes`. Absent: the round 3 reading, unchanged.
+   */
+  music?: MlpHead;
 }
 
 const RATE = 16000;
@@ -93,7 +98,7 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
   const resampler = createResampler(options.inputRate);
   const frontend = createMelFrontend();
   const rhythm = createRhythmTracker();
-  const fused = options.calibration ? createFusedReader(options.calibration, 3, options.head ?? null) : null;
+  const fused = options.calibration ? createFusedReader(options.calibration, 3, options.head ?? null, options.music ?? null) : null;
 
   const cutoff = options.physicsCutoff ?? null;
   const second = options.secondEar ?? null;
