@@ -43,6 +43,11 @@ describe("nativeSatisfies", () => {
   it("ignores a prerelease suffix on either side", () => {
     expect(nativeSatisfies("0.0.0-debug.483", "0.0.0")).toBe(true);
   });
+  it("reads a release APK named after its tag, and holds back the APKs from before the native batch", () => {
+    expect(nativeSatisfies("v1.0.0", "1.0.0")).toBe(true);
+    expect(nativeSatisfies("1.0.0-debug.90", "1.0.0")).toBe(true);
+    expect(nativeSatisfies("0.0.0-debug.89", "1.0.0")).toBe(false);
+  });
 });
 
 describe("checkForUpdate", () => {

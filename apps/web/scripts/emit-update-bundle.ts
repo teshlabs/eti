@@ -12,10 +12,12 @@ import { versionString } from "../src/lib/update-version";
 // this build's own output (dist/updates/), so Cloudflare's existing git-triggered deploy of
 // apps/web/dist serves both with no extra CI step and no new secret.
 
-// The minimum native (installed APK) version a bundle needs. "0.0.0" means every native install
-// satisfies it, which is true until a future bundle calls a native API the current APK lacks --
-// bump this only then, to the native versionName that first has it.
-const MIN_NATIVE_VERSION = "0.0.0";
+// The minimum native (installed APK) version a bundle needs. Bumped once, to 1.0.0, for the native
+// batch in docs/native-batch.md (Google sign-in through Android, the v4 page colour, the fixed debug
+// key): APKs from then on are named 1.0.0-debug.N or v1.x.y, so every one of them satisfies it, and an
+// older 0.0.0 APK is told to install the new app once. Bump again only when a bundle needs a native
+// API that 1.0.0 lacks.
+const MIN_NATIVE_VERSION = "1.0.0";
 
 function commitSha(): string {
   for (const name of ["GITHUB_SHA", "CF_PAGES_COMMIT_SHA", "WORKERS_CI_COMMIT_SHA"]) {

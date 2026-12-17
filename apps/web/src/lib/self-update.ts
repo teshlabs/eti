@@ -71,7 +71,8 @@ export function isNewerVersion(candidate: string, current: string): boolean {
  * reads as 0, so "0.0.0-debug.1" against a minimum of "0.0.0" is never wrongly blocked. */
 export function nativeSatisfies(native: string, minNativeVersion: string): boolean {
   const parts = (v: string): [number, number, number] => {
-    const m = /^(\d+)\.(\d+)\.(\d+)/.exec(v);
+    // A release APK is named after its tag, so a leading v ("v1.0.0") is allowed.
+    const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(v);
     return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
   };
   const [an, bn, cn] = parts(native);

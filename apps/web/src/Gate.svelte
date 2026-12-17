@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Button, Icon, IconButton, Listening, Mark, Segmented, TextField } from "./ui";
-  import { drawGoogleButton } from "./lib/accounts/google-button";
+  import { drawGoogleButton, nativeGoogle } from "./lib/accounts/google-button";
   import { googleClientId } from "./lib/accounts/google";
   import { MIN_PASSWORD_LENGTH, EMAIL_PATTERN, cleanEmail, passwordStrength } from "./lib/accounts/password";
   import type { AccountService } from "./lib/accounts/service";
@@ -35,6 +35,22 @@
   let googleHost = $state<HTMLElement | null>(null);
 
   const clientId = googleClientId();
+  // The Android app signs in through Android itself; null on the web and on an APK without the plugin.
+  const native = clientId ? nativeGoogle() : null;
+  const nativeSignIn = (): void =>
+    void run(async () => {
+      let token: string;
+      try {
+        token = await (native as NonNullable<typeof native>).signIn(clientId as string);
+      } catch {
+        // Closing Google's sheet lands here too, so the words stay calm.
+        googleNote = "Google sign-in did not finish. Try again, or use email.";
+        return;
+      }
+      googleNote = "";
+      await svc.signInGoogle(token);
+      await afterSignIn();
+    });
   const strength = $derived(passwordStrength(password));
   const emailProblem = $derived(touched["email"] && !EMAIL_PATTERN.test(cleanEmail(email)) ? "That email address does not look right." : "");
   const passwordProblem = $derived(touched["password"] && password.length < MIN_PASSWORD_LENGTH ? `Use at least ${MIN_PASSWORD_LENGTH} characters.` : "");
@@ -137,7 +153,7 @@
       googleNote = "Google sign-in is being set up. Use email for now, or continue without an account.";
       return;
     }
-    if (!googleHost) return;
+    if (native || !googleHost) return;
     try {
       await drawGoogleButton(googleHost, clientId, (token) =>
         void run(async () => {
@@ -145,8 +161,11 @@
           await afterSignIn();
         }),
       );
-    } catch {
-      googleNote = "Google sign-in needs the internet. Email and guest still work offline.";
+    } catch (e) {
+      googleNote =
+        e instanceof Error && e.message === "needs-new-app"
+          ? "Google sign-in needs the newest version of the Etí app. Email and guest work here."
+          : "Google sign-in needs the internet. Email and guest still work offline.";
     }
   }
   $effect(() => {
@@ -167,7 +186,9 @@
       <div class="live"><Listening active={false} count={9} word="Ready" /></div>
     </div>
     <div class="stack">
-      {#if clientId}<div class="google" bind:this={googleHost} aria-label="Continue with Google"></div>{/if}
+      {#if clientId && native}
+        <Button size="lg" onclick={nativeSignIn} disabled={busy}>Continue with Google</Button>
+      {:else if clientId}<div class="google" bind:this={googleHost} aria-label="Continue with Google"></div>{/if}
       {#if googleNote}<p class="t-small dim note" role="status">{googleNote}</p>{/if}
       {#if error}<p class="t-small problem note" role="alert">{error}</p>{/if}
       <Button variant="primary" size="lg" onclick={() => show("signin")}>Sign in with email</Button>

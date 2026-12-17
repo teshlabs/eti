@@ -52,9 +52,9 @@ on yet" instead of promising a mail.
    Variables and Secrets: add a build variable `VITE_ACCOUNTS_URL` with the address from step 1.
    Rebuild (any push does it).
 3. Google sign-in on the server (after docs/google-sign-in.md): in the `eti-accounts` Worker,
-   Settings, Variables and Secrets, add a secret `GOOGLE_CLIENT_IDS` with the web client id, and the
-   Android client id after a comma once it exists. Until then Google sign-in keeps working on the
-   phone as it does today.
+   Settings, Variables and Secrets, add a secret `GOOGLE_CLIENT_IDS` with the web client id. The
+   Android app's tokens carry the web client id too, so one id covers both. Until then Google sign-in
+   keeps working on the phone as it does today.
 4. Password reset mail, only once you own a domain:
    - make a Resend account, add and verify the domain, create an API key;
    - add it to the `eti-accounts` Worker as a secret `RESEND_API_KEY`;
