@@ -26,6 +26,7 @@
   import { readDeveloperMode, writeDeveloperMode } from "./lib/developer-mode";
   import Recordings from "./Recordings.svelte";
   import Labelling from "./Labelling.svelte";
+  import Review from "./Review.svelte";
   import Calibrate from "./Calibrate.svelte";
   import Live from "./Live.svelte";
   import {
@@ -791,6 +792,8 @@
     />
   {:else if view === "label" && developerMode}
     <Labelling onBack={() => goBack("main")} />
+  {:else if view === "review" && developerMode}
+    <Review onBack={() => goBack("about")} />
   {:else if view === "calibrate"}
     <Calibrate
       current={calibration}
@@ -847,6 +850,7 @@
       {wrongCount}
       onWrongShare={() => void shareWrongLog()}
       onWrongDelete={() => void deleteWrongLog()}
+      onReview={() => go("review")}
       isNative={Capacitor.isNativePlatform()}
       updateVersion={updateBundleVersion}
       nativeVersion={updateNativeVersion}

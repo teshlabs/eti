@@ -9,6 +9,7 @@ export type View =
   | "soundcheck"
   | "teach"
   | "label"
+  | "review"
   | "report"
   | "learn"
   | "learnTopic"
@@ -38,6 +39,8 @@ export function backStepFor(view: View, reportOrigin: "home" | "reports"): BackS
       return { tab: "live", view: "main" };
     case "label":
       return { view: "main" };
+    case "review":
+      return { view: "about" };
     case "calibrate":
       return { view: "about" };
     case "about":

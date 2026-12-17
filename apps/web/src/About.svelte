@@ -27,6 +27,7 @@
     wrongCount = 0,
     onWrongShare = () => {},
     onWrongDelete = () => {},
+    onReview = () => {},
     isNative,
     updateVersion,
     nativeVersion,
@@ -56,6 +57,8 @@
     wrongCount?: number;
     onWrongShare?: () => void;
     onWrongDelete?: () => void;
+    /** Developer: open the review of the 57 situations and 50 problems. */
+    onReview?: () => void;
     isNative: boolean;
     updateVersion: string;
     nativeVersion: string;
@@ -239,6 +242,8 @@
           {/each}
         </ListGroup>
       {/if}
+      <p class="t-small dim">Review the advice: the 57 written-down situations and the 50 problems, one at a time, with what Etí says now. Your verdicts stay on this phone until you share them.</p>
+      <Button onclick={onReview}>Review the advice</Button>
       <Button onclick={onDisableDeveloper}>Turn developer mode off</Button>
     </section>
   {/if}

@@ -1,5 +1,6 @@
 import { loadSetting, saveSetting, deleteSetting } from "./settings";
-import { browserDownload, type ShareTargets } from "./report-share";
+import type { ShareTargets } from "./report-share";
+import { shareText, type ShareTextResult } from "./share-text";
 
 /**
  * "That's wrong": when a volunteer says a suggestion was wrong, Etí keeps which one and why, so the
@@ -109,22 +110,6 @@ export function wrongToText(entries: WrongEntry[]): string {
   return JSON.stringify({ kind: "eti-thats-wrong", summary: wrongSummary(entries), entries }, null, 2);
 }
 
-export async function shareWrong(entries: WrongEntry[], t: Pick<ShareTargets, "navigator"> & { download?: ShareTargets["download"] }): Promise<"shared" | "copied" | "downloaded" | "cancelled"> {
-  const text = wrongToText(entries);
-  if (t.navigator.share) {
-    try {
-      await t.navigator.share({ title: "Etí: what was wrong", text });
-      return "shared";
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return "cancelled";
-    }
-  }
-  try {
-    await t.navigator.clipboard?.writeText(text);
-    if (t.navigator.clipboard) return "copied";
-  } catch {
-    // Fall through to the download.
-  }
-  (t.download ?? browserDownload)(new Blob([text], { type: "application/json" }), "eti-thats-wrong.json");
-  return "downloaded";
+export async function shareWrong(entries: WrongEntry[], t: Pick<ShareTargets, "navigator"> & { download?: ShareTargets["download"] }): Promise<ShareTextResult> {
+  return shareText(wrongToText(entries), "Etí: what was wrong", "eti-thats-wrong.json", t);
 }

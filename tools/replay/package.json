@@ -15,7 +15,9 @@
     "fetch": "tsx src/fetch-cli.ts",
     "eval": "tsx src/eval-cli.ts ../../docs/eval/situations.json",
     "service": "tsx src/service-cli.ts",
-    "lab": "tsx src/lab-cli.ts"
+    "lab": "tsx src/lab-cli.ts",
+    "review-data": "tsx src/review-data-cli.ts",
+    "review-apply": "tsx src/review-apply-cli.ts"
   },
   "dependencies": {
     "@eti/engine": "*",

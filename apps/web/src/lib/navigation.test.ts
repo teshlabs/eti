@@ -7,6 +7,7 @@ describe("backStepFor", () => {
       ["mixer", "home", "setup"],
       ["soundcheck", "home", "mixer"],
       ["label", "home", "main"],
+      ["review", "home", "about"],
       ["calibrate", "home", "about"],
       ["about", "home", "main"],
       ["learnTopic", "home", "learn"],
