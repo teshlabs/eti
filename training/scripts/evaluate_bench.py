@@ -86,14 +86,19 @@ def truth(key):
     return levels > -40.5, levels
 
 
-def train_head(x, y, vx, vy, hidden, epochs=60, seed=0):
+def train_head(x, y, vx, vy, hidden, epochs=60, seed=0, mask=None, vmask=None):
     import torch
 
     torch.manual_seed(seed)
-    mean, std = x.mean(0), x.std(0) + 1e-3
-    xt = torch.from_numpy((x - mean) / std)
+    # Embeddings are stored as float16; statistics in float64 would make the inputs float64, which torch's float32 layers refuse.
+    mean, std = x.mean(0, dtype=np.float64).astype(np.float32), (x.std(0, dtype=np.float64) + 1e-3).astype(np.float32)
+    xt = torch.from_numpy(((x - mean) / std).astype(np.float32))
     yt = torch.from_numpy(y.astype(np.float32))
-    vxt = torch.from_numpy((vx - mean) / std)
+    # A mask of 0 leaves a hop out of one entry's loss: present, but too far under the mix to be a fair
+    # example either way. Without a mask every hop counts.
+    mt = torch.from_numpy((np.ones(y.shape) if mask is None else mask).astype(np.float32))
+    vmt = torch.from_numpy((np.ones(vy.shape) if vmask is None else vmask).astype(np.float32))
+    vxt = torch.from_numpy(((vx - mean) / std).astype(np.float32))
     vyt = torch.from_numpy(vy.astype(np.float32))
     d = x.shape[1]
     k = y.shape[1]
@@ -103,7 +108,10 @@ def train_head(x, y, vx, vy, hidden, epochs=60, seed=0):
         net = torch.nn.Sequential(torch.nn.Dropout(0.1), torch.nn.Linear(d, k))
     pos = yt.mean(0).clamp(1e-3, 0.999)
     weight = ((1 - pos) / pos).clamp(1, 20).sqrt()  # rare entries count for more, but not so much that precision collapses
-    loss_fn = torch.nn.BCEWithLogitsLoss(pos_weight=weight)
+    bce = torch.nn.BCEWithLogitsLoss(pos_weight=weight, reduction="none")
+
+    def loss_fn(z, t, m):
+        return (bce(z, t) * m).sum() / m.sum().clamp(min=1)
     opt = torch.optim.AdamW(net.parameters(), lr=1e-3, weight_decay=1e-3)
     best, best_state, bad = 1e9, None, 0
     batch = 1024
@@ -113,12 +121,12 @@ def train_head(x, y, vx, vy, hidden, epochs=60, seed=0):
         for i in range(0, len(xt), batch):
             idx = perm[i : i + batch]
             opt.zero_grad()
-            loss = loss_fn(net(xt[idx]), yt[idx])
+            loss = loss_fn(net(xt[idx]), yt[idx], mt[idx])
             loss.backward()
             opt.step()
         net.eval()
         with torch.no_grad():
-            vl = float(loss_fn(net(vxt), vyt))
+            vl = float(loss_fn(net(vxt), vyt, vmt))
         if vl < best - 1e-4:
             best, best_state, bad = vl, {k_: v.clone() for k_, v in net.state_dict().items()}, 0
         else:
@@ -136,7 +144,7 @@ def logits(net, mean, std, x):
     with torch.no_grad():
         out = []
         for i in range(0, len(x), 8192):
-            out.append(net(torch.from_numpy((x[i : i + 8192] - mean) / std)).numpy())
+            out.append(net(torch.from_numpy(((x[i : i + 8192] - mean) / std).astype(np.float32))).numpy())
     return np.vstack(out)
 
 
@@ -251,17 +259,26 @@ def main(argv=None):
     ap.add_argument("--hidden", type=int, default=256)
     ap.add_argument("--context", type=int, default=4)
     ap.add_argument("--before", default="")
+    ap.add_argument("--label-db", type=float, default=None,
+                    help="leave out of training (not of scoring) hops where an entry plays more than this many dB under the loudest")
+    ap.add_argument("--floor", type=float, default=PRECISION_TARGET, help="validation precision a threshold must reach")
+    ap.add_argument("--consistent", action="store_true", help="an entry is claimed only when its family is claimed too")
     args = ap.parse_args(argv)
     os.makedirs(args.out, exist_ok=True)
     tr = load_split(args.bench, "train", args.ear, args.context)
     va = load_split(args.bench, "val", args.ear, args.context)
     te = load_split(args.bench, "test", args.ear, args.context)
-    ytr, _ = truth(tr[1])
-    yva, _ = truth(va[1])
+    ytr, ltr = truth(tr[1])
+    yva, lva = truth(va[1])
     yte, lte = truth(te[1])
     trained = [n for n in IDS if ytr[:, COL[n]].sum() >= 200 and yva[:, COL[n]].sum() >= 20]
     cols = [COL[n] for n in trained]
-    net, mean, std, vloss = train_head(tr[0], ytr[:, cols], va[0], yva[:, cols], args.hidden)
+    mtr = mva = None
+    if args.label_db is not None:
+        def quiet(y, lv):
+            return ~(y & (lv < lv.max(axis=1, keepdims=True) - args.label_db))
+        mtr, mva = quiet(ytr, ltr)[:, cols], quiet(yva, lva)[:, cols]
+    net, mean, std, vloss = train_head(tr[0], ytr[:, cols], va[0], yva[:, cols], args.hidden, mask=mtr, vmask=mva)
     zv, zt = logits(net, mean, std, va[0]), logits(net, mean, std, te[0])
     cal, thresholds = {}, {}
     pt = np.zeros((len(te[0]), len(IDS)), dtype=np.float32)
@@ -269,12 +286,19 @@ def main(argv=None):
         a, b = platt(zv[:, k], yva[:, COL[n]].astype(float))
         cal[n] = (a, b)
         pv = 1 / (1 + np.exp(-(a * zv[:, k] + b)))
-        thresholds[n] = choose_threshold(pv, yva[:, COL[n]])
+        thresholds[n] = choose_threshold(pv, yva[:, COL[n]], floor=args.floor)
         pt[:, COL[n]] = 1 / (1 + np.exp(-(a * zt[:, k] + b)))
     pred = np.zeros_like(yte)
     for n in trained:
         if thresholds[n] is not None:
             pred[:, COL[n]] = pt[:, COL[n]] >= thresholds[n]
+    if args.consistent:
+        # Walk families first, so a part needs its instrument and its instrument needs its family.
+        for depth in ("instrument", "part"):
+            for n in trained:
+                par = HIER[n]["parent"]
+                if HIER[n]["depth"] == depth and par in trained and thresholds.get(par) is not None:
+                    pred[:, COL[n]] &= pred[:, COL[par]]
     after = score(pred, yte, lte)
     calib = {n: ece(pt[:, COL[n]], yte[:, COL[n]].astype(float)) for n in trained}
     hours = len(te[0]) * 0.48 / 3600
@@ -288,7 +312,7 @@ def main(argv=None):
              and after[n]["tp"] >= MIN_TP and (after[n]["recall_near"] or 0) >= RECALL_TARGET]
     with_material = [n for n in IDS if HIER[n]["depth"] != "family" and material[n] > 0]
     conf = confusion(pred, yte, trained)
-    results = {"ear": args.ear, "hidden": args.hidden, "context": args.context, "val_loss": vloss, "test_hours": hours, "hops": len(te[0]),
+    results = {"ear": args.ear, "hidden": args.hidden, "context": args.context, "label_db": args.label_db, "floor": args.floor, "consistent": args.consistent, "val_loss": vloss, "test_hours": hours, "hops": len(te[0]),
                "train_hours": len(tr[0]) * 0.48 / 3600, "val_hours": len(va[0]) * 0.48 / 3600,
                "trained": trained, "thresholds": thresholds, "platt": cal, "ece": calib, "after": after, "before": before,
                "named": named, "with_test_material": with_material, "test_material_hours": material, "all_material_hours": material_all,
