@@ -91,7 +91,8 @@ export function readFused(scores: Float32Array, head: Record<string, number> | n
 export function readHeaded(scores: Float32Array, probs: Record<string, number>, timeSeconds: number, cal: LiveCalibration, head: MlpHead): InstrumentFrame {
   const base = readEntries(scores, timeSeconds, rulesCalibration(cal));
   const rules = new Set(head.meta.rulesFor ?? []);
-  const decided = new Set(head.meta.ids.filter((id) => instrumentNode(id) && !rules.has(id)));
+  // An entry whose threshold is null can never be claimed by the head, so the rules keep it rather than fall silent.
+  const decided = new Set(head.meta.ids.filter((id) => instrumentNode(id) && !rules.has(id) && head.meta.thresholds[id] !== null && head.meta.thresholds[id] !== undefined));
   const claimed: InstrumentDetection[] = base.playing.filter((d) => !decided.has(d.id));
   const passes = (id: string): boolean => {
     const threshold = head.meta.thresholds[id];

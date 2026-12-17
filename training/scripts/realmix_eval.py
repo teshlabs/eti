@@ -29,6 +29,7 @@ HERE = os.path.dirname(__file__)
 IRMAS = {"cel": "cello", "cla": "clarinet", "flu": "flute", "gac": "acoustic-guitar", "gel": "electric-guitar", "org": "organ",
          "pia": "acoustic-piano", "sax": "saxophone", "tru": "trumpet", "vio": "violin", "voi": "voices"}
 HOLD = 1 / 3
+MIN_SELECT_CLIPS = 20
 
 
 def yamnet_session():
@@ -163,7 +164,9 @@ def choose_rules(r):
     chosen = set()
     for node, a in r["after"].items():
         b = (r["before"] or {}).get(node)
-        if b and value(b) > value(a):
+        # Too few real clips with the entry to show the head is better: the reading the app had stays.
+        # (Added after the first real-mix test run, where organ went to the head on 16 clips and was worse.)
+        if b and (value(b) > value(a) or a["pos"] < MIN_SELECT_CLIPS):
             chosen |= ev.DESC[node]
     return sorted(chosen)
 
@@ -202,7 +205,10 @@ def main(argv=None):
     work = tempfile.mkdtemp()
     report = {}
     rules_for = set(json.load(open(args.rules_for))["rules_for"]) if args.rules_for else set()
-    rule_cols = [ev.COL[n] for n in rules_for]
+    if rules_for:
+        # As in the app: the rules also keep every entry the head cannot claim (not trained, or a null threshold).
+        rules_for |= {n for n in ev.IDS if head.r["thresholds"].get(n) is None}
+    rule_cols = [ev.COL[n] for n in sorted(rules_for)]
     if args.select:
         sources = (("OpenMIC-2018 train, selection clips", openmic(args.select)),)
     else:

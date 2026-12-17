@@ -38,6 +38,8 @@ def main(argv=None):
     assert len(yam[0]) == len(true), "the test split changed since the run"
     rules = ev.before_reading(cal, yam[2], yam[0], tempfile.mkdtemp())
     rules_for = json.load(open(selection))["rules_for"]
+    # As in the app: the rules also keep every entry the head cannot claim (not trained, or a null threshold).
+    rules_for = sorted(set(rules_for) | {n for n in ev.IDS if r["thresholds"].get(n) is None})
     shipped = head.copy()
     cols = [ev.COL[n] for n in rules_for]
     shipped[:, cols] = rules[:, cols]

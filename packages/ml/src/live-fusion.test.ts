@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { classIndex } from "./classes";
 import { EMBEDDING_SIZE } from "./recognise";
+import { readEntries } from "./entry-rules";
 import { createFusedReader, headProbabilities, readFused, readHeaded, rulesCalibration, type HeadWeights, type LiveCalibration } from "./live-fusion";
 import { mlpProbabilities } from "./head-mlp";
 
@@ -133,6 +134,12 @@ describe("round 3: the trained head decides what it was calibrated for", () => {
     const ruled = { ...head, meta: { ...head.meta, rulesFor: ["shaker"] } };
     // The rules hear nothing in silence, so the head's confident shaker is not said.
     expect(readHeaded(quiet(), { shaker: 0.9 }, 1, cal, ruled).playing).toHaveLength(0);
+  });
+
+  it("leaves an entry it can never claim (null threshold) to the rules instead of silencing it", () => {
+    const head = mlp({ shaker: null });
+    const withRules = readHeaded(quiet(), { shaker: 0.9 }, 1, cal, head);
+    expect(withRules).toEqual({ ...readEntries(quiet(), 1, rulesCalibration(cal)), timeSeconds: 1 });
   });
 
   it("never claims an entry whose threshold is null (it never reached the precision target)", () => {
