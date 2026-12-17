@@ -1,0 +1,34 @@
+[WebServer] 9:54:01 PM [vite-plugin-svelte] src/Live.svelte:112:13 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] https://svelte.dev/e/state_referenced_locally
+[WebServer] 110:   // Hearing dose builds up over the whole service, longer than the engine's one-hour
+[WebServer] 111:   // window, so it is summed here frame by frame.
+[WebServer] 112:   let dose = startDose;
+[WebServer]                            ^
+[WebServer] 113:   let lastTime = 0;
+[WebServer] 114:   let seenRestarts = restartCount;
+[WebServer] 9:54:01 PM [vite-plugin-svelte] src/Live.svelte:114:21 This reference only captures the initial value of `restartCount`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] https://svelte.dev/e/state_referenced_locally
+[WebServer] 112:   let dose = startDose;
+[WebServer] 113:   let lastTime = 0;
+[WebServer] 114:   let seenRestarts = restartCount;
+[WebServer]                                       ^
+[WebServer] 115:   let shownDose = $state(startDose);
+[WebServer] 116: 
+
+[WebServer] 9:54:01 PM [vite-plugin-svelte] src/Live.svelte:115:25 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] https://svelte.dev/e/state_referenced_locally
+[WebServer] 113:   let lastTime = 0;
+[WebServer] 114:   let seenRestarts = restartCount;
+[WebServer] 115:   let shownDose = $state(startDose);
+[WebServer]                                        ^
+[WebServer] 116: 
+[WebServer] 117:   // The advice runs on the phone from the same frames as the meters, so it works with no network.
+
+
+Running 4 tests using 1 worker
+
+[1/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Dark, 360 px
+[2/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Dark, 412 px
+[3/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Light, 360 px
+[4/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Light, 412 px
+  4 passed (39.3s)
