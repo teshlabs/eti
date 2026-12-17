@@ -201,14 +201,40 @@ def ece(p, y, bins=10):
     return float(total)
 
 
-def score(pred, true, levels):
-    """Per node: precision, recall, recall within 6 dB of the loudest, counts."""
+def known_mask(true, piece_of, playback_unknown=False, tail=0):
+    """[hops, nodes] booleans: where the truth is actually known.
+
+    - A playback track is a whole recorded song (OpenMIC clips): it has voices, drums and more inside,
+      but only "playback" is labelled. While one plays, every other node's truth is unknown.
+    - The `tail` hops right after a node stops still carry its reverb in the room, so they are neither
+      a hit nor a false claim for that node.
+    Unknown hops are left out of training, calibration and scoring alike, for before and after.
+    """
+    known = np.ones_like(true)
+    if playback_unknown:
+        pb = true[:, COL["playback"]]
+        keep = {COL[n] for n in IDS if n in DESC and "playback" in DESC[n]}
+        for c in range(true.shape[1]):
+            if c not in keep:
+                known[pb, c] = False
+    for d in range(1, tail + 1):
+        same = np.zeros(len(true), dtype=bool)
+        same[d:] = piece_of[d:] == piece_of[:-d]
+        was = np.zeros_like(true)
+        was[d:] = true[:-d]
+        known &= ~(was & ~true & same[:, None])
+    return known
+
+
+def score(pred, true, levels, known=None):
+    """Per node: precision, recall, recall within 6 dB of the loudest, counts. Hops not known are not counted."""
     loudest = levels.max(axis=1, keepdims=True)
-    near = true & (levels >= loudest - 6.0)
+    known = np.ones_like(true) if known is None else known
+    near = true & (levels >= loudest - 6.0) & known
     out = {}
     for n in IDS:
         c = COL[n]
-        t, p = true[:, c], pred[:, c]
+        t, p = true[:, c], pred[:, c] & known[:, c]
         tp, fp, fn = int((t & p).sum()), int((~t & p).sum()), int((t & ~p).sum())
         nt = int(near[:, c].sum())
         out[n] = {"tp": tp, "fp": fp, "fn": fn, "frames": int(t.sum()), "near_frames": nt,
@@ -280,6 +306,9 @@ def main(argv=None):
                     help="leave out of training (not of scoring) hops where an entry plays more than this many dB under the loudest")
     ap.add_argument("--floor", type=float, default=PRECISION_TARGET, help="validation precision a threshold must reach")
     ap.add_argument("--consistent", action="store_true", help="an entry is claimed only when its family is claimed too")
+    ap.add_argument("--playback-unknown", action="store_true", help="while a playback track plays, other nodes' truth is unknown")
+    ap.add_argument("--save-pred", action="store_true", help="also write the test probabilities and truth to pred.npz, for analysis")
+    ap.add_argument("--tail", type=int, default=0, help="hops after a node stops that count neither way (reverb)")
     ap.add_argument("--max-index", type=int, default=None, help="only pieces numbered below this (the base bench, without top-up songs)")
     args = ap.parse_args(argv)
     os.makedirs(args.out, exist_ok=True)
@@ -289,23 +318,27 @@ def main(argv=None):
     ytr, ltr = truth(tr[1])
     yva, lva = truth(va[1])
     yte, lte = truth(te[1])
+    ktr = known_mask(ytr, tr[3], args.playback_unknown, args.tail)
+    kva = known_mask(yva, va[3], args.playback_unknown, args.tail)
+    kte = known_mask(yte, te[3], args.playback_unknown, args.tail)
     trained = [n for n in IDS if ytr[:, COL[n]].sum() >= 200 and yva[:, COL[n]].sum() >= 20]
     cols = [COL[n] for n in trained]
-    mtr = mva = None
+    mtr, mva = ktr[:, cols], kva[:, cols]
     if args.label_db is not None:
         def quiet(y, lv):
             return ~(y & (lv < lv.max(axis=1, keepdims=True) - args.label_db))
-        mtr, mva = quiet(ytr, ltr)[:, cols], quiet(yva, lva)[:, cols]
+        mtr, mva = mtr & quiet(ytr, ltr)[:, cols], mva & quiet(yva, lva)[:, cols]
     net, mean, std, vloss = train_head(tr[0], ytr[:, cols], va[0], yva[:, cols], args.hidden, mask=mtr, vmask=mva)
     zv, zt = logits(net, mean, std, va[0]), logits(net, mean, std, te[0])
     cal, thresholds = {}, {}
     pt = np.zeros((len(te[0]), len(IDS)), dtype=np.float32)
     for k, n in enumerate(trained):
-        a, b = platt(zv[:, k], yva[:, COL[n]].astype(float))
+        kn = kva[:, COL[n]]
+        a, b = platt(zv[kn, k], yva[kn, COL[n]].astype(float))
         cal[n] = (a, b)
-        pv = 1 / (1 + np.exp(-(a * zv[:, k] + b)))
-        thresholds[n] = choose_threshold(pv, yva[:, COL[n]], floor=args.floor)
-        pt[:, COL[n]] = 1 / (1 + np.exp(-(a * zt[:, k] + b)))
+        pv = 1 / (1 + np.exp(-np.clip(a * zv[kn, k] + b, -50, 50)))
+        thresholds[n] = choose_threshold(pv, yva[kn, COL[n]], floor=args.floor)
+        pt[:, COL[n]] = 1 / (1 + np.exp(-np.clip(a * zt[:, k] + b, -50, 50)))
     pred = np.zeros_like(yte)
     for n in trained:
         if thresholds[n] is not None:
@@ -317,25 +350,28 @@ def main(argv=None):
                 par = HIER[n]["parent"]
                 if HIER[n]["depth"] == depth and par in trained and thresholds.get(par) is not None:
                     pred[:, COL[n]] &= pred[:, COL[par]]
-    after = score(pred, yte, lte)
-    calib = {n: ece(pt[:, COL[n]], yte[:, COL[n]].astype(float)) for n in trained}
+    after = score(pred, yte, lte, kte)
+    calib = {n: ece(pt[kte[:, COL[n]], COL[n]], yte[kte[:, COL[n]], COL[n]].astype(float)) for n in trained}
     hours = len(te[0]) * 0.48 / 3600
     material = {n: round(float(yte[:, COL[n]].sum()) * 0.48 / 3600, 2) for n in IDS}
     material_all = {n: round(float(ytr[:, COL[n]].sum() + yva[:, COL[n]].sum() + yte[:, COL[n]].sum()) * 0.48 / 3600, 2) for n in IDS}
     before = None
     if args.before:
         yam = load_split(args.bench, "test", "yamnet", 0, args.max_index)
-        before = score(before_reading(args.before, yam[2], yam[0], args.out), yte, lte)
+        before = score(before_reading(args.before, yam[2], yam[0], args.out), yte, lte, kte)
     named = [n for n in IDS if HIER[n]["depth"] != "family" and after[n]["precision"] is not None and after[n]["precision"] >= PRECISION_TARGET
              and after[n]["tp"] >= MIN_TP and (after[n]["recall_near"] or 0) >= RECALL_TARGET]
     with_material = [n for n in IDS if HIER[n]["depth"] != "family" and material[n] > 0]
-    conf = confusion(pred, yte, trained)
-    results = {"ear": args.ear, "hidden": args.hidden, "context": args.context, "label_db": args.label_db, "floor": args.floor, "consistent": args.consistent, "max_index": args.max_index, "val_loss": vloss, "test_hours": hours, "hops": len(te[0]),
+    conf = confusion(pred & kte, yte, trained)
+    results = {"ear": args.ear, "hidden": args.hidden, "context": args.context, "label_db": args.label_db, "floor": args.floor, "consistent": args.consistent, "max_index": args.max_index, "playback_unknown": args.playback_unknown, "tail": args.tail, "val_loss": vloss, "test_hours": hours, "hops": len(te[0]),
                "train_hours": len(tr[0]) * 0.48 / 3600, "val_hours": len(va[0]) * 0.48 / 3600,
                "trained": trained, "thresholds": thresholds, "platt": cal, "ece": calib, "after": after, "before": before,
                "named": named, "with_test_material": with_material, "test_material_hours": material, "all_material_hours": material_all,
                "confusion": conf}
     json.dump(results, open(os.path.join(args.out, "results.json"), "w"), indent=1)
+    if args.save_pred:
+        np.savez_compressed(os.path.join(args.out, "pred.npz"), p=pt.astype(np.float16), true=yte, levels=lte.astype(np.float16), known=kte, piece=te[3],
+                            thresholds=np.array([np.nan if thresholds.get(n) is None else thresholds[n] for n in IDS]), ids=np.array(IDS))
     np.savez(os.path.join(args.out, "head.npz"), mean=mean, std=std, **{k: v.numpy() for k, v in net.state_dict().items()}, ids=np.array(trained))
     write_tables(results, args.out)
     print(f"{args.ear}: test {hours:.2f} h, named {len(named)} of {len(with_material)} entries and parts with test material: {named}")
