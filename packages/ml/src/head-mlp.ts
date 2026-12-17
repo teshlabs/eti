@@ -22,6 +22,8 @@ export interface MlpHeadMeta {
   platt: Record<string, { a: number; b: number }>;
   /** Probability from which an id is claimed: the lowest with validation precision at the target. Null: never claimed. */
   thresholds: Record<string, number | null>;
+  /** The talking-drum glide cutoff measured on the bench (physics.ts). Absent or null: the physics check is off. */
+  physicsCutoff?: number | null;
 }
 
 export interface MlpHead {

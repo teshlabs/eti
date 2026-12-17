@@ -100,7 +100,7 @@ async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl }: Ml
       infer: runner.infer,
       now: () => performance.now(),
       ...(calibration ? { calibration } : {}),
-      ...(head ? { head } : {}),
+      ...(head ? { head, physicsCutoff: head.meta.physicsCutoff ?? null } : {}),
       onFrame: (frame) =>
         scope.postMessage({
           type: "result",

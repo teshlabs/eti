@@ -21,3 +21,5 @@ export type { DepthBars, Evidence, Fused, Platt, Source, Weights } from "./fusio
 export { createFusedReader, headProbabilities, readFused, readHeaded, rulesCalibration } from "./live-fusion";
 export type { FusionEntry, HeadWeights, LiveCalibration } from "./live-fusion";
 export * from "./head-mlp";
+export { talkingDrumGlide, withPhysics } from "./physics";
+export type { PhysicsEvidence } from "./physics";

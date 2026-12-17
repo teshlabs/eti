@@ -4,6 +4,7 @@ import { readEntries } from "./entry-rules";
 import { createFusedReader, type LiveCalibration } from "./live-fusion";
 import type { MlpHead } from "./head-mlp";
 import type { InstrumentFrame } from "./instruments";
+import { talkingDrumGlide, withPhysics } from "./physics";
 import { readInstruments, scoreMoments, type InstrumentReading, type MomentScores } from "./interim";
 import { createRhythmTracker, type RhythmFeatures } from "./rhythm";
 
@@ -60,7 +61,14 @@ export interface RecogniserOptions {
   calibration?: LiveCalibration;
   /** Round 3's trained head. Used only with a calibration; without it the round 2 reading runs unchanged. */
   head?: MlpHead;
+  /**
+   * The talking-drum glide cutoff measured on the bench (physics.ts). Null or absent switches the
+   * physics check off and the frame is exactly the reading above.
+   */
+  physicsCutoff?: number | null;
 }
+
+const RATE = 16000;
 
 export function createRecogniser(options: RecogniserOptions): Recogniser {
   const { infer, onFrame } = options;
@@ -69,6 +77,19 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
   const frontend = createMelFrontend();
   const rhythm = createRhythmTracker();
   const fused = options.calibration ? createFusedReader(options.calibration, 3, options.head ?? null) : null;
+
+  const cutoff = options.physicsCutoff ?? null;
+  // The audio behind the current patch, for the physics check. Kept only when the check is on.
+  const heard = new Float32Array(cutoff === null ? 0 : Math.round((PATCH_FRAMES / 100) * RATE));
+  let heardAt = 0;
+
+  function window16k(): Float32Array {
+    const out = new Float32Array(heard.length);
+    const at = heardAt % heard.length;
+    out.set(heard.subarray(at), 0);
+    out.set(heard.subarray(0, at), heard.length - at);
+    return out;
+  }
 
   // The last PATCH_FRAMES frames, as a ring.
   const ring: Float32Array[] = Array.from({ length: PATCH_FRAMES }, () => new Float32Array(MEL_BANDS));
@@ -82,20 +103,22 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
     return out;
   }
 
-  function run(input: Float32Array, timeSeconds: number, features: RhythmFeatures): Promise<void> {
+  function run(input: Float32Array, timeSeconds: number, features: RhythmFeatures, audio: Float32Array | null): Promise<void> {
     const started = now();
     return infer(input, 1)
       .then(({ scores, embeddings }) => {
         const s = scores.slice(0, CLASS_COUNT);
         const instruments = readInstruments(s);
         const embedding = embeddings.slice(0, EMBEDDING_SIZE);
+        const read = fused ? fused.read(s, embedding, timeSeconds) : readEntries(s, timeSeconds);
+        const instrumentFrame = audio ? withPhysics(read, { talkingDrum: talkingDrumGlide(audio, RATE) }, cutoff) : read;
         onFrame({
           timeSeconds,
           scores: s,
           embedding,
           features,
           instruments,
-          instrumentFrame: fused ? fused.read(s, embedding, timeSeconds) : readEntries(s, timeSeconds),
+          instrumentFrame,
           moment: scoreMoments(s, features),
           inferMs: now() - started,
         });
@@ -109,6 +132,10 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
   return {
     push(block) {
       const samples = resampler.push(block);
+      if (heard.length) {
+        for (let i = 0; i < samples.length; i++) heard[(heardAt + i) % heard.length] = samples[i] as number;
+        heardAt += samples.length;
+      }
       frontend.push(samples, (frame) => {
         ring[frames % PATCH_FRAMES]!.set(frame);
         rhythm.push(frame);
@@ -116,7 +143,7 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
         if (frames >= PATCH_FRAMES && (frames - PATCH_FRAMES) % PATCH_HOP_FRAMES === 0) {
           // Real time comes first: if the model is behind, this patch is skipped, not queued.
           if (busy) droppedCount++;
-          else busy = run(patch(), (frames + 1.5) / 100, rhythm.features());
+          else busy = run(patch(), (frames + 1.5) / 100, rhythm.features(), heard.length ? window16k() : null);
         }
       });
     },
@@ -131,6 +158,8 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
       fused?.reset();
       frames = 0;
       droppedCount = 0;
+      heard.fill(0);
+      heardAt = 0;
     },
   };
 }
