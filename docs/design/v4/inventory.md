@@ -31,6 +31,10 @@ four in "Round 4: changed on purpose" below. The full test suite (503 tests) pas
 | Forgot password, honest about what is possible now | Gate step "forgot" | [x] added |
 | Bring this phone's earlier venues into the account | Gate step "bring" | [x] added |
 | Name the first venue, choose its kind | Gate step "venue", then straight into Setup | [x] added |
+| Forgot password: email form when the accounts server is set, the old honest text when not | Gate step "forgot" | [x] changed |
+| Reset mail sent | Gate step "sent" | [x] added |
+| Choose a new password from the reset link | Gate step "reset", opened by the link's address | [x] added |
+| Continue with Google in the Android app (native sheet), and "needs the newest app" when the APK lacks it | Gate, google-button.ts | [x] added |
 | Profile: name, how signed in, venues, appearance, sign out, delete account | Profile.svelte, reached from the Venue row on Home | [x] added |
 | Venue switcher: switch, add, rename, copy, delete with confirmation | Profile.svelte, venue list | [x] added |
 
@@ -64,6 +68,8 @@ four in "Round 4: changed on purpose" below. The full test suite (503 tests) pas
 | Storage unavailable or full | App.svelte: "This phone would not let Etí save" | [x] added |
 | Empty venue list, empty setup list | Gate (first venue) | [x] added |
 | Update available, checking, failed | About | [x] kept |
+| Settings sync: quiet, pulls on open, on return to the app and after a save; a setup changed on two phones is kept twice, "(this phone)" on one | App.svelte, accounts/sync.ts | [x] added |
+| Accounts server unreachable: sign in and sign up fall back to this phone | accounts/service.ts | [x] added |
 
 ## Settings and flows
 | Item | Where | Status |
@@ -74,6 +80,12 @@ four in "Round 4: changed on purpose" below. The full test suite (503 tests) pas
 | Self-update, native version | About, self-update.ts | [x] kept |
 | Setups from before accounts | imported once into a venue each, ids unchanged so past services still match | [x] added |
 | Hardware back button | back-stack.ts, navigation.ts ("profile" returns to Home) | [x] kept, extended |
+| That's wrong on every suggestion: reason from a short list, kept on the phone, share and delete in About | Live.svelte, About.svelte | [x] added |
+| Review page (Developer): the 57 situations and 50 problems one at a time, verdicts shared as a file | Review.svelte, view "review" | [x] added |
+| Logo choice: the ear mark black on cream as a second logo | Appearance | [x] added |
+| Recognition head switch (round 3 or the real-music head when its file ships) | localStorage eti.recogniser, recognition.ts | [x] added |
+| Recordings: record in the Android app too; Share each part (share sheet) instead of Save | Recordings.svelte, recorder.ts, share-file.ts | [x] changed |
+| Save PDF, labels table, room tone file, That's wrong and numbers log in the Android app | share sheet through share-file.ts (download links did nothing in the app) | [x] changed |
 
 ## Moved or changed on purpose
 | Item | Old | New | Why |
