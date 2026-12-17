@@ -1,6 +1,6 @@
 <script lang="ts">
   import { loudnessForMoment, type AnalysisFrame, type GuardIssue, type InstrumentState, type MomentState } from "@eti/engine";
-  import { frameFromReadings, type InstrumentFrame, type Moment } from "@eti/ml";
+  import { emptyFrame, instrumentNode, pathTo, type InstrumentFrame, type Moment } from "@eti/ml";
   import type { RecognitionStatus } from "./lib/recognition";
   import { loudnessSentence, momentButtons, momentLabel } from "./lib/moments";
   import type { VenueType } from "./lib/venue";
@@ -220,7 +220,15 @@
   const confidence = $derived(frame ? confidenceWord(frame.guard.confidence) : null);
 
   const tone = $derived(frame ? toneView(frame.bands.centres, frame.bands.levelsDb) : null);
-  const heard = $derived(heardFrame ?? (instruments ? frameFromReadings(frame?.timeSeconds ?? 0, instruments) : null));
+  // Without the recogniser's own frame, the tracked entries stand in: the deepest playing entry of each chain, as the frame would name it.
+  const heard = $derived.by((): InstrumentFrame | null => {
+    if (heardFrame) return heardFrame;
+    if (!instruments) return null;
+    if (instruments.every((i) => i.present === null)) return emptyFrame(frame?.timeSeconds ?? 0, true);
+    const on = instruments.filter((i) => i.present === true && instrumentNode(i.id));
+    const deepest = on.filter((i) => !on.some((o) => o.id !== i.id && pathTo(o.id).some((n) => n.id === i.id)));
+    return { ...emptyFrame(frame?.timeSeconds ?? 0, false), playing: deepest.map((i) => ({ id: i.id, depth: instrumentNode(i.id)!.depth, confidence: i.score, levelDb: null, calibrated: false })) };
+  });
   const groups = $derived(liveRows({ setup, instruments, frame, programPresent }));
   const momentNote = $derived(
     moment === null || moment.moment === null

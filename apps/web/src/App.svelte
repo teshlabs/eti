@@ -436,7 +436,7 @@
       recognition.onStatus((next) => (recognitionStatus = next)),
       recognition.onResult((summary) => {
         momentState = momentTracker.update(summary.timeSeconds, summary.moment);
-        instrumentState = instrumentTracker.update(summary.timeSeconds, summary.instruments);
+        instrumentState = instrumentTracker.update(summary.timeSeconds, summary.instrumentFrame);
         heardFrame = summary.instrumentFrame;
       }),
     ];

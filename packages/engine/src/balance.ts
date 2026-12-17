@@ -1,5 +1,5 @@
 import { bandPower, estimateBalance, learnTemplate, refineTemplate } from "@eti/dsp";
-import type { Instrument, Moment } from "@eti/ml";
+import type { Moment } from "@eti/ml";
 import { BALANCE_GROUPS, BALANCE_TARGETS, balanceReference, type BalanceGroup } from "./targets";
 import type { InstrumentState } from "./instrument-tracker";
 
@@ -28,18 +28,18 @@ export interface BalanceTemplates {
 }
 
 /** What the recogniser's instrument ids say about each group. A group is left out of the sum only when all its ids are known to be silent. */
-const GROUP_INSTRUMENTS: Record<BalanceGroup, readonly Instrument[]> = {
-  "main-voice": ["speech", "singing"],
-  backing: ["singing"],
+const GROUP_INSTRUMENTS: Record<BalanceGroup, readonly string[]> = {
+  "main-voice": ["speech", "lead-vocal"],
+  backing: ["backing-vocals", "lead-vocal"],
   choir: ["choir"],
-  keys: ["keys", "piano"],
+  keys: ["electric-piano", "acoustic-piano", "synth-pad", "synth-lead"],
   organ: ["organ"],
-  kit: ["kit"],
+  kit: ["drums"],
   bass: ["bass"],
-  guitar: ["guitar"],
-  violin: ["violin"],
-  horns: ["horns"],
-  perc: ["perc"],
+  guitar: ["guitars"],
+  violin: ["strings"],
+  horns: ["horns", "woodwind"],
+  perc: ["percussion"],
   talking: [],
 };
 

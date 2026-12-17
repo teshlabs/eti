@@ -42,17 +42,19 @@ describe("live rows", () => {
   });
 
   it("says Not playing when nothing of that kind is heard, and Not sure when it is but its level is unknown", () => {
-    const rows = liveRows({ setup, instruments: [inst("keys", false), inst("kit", true), inst("speech", true)], frame: null });
+    const rows = liveRows({ setup, instruments: [inst("acoustic-piano", false), inst("electric-piano", false), inst("synth-pad", false), inst("synth-lead", false), inst("drums", true), inst("speech", true)], frame: null });
     const find = (id: string) => rows.flatMap((g) => g.rows).find((r) => r.id === id);
     expect(find("keys")?.state).toBe("Not playing");
     expect(find("kit")?.state).toBe("Not sure");
     expect(find("main-voice")?.state).toBe("Not sure");
   });
 
-  it("never claims to hear the talking drum", () => {
-    const row = liveRows({ setup, instruments: [inst("talking", null)], frame: null }).flatMap((g) => g.rows).find((r) => r.id === "talking");
+  it("never says a talking drum is not playing: without a pitch bend Etí cannot tell", () => {
+    const row = liveRows({ setup, instruments: [inst("talking-drum", false)], frame: null }).flatMap((g) => g.rows).find((r) => r.id === "talking");
     expect(row?.state).toBe("Not sure");
-    expect(row?.note).toMatch(/cannot pick out/);
+    expect(row?.note).toMatch(/bends its pitch/);
+    const heard = liveRows({ setup, instruments: [inst("talking-drum", true)], frame: null }).flatMap((g) => g.rows).find((r) => r.id === "talking");
+    expect(heard?.note).toMatch(/^Playing/);
   });
 
   it("puts the backing voice count in the name", () => {

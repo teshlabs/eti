@@ -38,3 +38,4 @@ export type { AmbientFloor } from "./ambient-floor";
 export { CLOSE_AFTER_SECONDS, OPEN_AFTER_SECONDS, OVER_FLOOR_DB, createProgramGate, somethingHeard } from "./program-gate";
 export type { GateReason, ProgramGate, ProgramGateInput, ProgramGateState } from "./program-gate";
 export { heardGroups, voiceHeard } from "./heard";
+export { ENTRIES_FOR, ROLE_GROUPS_OF, DOMINANT_ROLE_OF, anyPlaying, bankInstruments } from "./entry-roles";
