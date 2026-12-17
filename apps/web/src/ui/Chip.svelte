@@ -63,7 +63,7 @@
     background: var(--base);
     color: var(--text);
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
     display: inline-flex;
     align-items: center;
     justify-content: center;

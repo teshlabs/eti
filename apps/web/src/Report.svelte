@@ -139,7 +139,7 @@
   .value {
     font-size: 28px;
     line-height: 32px;
-    font-weight: 700;
+    font-weight: 600;
   }
   .head2 {
     display: flex;

@@ -26,7 +26,7 @@
   }
   /* The attention rule: a reading that is off turns the warning colour and goes from 600 to 700. */
   .word.attention {
-    font-weight: 700;
+    font-weight: 600;
     color: var(--warn);
   }
 </style>

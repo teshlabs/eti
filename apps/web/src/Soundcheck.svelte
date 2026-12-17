@@ -218,7 +218,7 @@
   .checks li { display: flex; gap: var(--s3); align-items: flex-start; }
   .tick {
     flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-    background: var(--goodSoft); color: var(--good); font-weight: 700; font-size: 14px;
+    background: var(--goodSoft); color: var(--good); font-weight: 600; font-size: 14px;
   }
   .tick.fail { background: var(--warnSoft); color: var(--warn); }
   .tick.unknown { background: var(--raised); color: var(--dim); }
