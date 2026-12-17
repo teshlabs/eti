@@ -28,3 +28,4 @@ apps/web/test-results/
 apps/web/playwright-report/
 dist-e2e
 apps/web/test-results/
+review/

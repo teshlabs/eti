@@ -1,12 +1,16 @@
 name: Design review
 
 # Renders pictures for reviewing the design: the round 4 directions and every fixture of the app,
-# each screen and state in both themes at 360 and 412 px. Uploaded every time (not only on failure)
-# so the pictures can be looked at without a browser on the build machine.
+# each screen and state in both themes at 360 and 412 px, as JPEG. They are committed to the
+# design-pictures branch (never to main), because the build machine that reviews them cannot reach
+# the artifact store but can fetch from GitHub. Delete that branch when the review is over.
 on:
   push:
     branches: ["round-4", "round-4-*"]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   render:
@@ -25,9 +29,18 @@ jobs:
         working-directory: apps/web
       - run: REVIEW_OUT=../../review/screens npx playwright test visual/review.spec.ts
         working-directory: apps/web
-      - uses: actions/upload-artifact@v4
+      - name: Commit the pictures to the design-pictures branch
         if: always()
-        with:
-          name: design-review
-          path: review
-          retention-days: 7
+        working-directory: review
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git init -q
+          git checkout -q -b design-pictures
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q origin design-pictures; then git reset -q --soft FETCH_HEAD; fi
+          git add -A
+          git commit -qm "Review pictures for ${GITHUB_SHA::7}" || exit 0
+          git push -q origin design-pictures

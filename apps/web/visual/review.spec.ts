@@ -29,7 +29,7 @@ for (const theme of THEMES) {
       for (const name of names) {
         const phone = page.locator(`.fixture[data-name="${name}"] .phone`);
         await phone.scrollIntoViewIfNeeded();
-        await phone.screenshot({ path: resolve(dir, `${name}.png`) });
+        await phone.screenshot({ path: resolve(dir, `${name}.jpg`), type: "jpeg", quality: 85 });
       }
     });
   }

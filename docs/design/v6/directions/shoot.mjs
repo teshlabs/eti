@@ -12,6 +12,6 @@ await page.goto(`file://${resolve(here, "index.html")}`);
 await page.evaluate(() => document.fonts.ready);
 for (const row of await page.locator(".row").all()) {
   const name = await row.getAttribute("data-name");
-  await row.screenshot({ path: resolve(out, `${name}.png`) });
+  await row.screenshot({ path: resolve(out, `${name}.jpg`), type: "jpeg", quality: 88 });
 }
 await browser.close();
