@@ -6,7 +6,7 @@ one step at a time, then checks it worked.
 
 Read docs/plan.md before any work. It is the source of truth for scope,
 architecture, phases and exit criteria. docs/problem-bank.md describes the
-knowledge bank. docs/design-v3.md and docs/design/v4/ hold the design and its contact sheets.
+knowledge bank. docs/design-v4.md and docs/design/v6/ hold the design and its contact sheets.
 
 ## Rules
 - Work only on the current phase in docs/plan.md. If something belongs to a
@@ -23,10 +23,11 @@ knowledge bank. docs/design-v3.md and docs/design/v4/ hold the design and its co
 - No emojis anywhere: code, comments, commits, PRs, UI.
 - No secrets in the repo or the app. Keys live in Cloudflare Worker secrets.
 - Audio never leaves the device in the shipping app.
-- UI follows Etí design v3 in docs/design-v3.md, direction Console from round 3: two themes (Dark
-  default, Light), Archivo 400/600/700 for words and IBM Plex Mono for readings on a six-step type
-  scale, 8 px grid, one orange accent that means only "act on this", plain words, 44 px touch targets,
-  4.5:1 contrast. The contact sheets in docs/design/v5/contact-sheets are the reference pictures; the
+- UI follows Etí design v4 in docs/design-v4.md, direction Quiet room from round 4: two themes
+  (Dark default, Light), warm graphite and bone, the accent is the text colour, colour only for state
+  (green fine, amber do this now, red act now), Onest 400/500/600 for words and numbers and Geist
+  Mono for readings, pills and soft panels, 8 px grid, plain words, 44 px touch targets, 4.5:1
+  contrast. The contact sheets in docs/design/v6/contact-sheets are the reference pictures; the
   component library is apps/web/src/ui.
 - Performance budgets in docs/plan.md section 11 are tests, not wishes.
 - Commits are authored as Daniel Omotesho

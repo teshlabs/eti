@@ -69,4 +69,70 @@ deciding, and the decision is what Etí uses.
 Rendered on Home, Live with a fix, Live with feedback and the report, in both themes, at 412 px, from
 docs/design/v6/directions/index.html (pictures in docs/design/v6/directions/pictures).
 
-(Filled in below once judged.)
+Each was judged against Daniel's three tests, in his order.
+
+**A. Quiet room.** Warm graphite (Dark) and bone (Light). The accent is the text colour itself, so
+the only hues on the screen are the three that mean something: green (fine), amber (watch, do this
+now), red (act now, feedback). One typeface, Onest, for every word and number; Geist Mono only for
+the engineer's readings behind Show numbers. Pill buttons and chips, soft panels.
+- Easy at a glance: the instruction is the biggest, highest-contrast thing on Live, on the one raised
+  panel, and nothing else competes with it. Colour appears only where there is news. Passes.
+- Beautiful: calm and finished, closer to a hi-fi remote or a Sonos controller than to an app
+  template. The warm neutrals avoid both the cold blue-grey of v3 and the black-and-neon of streaming
+  apps. Passes.
+- Works every time: the alarm keeps a full-screen red tint and 40 px words, readable without glare in
+  a dim church. Nothing depends on a gradient, blur or image. Passes.
+
+**B. Desk.** Charcoal with a cue teal accent, uppercase mono labels, segment meters, all type in a
+grotesque plus mono. It looks like a console, which an engineer likes, but the nervous volunteer met
+a wall of uppercase codes, and the cue teal competed with the green that means "fine". Fails test 1.
+Kept from it: frequency labels on the feedback spectrum.
+
+**C. Daylight.** Light-first, a brand purple accent, pastel tiles, rounded grotesque. Friendly, but
+the purple competed with the state colours, the lilac and full-red alarm glared in a dark room, and
+the pastel tiles drifted toward the templated look on the banned list. Fails tests 1 and 2.
+
+**Chosen: A, Quiet room.**
+
+## 4. The rules of Quiet room
+
+**Colour.** Tokens in apps/web/src/theme/tokens.ts, mirrored in theme.css, tested in theme.test.ts.
+- Dark: base #121110, surface #1a1917, raised #252320, line #2f2c28, text #ece6da.
+- Light: base #ede8de, surface #f8f5ef, raised #e7e1d6, line #d9d2c5, text #1a1917.
+- The accent equals the text colour (a test enforces it, and its chroma stays below 0.1). Primary
+  buttons are bone on graphite in Dark and graphite on bone in Light.
+- good, warn and danger are the only hues (chroma above 0.25), used only for state: listening and
+  fine, do this now, feedback and blocked. Each has a soft tint for backgrounds.
+- Every text pair reaches 4.5:1 on base, surface and raised, in both themes (tested).
+
+**Type.** Onest (variable, tabular figures on numbers) for everything, weights 400 to read, 500 to
+label, 600 to act on (a test allows only these). Geist Mono for readings behind Show numbers.
+Scale: brand 34/38, title 28/32, answer 32/36 (feedback 40/44), card 20/26, body 17/24, small
+14/20, label 13/18. Labels are sentence case; no uppercase anywhere.
+
+**Shape and space.** 8 px grid, 20 px page margins and panel padding. Radii 10, 16, 22, 28 for
+sheets and dialogs, pills for buttons, chips, segmented controls, steppers and the moment selector.
+Panels have a hairline; Light adds a soft lift, Dark has no shadows (a shadow on near-black reads as
+dirt). No gradients, no glass, no panels inside panels.
+
+**Live, top to bottom.** Setup name with small green listening bars under it, the moment as a pill on
+the right. Then the answer panel: a dot and "Do this now" in amber, the instruction, then Where and
+Why under a hairline, then the buttons. Feedback dissolves the panel into a full-screen red tint with
+the biggest words in the app. Below: the readings as small meter tiles (label, word, rounded track
+with the target zone as a soft green band and the reading as a tick), then the lines, then the foot.
+"Calibrate" is said once, as a tile that is itself the way to calibrate.
+
+**Motion.** Only transform and opacity, 150 to 600 ms with one ease-out curve; reduced motion
+shortens or removes every animation. Measured on the S21 FE in the self-test screen (item 2).
+
+## 5. Licences
+
+Onest (Fontsource, OFL-1.1) and Geist Mono (Fontsource, OFL-1.1) ship in apps/web/src/fonts with
+their licence files. Chivo, Chivo Mono, Bricolage Grotesque and Hanken Grotesk (all OFL-1.1) are used
+only by the directions page in docs/design/v6/directions and do not ship.
+
+## 6. Honest gaps
+
+- The directions were judged by me against Daniel's tests from rendered pictures; no volunteer has
+  yet used Quiet room in a real dim church. Daniel's first Sunday with it is that test.
+- 60 fps is shown by the motion rules and measured in CI on a desktop browser, not yet on the phone.
