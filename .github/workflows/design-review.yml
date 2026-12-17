@@ -1,0 +1,33 @@
+name: Design review
+
+# Renders pictures for reviewing the design: the round 4 directions and every fixture of the app,
+# each screen and state in both themes at 360 and 412 px. Uploaded every time (not only on failure)
+# so the pictures can be looked at without a browser on the build machine.
+on:
+  push:
+    branches: ["round-4", "round-4-*"]
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: mkdir -p review/directions && node docs/design/v6/directions/shoot.mjs review/directions
+      - run: npm run build:fixtures
+        working-directory: apps/web
+      - run: REVIEW_OUT=../../review/screens npx playwright test visual/review.spec.ts
+        working-directory: apps/web
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: design-review
+          path: review
+          retention-days: 7
