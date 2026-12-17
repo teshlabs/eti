@@ -14,7 +14,8 @@
     "make-test-wav": "tsx src/make-test-wav.ts",
     "fetch": "tsx src/fetch-cli.ts",
     "eval": "tsx src/eval-cli.ts ../../docs/eval/situations.json",
-    "service": "tsx src/service-cli.ts"
+    "service": "tsx src/service-cli.ts",
+    "lab": "tsx src/lab-cli.ts"
   },
   "dependencies": {
     "@eti/engine": "*",
