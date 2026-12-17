@@ -32,7 +32,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-function show(f: AnalysisFrame): HTMLElement {
+function show(f: AnalysisFrame, over: Record<string, unknown> = {}): HTMLElement {
   if (mounted) void unmount(mounted);
   document.body.innerHTML = "";
   const inputs = defaultInputs();
@@ -63,11 +63,37 @@ function show(f: AnalysisFrame): HTMLElement {
       onAutoMoment: () => {},
       onStop: () => {},
       onCalibrate: () => {},
+      ...over,
     },
   });
   flushSync();
   return document.body;
 }
+
+describe("an uncalibrated phone", () => {
+  // Round 4 bug: "Calibrate to see it" on the How loud tile and "Calibrate the phone to see this" on the
+  // loudness line said the same thing twice on every Live screen. It is said once, as the way to calibrate.
+  it("says to calibrate once, as a button that starts calibration, not as filler on every reading", () => {
+    let asked = 0;
+    const body = show(frame({ timeSeconds: 40, status: "clear", tones: [] }), {
+      offsetDb: null,
+      onCalibrate: () => (asked += 1),
+      preview: { decision: { status: "quiet", headline: "", note: "", cards: [], noKnob: [], log: [] }, programPresent: true },
+    });
+    expect(body.textContent!.match(/[Cc]alibrat/g)).toHaveLength(1);
+    const button = [...body.querySelectorAll("button")].find((b) => /calibrat/i.test(b.textContent ?? ""));
+    expect(button).toBeDefined();
+    button!.click();
+    expect(asked).toBe(1);
+  });
+
+  it("once calibrated, says nothing about calibrating", () => {
+    const body = show(frame({ timeSeconds: 40, status: "clear", tones: [] }), {
+      preview: { decision: { status: "quiet", headline: "", note: "", cards: [], noKnob: [], log: [] }, programPresent: true },
+    });
+    expect(body.textContent).not.toMatch(/[Cc]alibrat/);
+  });
+});
 
 describe("the colour rule on the Live screen", () => {
   it("with feedback ringing, the danger takes the screen: the answer and the Feedback watch line, and no tiles at all", () => {

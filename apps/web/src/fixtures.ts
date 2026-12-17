@@ -90,7 +90,7 @@ function live(target: HTMLElement, f: AnalysisFrame, showNumbers: boolean, over:
     target,
     props: {
       frame: f,
-      offsetDb: null,
+      offsetDb: 100,
       setup: inputs,
       setupName: "Sunday service",
       showNumbers,
@@ -155,6 +155,7 @@ section("live-feedback-fix", "Live: feedback, with the fader to pull", (t) => li
 section("live-feedback", "Live: feedback ringing", (t) => live(t, frame({ feedback: ringing }), false));
 section("live-waiting", "Live: waiting for the music", (t) => live(t, frame(), false));
 section("live-numbers-room-noise", "Live: Show numbers on, nothing playing (Room noise)", (t) => live(t, frame(), true));
+section("live-not-calibrated", "Live: phone not calibrated yet", (t) => live(t, playing, false, { ...praise, offsetDb: null, heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "todo")], "advice"), programPresent: true } }));
 section("live-hold-still", "Live: hold the phone still", (t) => live(t, frame({ issues: ["handling"] }), false));
 
 const setupRecord = (name: string, configured: boolean): SetupRecord => ({ ...newSetup(name, 1_700_000_000_000), configured });

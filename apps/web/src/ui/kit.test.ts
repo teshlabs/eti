@@ -154,6 +154,12 @@ describe("RoomStrip", () => {
     expect(off.querySelector(".flag")).not.toBeNull();
     expect(off.querySelector(".arrow")).not.toBeNull();
   });
+  it("draws no meter and marks the word as a step when it is an action", () => {
+    const act = render(RoomStrip as never, { label: "a", word: "Calibrate the phone once", at: null, action: true });
+    expect(act.querySelector(".strip")).toBeNull();
+    expect(act.querySelector(".go")).not.toBeNull();
+    expect(render(RoomStrip as never, { label: "a", word: "b", at: 1 }).querySelector(".go")).toBeNull();
+  });
 });
 
 describe("Steps", () => {
@@ -193,10 +199,11 @@ describe("the kit keeps to the tokens", () => {
       expect(src, f).not.toMatch(/rgba?\(/);
     }
   });
-  it("only the three type weights are used", () => {
+  // A variable font's @font-face declares its whole range ("100 900"), which is not a weight in use.
+  it("only the three type weights of v4 are used: 400 to read, 500 to label, 600 to act on", () => {
     for (const f of [...files, "../app"]) {
       const path = f === "../app" ? join(__dirname, "..", "app.css") : join(__dirname, `${f}.svelte`);
-      for (const m of readFileSync(path, "utf8").matchAll(/font-weight:\s*(\d+)/g)) expect(["400", "600", "700"], f).toContain(m[1]);
+      for (const m of readFileSync(path, "utf8").matchAll(/font-weight:\s*(\d+)\b(?!\s+\d)/g)) expect(["400", "500", "600"], f).toContain(m[1]);
     }
   });
   it("no component draws glass or a gradient: the new identity is flat", () => {

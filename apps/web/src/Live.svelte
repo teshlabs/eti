@@ -282,8 +282,9 @@
   // The answer already says "Hold the phone still"; the notice saying "Hold still" above it would only repeat it.
   const primaryNotice = $derived(split.primary && !(split.primary.id === "hold-still" && answer.kind === "hold") ? split.primary : null);
   const holdNote = $derived(answer.kind === "hold" ? (notices.find((n) => n.id === "hold-still")?.body ?? null) : null);
-  // Loud for how long, in plain words. Without calibration the phone cannot say, and it says what to do instead.
-  const exposure = $derived(offsetDb === null ? "Calibrate the phone to see this" : `${earsWord(shownDose)}, ${earsNote(shownDose).toLowerCase()}`);
+  // Loud for how long, in plain words. Without calibration the phone cannot say; the How loud tile already
+  // says to calibrate, so this line is left out rather than repeating it.
+  const exposure = $derived(offsetDb === null ? null : `${earsWord(shownDose)}, ${earsNote(shownDose).toLowerCase()}`);
   let evidenceOpen = $state(false);
 </script>
 
@@ -294,12 +295,12 @@
   {#if alarm}<div class="hazard" aria-hidden="true"></div>{/if}
   <header class="head">
     <div class="who">
-      <h1 class="t-small setupname">{setupName}</h1>
-      <button type="button" class="momentchip t-label" aria-haspopup="dialog" aria-expanded={sheetOpen} onclick={() => (sheetOpen = !sheetOpen)}>
-        {momentWordNow}<span class="sr-only">. Change what is happening now, or end the service</span>
-      </button>
+      <h1 class="setupname">{setupName}</h1>
+      <Listening {bars} active={micPermission !== "denied"} word={alarm ? "Watching" : frame ? listeningLabel(frame.timeSeconds) : "Starting"} />
     </div>
-    <Listening {bars} active={micPermission !== "denied"} word={alarm ? "Watching" : frame ? listeningLabel(frame.timeSeconds) : "Starting"} />
+    <button type="button" class="momentchip" aria-haspopup="dialog" aria-expanded={sheetOpen} onclick={() => (sheetOpen = !sheetOpen)}>
+      {momentWordNow}<Icon name="caret" size={18} /><span class="sr-only">. Change what is happening now, or end the service</span>
+    </button>
   </header>
 
   <Sheet open={sheetOpen} label="What is happening now" onclose={() => (sheetOpen = false)}>
@@ -332,7 +333,7 @@
   <!-- The answer is the first thing and the biggest: whether things are fine, and if not, the one thing to do. -->
   <section class="answer {answer.kind}" class:act={answer.act} aria-live={alarm ? "assertive" : "polite"}>
     {#if answer.kind === "fix"}
-      <p class="t-label tag">Do this now</p>
+      <p class="t-label tag"><span class="dot" aria-hidden="true"></span>Do this now</p>
     {:else if alarm}
       <p class="tag danger"><span class="octagon" aria-hidden="true"><Icon name="alert" size={24} /></span><span class="t-card">Feedback{#if answer.note}<span class="tagnote t-small">{answer.note}</span>{/if}</span></p>
     {:else if answer.kind === "good"}
@@ -340,7 +341,7 @@
     {:else if answer.kind === "result"}
       <span class="okmark" class:no={front?.tone !== "good"}>{#if front?.tone === "good"}<Icon name="check" size={28} label="Better" />{:else}<Icon name="alert" size={28} label="Not better" />{/if}</span>
     {:else if answer.kind === "checking" && front}
-      <p class="t-label tag">Checking</p>
+      <p class="t-label tag checking"><span class="dot" aria-hidden="true"></span>Checking</p>
     {/if}
     <p class="answer-text" role="heading" aria-level="1">{answer.text}</p>
     {#if answer.kind === "checking" && front?.card.windowSeconds}
@@ -384,9 +385,15 @@
     {#if programPresent}
       <section class="tiles" class:wait={waiting !== null} aria-label="How it sounds">
         {#each tiles as tile (tile.id)}
-          <button type="button" class="tile" class:off={tile.state === "off"} aria-expanded={openTile === tile.id} onclick={() => (openTile = openTile === tile.id ? null : tile.id)}>
-            <RoomStrip label={tile.name} word={tile.word} at={tile.bar ? tile.bar.level : null} off={tile.state === "off"} zoneLeft={tile.bar?.zoneLeft ?? 34} zoneWidth={tile.bar?.zoneWidth ?? 32} />
-          </button>
+          {#if tile.state === "calibrate"}
+            <button type="button" class="tile calibrate" onclick={onCalibrate}>
+              <RoomStrip label={tile.name} word={tile.word} at={null} action />
+            </button>
+          {:else}
+            <button type="button" class="tile" class:off={tile.state === "off"} aria-expanded={openTile === tile.id} onclick={() => (openTile = openTile === tile.id ? null : tile.id)}>
+              <RoomStrip label={tile.name} word={tile.word} at={tile.bar ? tile.bar.level : null} off={tile.state === "off"} zoneLeft={tile.bar?.zoneLeft ?? 34} zoneWidth={tile.bar?.zoneWidth ?? 32} />
+            </button>
+          {/if}
         {/each}
       </section>
     {/if}
@@ -406,7 +413,7 @@
       <section class="detail" aria-live="polite">
         {#if openTile === "loud"}
           <p class="t-body">{word ?? "Waiting for sound."}</p>
-          {#if level !== null}<p class="t-small dim engineer num">{Math.round(level)} dB(A) now</p>{:else}<Button variant="quiet" size="sm" onclick={onCalibrate}>{offsetDb === null ? "Calibrate to see dB" : "Waiting for sound"}</Button>{/if}
+          {#if level !== null}<p class="t-small dim engineer num">{Math.round(level)} dB(A) now</p>{/if}
         {:else if openTile === "words"}
           {#if clarity && clarity.word !== "Clear"}<p class="t-body">{clarityAdvice(clarity.cause, mainWord)}</p>{:else if clarity}<p class="t-body">People in the seats should follow the words.</p>{:else}<p class="t-body dim">Etí listens for a few phrases first.</p>{/if}
           {#if showNumbers && tiles.find((x) => x.id === "words")?.engineer}<p class="t-small dim engineer num">{tiles.find((x) => x.id === "words")?.engineer}</p>{/if}
@@ -419,7 +426,7 @@
   {/if}
 
   <section class="lines">
-    {#if !alarm}
+    {#if !alarm && exposure !== null}
       <div class="line-row" class:wait={waiting !== null}>
         <span class="t-small dim line-name">Loud for how long</span>
         <span class="line-word">{exposure}</span>
@@ -488,17 +495,19 @@
     gap: var(--s3);
     min-height: 56px;
   }
-  .head :global(.li) {
-    flex: 0 0 auto;
-    width: 132px;
-  }
   .who {
     min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
   }
+  .who :global(.li) {
+    width: 132px;
+    min-height: 24px;
+  }
   .setupname {
+    font-size: 17px;
+    line-height: 22px;
     font-weight: 600;
     margin: 0;
     overflow: hidden;
@@ -506,18 +515,21 @@
     white-space: nowrap;
     max-width: 100%;
   }
+  /* The moment is a pill on the right: what Etí thinks is happening, and the way to correct it. */
   .momentchip {
+    flex: none;
     min-height: 44px;
-    margin: -12px 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--dim);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    text-decoration-color: var(--line);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 var(--s3) 0 var(--s4);
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line);
+    background: var(--raised);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
     cursor: pointer;
-    text-align: left;
   }
   .moment-grid {
     display: grid;
@@ -525,9 +537,9 @@
     gap: var(--s2);
   }
   .moment {
-    min-height: 48px;
-    border-radius: var(--r-md);
-    border: 1px solid var(--faint);
+    min-height: 52px;
+    border-radius: var(--r-pill);
+    border: 1.5px solid color-mix(in srgb, var(--text) 24%, transparent);
     background: transparent;
     color: var(--text);
     font-size: 14px;
@@ -540,15 +552,18 @@
     color: var(--base);
   }
   .notice {
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    padding: var(--s3) 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    box-shadow: var(--lift);
+    padding: var(--pad);
     display: flex;
     flex-direction: column;
     gap: var(--s2);
   }
   .notice.urgent {
-    border-top: 2px solid var(--warn);
+    background: var(--warnSoft);
+    border-color: transparent;
   }
   .notice.urgent .t-label {
     color: var(--warn);
@@ -557,19 +572,32 @@
     margin: 0;
   }
 
-  /* The answer: no box. Its label and its size say what kind of answer it is. */
+  /* The answer is the one panel that matters: the biggest words on the screen, on the only raised surface
+     above the readings. Its label and its size say what kind of answer it is. During feedback the panel
+     dissolves into the tinted page, so nothing stands between the eye and the fix. */
   .answer {
     display: flex;
     flex-direction: column;
     gap: var(--s3);
-    padding-top: var(--s2);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    box-shadow: var(--lift);
+    padding: 22px var(--pad) var(--pad);
+  }
+  .answer.feedback {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    padding: var(--s2) 0 0;
   }
   .answer-text {
     margin: 0;
-    font-size: 34px;
-    line-height: 38px;
-    font-weight: 700;
-    letter-spacing: -0.015em;
+    font-size: 32px;
+    line-height: 36px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
   }
   .answer.good .answer-text,
   .answer.waiting .answer-text,
@@ -583,19 +611,30 @@
     font-size: 40px;
     line-height: 44px;
   }
+  /* "Do this now" is a watch, not an alarm: the amber dot and word. Checking is neutral. */
   .tag {
     margin: 0;
     display: inline-flex;
     align-items: center;
     gap: var(--s2);
-    color: var(--accent);
+    color: var(--warn);
+    font-weight: 600;
+  }
+  .tag .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .tag.checking {
+    color: var(--dim);
   }
   .tag.danger {
     color: var(--danger);
   }
   .tag.danger .t-card {
     color: var(--danger);
-    font-weight: 700;
+    font-weight: 600;
   }
   /* An octagon, so the warning reads by shape as well as colour. */
   .octagon {
@@ -634,11 +673,16 @@
     transform: rotate(-45deg);
   }
   .spec {
-    margin: 0;
+    margin: var(--s1) 0 0;
+    padding-top: var(--s3);
+    border-top: 1px solid var(--line);
     display: grid;
-    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-columns: 64px minmax(0, 1fr);
     gap: var(--s2) var(--s3);
     align-items: baseline;
+  }
+  .answer.feedback .spec {
+    border-top-color: color-mix(in srgb, var(--danger) 30%, transparent);
   }
   .spec dt {
     margin: 0;
@@ -647,7 +691,7 @@
     margin: 0;
   }
   .where {
-    font-weight: 600;
+    font-weight: 500;
   }
   .buttons {
     display: flex;
@@ -666,16 +710,22 @@
   .tiles {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s3);
+    gap: 10px;
   }
+  /* Each reading is a small meter: a matte tile, its label, its word and a bar against the right zone. */
   .tile {
-    padding: 0;
-    border: 0;
-    background: transparent;
+    padding: 14px 14px 16px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: var(--lift);
     text-align: left;
     cursor: pointer;
     border-radius: var(--r-md);
     min-width: 0;
+    color: var(--text);
+  }
+  .tile[aria-expanded="true"] {
+    border-color: color-mix(in srgb, var(--text) 40%, transparent);
   }
   .tiles.wait .tile {
     opacity: 0.55;
@@ -702,11 +752,19 @@
     display: flex;
     flex-direction: column;
     gap: var(--s2);
-    border-top: 1px solid var(--line);
-    padding-top: var(--s3);
+    padding: 0 var(--s1);
   }
   .lines {
-    border-top: 1px solid var(--line);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    box-shadow: var(--lift);
+    padding: 0 var(--s4);
+  }
+  .alarm .lines {
+    background: transparent;
+    box-shadow: none;
+    border-color: color-mix(in srgb, var(--danger) 30%, transparent);
   }
   .line-row {
     display: flex;
@@ -730,9 +788,9 @@
     color: var(--danger);
   }
   .foot {
-    border-top: 1px solid var(--line);
     display: flex;
     flex-direction: column;
+    padding: 0 var(--s1);
   }
   .evidence {
     min-height: 48px;
@@ -740,9 +798,11 @@
     background: transparent;
     padding: 0;
     text-align: left;
-    color: var(--text);
+    color: var(--dim);
+    font-weight: 500;
     text-decoration: underline;
-    text-underline-offset: 4px;
+    text-decoration-color: var(--line);
+    text-underline-offset: 5px;
     cursor: pointer;
   }
   .numbers {
@@ -762,6 +822,9 @@
     grid-template-columns: 1fr auto;
     gap: var(--s2) var(--s3);
     font-size: 14px;
+  }
+  .nums dd {
+    font-family: var(--mono);
   }
   .nums dt {
     color: var(--dim);

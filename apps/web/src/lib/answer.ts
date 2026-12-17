@@ -109,7 +109,8 @@ export function readingsWait(frame: AnalysisFrame | null, decision: DecisionStat
   return null;
 }
 
-export type TileState = "right" | "off" | "waiting";
+/** "calibrate": the phone cannot say how loud until it is calibrated; the tile is the one place that says so. */
+export type TileState = "right" | "off" | "waiting" | "calibrate";
 
 export interface Tile {
   id: "loud" | "voice" | "band" | "low" | "words";
@@ -196,7 +197,8 @@ export function tilesFor(input: TilesInput): Tile[] {
   const open = decision.cards.filter((c) => c.state === "todo" || c.state === "checking");
 
   let loud: Tile;
-  if (level === null) loud = { id: "loud", name: "How loud", word: frame ? "Calibrate to see it" : "Waiting", state: "waiting", bar: null };
+  // Uncalibrated, this tile is the one place Live mentions calibration, and tapping it starts calibrating.
+  if (level === null) loud = frame ? { id: "loud", name: "How loud", word: "Calibrate the phone once", state: "calibrate", bar: null } : { id: "loud", name: "How loud", word: "Waiting", state: "waiting", bar: null };
   else {
     const verdict = loudnessForMoment(moment, level);
     const range = moment ? MOMENT_LOUDNESS[moment] : { low: 70, high: 90 };

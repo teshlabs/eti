@@ -137,7 +137,7 @@ describe("the four tiles", () => {
 
   it("waits rather than guess when nothing is measured", () => {
     const t = tilesFor({ frame: null, decision: decision([]), level: null, moment: null, boom: null, toleranceDb: 3 });
-    expect(t.every((x) => x.word === "Waiting" || x.word === "Calibrate to see it")).toBe(true);
+    expect(t.every((x) => x.word === "Waiting")).toBe(true);
   });
 });
 

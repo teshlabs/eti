@@ -1,5 +1,5 @@
 <script module lang="ts">
-  export type IconName = "back" | "close" | "check" | "alert" | "chevron" | "plus" | "minus" | "mic" | "eye" | "eye-off" | "live" | "setup" | "learn" | "reports" | "up" | "down" | "dots" | "info";
+  export type IconName = "back" | "close" | "check" | "alert" | "chevron" | "plus" | "minus" | "mic" | "eye" | "eye-off" | "live" | "setup" | "learn" | "reports" | "up" | "down" | "dots" | "info" | "caret";
 </script>
 
 <script lang="ts">
@@ -13,6 +13,7 @@
     check: "M5 12.5l4.2 4.2L19 7",
     alert: "M12 8v5M12 16.5v.5M10.3 4.2L2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z",
     chevron: "M9 5l7 7-7 7",
+    caret: "M7 10l5 5 5-5",
     plus: "M12 5v14M5 12h14",
     minus: "M5 12h14",
     mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4",

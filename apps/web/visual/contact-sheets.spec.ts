@@ -6,10 +6,10 @@ import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
 
 /**
- * Design contact sheets (round 3, direction Console): every screen and state, in both themes, at 360 and 412 px wide. Each
+ * Design contact sheets (round 4, design v4 "Quiet room"): every screen and state, in both themes, at 360 and 412 px wide. Each
  * fixture is photographed, checked (nothing wider than the phone, every control at least 44 px), and
  * laid out on one sheet per theme and width. The sheet is compared with the one committed in
- * docs/design/v5/contact-sheets; the sheet is the reference picture. Set UPDATE_CONTACT=1 to write
+ * docs/design/v6/contact-sheets; the sheet is the reference picture. Set UPDATE_CONTACT=1 to write
  * new ones after a change that was meant.
  */
 
@@ -20,7 +20,7 @@ const COLUMNS = 6;
 const CELL_MAX_HEIGHT = 900;
 const GAP = 12;
 const here = dirname(fileURLToPath(import.meta.url));
-const OUT = resolve(here, "../../../docs/design/v5/contact-sheets");
+const OUT = resolve(here, "../../../docs/design/v6/contact-sheets");
 
 async function freeze(page: Page): Promise<void> {
   await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }" });
@@ -97,7 +97,8 @@ for (const theme of THEMES) {
         for (const f of found) problems.push(`${name}: ${f}`);
       }
 
-      const bg: [number, number, number] = theme === "Dark" ? [11, 13, 16] : [242, 244, 247];
+      // The page behind the cells is each theme's base colour, so a sheet reads like the app.
+      const bg: [number, number, number] = theme === "Dark" ? [18, 17, 16] : [237, 232, 222];
       const png = sheet(shots, width, bg);
       const file = `${theme.toLowerCase()}-${width}.png`;
       const actualPath = test.info().outputPath(file);

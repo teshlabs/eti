@@ -29,6 +29,14 @@ jobs:
         working-directory: apps/web
       - run: REVIEW_OUT=../../review/screens npx playwright test visual/review.spec.ts
         working-directory: apps/web
+      # The contact sheets, written fresh, also check every fixture for overflow and small touch
+      # targets; their report says what failed. The sheets go up as the reference to commit.
+      - name: Contact sheets
+        if: always()
+        working-directory: apps/web
+        run: |
+          UPDATE_CONTACT=1 npx playwright test visual/contact-sheets.spec.ts --reporter=line > ../../review/sheets-report.txt 2>&1 || true
+          mkdir -p ../../review/sheets && cp ../../docs/design/v6/contact-sheets/* ../../review/sheets/ || true
       - name: Commit the pictures to the design-pictures branch
         if: always()
         working-directory: review
