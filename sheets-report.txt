@@ -1,4 +1,4 @@
-[WebServer] 8:08:08 AM [vite-plugin-svelte] src/Live.svelte:125:13 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] 8:13:49 AM [vite-plugin-svelte] src/Live.svelte:125:13 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
 [WebServer] https://svelte.dev/e/state_referenced_locally
 
 [WebServer] 123:   // Hearing dose builds up over the whole service, longer than the engine's one-hour
@@ -7,7 +7,7 @@
 [WebServer]                            ^
 [WebServer] 126:   let lastTime = 0;
 [WebServer] 127:   let seenRestarts = restartCount;
-[WebServer] 8:08:08 AM [vite-plugin-svelte] src/Live.svelte:127:21 This reference only captures the initial value of `restartCount`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] 8:13:49 AM [vite-plugin-svelte] src/Live.svelte:127:21 This reference only captures the initial value of `restartCount`. Did you mean to reference it inside a `$derived(...)` instead?
 [WebServer] https://svelte.dev/e/state_referenced_locally
 [WebServer] 125:   let dose = startDose;
 [WebServer] 126:   let lastTime = 0;
@@ -15,7 +15,7 @@
 [WebServer]                                       ^
 [WebServer] 128:   let shownDose = $state(startDose);
 [WebServer] 129: 
-[WebServer] 8:08:08 AM [vite-plugin-svelte] src/Live.svelte:128:25 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] 8:13:49 AM [vite-plugin-svelte] src/Live.svelte:128:25 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
 [WebServer] https://svelte.dev/e/state_referenced_locally
 [WebServer] 126:   let lastTime = 0;
 [WebServer] 127:   let seenRestarts = restartCount;
@@ -27,6 +27,11 @@
 [WebServer] 
 [WebServer] ../fonts/onest-latin-wght-normal.woff2 referenced in ../fonts/onest-latin-wght-normal.woff2 didn't resolve at build time, it will remain unchanged to be resolved at runtime
 
+[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+[WebServer]   - import "./scripts/build-version" without a file extension (vite.config.ts:4:31). Add the file extension
+[WebServer]   - import "../src/lib/update-version" without a file extension (scripts/build-version.ts:2:31). Add the file extension
+[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
 
 Running 4 tests using 2 workers
 
@@ -34,4 +39,4 @@ Running 4 tests using 2 workers
 [2/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Dark, 360 px
 [3/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Light, 360 px
 [4/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Light, 412 px
-  4 passed (27.4s)
+  4 passed (24.6s)
