@@ -282,7 +282,7 @@ const account: Account = { id: "a1", name: "Grace Mensah", email: "grace@example
 const venue = (id: string, name: string, kind: Venue["kind"]): Venue => ({ id, ownerId: "a1", name, kind, mainWord: "Main", room: null, calibration: null, createdAt: 1_700_000_000_000, updatedAt: 1_700_000_000_000 });
 const venues = [venue("v1", "Grace Chapel", "church"), venue("v2", "Community hall", "hall")];
 const profile = (acc: Account | null) => ({ account: acc, venues, currentVenueId: "v1", storageProblem: "", onSwitchVenue: noop, onAddVenue: noop, onRenameVenue: noop, onCopyVenue: noop, onDeleteVenue: noop, onSignOut: noop, onDeleteAccount: noop, onSignIn: noop, onAbout: noop, onBack: noop });
-section("profile", "Profile", (t) => mount(Profile, { target: t, props: profile(account) }));
+section("profile", "Profile", (t) => mount(Profile, { target: t, props: { ...profile(account), setupName: "Sunday service", onEditSetup: noop } }));
 section("profile-guest", "Profile: guest", (t) => mount(Profile, { target: t, props: profile(null) }));
 
 section("soundcheck", "Soundcheck", (t) => mount(Soundcheck, { target: t, props: { saved: null, onResult: noop, onStartListening: noop, onTeach: noop, onBack: noop } }));
