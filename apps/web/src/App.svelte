@@ -71,7 +71,7 @@
   import { roomStatus, type RoomRecord } from "./lib/room-store";
   import { CapacitorUpdater } from "@capgo/capacitor-updater";
   import { checkForUpdate, nativeManifestFetcher } from "./lib/self-update";
-  import { describeLastChecked, describeOutcome, readLastChecked, writeLastChecked } from "./lib/update-status";
+  import { describeLastChecked, describeOutcome, readLastChecked, shouldCheckOnResume, writeLastChecked } from "./lib/update-status";
   import { UPDATE_MANIFEST_URL, UPDATE_ORIGIN } from "./lib/update-origin";
 
   type Screen = "idle" | "asking" | "live" | "failed";
@@ -473,6 +473,11 @@
   if (Capacitor.isNativePlatform()) {
     // In the Android app the back gesture and the hardware back button both fire this.
     void CapacitorApp.addListener("backButton", hardwareBack).then((h) => (stopBackButton = () => h.remove()));
+    // A return to the app is the other moment to look for an update; checkForUpdates itself stays
+    // off the network while a service is being listened to.
+    void CapacitorApp.addListener("resume", () => {
+      if (!updateChecking && shouldCheckOnResume(updateLastChecked, new Date())) void checkForUpdates();
+    });
   } else if (typeof window !== "undefined") {
     // In Chrome and the installed web app, back walks the page's history instead; a guard entry
     // turns each press into one of Etí's own back steps, and only a second back at Live leaves.
