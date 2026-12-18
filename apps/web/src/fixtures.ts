@@ -144,7 +144,7 @@ const heardBand: InstrumentFrame = {
   ],
 } as InstrumentFrame;
 const playing = frame({ level: { zSlowDbfs: -20, aSlowDbfs: -22, cSlowDbfs: -20 }, loudness: { momentaryLufs: -20, shortTermLufs: -21 }, leqA: { leq1: -22, leq10: -22, leq60: -23, coveredSeconds: 60 } } as Partial<AnalysisFrame>);
-const praise = { moment: { moment: "worship", status: "confirmed", automatic: "worship" } };
+const praise = { moment: { moment: "worship", status: "confirmed", automatic: "worship", heldSeconds: 120, shares: { worship: 0.82, praise: 0.12, speaking: 0.03, "silence-crowd": 0.03 } } };
 
 section("live-fix", "Live: a fix to do", (t) => live(t, playing, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "todo"), card("boomy-low-end", "todo")], "advice"), programPresent: true } }));
 section("live-checking", "Live: checking a fix", (t) => live(t, playing, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "checking", { doneAt: 30, windowSeconds: 20 })], "checking"), programPresent: true } }));
@@ -154,6 +154,8 @@ section("live-good", "Live: sounding good", (t) => live(t, playing, false, { ...
 section("live-feedback-fix", "Live: feedback, with the fader to pull", (t) => live(t, frame({ feedback: ringing }), false, { heardFrame: heardBand, preview: { decision: decided([card("feedback-active", "todo")], "advice"), programPresent: true } }));
 section("live-feedback", "Live: feedback ringing", (t) => live(t, frame({ feedback: ringing }), false));
 section("live-waiting", "Live: waiting for the music", (t) => live(t, frame(), false));
+section("live-numbers-fix", "Live: Show numbers on, a fix to do", (t) => live(t, playing, true, { ...praise, microphone: "48 kHz, one channel, phone processing off", heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "todo")], "advice"), programPresent: true, metrics: { "band.vocal_cover_db": 4.6 } } }));
+section("live-numbers-feedback", "Live: Show numbers on, feedback ringing", (t) => live(t, frame({ feedback: ringing }), true, { microphone: "48 kHz, one channel, phone processing off", heardFrame: heardBand, preview: { decision: decided([card("feedback-active", "todo")], "advice"), programPresent: true } }));
 section("live-numbers-room-noise", "Live: Show numbers on, nothing playing (Room noise)", (t) => live(t, frame(), true));
 section("live-not-calibrated", "Live: phone not calibrated yet", (t) => live(t, playing, false, { ...praise, offsetDb: null, heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "todo")], "advice"), programPresent: true } }));
 section("live-hold-still", "Live: hold the phone still", (t) => live(t, frame({ issues: ["handling"] }), false));

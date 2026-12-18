@@ -113,7 +113,7 @@
      * Only for the contact sheets: a decision and program state the advisor would reach after minutes of
      * listening, so every Live state can be photographed from one frame. Null in the app.
      */
-    preview?: { decision: DecisionState; programPresent: boolean } | null;
+    preview?: { decision: DecisionState; programPresent: boolean; metrics?: Record<string, number | null> } | null;
   } = $props();
 
   // Hearing dose builds up over the whole service, longer than the engine's one-hour
@@ -272,7 +272,7 @@
   // The advisor keeps the values its last decision read; a new decision is the moment they change.
   const metricsNow = $derived.by(() => {
     void decision;
-    return advisor.metrics();
+    return preview?.metrics ?? advisor.metrics();
   });
   // How the moment was picked, with the tracker's own share when it picked it, so an engineer can see how firm it is.
   const momentHow = $derived(
