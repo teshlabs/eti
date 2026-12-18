@@ -29,5 +29,6 @@ export { default as Toggle } from "./Toggle.svelte";
 export { default as TopBar } from "./TopBar.svelte";
 export { default as WordSwap } from "./WordSwap.svelte";
 export { default as Stepper } from "./Stepper.svelte";
+export { default as MoveDiagram } from "./MoveDiagram.svelte";
 export { toast, dismissToast, toastState } from "./toast.svelte";
 export * from "./motion";

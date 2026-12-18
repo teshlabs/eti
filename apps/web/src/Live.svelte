@@ -30,7 +30,8 @@
   import type { RoomRecord } from "./lib/room-store";
   import { advicePaused, liveNotices, splitNotices, type DecisionState, type ServiceLog, type WatchdogState } from "@eti/engine";
   import type { EnvironmentState } from "./lib/environment";
-  import { Banner, Button, Hearing, Icon, Listening, ProgressBar, RoomStrip, Toggle } from "./ui";
+  import { Banner, Button, Hearing, Icon, Listening, MoveDiagram, ProgressBar, RoomStrip, Toggle } from "./ui";
+  import { channelLine, moveKind } from "./lib/move";
   import Sheet from "./ui/Sheet.svelte";
   import { WRONG_REASONS, buildWrongEntry, type WrongEntry, type WrongReason } from "./lib/wrong-log";
   import { forFixResult, light as hapticDidIt, medium as hapticFeedback } from "./lib/haptics";
@@ -335,6 +336,10 @@
   // While the room rings, only the ringing matters; the rest would bury the one number that helps.
   const shownReadings = $derived(alarm ? readings.filter((g) => g.id === "feedback") : readings);
   // The answer already says "Hold the phone still"; the notice saying "Hold still" above it would only repeat it.
+  // The ring that set the alarm off, for the big reading on the red screen: its pitch and how fast it grows.
+  const ring = $derived(alarm && frame ? (frame.feedback.tones[0] ?? null) : null);
+  const move = $derived(answer.card && (answer.kind === "fix" || alarm) ? moveKind(answer.card.advice.fix) : null);
+  const moveChannel = $derived(answer.card ? channelLine(answer.card.advice.channel) : null);
   const primaryNotice = $derived(split.primary && !(split.primary.id === "hold-still" && answer.kind === "hold") ? split.primary : null);
   const holdNote = $derived(answer.kind === "hold" ? (notices.find((n) => n.id === "hold-still")?.body ?? null) : null);
   // Loud for how long, in plain words. Without calibration the phone cannot say; the How loud tile already
@@ -385,12 +390,17 @@
     </section>
   {/if}
 
-  <!-- The answer is the first thing and the biggest: whether things are fine, and if not, the one thing to do. -->
-  <section class="answer {answer.kind}" class:act={answer.act} aria-live={alarm ? "assertive" : "polite"}>
+  <!-- The answer is the first thing and the biggest: whether things are fine, and if not, the one thing to do.
+       A fix is an amber cue card; feedback turns the whole screen red. -->
+  <section class="answer {answer.kind}" class:act={answer.act} class:cue={answer.kind === "fix"} aria-live={alarm ? "assertive" : "polite"}>
     {#if answer.kind === "fix"}
-      <p class="t-label tag"><span class="dot" aria-hidden="true"></span>Do this now</p>
+      <p class="cue-head"><span>Do this now</span>{#if waitingCount > 0}<span class="num">1 of {waitingCount + 1}</span>{/if}</p>
     {:else if alarm}
-      <p class="tag danger"><span class="octagon" aria-hidden="true"><Icon name="alert" size={24} /></span><span class="t-card">Act now{#if answer.note}<span class="tagnote t-small">{answer.note}</span>{/if}</span></p>
+      <p class="tag danger"><span class="octagon" aria-hidden="true"><Icon name="alert" size={22} /></span><span class="alarm-word">Feedback{#if answer.note}<span class="tagnote t-small">{answer.note}</span>{/if}</span></p>
+      {#if ring}
+        <p class="ringhz mono">{formatHz(ring.frequency)}</p>
+        <p class="ringnote">{ring.state === "ringing" ? "Ringing" : "Building"}{ring.growthDbPerSecond > 0.5 ? `, +${Math.round(ring.growthDbPerSecond)} dB a second` : ""}</p>
+      {/if}
     {:else if answer.kind === "good"}
       <span class="okmark"><Icon name="check" size={28} label="All good" /></span>
     {:else if answer.kind === "result"}
@@ -402,36 +412,52 @@
     {#if answer.kind === "checking" && front?.card.windowSeconds}
       <ProgressBar windowMs={front.card.windowSeconds * 1000} />
     {/if}
-    {#if answer.where || (answer.card && answer.canDoIt) || (showNumbers && answer.card?.advice.numbers)}
-      <dl class="spec">
-        {#if answer.where}<dt class="t-label dim">Where</dt><dd class="t-body where">{answer.where}</dd>{/if}
-        {#if answer.card && answer.canDoIt}<dt class="t-label dim">Why</dt><dd class="t-body">{answer.card.advice.reason}</dd>{/if}
-        {#if showNumbers && answer.card?.advice.numbers}<dt class="t-label dim">Amount</dt><dd class="t-small dim engineer num">{answer.card.advice.numbers}</dd>{/if}
-      </dl>
-    {/if}
-    {#if holdNote}<p class="t-small dim">{holdNote}</p>{/if}
-    {#if answer.note && !alarm}
-      <p class="t-small dim listening">{answer.note}</p>
-    {/if}
-    {#if answer.canDoIt && answer.card}
-      {@const shown = answer.card}
-      <div class="buttons">
-        <Button variant={alarm ? "danger" : "primary"} size="lg" onclick={didIt}>{alarm ? "I turned it down" : "I did it"}</Button>
-        {#if !alarm}
-          <Button onclick={() => (learning = learnFromCard(shown, profile))}>Show me where</Button>
-        {/if}
-        <Button variant="quiet" onclick={() => { wrongThanks = false; wrongCard = { problemId: shown.problemId, advice: shown.advice.instruction }; }}>That's wrong</Button>
+    {#if (answer.kind === "fix" || alarm) && answer.card && (move || moveChannel)}
+      <div class="move-row">
+        {#if move}<MoveDiagram kind={move} size={alarm ? 80 : 88} />{/if}
+        <div class="move-words">
+          {#if moveChannel}<span class="ch">{moveChannel}</span>{/if}
+          {#if answer.card.advice.channel}<span class="chname">{answer.card.advice.channel.name}</span>{/if}
+          {#if answer.where}<span class="where">{answer.where}</span>{/if}
+          {#if answer.card.advice.amountDb !== null && answer.card.advice.amountDb !== 0}
+            <span class="amount mono">{answer.card.advice.amountDb > 0 ? "+" : ""}{answer.card.advice.amountDb} dB</span>
+          {/if}
+        </div>
       </div>
     {/if}
-    {#if wrongThanks && !(answer.canDoIt && answer.card)}<p class="t-small dim" aria-live="polite">Noted. Etí leaves that one for now.</p>{/if}
-    {#if front?.canUndo}
-      <div class="buttons"><Button variant="primary" onclick={undone}>I put it back</Button></div>
+    {#if (answer.where && !((answer.kind === "fix" || alarm) && answer.card && (move || moveChannel))) || (showNumbers && answer.card?.advice.numbers)}
+      <dl class="spec">
+        {#if answer.where && !((answer.kind === "fix" || alarm) && answer.card && (move || moveChannel))}<dt class="t-label">Where</dt><dd class="t-body where">{answer.where}</dd>{/if}
+        {#if showNumbers && answer.card?.advice.numbers}<dt class="t-label">Amount</dt><dd class="t-small engineer mono">{answer.card.advice.numbers}</dd>{/if}
+      </dl>
     {/if}
-    {#if waitingCount > 0 && answer.kind === "fix"}<p class="t-small dim">{waitingCount === 1 ? "One more after this." : `${waitingCount} more after this.`}</p>{/if}
-    {#if fixNote && answer.kind === "good"}<p class="t-small dim">{fixNote}</p>{/if}
-    {#if waiting}<p class="t-small dim wait-note">{waiting.note}</p>{/if}
+    {#if waiting}<p class="t-small wait-note">{waiting.note}</p>{/if}
   </section>
-
+  {#if answer.card && answer.canDoIt && !alarm}<p class="why">{answer.card.advice.reason}</p>{/if}
+  {#if holdNote}<p class="t-small dim">{holdNote}</p>{/if}
+  {#if answer.note && !alarm}
+    <p class="t-small dim listening">{answer.note}</p>
+  {/if}
+  {#if answer.canDoIt && answer.card}
+    {@const shown = answer.card}
+    <div class="buttons" class:alarmbuttons={alarm}>
+      {#if alarm}
+        <button type="button" class="stop" onclick={didIt}>I turned it down</button>
+      {:else}
+        <Button variant="primary" size="lg" onclick={didIt}>I did it</Button>
+        <div class="pair">
+          <Button onclick={() => (learning = learnFromCard(shown, profile))}>Show me where</Button>
+          <Button variant="quiet" onclick={() => { wrongThanks = false; wrongCard = { problemId: shown.problemId, advice: shown.advice.instruction }; }}>That's wrong</Button>
+        </div>
+      {/if}
+    </div>
+    {#if alarm && ring}<p class="after">Then cut {formatHz(ring.frequency)} on the graphic EQ, if you have one.</p>{/if}
+  {/if}
+  {#if wrongThanks && !(answer.canDoIt && answer.card)}<p class="t-small dim" aria-live="polite">Noted. Etí leaves that one for now.</p>{/if}
+  {#if front?.canUndo}
+    <div class="buttons"><Button variant="primary" onclick={undone}>I put it back</Button></div>
+  {/if}
+  {#if fixNote && answer.kind === "good"}<p class="t-small dim">{fixNote}</p>{/if}
   {#if !alarm}
     {#if split.notes.filter((n) => n.id !== "offline").length > 0}
       <p class="t-small dim notes">{split.notes.filter((n) => n.id !== "offline").map((n) => n.title).join(" · ")}</p>
@@ -546,15 +572,26 @@
   .live.saving :global(.b) {
     animation: none;
   }
-  /* Feedback takes the whole screen: the page itself turns to the danger tint and only the fix remains. */
+  /* Feedback takes the whole screen: the page itself turns red, so it reads from across the room before
+     a single word is read, and only the fix remains on it. */
   .live.alarm {
-    background: var(--dangerSoft);
-    min-height: 100dvh;
-  }
-  .hazard {
-    height: 8px;
-    margin: calc(var(--s2) * -1) calc(var(--margin) * -1) 0;
     background: var(--danger);
+    color: var(--onDanger);
+    min-height: 100dvh;
+    --dim: color-mix(in srgb, var(--onDanger) 78%, var(--danger));
+    --line: color-mix(in srgb, var(--onDanger) 28%, var(--danger));
+  }
+  .live.alarm .momentchip {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--onDanger) 45%, transparent);
+    color: var(--onDanger);
+  }
+  /* The page edge carries a hatched band, so the alarm reads by pattern too, not by colour alone. */
+  .hazard {
+    height: 10px;
+    margin: calc(var(--s2) * -1) calc(var(--margin) * -1) 0;
+    background: repeating-linear-gradient(135deg, var(--onDanger) 0 10px, transparent 10px 20px);
+    opacity: 0.85;
   }
   .head {
     display: flex;
@@ -653,52 +690,81 @@
     margin: 0;
   }
 
-  /* The answer is the one panel that matters: the biggest words on the screen, on the only raised surface
-     above the readings. Its label and its size say what kind of answer it is. During feedback the panel
-     dissolves into the tinted page, so nothing stands between the eye and the fix. */
+  /* The answer is the one panel that matters. A fix to make is the cue card: the only amber fill on the
+     screen and the biggest words, so a volunteer finds it at arm's length in a dim room. Other answers
+     (all good, checking, unsure) sit on a quiet surface; amber means only "act on this". */
   .answer {
     display: flex;
     flex-direction: column;
     gap: var(--s3);
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    box-shadow: var(--lift);
-    padding: 22px var(--pad) var(--pad);
+    border-radius: 24px;
+    padding: 20px var(--pad) var(--pad);
+  }
+  .answer.cue {
+    background: var(--act);
+    color: var(--onAct);
+    border-color: transparent;
+    padding: 18px 20px 20px;
+    gap: var(--s4);
+    --dim: color-mix(in srgb, var(--onAct) 72%, var(--act));
+    --line: color-mix(in srgb, var(--onAct) 22%, var(--act));
   }
   .answer.feedback {
     background: transparent;
     border-color: transparent;
-    box-shadow: none;
     padding: var(--s2) 0 0;
+  }
+  .cue-head {
+    margin: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .cue-head .num {
+    font-family: var(--mono);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
   }
   .answer-text {
     margin: 0;
-    font-size: 32px;
-    line-height: 36px;
-    font-weight: 600;
-    letter-spacing: -0.025em;
+    font-size: 30px;
+    line-height: 34px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
     text-wrap: balance;
+  }
+  .answer.cue .answer-text {
+    font-size: 34px;
+    line-height: 37px;
+    font-weight: 750;
   }
   .answer.good .answer-text,
   .answer.waiting .answer-text,
   .answer.cooling .answer-text,
   .answer.unsure .answer-text,
   .answer.hold .answer-text {
-    font-size: 28px;
-    line-height: 32px;
+    font-size: 26px;
+    line-height: 31px;
   }
   .answer.feedback .answer-text {
-    font-size: 40px;
-    line-height: 44px;
+    font-size: 36px;
+    line-height: 39px;
+    font-weight: 750;
   }
-  /* "Do this now" is a watch, not an alarm: the amber dot and word. Checking is neutral. */
   .tag {
     margin: 0;
     display: inline-flex;
     align-items: center;
     gap: var(--s2);
-    color: var(--warn);
+    color: var(--dim);
     font-weight: 600;
   }
   .tag .dot {
@@ -707,31 +773,47 @@
     border-radius: 50%;
     background: currentColor;
   }
-  .tag.checking {
-    color: var(--dim);
-  }
   .tag.danger {
-    color: var(--danger);
+    color: var(--onDanger);
   }
-  .tag.danger .t-card {
-    color: var(--danger);
-    font-weight: 600;
+  .alarm-word {
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
   /* An octagon, so the warning reads by shape as well as colour. */
   .octagon {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     flex: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--danger);
-    color: var(--base);
+    background: var(--onDanger);
+    color: var(--danger);
     clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
   }
   .tagnote {
     margin-left: var(--s2);
     font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  /* The ringing frequency is the one number a sound person reaches for, so it is the biggest thing here. */
+  .ringhz {
+    margin: var(--s1) 0 0;
+    font-family: var(--mono);
+    font-size: 64px;
+    line-height: 64px;
+    font-weight: 500;
+    letter-spacing: -0.04em;
+  }
+  .ringnote {
+    margin: 0;
+    font-size: 15px;
+    line-height: 20px;
     color: var(--dim);
   }
   .okmark {
@@ -753,17 +835,56 @@
   .okmark.no :global(svg) {
     transform: rotate(-45deg);
   }
+  /* The move: a drawing of the control and the words for it, side by side, read together. */
+  .move-row {
+    display: flex;
+    align-items: center;
+    gap: var(--s4);
+    padding-top: var(--s4);
+    border-top: 1.5px solid var(--line);
+  }
+  .move-row :global(svg) {
+    flex: none;
+    width: 44px;
+    height: 88px;
+  }
+  .move-words {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ch {
+    font-size: 20px;
+    line-height: 24px;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+  }
+  .chname,
+  .move-words .where {
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 500;
+    color: var(--dim);
+  }
+  .amount {
+    margin-top: var(--s1);
+    font-family: var(--mono);
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+  }
   .spec {
-    margin: var(--s1) 0 0;
+    margin: 0;
     padding-top: var(--s3);
     border-top: 1px solid var(--line);
     display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-columns: 72px minmax(0, 1fr);
     gap: var(--s2) var(--s3);
     align-items: baseline;
   }
-  .answer.feedback .spec {
-    border-top-color: color-mix(in srgb, var(--danger) 30%, transparent);
+  .answer.cue .spec .t-label {
+    color: var(--dim);
   }
   .spec dt {
     margin: 0;
@@ -774,12 +895,45 @@
   .where {
     font-weight: 500;
   }
+  .why {
+    margin: 0;
+    padding: 0 var(--s1);
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--dim);
+  }
   .buttons {
     display: flex;
     flex-direction: column;
     gap: var(--s2);
-    margin-top: var(--s2);
     align-self: stretch;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--s2);
+  }
+  /* During feedback the one button is the inverse of the page, the size of a palm. */
+  .stop {
+    min-height: 72px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--onDanger);
+    color: var(--danger);
+    font: inherit;
+    font-size: 21px;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+  }
+  .stop:focus-visible {
+    outline: 3px solid var(--onDanger);
+    outline-offset: 3px;
+  }
+  .after {
+    margin: 0;
+    font-size: 15px;
+    line-height: 22px;
   }
   .notes {
     margin: 0;
@@ -848,7 +1002,6 @@
   .alarm .lines {
     background: transparent;
     box-shadow: none;
-    border-color: color-mix(in srgb, var(--danger) 30%, transparent);
   }
   /* The value keeps to one line; when label and value do not fit side by side the value moves under
      the label, still right-aligned, instead of breaking mid-phrase. */
@@ -879,6 +1032,9 @@
   }
   .line-word.act {
     color: var(--danger);
+  }
+  .alarm .line-word.act {
+    color: inherit;
   }
   .foot {
     display: flex;
