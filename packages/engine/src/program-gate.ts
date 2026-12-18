@@ -1,4 +1,4 @@
-import type { Moment } from "@eti/ml";
+import type { Activity, Moment } from "@eti/ml";
 import { createAmbientFloor, type AmbientFloor } from "./ambient-floor";
 import type { InstrumentState } from "./instrument-tracker";
 
@@ -11,7 +11,8 @@ import type { InstrumentState } from "./instrument-tracker";
  * It is open when all of these hold:
  *  - the moment is confirmed (or set by a person) and is not silence or crowd;
  *  - the 3 second A-weighted level is at least 12 dB above the ambient floor;
- *  - the recogniser hears speech, singing or an instrument.
+ *  - the recogniser hears speech, singing or an instrument;
+ *  - the recogniser's room check, when it ran, did not call the sound room noise or silence.
  * It opens after 2 seconds of that and closes after 5 seconds without it, so one cough does not
  * open it and one long note's decay does not close it. Everything the decision layer was timing
  * starts again when it closes.
@@ -51,6 +52,13 @@ export interface ProgramGateInput {
    * third condition cannot be judged, and the moment and level conditions stand alone.
    */
   instruments: readonly InstrumentState[] | null;
+  /**
+   * The recogniser's room check for this moment (@eti/ml activity.ts), or null when it did not run.
+   * "room-noise" and "silence" close the gate whatever the tracker still holds: the tracker keeps a
+   * claim for a few seconds, and a claim the room check has ruled out must not open the gate on its
+   * own, as "Keys 99%" did in a silent room on Dec 18.
+   */
+  heard?: Activity | null;
 }
 
 export interface ProgramGateState {
@@ -99,7 +107,9 @@ export function createProgramGate(floor: AmbientFloor = createAmbientFloor()): P
       const overFloorDb = floorDbfs !== null && level3sDbfs !== null ? level3sDbfs - floorDbfs : null;
 
       let reason: GateReason = "present";
-      if (floorDbfs === null) {
+      const nothingMusical = input.heard === "room-noise" || input.heard === "silence";
+      if (nothingMusical) reason = "nothing-heard";
+      else if (floorDbfs === null) {
         // Floor unknown: the recogniser alone, and only when it is confident.
         const sure = input.instruments?.some((i) => i.present === true && i.score >= RECOGNISER_ONLY_SCORE) ?? false;
         reason = sure ? "recogniser-only" : "no-floor";

@@ -91,7 +91,7 @@ export function liveNotices(input: StateInput): Notice[] {
     out.push({ id: "not-sure", when: "The listening is unclear", title: "Etí is not sure right now", body: "The listening is not clear enough to give advice. Check the phone is steady and uncovered.", urgent: false });
   }
   if (input.moment === "silence-crowd" && input.momentConfirmed) {
-    out.push({ id: "waiting-for-music", when: "Silence or only crowd noise", title: "Waiting for the music", body: "Nothing to judge right now. Tips come back when the band or a mic is in use.", urgent: false });
+    out.push({ id: "waiting-for-music", when: "Only room noise", title: "Waiting for the music", body: "Nothing to judge right now. Tips come back when the band or a mic is in use.", urgent: false });
   }
   if (input.coolingDown) {
     out.push({ id: "settling", when: "A big change in the sound", title: "Settling", body: "Something changed a lot. Tips wait 20 seconds so they do not chase the moment.", urgent: false });
