@@ -453,8 +453,8 @@
             {#if moveChannel}<span class="ch">{moveChannel}</span>{:else if advice.channel}<span class="ch">{advice.channel.name}</span>{/if}
             {#if amount}<span class="amount mono">{amount}</span>{/if}
           </span>
-          {#if moveChannel && advice.channel}<span class="chname">{advice.channel.name}</span>{/if}
-          {#if answer.where}<span class="where">{controlLine(answer.where, advice.channel)}</span>{/if}
+          {#if answer.where}<span class="where">{#if moveChannel && advice.channel}<span class="chname">{advice.channel.name}.</span> {/if}{controlLine(answer.where, advice.channel)}</span>
+          {:else if moveChannel && advice.channel}<span class="where"><span class="chname">{advice.channel.name}</span></span>{/if}
         </div>
       </div>
     {/if}
@@ -744,7 +744,7 @@
     color: var(--onAct);
     border-color: transparent;
     padding: 16px 18px 18px;
-    gap: var(--s3);
+    gap: 10px;
     --dim: color-mix(in srgb, var(--onAct) 72%, var(--act));
     --line: color-mix(in srgb, var(--onAct) 22%, var(--act));
   }
@@ -913,13 +913,17 @@
     font-weight: 750;
     letter-spacing: -0.01em;
   }
-  .chname {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  /* The channel's name opens the line about the control, in full colour, so the volunteer can match it
+     to the scribble strip. */
+  .where .chname {
+    font-weight: 600;
   }
-  .chname,
+  .cue .where .chname {
+    color: var(--onAct);
+  }
+  .alarm .where .chname {
+    color: var(--onDanger);
+  }
   .move-words .where {
     font-size: 15px;
     line-height: 20px;

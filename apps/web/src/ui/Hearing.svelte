@@ -27,6 +27,8 @@
   <div class="head">
     <span class="t-label dim">{#if compact}<Icon name="ear" size={16} />Hearing{:else}What Etí hears{/if}</span>
     {#if rows.length > 0 && !compact}<span class="t-label dim">How sure</span>{/if}
+    <!-- In the panel the count of the rest sits in the title row, so it costs no line of its own. -->
+    {#if compact && frame && !frame.unknown && frame.playing.length > limit}<span class="t-label dim more">+{frame.playing.length - limit} more</span>{/if}
   </div>
   {#if frame === null || frame.unknown}
     <p class="t-small dim calm">Still learning the room</p>
@@ -46,8 +48,6 @@
     </ul>
     {#if frame.unsure.length > 0 && !(compact && frame.playing.length > limit)}
       <p class="t-small dim unsure">Not sure yet: {frame.unsure.map(unsure).join(", ")}</p>
-    {:else if compact && frame.playing.length > limit}
-      <p class="t-small dim unsure">and {frame.playing.length - limit} more</p>
     {/if}
   {/if}
 </section>
@@ -136,6 +136,10 @@
   }
   .compact .head {
     min-height: 20px;
+  }
+  .compact .more {
+    text-transform: none;
+    letter-spacing: 0;
   }
   .compact .row {
     grid-template-columns: minmax(0, 1fr) auto;
