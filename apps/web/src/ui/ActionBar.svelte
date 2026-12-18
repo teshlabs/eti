@@ -28,16 +28,16 @@
     gap: var(--s3);
     align-items: center;
   }
-  /* The main action keeps its words on one line; a quieter neighbour gives way first. */
+  /* Both labels stay on one line: the quiet action takes only its own width with tight padding, and the
+     main action takes the rest. A label broken over two lines ("Start / over") reads as two buttons. */
   .in :global(.btn.primary) {
     flex: 1 1 auto;
+    min-width: 0;
     white-space: nowrap;
   }
   .in :global(.btn:not(.primary)) {
-    flex: 0 1 auto;
-    min-width: 0;
-    white-space: normal;
-    line-height: 18px;
-    text-align: center;
+    flex: none;
+    white-space: nowrap;
+    padding: 0 var(--s4);
   }
 </style>

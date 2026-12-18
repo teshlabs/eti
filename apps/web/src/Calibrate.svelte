@@ -115,9 +115,10 @@
 </script>
 
 <section class="page">
-  <TopBar title="Calibrate" onback={back} />
+  <TopBar onback={back} />
   <header class="stack">
-    <h1 class="t-title">Calibrate</h1>
+    <h1 class="t-title">Calibrate the phone</h1>
+    <p class="t-body dim">So Etí's dB readings match a sound meter. It takes about a minute.</p>
     {#if current}
       <p class="t-body dim">This phone is calibrated against {current.reference}. Calibrate again after changing phone cases or the phone itself.</p>
     {/if}

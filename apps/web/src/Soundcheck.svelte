@@ -101,11 +101,14 @@
 </script>
 
 <div class="page soundcheck">
-  <TopBar title="Soundcheck" onback={onBack}>
+  <TopBar onback={onBack}>
     {#snippet right()}<Steps step={3} />{/snippet}
   </TopBar>
 
-  <p class="t-body dim">First we check the phone, then we learn your room.</p>
+  <header class="stack">
+    <h1 class="t-title">Check the room</h1>
+    <p class="t-body dim">First we check the phone, then we learn your room.</p>
+  </header>
 
   <section class="panel block">
     <div class="line">
