@@ -23,11 +23,11 @@ knowledge bank. docs/design-v4.md and docs/design/v6/ hold the design and its co
 - No emojis anywhere: code, comments, commits, PRs, UI.
 - No secrets in the repo or the app. Keys live in Cloudflare Worker secrets.
 - Audio never leaves the device in the shipping app.
-- UI follows Etí design v4 in docs/design-v4.md, direction Quiet room from round 4: two themes
-  (Dark default, Light), warm graphite and bone, the accent is the text colour, colour only for state
-  (green fine, amber do this now, red act now), Onest 400/500/600 for words and numbers and Geist
-  Mono for readings, pills and soft panels, 8 px grid, plain words, 44 px touch targets, 4.5:1
-  contrast. The contact sheets in docs/design/v6/contact-sheets are the reference pictures; the
+- UI follows Etí design v5 in docs/design-v5.md, direction Cue card from round 5: two themes
+  (Dark default, Light), warm ink, amber only for the one thing to do now, the whole page red only
+  while feedback rings, a drawing of each move with its signed amount, Bricolage Grotesque for words
+  and Geist Mono for readings, 8 px grid, plain words, 44 px touch targets, 4.5:1 contrast. The
+  rendered fixtures at /fixtures/fixtures.html on each branch preview are the reference pictures; the
   component library is apps/web/src/ui.
 - Performance budgets in docs/plan.md section 11 are tests, not wishes.
 - Commits are authored as Daniel Omotesho
