@@ -446,11 +446,15 @@
       {@const amount = signedAmount(advice.fix, advice.amountDb)}
       <div class="move-row">
         {#if move}<MoveDiagram kind={move} size={alarm ? 80 : 72} />{/if}
+        <!-- Channel, name and amount share the first line, so the card stays short enough for the meters
+             below it to fit on one phone screen. -->
         <div class="move-words">
-          {#if moveChannel}<span class="ch">{moveChannel}</span>{#if advice.channel}<span class="chname">{advice.channel.name}</span>{/if}
-          {:else if advice.channel}<span class="ch">{advice.channel.name}</span>{/if}
+          <span class="chline">
+            {#if moveChannel}<span class="ch">{moveChannel}</span>{#if advice.channel}<span class="chname">{advice.channel.name}</span>{/if}
+            {:else if advice.channel}<span class="ch">{advice.channel.name}</span>{/if}
+            {#if amount}<span class="amount mono">{amount}</span>{/if}
+          </span>
           {#if answer.where}<span class="where">{controlLine(answer.where, advice.channel)}</span>{/if}
-          {#if amount}<span class="amount mono">{amount}</span>{/if}
         </div>
       </div>
     {/if}
@@ -463,7 +467,14 @@
     {#if waiting}<p class="t-small wait-note">{waiting.note}</p>{/if}
   </section>
   {/if}
-  {#if answer.card && answer.canDoIt && !alarm}<p class="why">{answer.card.advice.reason}</p>{/if}
+  <!-- "That's wrong" sits beside the reason it disputes, which frees a whole row of buttons for the meters. -->
+  {#if answer.card && answer.canDoIt && !alarm}
+    {@const disputed = answer.card}
+    <div class="whyrow">
+      <p class="why">{disputed.advice.reason}</p>
+      <Button variant="quiet" size="sm" onclick={() => { wrongThanks = false; wrongCard = { problemId: disputed.problemId, advice: disputed.advice.instruction }; }}>That's wrong</Button>
+    </div>
+  {/if}
   {#if holdNote}<p class="t-small dim">{holdNote}</p>{/if}
   {#if answer.note && !alarm}
     <p class="t-small dim listening">{answer.note}</p>
@@ -474,10 +485,9 @@
       {#if alarm}
         <button type="button" class="stop" onclick={didIt}>I turned it down</button>
       {:else}
-        <Button variant="primary" size="lg" onclick={didIt}>I did it</Button>
         <div class="pair">
-          <Button onclick={() => (learning = learnFromCard(shown, profile))}>Show me where</Button>
-          <Button variant="quiet" onclick={() => { wrongThanks = false; wrongCard = { problemId: shown.problemId, advice: shown.advice.instruction }; }}>That's wrong</Button>
+          <Button variant="primary" size="lg" onclick={didIt}>I did it</Button>
+          <Button size="lg" onclick={() => (learning = learnFromCard(shown, profile))}>Show me where</Button>
         </div>
       {/if}
     </div>
@@ -883,11 +893,28 @@
     flex-direction: column;
     gap: 2px;
   }
+  .chline {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s2);
+    min-width: 0;
+  }
+  .chline .amount {
+    margin: 0 0 0 auto;
+    padding-left: var(--s2);
+  }
   .ch {
+    flex: none;
     font-size: 20px;
     line-height: 24px;
     font-weight: 750;
     letter-spacing: -0.01em;
+  }
+  .chname {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .chname,
   .move-words .where {
@@ -924,9 +951,21 @@
   .where {
     font-weight: 500;
   }
+  .whyrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2);
+    margin: calc(-1 * var(--s1)) 0;
+  }
+  .whyrow :global(.btn) {
+    flex: none;
+    white-space: nowrap;
+  }
   .why {
     margin: 0;
     padding: 0 var(--s1);
+    min-width: 0;
     font-size: 15px;
     line-height: 22px;
     color: var(--dim);
@@ -939,7 +978,7 @@
   }
   .pair {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     gap: var(--s2);
   }
   /* Two buttons share a 328 px row at 360 px wide, so their side padding shrinks to keep each label on one line. */

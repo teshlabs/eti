@@ -1,7 +1,7 @@
 // Every screen in a known state, one after another at phone width. Built only by `npm run build:fixtures`.
 import { mount } from "svelte";
 import "./app.css";
-import type { AnalysisFrame, Card, DecisionState } from "@eti/engine";
+import { ZONES, type AnalysisFrame, type Card, type DecisionState } from "@eti/engine";
 import type { InstrumentFrame } from "@eti/ml";
 import { buildOtherProfile, getProfile } from "@eti/mixers";
 import About from "./About.svelte";
@@ -72,6 +72,8 @@ function section(name: string, title: string, build: (target: HTMLElement) => un
 // A third-octave spectrum with a gentle slope, so the numbers panel has something real-looking to list.
 const CENTRES = [50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000];
 const levels = CENTRES.map((hz) => -38 - 7 * Math.log2(hz / 100));
+// A spectrum sitting on each tone zone's target, so a "sounding good" screen does not show a heavy bass graph beside it.
+const balancedLevels = CENTRES.map((hz) => -30 + (ZONES.find((z) => hz >= z.fromHz && hz < z.toHz)?.targetDb ?? -20) + (hz < 160 ? 1.5 : hz >= 5000 ? -1 : 0));
 
 const frame = (over: Partial<AnalysisFrame> & { issues?: string[] } = {}): AnalysisFrame => {
   const { issues, ...rest } = over;
@@ -159,7 +161,7 @@ section("live-fix", "Live: a fix to do", (t) => live(t, playing, false, { ...pra
 section("live-checking", "Live: checking a fix", (t) => live(t, playing, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "checking", { doneAt: 30, windowSeconds: 20 })], "checking"), programPresent: true } }));
 section("live-helped", "Live: that helped", (t) => live(t, playing, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "helped", { before: -2, after: 3 })], "quiet"), programPresent: true } }));
 section("live-no-change", "Live: no change", (t) => live(t, playing, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "no-change")], "quiet"), programPresent: true } }));
-section("live-good", "Live: sounding good", (t) => live(t, playing, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([], "quiet"), programPresent: true } }));
+section("live-good", "Live: sounding good", (t) => live(t, { ...playing, bands: { centres: CENTRES, levelsDb: balancedLevels } } as AnalysisFrame, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([], "quiet"), programPresent: true } }));
 section("live-feedback-fix", "Live: feedback, with the fader to pull", (t) => live(t, frame({ feedback: ringing }), false, { heardFrame: heardBand, preview: { decision: decided([card("feedback-active", "todo")], "advice"), programPresent: true } }));
 section("live-feedback", "Live: feedback ringing", (t) => live(t, frame({ feedback: ringing }), false));
 section("live-waiting", "Live: waiting for the music", (t) => live(t, frame(), false));
