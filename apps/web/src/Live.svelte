@@ -22,7 +22,7 @@
   import { formatHz, readingGroups } from "./lib/readings";
   import Readings from "./Readings.svelte";
   import Learn from "./Learn.svelte";
-  import { clarityAdvice, createClarityTracker, type BalanceTemplates, type ClarityReading } from "@eti/engine";
+  import { clarityAdvice, createClarityTracker, type BalanceMethod, type BalanceTemplates, type ClarityReading } from "@eti/engine";
   import { createAdvisor } from "./lib/advisor";
   import { fixHeadline, fixViews } from "./lib/fixes";
   import { learnFromCard, learnFromNoKnob, learnFromRow, type LearnTopic } from "./lib/learn";
@@ -45,6 +45,7 @@
     setupName,
     balance = null,
     balanceAdvice = false,
+    balanceMethod = "frames",
     onBalanceLearned,
     showNumbers,
     onShowNumbers,
@@ -81,6 +82,7 @@
     /** What the band sounds like in this room, from the line check. Null: the band tile says Not sure. */
     balance?: BalanceTemplates | null;
     balanceAdvice?: boolean;
+    balanceMethod?: BalanceMethod;
     onBalanceLearned?: (templates: BalanceTemplates) => void;
     /** One switch for the whole phone; numbers stay behind it. */
     showNumbers: boolean;
@@ -161,7 +163,7 @@
       shownDose = dose;
     }
     // The advisor goes first: its gate feeds the ambient floor that the words measure reads.
-    decision = advisor.update({ frame, moment, instruments, heard: heardFrame?.heard ?? null, offsetDb, doseFraction: dose, room, mixer, mainWord, balance, balanceAdvice });
+    decision = advisor.update({ frame, moment, instruments, heard: heardFrame?.heard ?? null, offsetDb, doseFraction: dose, room, mixer, mainWord, balance, balanceAdvice, balanceMethod });
     programPresent = advisor.program().programPresent;
     if (preview) {
       decision = preview.decision;

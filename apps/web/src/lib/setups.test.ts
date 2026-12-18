@@ -318,6 +318,16 @@ describe("the band's learned sound", () => {
     expect(sanitiseBalance("nope")).toBeNull();
   });
 
+  it("keeps the frame-fit shapes when they are sound, and keeps the templates when only the shapes are broken", () => {
+    // A row saved before shapes existed loads exactly as it was: TAUGHT above has none.
+    const withShapes = { ...TAUGHT, backgroundShapes: [[0.3, 0.3, 0.4]], inputs: [{ ...TAUGHT.inputs[0], shapes: [[0.1, 0.8, 0.1], [0.5, 0.25, 0.25]] }] };
+    expect(sanitiseBalance(withShapes)).toEqual(withShapes);
+    const broken = sanitiseBalance({ ...TAUGHT, backgroundShapes: [[NaN, 1, 1]], inputs: [{ ...TAUGHT.inputs[0], shapes: [[1, 2]] }] });
+    expect(broken).toEqual(TAUGHT);
+    expect(broken?.backgroundShapes).toBeUndefined();
+    expect(broken?.inputs[0]).not.toHaveProperty("shapes");
+  });
+
   it("a copy of a setup is taught again, because the room is different", () => {
     const source = { ...newSetup("A", 1), balance: TAUGHT };
     expect(duplicateSetup(source, [source], 2).balance).toBeNull();

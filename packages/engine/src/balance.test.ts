@@ -87,3 +87,56 @@ describe("balance tracker", () => {
     expect(tracker.learnFromMove("horns", -6, before, after)).toBe(false);
   });
 });
+
+describe("balance tracker, frame by frame", () => {
+  const groups = ["main-voice", "keys", "guitar", "kit"] as BalanceGroup[];
+  function taughtWithShapes() {
+    return teachTemplates(
+      frames({}, 30),
+      groups.map((group) => ({ group, frames: frames({ [group]: -20 }, 80) })),
+      1,
+      { silenceFrames: frames({}, 30), taught: groups.map((group) => ({ group, frames: frames({ [group]: -20 }, 80) })) },
+    );
+  }
+  function runFrames(gains: Record<string, number>) {
+    const tracker = createBalanceTracker(taughtWithShapes(), { method: "frames" });
+    expect(tracker.method()).toBe("frames");
+    let reading = null as ReturnType<typeof tracker.update>;
+    // The same levels serve as slow and fast here; the frame fit reads only the fast ones.
+    for (let i = 0; i < 120; i++) reading = tracker.update(i * 0.1, frameDb(gains, i), "worship", null, frameDb(gains, i));
+    return reading;
+  }
+
+  it("teaches shapes for every input and the room only when fast frames are given", () => {
+    const t = taughtWithShapes();
+    expect(t.backgroundShapes?.length).toBeGreaterThan(0);
+    expect(t.inputs.every((i) => (i.shapes?.length ?? 0) > 0)).toBe(true);
+    expect(taught().inputs.some((i) => i.shapes !== undefined)).toBe(false);
+  });
+
+  it("reads each part against the voice within 1.5 dB", () => {
+    const want = { "main-voice": -20, keys: -27, guitar: -31, kit: -24 };
+    const r = runFrames(want);
+    expect(r?.trusted).toBe(true);
+    for (const g of ["keys", "guitar", "kit"] as const) expect(Math.abs((r?.relativeDb[g] as number) - (want[g] + 20))).toBeLessThan(1.5);
+  });
+
+  it("names the keys when they cover the voice", () => {
+    const r = runFrames({ "main-voice": -20, keys: -17, guitar: -28, kit: -27 });
+    expect(r?.dominant?.group).toBe("keys");
+  });
+
+  it("keeps the old way when the switch is off, the templates lack shapes, or no fast levels come", () => {
+    expect(createBalanceTracker(taughtWithShapes()).method()).toBe("templates");
+    expect(createBalanceTracker(taught(), { method: "frames" }).method()).toBe("templates");
+    const tracker = createBalanceTracker(taughtWithShapes(), { method: "frames" });
+    const old = createBalanceTracker(taughtWithShapes());
+    let a = null as ReturnType<typeof tracker.update>;
+    let b = null as ReturnType<typeof old.update>;
+    for (let i = 0; i < 120; i++) {
+      a = tracker.update(i * 0.1, frameDb({ "main-voice": -20, keys: -25 }, i), "worship", null);
+      b = old.update(i * 0.1, frameDb({ "main-voice": -20, keys: -25 }, i), "worship", null);
+    }
+    expect(a).toEqual(b);
+  });
+});
