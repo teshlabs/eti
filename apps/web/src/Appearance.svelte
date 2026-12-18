@@ -1,7 +1,8 @@
 <script lang="ts">
   import { Capacitor } from "@capacitor/core";
   import { themeStore } from "./theme";
-  import { Segmented, SectionHeader } from "./ui";
+  import { ListGroup, Segmented, SectionHeader, Toggle } from "./ui";
+  import { openingSoundOn, setOpeningSound } from "./lib/opening-sound";
   import { THEMES, type ThemeChoice } from "./theme/tokens";
   import { logo, setLogo, type LogoStyle } from "./lib/logo.svelte";
   import Mark from "./Mark.svelte";
@@ -22,6 +23,12 @@
   ];
   const note = $derived(choice === "follow" ? "Dark when the phone is dark, Light when it is light." : THEMES[choice].note);
 
+  let openingSound = $state(openingSoundOn(localStorage));
+  function changeOpeningSound(on: boolean): void {
+    openingSound = on;
+    setOpeningSound(localStorage, on);
+  }
+
   function pick(next: ThemeChoice): void {
     // The new theme grows from the middle of the control; a keyboard press has no pointer position.
     const el = document.activeElement as HTMLElement | null;
@@ -41,6 +48,11 @@
   </div>
   <Segmented label="Logo" options={LOGOS} value={logo.style} onchange={setLogo} />
   <p class="t-small dim">{Capacitor.isNativePlatform() ? "Changes the mark inside Etí. The app icon stays the original." : "Changes the mark inside Etí and in the browser tab. The icon on the home screen stays the original."}</p>
+  <div class="sound">
+    <ListGroup label="Opening">
+      <Toggle label="Opening sound" detail="A short, soft sound as Etí opens. Turn it off if you open Etí during a service." checked={openingSound} onchange={changeOpeningSound} />
+    </ListGroup>
+  </div>
 </section>
 
 <style>
@@ -48,6 +60,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    margin-top: var(--s3);
+  }
+  .sound {
     margin-top: var(--s3);
   }
   .appearance {

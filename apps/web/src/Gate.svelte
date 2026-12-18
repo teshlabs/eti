@@ -19,6 +19,9 @@
 
   // A still row of meter bars, one of them amber: the room being heard, and the one thing in it to act on.
   const BARS = [0.3, 0.5, 0.8, 0.55, 1, 0.7, 0.4, 0.65, 0.9, 0.5, 0.35, 0.6, 0.45, 0.25];
+  // How far each bar dips while the welcome waits. Uneven on purpose, so the row breathes like a
+  // room on a meter rather than a loading spinner.
+  const LOW = [0.55, 0.7, 0.45, 0.8, 0.62, 0.5, 0.75];
 
   type Step = "welcome" | "signin" | "create" | "forgot" | "sent" | "reset" | "bring" | "venue";
   // A reset link from the email opens straight on the new-password screen.
@@ -191,7 +194,7 @@
     <div class="brandrow"><span class="brand"><span class="wordmark">Etí</span><span class="t-small dim">by Tesh Labs</span></span><ThemeToggle /></div>
     <div class="hero">
       <div class="bars" aria-hidden="true">
-        {#each BARS as h, i (i)}<span style="height: {h * 64}px" class:hot={i === 4}></span>{/each}
+        {#each BARS as h, i (i)}<span style="height: {h * 64}px; --i: {i}; --lo: {LOW[i % LOW.length]}" class:hot={i === 4}></span>{/each}
       </div>
       <h1 class="hello">Hear the room from the seats.</h1>
       <p class="lead">Etí listens where your congregation sits and tells you the one thing to change on the mixer.</p>
@@ -347,6 +350,29 @@
   }
   .bars span.hot {
     background: var(--act);
+  }
+  /* While the welcome waits the bars keep moving: one slow wave across the row, each bar dipping to its
+     own low, transform only so it costs the phone next to nothing. */
+  .bars span {
+    transform-origin: 50% 100%;
+    animation: idle 2600ms cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+    animation-delay: calc(var(--i) * -190ms);
+  }
+  .bars span.hot {
+    animation-duration: 1900ms;
+  }
+  @keyframes idle {
+    from {
+      transform: scaleY(1);
+    }
+    to {
+      transform: scaleY(var(--lo));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bars span {
+      animation: none;
+    }
   }
   .hello {
     margin: 0;
