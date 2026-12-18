@@ -224,3 +224,41 @@ describe("withMusic (round 4 music head)", () => {
     expect(createFusedReader(cal, 1, null, music({ organ: 0.5 }, ["organ"])).read(quiet(), new Float32Array(4), 1).playing).toHaveLength(0);
   });
 });
+
+describe("keys needs support beyond the head", () => {
+  // The round 3 head said keys at 0.99 on everything. A head that is always sure of keys must not be enough.
+  const meta = {
+    format: "eti-mlp-head" as const, version: 1 as const, ear: "yamnet", ids: ["keys", "acoustic-piano"], embedding: 1, hidden: 1, context: 2, platt: {},
+    thresholds: { keys: 0.9, "acoustic-piano": 0.8 } as Record<string, number | null>,
+  };
+  const head = { meta, mean: new Float32Array(2), std: new Float32Array([1, 1]), w1: new Float32Array([1, 0]), b1: new Float32Array([0]), w2: new Float32Array([4, 4]), b2: new Float32Array([-2, -2]) };
+  const cal: LiveCalibration = { bench: "test", entries: { keys: { presentAt: 0.15, platt: { a: 1, b: 0 } } } };
+
+  it("does not claim keys on the head alone", () => {
+    expect(readHeaded(quiet(), { keys: 0.99, "acoustic-piano": 0.1 }, 1, cal, head).playing).toEqual([]);
+  });
+  it("claims keys when YAMNet's keyboard classes reach the rules' bar", () => {
+    const scores = quiet();
+    scores[classIndex("Piano")] = 0.3;
+    expect(readHeaded(scores, { keys: 0.99, "acoustic-piano": 0.1 }, 1, cal, head).playing.map((d) => d.id)).toEqual(["keys"]);
+  });
+  it("claims keys when one of its instruments passes its own threshold", () => {
+    expect(readHeaded(quiet(), { keys: 0.99, "acoustic-piano": 0.85 }, 1, cal, head).playing.map((d) => d.id)).toEqual(["acoustic-piano"]);
+  });
+  it("keeps support for about a second and a half after YAMNet last heard a keyboard", () => {
+    const piano = quiet();
+    piano[classIndex("Piano")] = 0.3;
+    // x = 1 makes the head say keys 0.88 before Platt; thresholds are set so keys passes on the head alone.
+    const sure = { ...head, meta: { ...head.meta, thresholds: { keys: 0.5, "acoustic-piano": null } } };
+    const r = createFusedReader(cal, 1, sure);
+    const ids = [piano, quiet(), quiet(), quiet()].map((s, t) => r.read(s, [1], t).playing.map((d) => d.id).join());
+    expect(ids).toEqual(["keys", "keys", "keys", ""]);
+  });
+  it("never shows the same id twice after holding a deeper claim back to its family", () => {
+    const both = { ...head, meta: { ...head.meta, thresholds: { keys: 0.5, "acoustic-piano": 0.5 }, consistent: false } };
+    const r = createFusedReader(cal, 3, both);
+    const f = r.read(quiet(), [1], 0);
+    const ids = f.playing.map((d) => d.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});

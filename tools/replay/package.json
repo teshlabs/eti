@@ -18,7 +18,8 @@
     "lab": "tsx src/lab-cli.ts",
     "review-data": "tsx src/review-data-cli.ts",
     "review-apply": "tsx src/review-apply-cli.ts",
-    "align": "tsx src/align-cli.ts"
+    "align": "tsx src/align-cli.ts",
+    "hears": "tsx src/hears-cli.ts"
   },
   "dependencies": {
     "@eti/engine": "*",
