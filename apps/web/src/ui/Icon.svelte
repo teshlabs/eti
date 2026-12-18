@@ -1,5 +1,5 @@
 <script module lang="ts">
-  export type IconName = "back" | "close" | "check" | "alert" | "chevron" | "plus" | "minus" | "mic" | "eye" | "eye-off" | "live" | "setup" | "learn" | "reports" | "up" | "down" | "dots" | "info" | "caret" | "sun" | "moon";
+  export type IconName = "back" | "close" | "check" | "alert" | "chevron" | "plus" | "minus" | "mic" | "eye" | "eye-off" | "live" | "setup" | "learn" | "reports" | "up" | "down" | "dots" | "info" | "caret" | "sun" | "moon" | "level" | "feedback" | "ear" | "tone";
 </script>
 
 <script lang="ts">
@@ -29,6 +29,13 @@
     info: "M12 11v6M12 7.5v.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",
     sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
     moon: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",
+    // A speaker with two waves: how loud the room is.
+    level: "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11",
+    // A point with rings either side: a tone feeding back on itself.
+    feedback: "M12 12h.01M8.8 8.8a4.5 4.5 0 0 0 0 6.4M15.2 8.8a4.5 4.5 0 0 1 0 6.4M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8",
+    ear: "M7 9.5a5 5 0 0 1 10 0c0 3-2.6 3.8-3.2 6.1-.5 1.9-1.6 3.4-3.6 3.4a3 3 0 0 1-3-2.6M10 10a2 2 0 0 1 4 0c0 1.2-1 1.6-1.4 2.4",
+    // A response curve: the tone of the room from low to high.
+    tone: "M3 15c2.2 0 2.8-6 5.5-6s3.2 8 6 8 3-5 6.5-5",
   };
   let { name, size = 24, label }: { name: IconName; size?: number; label?: string } = $props();
 </script>

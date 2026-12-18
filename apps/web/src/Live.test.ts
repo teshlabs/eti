@@ -149,10 +149,10 @@ describe("the colour rule on the Live screen", () => {
     expect(calm.textContent).not.toContain("Other readings wait");
   });
 
-  it("uses plain words: no Ears line, and loudness over time is said as what it is", () => {
+  it("uses plain words: no Ears line, and loudness over time is said as a share of the day's limit", () => {
     const body = show(frame({ timeSeconds: 40, status: "clear", tones: [] }));
     expect(body.textContent).not.toMatch(/\bEars\b/);
-    expect(body.textContent).toContain("Loud for how long");
+    expect(body.textContent).toContain("of today's limit");
   });
 
   it("while nothing is playing, shows no empty tiles; what Etí hears is one calm line", () => {

@@ -30,7 +30,7 @@
   import type { RoomRecord } from "./lib/room-store";
   import { advicePaused, liveNotices, splitNotices, type DecisionState, type ServiceLog, type WatchdogState } from "@eti/engine";
   import type { EnvironmentState } from "./lib/environment";
-  import { Banner, Button, Hearing, Icon, Listening, MoveDiagram, ProgressBar, RoomStrip, Toggle } from "./ui";
+  import { Banner, Button, FeedbackPanel, Hearing, Icon, LevelPanel, Listening, MoveDiagram, ProgressBar, RoomStrip, TonePanel, Toggle } from "./ui";
   import { channelLine, controlLine, moveKind, signedAmount } from "./lib/move";
   import Sheet from "./ui/Sheet.svelte";
   import { WRONG_REASONS, buildWrongEntry, type WrongEntry, type WrongReason } from "./lib/wrong-log";
@@ -356,6 +356,15 @@
   // Loud for how long, in plain words. Without calibration the phone cannot say; the How loud tile already
   // says to calibrate, so this line is left out rather than repeating it.
   const exposure = $derived(offsetDb === null ? null : `${earsWord(shownDose)}, ${earsNote(shownDose).toLowerCase()}`);
+  // The panels carry loudness (the level meter) and the low end (the tone graph); the tiles keep the rest.
+  const boardTiles = $derived(tiles.filter((t) => t.id !== "loud" && t.id !== "low"));
+  // The level panel's word: with music, whether it is right for the moment; without, how loud the room is.
+  const levelWord = $derived.by(() => {
+    if (level === null) return null;
+    if (!programPresent) return loudnessWord(level);
+    const t = tiles.find((x) => x.id === "loud");
+    return t && (t.state === "right" || t.state === "off") ? t.word : null;
+  });
   let evidenceOpen = $state(false);
 </script>
 
@@ -402,6 +411,12 @@
     </section>
   {/if}
 
+  <!-- The room's level sits at the top like a console's master meter: always there, always moving, with
+       the hearing-safety lines on it. Hidden while the room rings (only the fix matters) or Etí cannot hear. -->
+  {#if !alarm && !deaf}
+    <LevelPanel splA={level} aDbfs={frame?.level.aSlowDbfs ?? null} verdict={levelWord} {exposure} expanded={openTile === "loud"} onpress={() => (level === null ? onCalibrate() : (openTile = openTile === "loud" ? null : "loud"))} />
+  {/if}
+
   <!-- The answer is the first thing and the biggest: whether things are fine, and if not, the one thing to do.
        A fix is an amber cue card; feedback turns the whole screen red. -->
   {#if !deaf || alarm}
@@ -430,7 +445,7 @@
       {@const advice = answer.card.advice}
       {@const amount = signedAmount(advice.fix, advice.amountDb)}
       <div class="move-row">
-        {#if move}<MoveDiagram kind={move} size={alarm ? 80 : 88} />{/if}
+        {#if move}<MoveDiagram kind={move} size={alarm ? 80 : 72} />{/if}
         <div class="move-words">
           {#if moveChannel}<span class="ch">{moveChannel}</span>{#if advice.channel}<span class="chname">{advice.channel.name}</span>{/if}
           {:else if advice.channel}<span class="ch">{advice.channel.name}</span>{/if}
@@ -473,25 +488,40 @@
     <div class="buttons"><Button variant="primary" onclick={undone}>I put it back</Button></div>
   {/if}
   {#if fixNote && answer.kind === "good"}<p class="t-small dim">{fixNote}</p>{/if}
-  {#if !alarm}
+  {#if !alarm && !deaf}
     {#if split.notes.filter((n) => n.id !== "offline").length > 0}
       <p class="t-small dim notes">{split.notes.filter((n) => n.id !== "offline").map((n) => n.title).join(" · ")}</p>
     {/if}
-
-    <Hearing frame={heard} />
-
+    <!-- The board: the feedback watch and what Etí hears side by side, then the tone. Each is a small
+         instrument that reads at a glance, so a phone screen holds the answer and every live reading. -->
+    <div class="board">
+      <FeedbackPanel status={frame?.feedback.status === "ringing" ? "ringing" : frame?.feedback.status === "watching" ? "watching" : "clear"} hz={frame?.feedback.status !== "clear" ? (frame?.feedback.tones[0]?.frequency ?? null) : null} />
+      <Hearing frame={heard} compact limit={3} />
+    </div>
     {#if programPresent}
+      <TonePanel zones={tone?.zones ?? null} expanded={openTile === "low"} onpress={() => (openTile = openTile === "low" ? null : "low")} />
+    {/if}
+    {#if openTile === "loud" || (openTile && programPresent)}
+      <section class="detail" aria-live="polite">
+        {#if openTile === "loud"}
+          <p class="t-body">{word ?? "Waiting for sound."}</p>
+          {#if level !== null}<p class="t-small dim engineer num">{Math.round(level)} dB(A) now</p>{/if}
+        {:else if openTile === "words"}
+          {#if clarity && clarity.word !== "Clear"}<p class="t-body">{clarityAdvice(clarity.cause, mainWord)}</p>{:else if clarity}<p class="t-body">People in the seats should follow the words.</p>{:else}<p class="t-body dim">Etí listens for a few phrases first.</p>{/if}
+          {#if showNumbers && tiles.find((x) => x.id === "words")?.engineer}<p class="t-small dim engineer num">{tiles.find((x) => x.id === "words")?.engineer}</p>{/if}
+        {:else}
+          {#each tileRows(openTile) as r (r)}<p class="t-body">{r}</p>{:else}<p class="t-body dim">Nothing counted for this in Setup.</p>{/each}
+          {#if openTile === "low" && tone}<p class="t-small dim engineer num">Low zone {tone.zones[0]!.deviationDb >= 0 ? "+" : ""}{tone.zones[0]!.deviationDb.toFixed(1)} dB from the target</p>{/if}
+        {/if}
+      </section>
+    {/if}
+
+    {#if programPresent && boardTiles.length > 0}
       <section class="tiles" class:wait={waiting !== null} aria-label="How it sounds">
-        {#each tiles as tile (tile.id)}
-          {#if tile.state === "calibrate"}
-            <button type="button" class="tile calibrate" onclick={onCalibrate}>
-              <RoomStrip label={tile.name} word={tile.word} at={null} action />
-            </button>
-          {:else}
-            <button type="button" class="tile" class:off={tile.state === "off"} aria-expanded={openTile === tile.id} onclick={() => (openTile = openTile === tile.id ? null : tile.id)}>
-              <RoomStrip label={tile.name} word={tile.word} at={tile.bar ? tile.bar.level : null} off={tile.state === "off"} zoneLeft={tile.bar?.zoneLeft ?? 34} zoneWidth={tile.bar?.zoneWidth ?? 32} />
-            </button>
-          {/if}
+        {#each boardTiles as tile (tile.id)}
+          <button type="button" class="tile" class:off={tile.state === "off"} aria-expanded={openTile === tile.id} onclick={() => (openTile = openTile === tile.id ? null : tile.id)}>
+            <RoomStrip label={tile.name} word={tile.word} at={tile.bar ? tile.bar.level : null} off={tile.state === "off"} zoneLeft={tile.bar?.zoneLeft ?? 34} zoneWidth={tile.bar?.zoneWidth ?? 32} />
+          </button>
         {/each}
       </section>
     {/if}
@@ -507,36 +537,6 @@
         </section>
       {/if}
     {/if}
-    {#if openTile && programPresent}
-      <section class="detail" aria-live="polite">
-        {#if openTile === "loud"}
-          <p class="t-body">{word ?? "Waiting for sound."}</p>
-          {#if level !== null}<p class="t-small dim engineer num">{Math.round(level)} dB(A) now</p>{/if}
-        {:else if openTile === "words"}
-          {#if clarity && clarity.word !== "Clear"}<p class="t-body">{clarityAdvice(clarity.cause, mainWord)}</p>{:else if clarity}<p class="t-body">People in the seats should follow the words.</p>{:else}<p class="t-body dim">Etí listens for a few phrases first.</p>{/if}
-          {#if showNumbers && tiles.find((x) => x.id === "words")?.engineer}<p class="t-small dim engineer num">{tiles.find((x) => x.id === "words")?.engineer}</p>{/if}
-        {:else}
-          {#each tileRows(openTile) as r (r)}<p class="t-body">{r}</p>{:else}<p class="t-body dim">Nothing counted for this in Setup.</p>{/each}
-          {#if openTile === "low" && tone}<p class="t-small dim engineer num">Low zone {tone.zones[0]!.deviationDb >= 0 ? "+" : ""}{tone.zones[0]!.deviationDb.toFixed(1)} dB from the target</p>{/if}
-        {/if}
-      </section>
-    {/if}
-  {/if}
-
-  <!-- While it rings, the big readout already names the ringing tone; a watch line under it would repeat it. -->
-  {#if !(alarm && ring)}
-  <section class="lines">
-    {#if !alarm && exposure !== null}
-      <div class="line-row" class:wait={waiting !== null}>
-        <span class="t-small dim line-name">Loud for how long</span>
-        <span class="line-word">{exposure}</span>
-      </div>
-    {/if}
-    <div class="line-row">
-      <span class="t-small dim line-name">Feedback watch</span>
-      <span class="line-word" class:act={feedback?.needsAction}>{watch}</span>
-    </div>
-  </section>
   {/if}
 
   {#if showNumbers && shownReadings.length > 0}
@@ -582,9 +582,12 @@
 {/if}
 
 <style>
+  /* A dashboard, not a document: the panels sit 12 px apart so the answer and every live reading fit
+     on one phone screen, with the rest below. */
   .live {
     padding-top: var(--s2);
     position: relative;
+    gap: 12px;
   }
   /* Saving battery stops motion (see kit.css data-hidden rules); it never greys the screen out. */
   .live.saving :global(.b) {
@@ -721,15 +724,15 @@
     gap: var(--s3);
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 24px;
-    padding: 20px var(--pad) var(--pad);
+    border-radius: 20px;
+    padding: 16px 18px 18px;
   }
   .answer.cue {
     background: var(--act);
     color: var(--onAct);
     border-color: transparent;
-    padding: 18px 20px 20px;
-    gap: var(--s4);
+    padding: 16px 18px 18px;
+    gap: var(--s3);
     --dim: color-mix(in srgb, var(--onAct) 72%, var(--act));
     --line: color-mix(in srgb, var(--onAct) 22%, var(--act));
   }
@@ -764,8 +767,8 @@
     text-wrap: balance;
   }
   .answer.cue .answer-text {
-    font-size: 34px;
-    line-height: 37px;
+    font-size: 30px;
+    line-height: 33px;
     font-weight: 750;
   }
   .answer.good .answer-text,
@@ -862,13 +865,17 @@
     display: flex;
     align-items: center;
     gap: var(--s4);
-    padding-top: var(--s4);
+    padding-top: var(--s3);
     border-top: 1.5px solid var(--line);
   }
   .move-row :global(svg) {
     flex: none;
-    width: 44px;
-    height: 88px;
+    width: 36px;
+    height: 72px;
+  }
+  .alarm .move-row :global(svg) {
+    width: 40px;
+    height: 80px;
   }
   .move-words {
     min-width: 0;
@@ -1019,49 +1026,11 @@
     gap: var(--s2);
     padding: 0 var(--s1);
   }
-  .lines {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    box-shadow: var(--lift);
-    padding: 0 var(--s4);
-  }
-  .alarm .lines {
-    background: transparent;
-    box-shadow: none;
-  }
-  /* The value keeps to one line; when label and value do not fit side by side the value moves under
-     the label, still right-aligned, instead of breaking mid-phrase. */
-  .line-row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: baseline;
-    column-gap: var(--s3);
-    row-gap: var(--s1);
-    min-height: 48px;
-    padding: var(--s3) 0;
-  }
-  .line-row + .line-row {
-    border-top: 1px solid var(--line);
-  }
-  .line-name {
-    white-space: nowrap;
-  }
-  .line-row.wait {
-    opacity: 0.55;
-  }
-  .line-word {
-    margin-left: auto;
-    text-align: right;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .line-word.act {
-    color: var(--danger);
-  }
-  .alarm .line-word.act {
-    color: inherit;
+  /* Feedback and Hearing share a row; each keeps at least half the column. */
+  .board {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s2);
   }
   .foot {
     display: flex;
