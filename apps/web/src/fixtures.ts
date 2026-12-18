@@ -29,6 +29,7 @@ import { createAccountService } from "./lib/accounts/service";
 import { createMemoryStore } from "./lib/accounts/memory-store";
 import type { Account, Venue } from "./lib/accounts/types";
 import type { ServiceReport } from "@eti/engine";
+import { writeThemeChoice } from "./theme/theme";
 
 const noop = (): void => {};
 const root = document.getElementById("fixtures") as HTMLElement;
@@ -43,6 +44,9 @@ if (query.get("layout") === "row") root.style.cssText = "display: flex; flex-wra
 // ?only=live-fix,report draws just those screens, so a review can look at a few side by side.
 const only = new Set((query.get("only") ?? "").split(",").filter((x) => x.length > 0));
 document.documentElement.dataset["theme"] = theme;
+// The store reads the saved choice, so the sheet saves the theme it was asked for; otherwise the
+// Light sheet showed Dark ticked in Appearance and a sun on the switch, which the app never does.
+writeThemeChoice(localStorage, theme);
 // The app's own theme store sets the theme when a screen loads it; the sheet must keep the one it was asked for.
 new MutationObserver(() => {
   if (document.documentElement.dataset["theme"] !== theme) document.documentElement.dataset["theme"] = theme;
