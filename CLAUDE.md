@@ -28,7 +28,8 @@ knowledge bank. docs/design-v5.md and docs/design/v5/ hold the design and its co
   while feedback rings, a drawing of each move with its signed amount, Bricolage Grotesque for words
   and Geist Mono for readings, 8 px grid, plain words, 44 px touch targets, 4.5:1 contrast. The
   rendered fixtures at /fixtures/fixtures.html on each branch preview are the reference pictures; the
-  component library is apps/web/src/ui.
+  component library is apps/web/src/ui. Light is the default theme since 18 December 2026 (PR #65);
+  Dark and Match the phone are still offered in Settings.
 - Performance budgets in docs/plan.md section 11 are tests, not wishes.
 - Commits are authored as Daniel Omotesho
   <250134637+danielomoteshohacks@users.noreply.github.com>, with plain
