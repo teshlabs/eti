@@ -79,8 +79,22 @@ describe("Settings", () => {
   it("changes only the vibration when the switch is pressed", () => {
     const onAlertPrefs = vi.fn();
     show({ onAlertPrefs });
-    document.querySelector<HTMLButtonElement>('[role="switch"]')!.click();
+    const sw = (name: string): HTMLButtonElement =>
+      [...document.querySelectorAll<HTMLButtonElement>('[role="switch"]')].find((b) => b.textContent?.includes(name))!;
+    sw("Vibration").click();
     expect(onAlertPrefs).toHaveBeenCalledWith({ vibration: false, sound: "off" });
+  });
+
+  it("turns the opening sound off and remembers it", () => {
+    localStorage.removeItem("eti.openingSound");
+    show({});
+    const sw = [...document.querySelectorAll<HTMLButtonElement>('[role="switch"]')].find((b) => b.textContent?.includes("Opening sound"))!;
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+    sw.click();
+    flushSync();
+    expect(localStorage.getItem("eti.openingSound")).toBe("off");
+    expect(sw.getAttribute("aria-checked")).toBe("false");
+    localStorage.removeItem("eti.openingSound");
   });
 
   it("turns the sound on for a phone that is put away, and says it never sounds in the room", () => {

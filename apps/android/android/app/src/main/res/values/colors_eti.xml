@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The default Dark theme's page colour (apps/web/src/theme/tokens.ts, BASE.Dark); native-colours.test.ts checks it. -->
-    <color name="eti_base">#0f0f0e</color>
+    <!-- The default Light theme's page colour (apps/web/src/theme/tokens.ts, BASE.Light); native-colours.test.ts checks it. -->
+    <color name="eti_base">#f3efe7</color>
 </resources>

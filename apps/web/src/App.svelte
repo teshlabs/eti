@@ -57,6 +57,8 @@
   import { composeSetup } from "./lib/accounts/migrate";
   import type { Account, Venue } from "./lib/accounts/types";
   import Gate from "./Gate.svelte";
+  import Intro from "./Intro.svelte";
+  import { prefersReducedMotion } from "./ui/motion";
   import Profile from "./Profile.svelte";
   import Home from "./Home.svelte";
   import Report from "./Report.svelte";
@@ -194,6 +196,8 @@
   // with its venue (room, calibration, kind) into the one shape every screen already reads.
   type Phase = "loading" | "gate" | "ready";
   let phase = $state<Phase>("loading");
+  // The opening plays once per cold start, over whatever loads underneath it.
+  let intro = $state(!prefersReducedMotion());
   let svc = $state.raw<AccountService | null>(null);
   let account = $state.raw<Account | null>(null);
   let venues = $state.raw<Venue[]>([]);
@@ -1123,6 +1127,8 @@
 </main>
 </Shell>
 {/if}
+
+{#if intro}<Intro onDone={() => (intro = false)} />{/if}
 
 <style>
   .boot { min-height: 100dvh; background: var(--base); }

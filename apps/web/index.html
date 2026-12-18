@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#0f0f0e" />
+    <meta name="theme-color" content="#f3efe7" />
     <meta name="color-scheme" content="dark light" />
     <script>
       // Runs before anything paints so the saved theme is on screen from the first frame. The colours
@@ -13,14 +13,14 @@
           var base = { Dark: "#0f0f0e", Light: "#f3efe7" };
           var old = { Bone: "Dark", Mono: "Dark", Paper: "Light", Linen: "Light" };
           var saved = localStorage.getItem("eti.theme");
-          var theme = base[saved] ? saved : old[saved] ? old[saved] : saved === "follow" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "Dark" : "Light") : "Dark";
+          var theme = base[saved] ? saved : old[saved] ? old[saved] : saved === "follow" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "Dark" : "Light") : "Light";
           var root = document.documentElement;
           root.setAttribute("data-theme", theme);
           root.style.backgroundColor = base[theme];
           root.style.colorScheme = theme === "Dark" ? "dark" : "light";
           document.querySelector('meta[name="theme-color"]').setAttribute("content", base[theme]);
         } catch (e) {
-          document.documentElement.setAttribute("data-theme", "Dark");
+          document.documentElement.setAttribute("data-theme", "Light");
         }
       })();
     </script>

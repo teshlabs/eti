@@ -61,7 +61,7 @@ describe("tokens", () => {
     }
   });
 
-  it("has exactly two themes, Dark first and the default", () => {
+  it("has exactly two themes, Dark first", () => {
     expect([...THEME_KEYS]).toEqual(["Dark", "Light"]);
     for (const key of THEME_KEYS) expect(THEMES[key].label).toBe(key);
   });
@@ -114,14 +114,14 @@ describe("resolveTheme", () => {
 });
 
 describe("saved choice", () => {
-  it("defaults to Dark, round-trips, and ignores junk or blocked storage", () => {
-    expect(readThemeChoice(memory())).toBe("Dark");
+  it("defaults to Light, round-trips, and ignores junk or blocked storage", () => {
+    expect(readThemeChoice(memory())).toBe("Light");
     const s = memory();
     writeThemeChoice(s, "Light");
     expect(readThemeChoice(s)).toBe("Light");
-    expect(readThemeChoice(memory({ [THEME_STORAGE_KEY]: "Neon" }))).toBe("Dark");
+    expect(readThemeChoice(memory({ [THEME_STORAGE_KEY]: "Neon" }))).toBe("Light");
     const blocked = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
-    expect(readThemeChoice(blocked)).toBe("Dark");
+    expect(readThemeChoice(blocked)).toBe("Light");
     expect(() => writeThemeChoice(blocked, "Light")).not.toThrow();
   });
 
@@ -161,10 +161,11 @@ describe("theme store", () => {
     const storage = memory();
     const bars = vi.fn();
     const store = createThemeStore({ doc, storage, phoneDark: media(true), reducedMotion: media(false), bars });
-    store.set("Light");
-    expect(doc.documentElement.dataset["theme"]).toBe("Light");
-    expect(storage.getItem(THEME_STORAGE_KEY)).toBe("Light");
-    expect(bars).toHaveBeenLastCalledWith("Light");
+    // Light is the default, so the switch is to Dark.
+    store.set("Dark");
+    expect(doc.documentElement.dataset["theme"]).toBe("Dark");
+    expect(storage.getItem(THEME_STORAGE_KEY)).toBe("Dark");
+    expect(bars).toHaveBeenLastCalledWith("Dark");
   });
 
   it("follows the phone live while following, and not otherwise", () => {
@@ -192,7 +193,7 @@ describe("theme store", () => {
       return { ready: Promise.resolve(), finished: Promise.resolve() };
     };
     const store = createThemeStore({ doc, storage: memory(), phoneDark: media(true), reducedMotion: media(false) });
-    store.set("Light", { x: 40, y: 90 });
+    store.set("Dark", { x: 40, y: 90 });
     await Promise.resolve();
     expect(updated).toBe(true);
     const [keyframes, options] = animate.mock.calls[0] as [{ clipPath: string[] }, { duration: number; pseudoElement: string }];
@@ -210,7 +211,7 @@ describe("theme store", () => {
       return { ready: Promise.resolve(), finished: new Promise(() => undefined) };
     };
     const store = createThemeStore({ doc, storage: memory(), phoneDark: media(true), reducedMotion: media(true) });
-    store.set("Light", { x: 1, y: 1 });
+    store.set("Dark", { x: 1, y: 1 });
     await Promise.resolve();
     expect(animate).not.toHaveBeenCalled();
     expect(doc.documentElement.dataset["themeMotion"]).toBe("fade");
@@ -301,9 +302,9 @@ describe("no-flash script in index.html", () => {
     }
   });
 
-  it("uses Dark with nothing saved or junk saved", () => {
-    expect(run(null, false).documentElement.dataset["theme"]).toBe("Dark");
-    expect(run("Neon", false).documentElement.dataset["theme"]).toBe("Dark");
+  it("uses Light with nothing saved or junk saved", () => {
+    expect(run(null, false).documentElement.dataset["theme"]).toBe("Light");
+    expect(run("Neon", false).documentElement.dataset["theme"]).toBe("Light");
   });
 
   it("maps each earlier theme to the same new theme the app does", () => {
