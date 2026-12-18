@@ -5,7 +5,7 @@
   /**
    * The feedback watch as a small instrument: a word for the state, and a pitch axis from 100 Hz to
    * 10 kHz with a mark where a tone is building or ringing, so the place it rings is seen before it is
-   * read. While calm, a soft light sweeps the axis to show the watch is running; it stops when motion is
+   * read. While calm, a thin line sweeps the axis to show the watch is running; it stops when motion is
    * reduced, when the page is hidden, and when the phone is saving battery.
    */
   let { status, hz = null }: { status: "clear" | "watching" | "ringing"; hz?: number | null } = $props();
@@ -127,23 +127,30 @@
     background: var(--danger);
     animation: throb 0.8s ease-in-out infinite alternate;
   }
-  /* The calm sweep: a faint band crossing the axis every few seconds, a sign the watch is on. */
+  /* The calm sweep: a thin green line scanning the axis every few seconds, like a radar, a sign the watch
+     is on. The rail spans the axis so the line's travel is a share of the axis width, not of its own. */
   .sweep {
     position: absolute;
-    top: 0;
+    inset: 0;
+    animation: sweep 3.6s linear infinite;
+  }
+  .sweep::after {
+    content: "";
+    position: absolute;
+    top: 4px;
     bottom: 0;
     left: 0;
-    width: 28%;
-    border-radius: 4px;
-    background: var(--goodSoft);
-    animation: sweep 3.6s linear infinite;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--good);
+    opacity: 0.6;
   }
   @keyframes sweep {
     from {
-      transform: translateX(-100%);
+      transform: translateX(-2%);
     }
     to {
-      transform: translateX(360%);
+      transform: translateX(102%);
     }
   }
   @keyframes throb {
