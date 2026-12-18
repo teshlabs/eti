@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Capacitor } from "@capacitor/core";
   import { themeStore } from "./theme";
   import { Segmented, SectionHeader } from "./ui";
   import { THEMES, type ThemeChoice } from "./theme/tokens";
@@ -39,7 +40,7 @@
     <Mark size={28} />
   </div>
   <Segmented label="Logo" options={LOGOS} value={logo.style} onchange={setLogo} />
-  <p class="t-small dim">Changes the mark inside Etí and in the browser tab. The icon on the home screen stays the original.</p>
+  <p class="t-small dim">{Capacitor.isNativePlatform() ? "Changes the mark inside Etí. The app icon stays the original." : "Changes the mark inside Etí and in the browser tab. The icon on the home screen stays the original."}</p>
 </section>
 
 <style>

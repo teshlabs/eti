@@ -48,7 +48,7 @@
       labels = createLabelStore(db);
       sessions = (await recordings.list()).filter((s) => s.samples > 0);
     } catch {
-      message = "This browser cannot keep recordings on the phone.";
+      message = "Etí cannot keep recordings on this phone. Free some space and try again.";
     }
   });
   onDestroy(() => {

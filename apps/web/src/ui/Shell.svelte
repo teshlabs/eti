@@ -34,6 +34,8 @@
 </script>
 
 <div class="shell">
+  <!-- Content scrolls under the clock and battery icons; this keeps them on a solid strip the colour of the page. -->
+  <div class="statusbar" aria-hidden="true"></div>
   <div class="column">
     {#key tab}
       <div class="tabpane" in:tabEnter out:tabLeave>
@@ -53,6 +55,16 @@
   .shell {
     position: relative;
     min-height: 100dvh;
+  }
+  .statusbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--base);
+    z-index: 35;
+    pointer-events: none;
   }
   .column {
     display: grid;
