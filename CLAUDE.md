@@ -6,7 +6,7 @@ one step at a time, then checks it worked.
 
 Read docs/plan.md before any work. It is the source of truth for scope,
 architecture, phases and exit criteria. docs/problem-bank.md describes the
-knowledge bank. docs/design-v4.md and docs/design/v6/ hold the design and its contact sheets.
+knowledge bank. docs/design-v5.md and docs/design/v5/ hold the design and its contact sheets.
 
 ## Rules
 - Work only on the current phase in docs/plan.md. If something belongs to a
