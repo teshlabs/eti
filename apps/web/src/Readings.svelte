@@ -29,10 +29,19 @@
     flex-direction: column;
     gap: var(--s4);
   }
+  /* Each group is its own instrument panel, the way a desk groups its meters, so the eye finds "Feedback"
+     or "Level" before reading a single row. */
   .group {
     display: flex;
     flex-direction: column;
     gap: var(--s2);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 18px;
+    padding: 14px var(--s4) var(--s3);
+    /* The red feedback page re-tints dim and line for itself; on this panel they return to the theme's own. */
+    --dim: var(--faint);
+    --line: color-mix(in srgb, var(--text) 14%, transparent);
   }
   h3 {
     margin: 0;
@@ -48,7 +57,8 @@
     grid-template-columns: 1fr auto;
     column-gap: var(--s3);
     align-items: baseline;
-    padding: var(--s2) 0;
+    min-height: 40px;
+    padding: 10px 0 8px;
     border-top: 1px solid var(--line);
   }
   dt {
@@ -57,6 +67,10 @@
   dd {
     margin: 0;
     text-align: right;
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
     font-variant-numeric: tabular-nums;
     color: var(--text);
   }

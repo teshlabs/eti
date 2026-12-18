@@ -29,7 +29,8 @@
     return { path, bands, loudest, strip, lo, hi };
   });
 
-  const resultColour = (r: string): string => (r === "Helped" ? "var(--good)" : r === "Worse" ? "var(--warn)" : "var(--dim)");
+  // The result reads as a chip: green when the fix helped, amber when it made things worse, plain otherwise.
+  const resultTone = (r: string): string => (r === "Helped" ? "good" : r === "Worse" ? "worse" : "plain");
 
   async function send(): Promise<void> {
     const result = await shareReport(report, churchName, { navigator, download: saveFile });
@@ -46,17 +47,17 @@
     {#snippet right()}<Button variant="quiet" size="sm" full={false} onclick={onDone}>Done</Button>{/snippet}
   </TopBar>
 
-  <header class="stack">
-    <p class="t-label dim">Service report</p>
-    <h1 class="t-title">{report.headline}</h1>
-    <p class="t-body dim">{report.summary}</p>
+  <header class="verdict">
+    <p class="t-label">Service report</p>
+    <h1 class="headline">{report.headline}</h1>
+    <p class="summary">{report.summary}</p>
   </header>
 
-  <section class="stats">
+  <section class="stats" aria-label="The service in four numbers">
     {#each report.stats as s (s.label)}
       <div class="stat">
-        <span class="value num">{s.value}</span>
-        <span class="t-small dim">{s.label}</span>
+        <span class="value mono">{s.value}</span>
+        <span class="statlabel">{s.label}</span>
       </div>
     {/each}
   </section>
@@ -91,9 +92,9 @@
       <ListGroup label="What was fixed">
         {#each report.fixes as f, i (i)}
           <div class="lr fix" role="listitem">
-            <span class="t-small dim num when">{formatClock(f.t)}</span>
+            <span class="when mono">{formatClock(f.t)}</span>
             <span class="what">{f.what}</span>
-            <span class="t-small result" style:color={resultColour(f.result)}>{f.result}</span>
+            <span class="result {resultTone(f.result)}">{f.result}</span>
           </div>
         {/each}
       </ListGroup>
@@ -125,12 +126,61 @@
 </section>
 
 <style>
+  /* Report, Cue card: the verdict first in big words, four numbers a sound person checks, then the story. */
+  .verdict {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    padding-top: var(--s2);
+  }
+  .verdict p,
+  .verdict h1 {
+    margin: 0;
+  }
+  .headline {
+    font-size: 32px;
+    line-height: 35px;
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  .summary {
+    font-size: 18px;
+    line-height: 25px;
+    color: var(--dim);
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s2);
+  }
+  .stat {
+    background: var(--surface);
+    border-radius: 18px;
+    padding: 14px var(--s4) var(--s4);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .value {
+    font-family: var(--mono);
+    font-size: 30px;
+    line-height: 36px;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  .statlabel {
+    font-size: 14px;
+    line-height: 19px;
+    font-weight: 600;
+    color: var(--dim);
+  }
   /* The chart sits on its own panel so the good-range band and the service strip read against it. */
   .chart {
     background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    box-shadow: var(--lift);
+    border-radius: 18px;
     padding: var(--s4) var(--s4) var(--s3);
     display: flex;
     flex-direction: column;
@@ -148,26 +198,6 @@
     background: var(--goodSoft);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--good) 45%, transparent);
   }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s3);
-  }
-  .stat {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    box-shadow: var(--lift);
-    padding: var(--s3) var(--s4);
-    display: flex;
-    flex-direction: column;
-    gap: var(--s1);
-  }
-  .value {
-    font-size: 28px;
-    line-height: 32px;
-    font-weight: 600;
-  }
   .head2 {
     display: flex;
     justify-content: space-between;
@@ -184,17 +214,35 @@
     white-space: nowrap;
   }
   .fix {
-    display: flex;
-    align-items: baseline;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    align-items: center;
     gap: var(--s3);
     min-height: 56px;
     padding: var(--s3) var(--s4);
   }
-  .what {
-    flex: 1;
+  .when {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--dim);
   }
   .result {
+    font-size: 13px;
+    line-height: 18px;
     font-weight: 600;
+    padding: 3px 10px;
+    border-radius: var(--r-pill);
+    background: var(--raised);
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .result.good {
+    background: var(--goodSoft);
+    color: var(--good);
+  }
+  .result.worse {
+    background: var(--warnSoft);
+    color: var(--warn);
   }
   ol {
     margin: 0;
