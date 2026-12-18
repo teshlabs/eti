@@ -14,7 +14,7 @@ export type ThemeKey = (typeof THEME_KEYS)[number];
 /** What is saved: one of the two, or "follow", which picks Dark or Light from the phone. */
 export type ThemeChoice = ThemeKey | "follow";
 
-export const DEFAULT_CHOICE: ThemeChoice = "Dark";
+export const DEFAULT_CHOICE: ThemeChoice = "Light";
 
 export const TOKEN_NAMES = [
   "base", "surface", "raised", "line", "text", "dim", "faint", "accent", "onAccent", "accentSoft",

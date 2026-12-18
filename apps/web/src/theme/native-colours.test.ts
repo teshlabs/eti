@@ -13,17 +13,17 @@ const android = "../../../android";
 
 describe("native page colour matches the default theme", () => {
   it("colors_eti.xml", () => {
-    expect(read(`${android}/android/app/src/main/res/values/colors_eti.xml`)).toContain(`<color name="eti_base">${BASE.Dark}</color>`);
+    expect(read(`${android}/android/app/src/main/res/values/colors_eti.xml`)).toContain(`<color name="eti_base">${BASE.Light}</color>`);
   });
   it("EtiBarsPlugin's default before the first run saves one", () => {
-    expect(read(`${android}/android/app/src/main/java/com/teshlabs/eti/EtiBarsPlugin.java`)).toContain(`Color.parseColor("${BASE.Dark}")`);
+    expect(read(`${android}/android/app/src/main/java/com/teshlabs/eti/EtiBarsPlugin.java`)).toContain(`Color.parseColor("${BASE.Light}")`);
   });
   it("capacitor.config.json", () => {
-    expect((JSON.parse(read(`${android}/capacitor.config.json`)) as { backgroundColor: string }).backgroundColor).toBe(BASE.Dark);
+    expect((JSON.parse(read(`${android}/capacitor.config.json`)) as { backgroundColor: string }).backgroundColor).toBe(BASE.Light);
   });
   it("the web app manifest, which colours the installed PWA's splash", () => {
     const manifest = JSON.parse(read("../../public/manifest.webmanifest")) as { background_color: string; theme_color: string };
-    expect(manifest.background_color).toBe(BASE.Dark);
-    expect(manifest.theme_color).toBe(BASE.Dark);
+    expect(manifest.background_color).toBe(BASE.Light);
+    expect(manifest.theme_color).toBe(BASE.Light);
   });
 });

@@ -102,6 +102,6 @@ public class EtiBarsPlugin extends Plugin {
     /** The page colour saved by the last run, or the default dark base before there is one. */
     static int savedBase(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        return prefs.getInt(KEY_BASE, Color.parseColor("#0f0f0e"));
+        return prefs.getInt(KEY_BASE, Color.parseColor("#f3efe7"));
     }
 }
