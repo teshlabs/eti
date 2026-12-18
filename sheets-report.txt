@@ -1,4 +1,4 @@
-[WebServer] 8:55:18 AM [vite-plugin-svelte] src/Live.svelte:125:13 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] 9:28:13 AM [vite-plugin-svelte] src/Live.svelte:125:13 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
 [WebServer] https://svelte.dev/e/state_referenced_locally
 
 [WebServer] 123:   // Hearing dose builds up over the whole service, longer than the engine's one-hour
@@ -7,7 +7,7 @@
 [WebServer]                            ^
 [WebServer] 126:   let lastTime = 0;
 [WebServer] 127:   let seenRestarts = restartCount;
-[WebServer] 8:55:18 AM [vite-plugin-svelte] src/Live.svelte:127:21 This reference only captures the initial value of `restartCount`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] 9:28:13 AM [vite-plugin-svelte] src/Live.svelte:127:21 This reference only captures the initial value of `restartCount`. Did you mean to reference it inside a `$derived(...)` instead?
 [WebServer] https://svelte.dev/e/state_referenced_locally
 [WebServer] 125:   let dose = startDose;
 [WebServer] 126:   let lastTime = 0;
@@ -15,7 +15,7 @@
 [WebServer]                                       ^
 [WebServer] 128:   let shownDose = $state(startDose);
 [WebServer] 129: 
-[WebServer] 8:55:18 AM [vite-plugin-svelte] src/Live.svelte:128:25 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] 9:28:13 AM [vite-plugin-svelte] src/Live.svelte:128:25 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
 [WebServer] https://svelte.dev/e/state_referenced_locally
 [WebServer] 126:   let lastTime = 0;
 [WebServer] 127:   let seenRestarts = restartCount;
@@ -39,4 +39,4 @@ Running 4 tests using 2 workers
 [2/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Dark, 360 px
 [3/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Light, 360 px
 [4/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Light, 412 px
-  4 passed (21.8s)
+  4 passed (20.0s)
