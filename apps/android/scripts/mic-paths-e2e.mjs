@@ -1,3 +1,4 @@
+/* global process, fetch, setTimeout, WebSocket, console */
 // Runs inside the emulator job of .github/workflows/android.yml, after the app is open and its
 // WebView's devtools socket is forwarded to the given port. It drives the WebView over the
 // Chrome DevTools Protocol and prints what each microphone path actually did, as JSON lines.
