@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { light } from "../lib/haptics";
+  import { forButton } from "../lib/haptics";
 
   /**
    * The button. Act is the amber fill, kept for the one thing on a screen that changes the sound or starts the
@@ -47,7 +47,7 @@
   disabled={disabled}
   onclick={(e) => {
     if (loading) return;
-    light();
+    forButton(variant);
     onclick?.(e);
   }}
 >
