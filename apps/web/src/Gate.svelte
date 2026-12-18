@@ -176,8 +176,13 @@
     // The button lives only on the welcome screen; draw it again when that screen comes back.
     if (step === "welcome" && googleHost) void drawGoogle();
   });
+  // The suggested name goes in once, when the step opens. This used to run on every change, so
+  // clearing the field to type a real name put "My church" straight back after each backspace.
+  let venueSuggested = false;
   $effect(() => {
-    if (step === "venue" && venueName === "") venueName = hasVenue ? "" : "My church";
+    if (step !== "venue" || venueSuggested) return;
+    venueSuggested = true;
+    if (venueName === "" && !hasVenue) venueName = "My church";
   });
 </script>
 

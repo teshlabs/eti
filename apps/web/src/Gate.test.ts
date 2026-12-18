@@ -106,3 +106,33 @@ describe("Gate: welcome", () => {
     expect(document.querySelector('.brandrow [aria-label^="Switch to"]')).not.toBeNull();
   });
 });
+
+describe("Gate: venue name", () => {
+  it("lets the suggested name be cleared and replaced, without putting it back", async () => {
+    history.replaceState(null, "", "/#reset=abcdefghijklmnopqrstuvwx");
+    const svc = createAccountService({ store: createMemoryStore(), hash: fastHash, googleClientId: null, remote: remote() });
+    mounted = mount(Gate, { target: document.body, props: { svc, hasVenue: false, onDone: () => {} } });
+    flushSync();
+    const pw = document.body.querySelector<HTMLInputElement>("input[type=password]")!;
+    pw.value = "battery staple";
+    pw.dispatchEvent(new Event("input"));
+    flushSync();
+    button("Save and sign in").click();
+    await settle();
+    expect(document.body.textContent).toContain("Name your venue");
+    const field = document.body.querySelector<HTMLInputElement>("input:not([type=password])")!;
+    expect(field.value).toBe("My church");
+    // Backspace one letter at a time, as a phone keyboard does, down to nothing.
+    for (let n = field.value.length - 1; n >= 0; n--) {
+      field.value = field.value.slice(0, n);
+      field.dispatchEvent(new Event("input"));
+      flushSync();
+      expect(field.value).toBe("My church".slice(0, n));
+    }
+    field.value = "Grace Chapel";
+    field.dispatchEvent(new Event("input"));
+    flushSync();
+    expect(field.value).toBe("Grace Chapel");
+  });
+});
+
