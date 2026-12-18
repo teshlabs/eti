@@ -31,7 +31,7 @@
   import { advicePaused, liveNotices, splitNotices, type DecisionState, type ServiceLog, type WatchdogState } from "@eti/engine";
   import type { EnvironmentState } from "./lib/environment";
   import { Banner, Button, Hearing, Icon, Listening, MoveDiagram, ProgressBar, RoomStrip, Toggle } from "./ui";
-  import { channelLine, moveKind } from "./lib/move";
+  import { channelLine, controlLine, moveKind, signedAmount } from "./lib/move";
   import Sheet from "./ui/Sheet.svelte";
   import { WRONG_REASONS, buildWrongEntry, type WrongEntry, type WrongReason } from "./lib/wrong-log";
   import { forFixResult, light as hapticDidIt, medium as hapticFeedback } from "./lib/haptics";
@@ -413,15 +413,15 @@
       <ProgressBar windowMs={front.card.windowSeconds * 1000} />
     {/if}
     {#if (answer.kind === "fix" || alarm) && answer.card && (move || moveChannel)}
+      {@const advice = answer.card.advice}
+      {@const amount = signedAmount(advice.fix, advice.amountDb)}
       <div class="move-row">
         {#if move}<MoveDiagram kind={move} size={alarm ? 80 : 88} />{/if}
         <div class="move-words">
-          {#if moveChannel}<span class="ch">{moveChannel}</span>{/if}
-          {#if answer.card.advice.channel}<span class="chname">{answer.card.advice.channel.name}</span>{/if}
-          {#if answer.where}<span class="where">{answer.where}</span>{/if}
-          {#if answer.card.advice.amountDb !== null && answer.card.advice.amountDb !== 0}
-            <span class="amount mono">{answer.card.advice.amountDb > 0 ? "+" : ""}{answer.card.advice.amountDb} dB</span>
-          {/if}
+          {#if moveChannel}<span class="ch">{moveChannel}</span>{#if advice.channel}<span class="chname">{advice.channel.name}</span>{/if}
+          {:else if advice.channel}<span class="ch">{advice.channel.name}</span>{/if}
+          {#if answer.where}<span class="where">{controlLine(answer.where, advice.channel)}</span>{/if}
+          {#if amount}<span class="amount mono">{amount}</span>{/if}
         </div>
       </div>
     {/if}
@@ -580,6 +580,10 @@
     min-height: 100dvh;
     --dim: color-mix(in srgb, var(--onDanger) 78%, var(--danger));
     --line: color-mix(in srgb, var(--onDanger) 28%, var(--danger));
+  }
+  /* Green bars vanish on red; on the alarm page the sign of life takes the page's own ink. */
+  .live.alarm .who :global(.li .b) {
+    background: var(--onDanger);
   }
   .live.alarm .momentchip {
     background: transparent;
@@ -912,6 +916,11 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--s2);
+  }
+  /* Two buttons share a 328 px row at 360 px wide, so their side padding shrinks to keep each label on one line. */
+  .pair :global(.btn) {
+    padding: 0 var(--s3);
+    white-space: nowrap;
   }
   /* During feedback the one button is the inverse of the page, the size of a palm. */
   .stop {

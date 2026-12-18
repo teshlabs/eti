@@ -26,3 +26,28 @@ export function channelLine(channel: Advice["channel"]): string | null {
   if (!channel) return null;
   return channel.n > 0 ? `Channel ${channel.n}` : null;
 }
+
+/**
+ * The amount with the direction in its sign. The advice carries the size of the step on its own, so a fader
+ * pulled down by 3 dB must read "-3 dB" on the card, never "+3 dB" beside an instruction to bring it down.
+ */
+export function signedAmount(fix: Pick<Advice["fix"], "action">, amountDb: number | null): string | null {
+  if (amountDb === null || amountDb === 0) return null;
+  const size = Math.abs(amountDb);
+  if (LOWER.has(fix.action)) return `-${size} dB`;
+  if (RAISE.has(fix.action)) return `+${size} dB`;
+  return null;
+}
+
+/**
+ * The control part of "Channel 7, Keyboard: the fader." The card already names the channel above it, so
+ * repeating it word for word under itself only adds reading; the part after the colon is what is new.
+ */
+export function controlLine(where: string, channel: Advice["channel"]): string {
+  const colon = where.indexOf(": ");
+  if (!channel || colon < 0) return where;
+  const head = where.slice(0, colon);
+  if (!head.includes(channel.name) && !(channel.n > 0 && head.includes(String(channel.n)))) return where;
+  const rest = where.slice(colon + 2);
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+}

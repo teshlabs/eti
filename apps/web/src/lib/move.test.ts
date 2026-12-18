@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { channelLine, moveKind } from "./move";
+import { channelLine, controlLine, moveKind, signedAmount } from "./move";
 
 describe("moveKind", () => {
   it("draws a fader for a level move, in the direction of the move", () => {
@@ -27,5 +27,31 @@ describe("channelLine", () => {
     expect(channelLine({ n: 7, role: "keys", name: "Keyboard" })).toBe("Channel 7");
     expect(channelLine({ n: 0, role: "keys", name: "Keyboard" })).toBeNull();
     expect(channelLine(null)).toBeNull();
+  });
+});
+
+describe("signedAmount", () => {
+  // The bug this catches: the card showed "+3 dB" beside "Bring the keyboard down a little."
+  it("puts a minus on a step down and a plus on a step up", () => {
+    expect(signedAmount({ action: "down" }, 3)).toBe("-3 dB");
+    expect(signedAmount({ action: "cut" }, 4)).toBe("-4 dB");
+    expect(signedAmount({ action: "up" }, 2)).toBe("+2 dB");
+    expect(signedAmount({ action: "boost" }, 3)).toBe("+3 dB");
+  });
+  it("shows no amount when there is none or the move has no direction", () => {
+    expect(signedAmount({ action: "down" }, null)).toBeNull();
+    expect(signedAmount({ action: "mute" }, 3)).toBeNull();
+  });
+});
+
+describe("controlLine", () => {
+  const ch = { n: 7, role: "keys", name: "Keyboard" };
+  it("drops the channel the card already names and keeps the control", () => {
+    expect(controlLine("Channel 7, Keyboard: the fader.", ch)).toBe("The fader.");
+  });
+  it("keeps the words whole when they name something else", () => {
+    expect(controlLine("Main mix: the fader.", ch)).toBe("Main mix: the fader.");
+    expect(controlLine("The fader.", ch)).toBe("The fader.");
+    expect(controlLine("Channel 7, Keyboard: the fader.", null)).toBe("Channel 7, Keyboard: the fader.");
   });
 });

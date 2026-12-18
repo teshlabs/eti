@@ -65,7 +65,6 @@
     gap: var(--s2);
     border-radius: var(--r-md);
     border: 1.5px solid transparent;
-    letter-spacing: -0.01em;
     padding: 0 var(--s5);
     font-weight: 600;
     font-size: 17px;
