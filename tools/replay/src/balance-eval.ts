@@ -1,0 +1,239 @@
+/**
+ * How well Etí hears the balance: each part's level against the main voice, measured against the truth.
+ *
+ * A trial takes one recording per part (voice, keys, bass, drums), teaches Etí each part from the first
+ * stretch of its recording exactly as the Teach flow does (the part alone in the room, then the quiet
+ * room), then plays the rest of the recordings together at known gains through a simulated hall with
+ * the noise of a crowd under it. Every second from 6 s on, each method gives each part's level against
+ * the voice, and the error is that minus the truth. The truth is measured from the time signals of each
+ * part as it arrives at the phone, over the same 5 seconds the estimate covers, so no method can see it.
+ *
+ * Methods:
+ *  - shipped: the tracker in packages/engine (one shape per part, the 5 second average spectrum).
+ *  - shapes: four shapes per part, each 1 s smoothed frame fitted on its own (packages/dsp shapes.ts).
+ *  - shapes-fast: the same, on frames smoothed over 0.1 s instead of 1 s, so a kick, a word or a chord
+ *    shows in the frames it happens in instead of being blurred into its neighbours.
+ *  - shapes-fast-8: shapes-fast with eight shapes per part, for parts with many registers or vowels.
+ */
+
+import { createBandAnalyser, estimateMix, learnShapes, SHAPES_FOR_BACKGROUND, testing } from "@eti/dsp";
+import { createBalanceTracker, teachTemplates, type BalanceGroup } from "@eti/engine";
+
+export const PARTS = ["voice", "keys", "bass", "drums"] as const;
+export type Part = (typeof PARTS)[number];
+const GROUP: Record<Part, BalanceGroup> = { voice: "main-voice", keys: "keys", bass: "bass", drums: "kit" };
+
+export const METHODS = ["shipped", "shapes", "shapes-fast", "shapes-fast-8"] as const;
+export type Method = (typeof METHODS)[number];
+
+export interface TrialInput {
+  /** One recording per part; the first `teachSeconds` teach it, the rest is played. */
+  recordings: Record<Part, Float32Array>;
+  /** Noise heard under the band (a crowd, the room's hiss), at least as long as the longest recording. */
+  noise: Float32Array;
+  sampleRate: number;
+  /** Each part's level against the voice as it arrives at the phone, in dB. The voice is 0. */
+  gainsDb: Record<Part, number>;
+  seed: number;
+  teachSeconds: number;
+  /** Seconds of the mix to play; at most what every recording has left after teaching. */
+  playSeconds: number;
+  rt60: number;
+  /** The noise level against the voice, in dB. */
+  noiseDb: number;
+}
+
+export interface Score {
+  method: Method;
+  part: Part;
+  /** Estimated minus true level against the voice, in dB, one per scored second. */
+  errors: number[];
+  estimates: number[];
+  truths: number[];
+}
+
+const VOICE_DB = -20;
+const WINDOW_SECONDS = 5;
+
+/** The analyser the app runs (packages/engine pipeline.ts), with the smoothing given. */
+function analyse(signal: Float32Array, sampleRate: number, smoothingSeconds: number): number[][] {
+  const hop = Math.round(sampleRate * 0.05);
+  const analyser = createBandAnalyser({ sampleRate, fftSize: 16384, hopSize: hop, perOctave: 3, minHz: 50, maxHz: Math.min(16000, sampleRate / 2 / 1.13), smoothingSeconds });
+  const frames: number[][] = [];
+  for (let at = 0; at + hop <= signal.length; at += hop) if (analyser.push(signal.subarray(at, at + hop))) frames.push(Array.from(analyser.levelsDb));
+  return frames;
+}
+
+const powerDb = (x: Float32Array): number => {
+  let s = 0;
+  for (const v of x) s += v * v;
+  return 10 * Math.log10(s / Math.max(1, x.length) + 1e-20);
+};
+
+/** Run one trial and score every method on every part but the voice. */
+export function runTrial(input: TrialInput, methods: readonly Method[] = METHODS): Score[] {
+  const { sampleRate: sr, seed, rt60 } = input;
+  const teachN = Math.round(input.teachSeconds * sr);
+  const playN = Math.round(input.playSeconds * sr);
+  // One seat for each part, the same in the line check and the service.
+  const heard = (part: Part, x: Float32Array, i: number): Float32Array => testing.inRoom(x, sr, rt60, 7000 + 10 * seed + i);
+  const noiseAt = (n: number, from: number, db: number): Float32Array => testing.atLevel(input.noise.slice(from, from + n), db);
+
+  // Teaching: each part alone at a usual level, with the room's hiss 30 dB under it, then the quiet room.
+  const hiss = (n: number, s: number): Float32Array => testing.atLevel(testing.pinkNoise({ sampleRate: sr, durationSeconds: n / sr, rms: 1, seed: s }), VOICE_DB - 30);
+  const teachFrames: Record<"slow" | "fast", Record<Part, number[][]>> = { slow: {} as Record<Part, number[][]>, fast: {} as Record<Part, number[][]> };
+  PARTS.forEach((part, i) => {
+    const solo = testing.atLevel(heard(part, input.recordings[part].slice(0, teachN), i), VOICE_DB);
+    testing.addInto(solo, hiss(solo.length, 900 + seed * 10 + i));
+    // The first second is the analyser filling up; the Teach flow drops it the same way.
+    teachFrames.slow[part] = analyse(solo, sr, 1).slice(20);
+    teachFrames.fast[part] = analyse(solo, sr, 0.1).slice(20);
+  });
+  const quiet = hiss(Math.round(4 * sr), 1900 + seed);
+  const quietSlow = analyse(quiet, sr, 1).slice(20);
+  const quietFast = analyse(quiet, sr, 0.1).slice(20);
+
+  // The service: the rest of each recording at its gain, in the same seats, the crowd under it.
+  const sources = PARTS.map((part, i) => testing.atLevel(heard(part, input.recordings[part].slice(teachN, teachN + playN), i), VOICE_DB + input.gainsDb[part]));
+  const mix = new Float32Array(playN);
+  for (const s of sources) testing.addInto(mix, s);
+  testing.addInto(mix, noiseAt(playN, 0, VOICE_DB + input.noiseDb));
+  const slow = analyse(mix, sr, 1);
+  const fast = analyse(mix, sr, 0.1);
+  const hop = Math.round(sr * 0.05);
+  const perSecond = Math.round(sr / hop);
+  const windowFrames = WINDOW_SECONDS * perSecond;
+
+  const truthAt = (frameEnd: number): number[] => {
+    const to = (frameEnd + 1) * hop;
+    const from = Math.max(0, to - WINDOW_SECONDS * sr);
+    const db = sources.map((s) => powerDb(s.subarray(from, to)));
+    return db.map((d) => d - (db[0] as number));
+  };
+
+  const scores: Score[] = [];
+  for (const method of methods) for (const part of PARTS) if (part !== "voice") scores.push({ method, part, errors: [], estimates: [], truths: [] });
+  const record = (method: Method, est: Partial<Record<Part, number>>, truth: number[]): void => {
+    PARTS.forEach((part, i) => {
+      if (part === "voice") return;
+      const e = est[part];
+      if (e === undefined || !Number.isFinite(e)) return;
+      const s = scores.find((x) => x.method === method && x.part === part) as Score;
+      s.estimates.push(e);
+      s.truths.push(truth[i] as number);
+      s.errors.push(e - (truth[i] as number));
+    });
+  };
+
+  const tracker = methods.includes("shipped")
+    ? createBalanceTracker(teachTemplates(quietSlow, PARTS.map((p) => ({ group: GROUP[p], frames: teachFrames.slow[p] })), 0))
+    : null;
+  const shapesSlow = methods.includes("shapes") ? { inputs: PARTS.map((p) => ({ shapes: learnShapes(teachFrames.slow[p]) })), background: learnShapes(quietSlow, { k: SHAPES_FOR_BACKGROUND }) } : null;
+  const shapesFast = methods.includes("shapes-fast") ? { inputs: PARTS.map((p) => ({ shapes: learnShapes(teachFrames.fast[p]) })), background: learnShapes(quietFast, { k: SHAPES_FOR_BACKGROUND }) } : null;
+  const shapesFast8 = methods.includes("shapes-fast-8") ? { inputs: PARTS.map((p) => ({ shapes: learnShapes(teachFrames.fast[p], { k: 8 }) })), background: learnShapes(quietFast, { k: SHAPES_FOR_BACKGROUND }) } : null;
+
+  // Frames line up between the two analysers: same hop, same start.
+  const frames = Math.min(slow.length, fast.length);
+  for (let k = 0; k < frames; k++) {
+    const shipped = tracker?.update(k * 0.05, slow[k] as number[], "worship", null) ?? null;
+    // Scored once a second, from 6 seconds in, as the app updates.
+    if (k < 6 * perSecond || (k + 1) % perSecond !== 0) continue;
+    const truth = truthAt(k);
+    if (shipped) record("shipped", Object.fromEntries(PARTS.map((p) => [p, shipped.relativeDb[GROUP[p]]])), truth);
+    if (shapesSlow) {
+      const est = estimateMix(slow.slice(k - windowFrames + 1, k + 1), shapesSlow.inputs, shapesSlow.background, 0, { iterations: 100 });
+      record("shapes", Object.fromEntries(PARTS.map((p, i) => [p, est.relativeDb[i]])), truth);
+    }
+    if (shapesFast) {
+      const est = estimateMix(fast.slice(k - windowFrames + 1, k + 1), shapesFast.inputs, shapesFast.background, 0, { iterations: 100 });
+      record("shapes-fast", Object.fromEntries(PARTS.map((p, i) => [p, est.relativeDb[i]])), truth);
+    }
+    if (shapesFast8) {
+      const est = estimateMix(fast.slice(k - windowFrames + 1, k + 1), shapesFast8.inputs, shapesFast8.background, 0, { iterations: 100 });
+      record("shapes-fast-8", Object.fromEntries(PARTS.map((p, i) => [p, est.relativeDb[i]])), truth);
+    }
+  }
+  return scores;
+}
+
+export interface Summary {
+  method: Method;
+  part: Part;
+  n: number;
+  /** Median of the absolute error, dB: how far off a typical reading is. */
+  medianAbs: number;
+  /** 90th percentile of the absolute error, dB: how far off the worst tenth of readings are. */
+  p90Abs: number;
+  /** Mean signed error, dB: a steady lean one way. */
+  bias: number;
+  /** Standard deviation of the error, dB: how much readings scatter around their own lean. */
+  spread: number;
+  /** Share of readings within 3 dB of the truth. */
+  within3: number;
+  /** Correlation of the estimates with the truth across all readings. */
+  r: number;
+}
+
+const quantile = (xs: number[], q: number): number => {
+  if (xs.length === 0) return Number.NaN;
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.floor(q * s.length))] as number;
+};
+
+export function summarise(scores: readonly Score[]): Summary[] {
+  const out: Summary[] = [];
+  for (const method of METHODS)
+    for (const part of PARTS) {
+      if (part === "voice") continue;
+      const mine = scores.filter((s) => s.method === method && s.part === part);
+      if (mine.length === 0) continue;
+      const errors = mine.flatMap((s) => s.errors);
+      const est = mine.flatMap((s) => s.estimates);
+      const tru = mine.flatMap((s) => s.truths);
+      const n = errors.length;
+      const abs = errors.map(Math.abs);
+      const bias = errors.reduce((a, b) => a + b, 0) / Math.max(1, n);
+      const spread = Math.sqrt(errors.reduce((a, e) => a + (e - bias) ** 2, 0) / Math.max(1, n));
+      const me = est.reduce((a, b) => a + b, 0) / Math.max(1, n);
+      const mt = tru.reduce((a, b) => a + b, 0) / Math.max(1, n);
+      let cov = 0;
+      let ve = 0;
+      let vt = 0;
+      for (let i = 0; i < n; i++) {
+        cov += ((est[i] as number) - me) * ((tru[i] as number) - mt);
+        ve += ((est[i] as number) - me) ** 2;
+        vt += ((tru[i] as number) - mt) ** 2;
+      }
+      out.push({ method, part, n, medianAbs: quantile(abs, 0.5), p90Abs: quantile(abs, 0.9), bias, spread, within3: n === 0 ? 0 : abs.filter((e) => e <= 3).length / n, r: ve > 0 && vt > 0 ? cov / Math.sqrt(ve * vt) : Number.NaN });
+    }
+  return out;
+}
+
+export function table(summary: readonly Summary[]): string {
+  const f = (x: number): string => (Number.isFinite(x) ? x.toFixed(1) : "-");
+  const lines = ["| Method | Part | Readings | Median error | 90% of readings within | Lean | Scatter | Within 3 dB | Correlation |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"];
+  for (const s of summary) lines.push(`| ${s.method} | ${s.part} | ${s.n} | ${f(s.medianAbs)} dB | ${f(s.p90Abs)} dB | ${s.bias >= 0 ? "+" : ""}${f(s.bias)} dB | ${f(s.spread)} dB | ${(100 * s.within3).toFixed(0)}% | ${Number.isFinite(s.r) ? s.r.toFixed(2) : "-"} |`);
+  return lines.join("\n");
+}
+
+/** Gains a band might stand at against the voice: the keys and bass from 15 dB under to 5 over, the drums the same. */
+export function randomGains(rng: () => number): Record<Part, number> {
+  return { voice: 0, keys: -15 + 20 * rng(), bass: -15 + 20 * rng(), drums: -15 + 20 * rng() };
+}
+
+/** Synthetic recordings from packages/dsp testing, for checking the harness without any downloaded audio. */
+export function syntheticTrial(seed: number, sampleRate = 32000, seconds = 30): TrialInput {
+  const take = (s: number) => ({ sampleRate, seconds, seed: s });
+  const rng = testing.createRng(seed + 1);
+  return {
+    recordings: { voice: testing.voice(take(100 * seed)), keys: testing.keys(take(100 * seed + 1), "piano"), bass: testing.bass(take(100 * seed + 2)), drums: testing.kick(take(100 * seed + 3)) },
+    noise: testing.pinkNoise({ sampleRate, durationSeconds: seconds, rms: 1, seed: 3000 + seed }),
+    sampleRate,
+    gainsDb: randomGains(rng),
+    seed,
+    teachSeconds: 10,
+    playSeconds: seconds - 10,
+    rt60: 1.2,
+    noiseDb: -25,
+  };
+}
