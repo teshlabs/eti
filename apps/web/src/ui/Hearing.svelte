@@ -142,7 +142,7 @@
     grid-template-rows: auto 3px;
     gap: 2px var(--s2);
     min-height: 0;
-    padding: 4px 0 5px;
+    padding: 3px 0 4px;
     border-top: 0;
   }
   .compact .name {

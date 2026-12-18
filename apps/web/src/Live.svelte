@@ -597,7 +597,9 @@
   .live {
     padding-top: var(--s2);
     position: relative;
-    gap: 12px;
+    /* 10 px between sections: at 360 x 740 this is what lets the fix card, its buttons and the
+       feedback and hearing panels all sit above the tab bar. */
+    gap: 10px;
   }
   /* Saving battery stops motion (see kit.css data-hidden rules); it never greys the screen out. */
   .live.saving :global(.b) {
