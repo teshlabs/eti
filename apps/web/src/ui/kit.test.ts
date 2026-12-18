@@ -13,6 +13,9 @@ import Segmented from "./Segmented.svelte";
 import Steps from "./Steps.svelte";
 import Stepper from "./Stepper.svelte";
 import TabBar from "./TabBar.svelte";
+import LevelPanel from "./LevelPanel.svelte";
+import FeedbackPanel from "./FeedbackPanel.svelte";
+import TonePanel from "./TonePanel.svelte";
 import TextField from "./TextField.svelte";
 import Toggle from "./Toggle.svelte";
 import { createRawSnippet } from "svelte";
@@ -207,8 +210,62 @@ describe("TabBar", () => {
   });
 });
 
+describe("LevelPanel", () => {
+  it("reads the room in dB(A) with the day's dose, and opens the detail when pressed", () => {
+    const onpress = vi.fn();
+    const el = render(LevelPanel as never, { splA: 78.4, aDbfs: -22, verdict: "Right", exposure: "Safe, 3% of today's limit", onpress });
+    expect(el.querySelector(".n")?.textContent).toBe("78");
+    expect(el.textContent).toContain("dB(A)");
+    expect(el.textContent).toContain("Safe, 3% of today's limit");
+    expect(el.querySelector(".fill")?.getAttribute("data-zone")).toBe("safe");
+    (el.querySelector("button") as HTMLButtonElement).click();
+    expect(onpress).toHaveBeenCalledTimes(1);
+  });
+  it("turns the bar to the warning and danger colours past 85 and 95 dB(A)", () => {
+    expect(render(LevelPanel as never, { splA: 88, aDbfs: -10, onpress: vi.fn() }).querySelector(".fill")?.getAttribute("data-zone")).toBe("loud");
+    expect(render(LevelPanel as never, { splA: 99, aDbfs: -5, onpress: vi.fn() }).querySelector(".fill")?.getAttribute("data-zone")).toBe("danger");
+  });
+  it("uncalibrated, still moves with the phone's level but shows no number and offers calibrating once", () => {
+    const el = render(LevelPanel as never, { splA: null, aDbfs: -40, onpress: vi.fn() });
+    expect(el.querySelector(".n")).toBeNull();
+    expect(el.textContent!.match(/[Cc]alibrat/g)).toHaveLength(1);
+    expect(el.querySelector(".fill")?.getAttribute("style")).toContain("scaleX(0.5)");
+    expect(el.querySelector(".band")).toBeNull();
+  });
+});
+
+describe("FeedbackPanel", () => {
+  it("is calm with no tone, and the axis says so in words for a screen reader", () => {
+    const el = render(FeedbackPanel as never, { status: "clear" });
+    expect(el.textContent).toContain("Calm");
+    expect(el.querySelector(".mark")).toBeNull();
+    expect(el.querySelector(".axis")?.getAttribute("aria-label")).toContain("No tone building");
+  });
+  it("marks a building tone at its pitch on the axis and names it", () => {
+    const el = render(FeedbackPanel as never, { status: "watching", hz: 2500 });
+    expect(el.textContent).toContain("Building");
+    expect(el.textContent).toContain("2.5 kHz");
+    expect(el.querySelector(".rail")?.getAttribute("style")).toMatch(/translateX\(69\.\d+%\)/);
+  });
+});
+
+describe("TonePanel", () => {
+  const zone = (name: string, deviationDb: number) => ({ name, relativeDb: 0, targetDb: 0, deviationDb, status: Math.abs(deviationDb) <= 4 ? "good" : deviationDb > 0 ? "high" : "low" });
+  it("draws five bars from the target and names the worst zone", () => {
+    const el = render(TonePanel as never, { zones: [zone("Boom", 8), zone("Warmth", 2), zone("Body", 0), zone("Clarity", -1), zone("Air", -3)] });
+    expect(el.querySelectorAll(".bar")).toHaveLength(5);
+    expect(el.querySelectorAll(".bar.off")).toHaveLength(1);
+    expect(el.textContent).toContain("Heavy in the bass");
+  });
+  it("with nothing to judge, lies flat and cannot be pressed", () => {
+    const el = render(TonePanel as never, { zones: null });
+    expect(el.querySelectorAll(".bar")).toHaveLength(0);
+    expect((el.querySelector("button") as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
 describe("the kit keeps to the tokens", () => {
-  const files = ["ActionBar", "Banner", "Button", "Chip", "Dialog", "Hearing", "IconButton", "LevelMeter", "Listening", "ListGroup", "ListRow", "ProgressBar", "RoomStrip", "SectionHeader", "Segmented", "Sheet", "State", "Stepper", "Steps", "TabBar", "TextField", "Toast", "Toggle", "TopBar", "WordSwap"];
+  const files = ["ActionBar", "Banner", "Button", "Chip", "Dialog", "FeedbackPanel", "Hearing", "IconButton", "LevelMeter", "LevelPanel", "TonePanel", "Listening", "ListGroup", "ListRow", "ProgressBar", "RoomStrip", "SectionHeader", "Segmented", "Sheet", "State", "Stepper", "Steps", "TabBar", "TextField", "Toast", "Toggle", "TopBar", "WordSwap"];
   it("components use theme tokens only; the fixed values live in theme.css", () => {
     for (const f of files) {
       const src = readFileSync(join(__dirname, `${f}.svelte`), "utf8");
