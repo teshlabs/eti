@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, Icon, IconButton, Listening, Mark, Segmented, TextField } from "./ui";
+  import { Button, IconButton, Segmented, TextField } from "./ui";
   import { drawGoogleButton, nativeGoogle } from "./lib/accounts/google-button";
   import { googleClientId } from "./lib/accounts/google";
   import { MIN_PASSWORD_LENGTH, EMAIL_PATTERN, cleanEmail, passwordStrength } from "./lib/accounts/password";
@@ -15,6 +15,9 @@
    * and works offline.
    */
   let { svc, hasVenue, onDone }: { svc: AccountService; hasVenue: boolean; onDone: (createdVenue: boolean) => void } = $props();
+
+  // A still row of meter bars, one of them amber: the room being heard, and the one thing in it to act on.
+  const BARS = [0.3, 0.5, 0.8, 0.55, 1, 0.7, 0.4, 0.65, 0.9, 0.5, 0.35, 0.6, 0.45, 0.25];
 
   type Step = "welcome" | "signin" | "create" | "forgot" | "sent" | "reset" | "bring" | "venue";
   // A reset link from the email opens straight on the new-password screen.
@@ -179,11 +182,13 @@
 
 <main class="page gate" aria-live="polite">
   {#if step === "welcome"}
+    <div class="brandrow"><span class="wordmark">Etí</span><span class="t-small dim">by Tesh Labs</span></div>
     <div class="hero">
-      <Mark size={72} />
-      <h1 class="t-brand">Etí</h1>
-      <p class="t-body lead">Listens from where your congregation sits, and tells you what to change on the mixer.</p>
-      <div class="live"><Listening active={false} count={9} word="Ready" /></div>
+      <div class="bars" aria-hidden="true">
+        {#each BARS as h, i (i)}<span style="height: {h * 64}px" class:hot={i === 4}></span>{/each}
+      </div>
+      <h1 class="hello">Hear the room from the seats.</h1>
+      <p class="lead">Etí listens where your congregation sits and tells you the one thing to change on the mixer.</p>
     </div>
     <div class="stack">
       {#if clientId && native}
@@ -197,7 +202,10 @@
     </div>
   {:else if step === "signin" || step === "create"}
     <div class="top"><IconButton icon="back" label="Back" onclick={() => show("welcome")} /></div>
-    <h1 class="t-title">{step === "signin" ? "Sign in" : "Create your account"}</h1>
+    <div class="head">
+      <h1 class="t-title">{step === "signin" ? "Welcome back" : "Create your account"}</h1>
+      <p class="t-body dim">{step === "signin" ? "Sign in to bring your venues and reports to this phone." : "Your venues and reports, kept safe and on every phone you sign in on."}</p>
+    </div>
     <form class="stack-lg" onsubmit={step === "signin" ? signIn : create} novalidate>
       <div class="stack">
         {#if step === "create"}
@@ -292,23 +300,58 @@
     padding-bottom: calc(var(--s5) + env(safe-area-inset-bottom));
     gap: var(--s4);
   }
+  .brandrow {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    min-height: var(--touch);
+  }
+  .wordmark {
+    font-weight: 800;
+    font-size: 24px;
+    letter-spacing: -0.03em;
+  }
+  /* Welcome: the words are the picture, set large and left, the way a printed card is. */
   .hero {
     flex: 1;
     display: flex;
     flex-direction: column;
-    align-items: center;
     justify-content: center;
-    gap: var(--s3);
-    text-align: center;
+    gap: var(--s5);
+  }
+  .bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    height: 64px;
+  }
+  .bars span {
+    width: 8px;
+    border-radius: 4px;
+    background: var(--raised);
+  }
+  .bars span.hot {
+    background: var(--act);
+  }
+  .hello {
+    margin: 0;
+    font-size: 46px;
+    line-height: 46px;
+    font-weight: 750;
+    letter-spacing: -0.04em;
+    max-width: 9ch;
   }
   .lead {
-    max-width: 30ch;
+    margin: 0;
+    font-size: 18px;
+    line-height: 26px;
     color: var(--dim);
+    max-width: 30ch;
   }
-  .live {
-    width: 100%;
-    max-width: 240px;
-    margin-top: var(--s4);
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
   }
   .top {
     margin-left: -10px;
@@ -332,7 +375,9 @@
     min-height: 44px;
     border: 0;
     background: transparent;
-    color: var(--accent);
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
     font-weight: 600;
     font-size: 14px;
     cursor: pointer;
