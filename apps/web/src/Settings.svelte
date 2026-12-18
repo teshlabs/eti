@@ -188,6 +188,9 @@
 <style>
   .you {
     display: flex;
+    /* .panel stacks its children; this card is one row: initial, name, chevron. */
+    flex-direction: row;
+    justify-content: flex-start;
     align-items: center;
     gap: var(--s3);
     width: 100%;
