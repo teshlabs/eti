@@ -87,6 +87,16 @@ function openSwitcher(body: HTMLElement): void {
   flushSync();
 }
 
+describe("Before you start", () => {
+  // The bug this catches: the room row read "Room checked" twice, once as its name and once as its note.
+  it("says Room checked once, with only what is left of the status beside it", () => {
+    const done = show({ hasRoom: true, roomLine: "Room checked" });
+    expect(done.textContent?.match(/Room checked/g)?.length).toBe(1);
+    const unsure = show({ hasRoom: true, roomLine: "Room checked, results uncertain" });
+    expect(unsure.textContent).toContain("Results uncertain");
+  });
+});
+
 describe("Venue first", () => {
   it("leads with the venue name, and the setup is the line under it", () => {
     const body = show({ venueName: "Grace Chapel" });

@@ -66,6 +66,11 @@
   // Venue first: the place is what a volunteer recognises; the setup is which arrangement of it.
   const heading = $derived(venueName || churchName);
   const subline = $derived(setupSaved ? [venueName ? churchName : "", mixerLine].filter(Boolean).join(" · ") : "Tell Etí what you have and learn the room. It takes about five minutes.");
+  // The row already says "Room checked", so its note gives only what is left of the status, or "Done".
+  function roomNote(line: string): string {
+    const rest = line.replace(/^Room checked[,.]?\s*/i, "");
+    return rest.length === 0 ? "Done" : rest.charAt(0).toUpperCase() + rest.slice(1);
+  }
   let switcher = $state(false);
   let mode = $state<"none" | "add" | "rename" | "delete">("none");
   let nameDraft = $state("");
@@ -96,7 +101,6 @@
   <header class="venue-head">
     {#if setupSaved}
       <button type="button" class="switch" onclick={() => (switcher = true)} aria-haspopup="dialog" aria-label="{heading}. Change venue or setup">
-        <span class="kicker">{venueName ? churchName : "Setup"}</span>
         <span class="name-row"><span class="name">{heading}</span><span class="chev-down" aria-hidden="true"><Icon name="caret" size={24} /></span></span>
       </button>
     {:else}
@@ -125,7 +129,7 @@
     <button type="button" class="check" class:done={hasRoom} onclick={onSoundcheck} disabled={!setupSaved}>
       <span class="tick" aria-hidden="true">{#if hasRoom}<Icon name="check" size={16} />{/if}</span>
       <span class="what">{hasRoom ? "Room checked" : "Check the room"}</span>
-      <span class="when t-small">{hasRoom ? roomLine : "Best before service"}</span>
+      <span class="when t-small">{hasRoom ? roomNote(roomLine) : "Best before service"}</span>
     </button>
   </section>
 
