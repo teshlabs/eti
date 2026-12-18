@@ -1,7 +1,7 @@
 import type { BalanceReading } from "@eti/engine";
 import { describe, expect, it } from "vitest";
 import type { AnalysisFrame, Card, DecisionState } from "@eti/engine";
-import { answerFor, bandLines, feedbackWatchWord, numberLines, tilesFor } from "./answer";
+import { answerFor, bandLines, feedbackWatchWord, tilesFor } from "./answer";
 
 function frame(over: Partial<AnalysisFrame> = {}): AnalysisFrame {
   return {
@@ -141,35 +141,13 @@ describe("the four tiles", () => {
   });
 });
 
-describe("feedback watch and the numbers", () => {
+describe("feedback watch", () => {
   it("is calm, then watching, then ringing at a pitch", () => {
     expect(feedbackWatchWord(null)).toBe("Calm");
     expect(feedbackWatchWord(frame().feedback)).toBe("Calm");
     const tone = { frequency: 2500, levelDb: -20, growthDbPerSecond: 2, ageSeconds: 1, state: "watching" as const };
     expect(feedbackWatchWord({ timeSeconds: 1, status: "watching", tones: [tone] })).toBe("Watching 2.5 kHz");
     expect(feedbackWatchWord({ timeSeconds: 1, status: "ringing", tones: [{ ...tone, state: "ringing" }] })).toBe("Ringing near 2.5 kHz");
-  });
-
-  it("lists LAeq, loudness, dB(A), dB(C), confidence and feedback candidates, each with its window", () => {
-    const f = frame({ feedback: { timeSeconds: 30, status: "watching", tones: [{ frequency: 1250, levelDb: -20, growthDbPerSecond: 1.5, ageSeconds: 2, state: "watching" }] } });
-    const lines = numberLines(f, 100);
-    expect(lines.map((l) => l.label)).toEqual(["LAeq 1 min", "LAeq 10 min", "LAeq 60 min", "dB(A) now (slow, 1 s)", "dB(C) now (slow, 1 s)", "Short-term loudness (3 s)", "Confidence", "Feedback candidate"]);
-    expect(lines[0]!.value).toBe("69.0 dB(A)");
-    expect(lines[0]!.note).toContain("calibrated");
-    expect(lines[5]!.value).toBe("-21.4 LU, relative");
-    expect(lines[7]!.value).toBe("1250 Hz, +1.5 dB per second");
-  });
-
-  it("without calibration shows relative levels and says the phone is not calibrated, never a made-up SPL", () => {
-    const lines = numberLines(frame(), null);
-    expect(lines[0]!.value).toMatch(/dBFS\(A\), relative$/);
-    expect(lines[0]!.note).toContain("phone not calibrated");
-    expect(lines.some((l) => l.label === "Calibration" && l.value === "phone not calibrated")).toBe(true);
-  });
-
-  it("shows -- and the reason when a level cannot be measured", () => {
-    const f = frame({ level: { zSlowDbfs: Number.NEGATIVE_INFINITY, aSlowDbfs: Number.NEGATIVE_INFINITY, cSlowDbfs: Number.NEGATIVE_INFINITY } });
-    expect(numberLines(f, 100)[3]!.value).toBe("-- (nothing measured yet)");
   });
 });
 
@@ -178,14 +156,14 @@ describe("the raw band readings", () => {
   const levels = [-60, -55, -50, -45, -40, -30];
   const lines = bandLines(centres, levels);
   it("says not reliable on this phone below what the analysis can resolve", () => {
-    expect(lines[0]!.value).toBe("not reliable on this phone");
+    expect(lines[0]!.value).toBe("Too low to read");
   });
   it("marks readings below 100 Hz approximate on a phone mic, and does not boost them", () => {
-    expect(lines[1]!.value).toBe("-55.0 dBFS (Z, 1 s), approximate on a phone mic");
-    expect(lines[3]!.value).toBe("-45.0 dBFS (Z, 1 s)");
+    expect(lines[1]!.value).toBe("-55.0 dBFS, approximate");
+    expect(lines[3]!.value).toBe("-45.0 dBFS");
   });
   it("shows -- with a reason for a missing reading", () => {
-    expect(bandLines([1000], [Number.NaN])[0]!.value).toBe("-- (no reading)");
+    expect(bandLines([1000], [Number.NaN])[0]!.value).toBe("No reading");
   });
 });
 

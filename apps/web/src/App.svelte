@@ -1,14 +1,13 @@
 <script lang="ts">
   import {
     FAILURE_MESSAGES,
-    RAW_CONSTRAINTS,
     classifyFailure,
     startCapture,
     type CaptureReport,
     type LiveCapture,
     type Stage,
   } from "./lib/capture";
-  import { numberRows } from "./lib/format";
+  import { microphoneLine } from "./lib/readings";
   import About from "./About.svelte";
   import { Capacitor } from "@capacitor/core";
   import { App as CapacitorApp } from "@capacitor/app";
@@ -80,7 +79,6 @@
   let report = $state<CaptureReport | null>(null);
   let failure = $state("");
   let frame = $state.raw<AnalysisFrame | null>(null);
-  let numbersOpen = $state(false);
   // One switch for the whole phone, kept in local storage so an engineer sets it once.
   let showNumbers = $state(readShowNumbers(localStorage));
   function setShowNumbers(on: boolean): void {
@@ -519,7 +517,6 @@
     momentState = momentTracker.clearManual(frame?.timeSeconds ?? 0);
   }
 
-  const numbers = $derived(report ? numberRows(report) : []);
 
   const stageWord: Record<Stage, string> = { off: "Off", on: "On", unknown: "Not reported" };
 
@@ -968,6 +965,7 @@
         {balanceAdvice}
         onBalanceLearned={(templates) => current && commit({ ...current, balance: templates })}
         onWrong={(entry) => void keepWrong(entry)}
+        microphone={microphoneLine(report)}
         {showNumbers}
         onShowNumbers={setShowNumbers}
         venue={current?.venue ?? "church"}
@@ -1002,13 +1000,12 @@
     <div class="page extras">
     {#if notice}<Banner tone="info">{notice}</Banner>{/if}
 
-    {#if showNumbers || report.processingOff !== true}
+    <!-- Only a phone that is still processing the sound, or will not say, needs this card; "off" is one line in Show numbers. -->
+    {#if report.processingOff !== true}
     <section class="panel card">
       <h2 class="t-card">Is the phone changing the sound?</h2>
       <p class:warn={report.processingOff === false}>
-        {#if report.processingOff === true}
-          No. Echo cancellation, noise suppression and auto gain are all off.
-        {:else if report.processingOff === false}
+        {#if report.processingOff === false}
           Yes. This phone is still processing the sound, so Etí will be less sure.
         {:else}
           Not sure. This browser does not say what it applied.
@@ -1022,25 +1019,6 @@
     </section>
     {/if}
 
-    {#if showNumbers && numbers.length > 0}
-      <details class="panel card" bind:open={numbersOpen}>
-        <summary>
-          <span>Numbers</span>
-          <span class="hint dim t-small">
-            {numbersOpen ? "Tap to hide" : "Tap to show"}
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d={numbersOpen ? "M3 10l5-5 5 5" : "M3 6l5 5 5-5"} />
-            </svg>
-          </span>
-        </summary>
-        <dl>
-          {#each numbers as row (row.label)}
-            <dt>{row.label}</dt><dd>{row.value}</dd>
-          {/each}
-        </dl>
-        <p class="dim t-small wrap">Asked for: {JSON.stringify(RAW_CONSTRAINTS)}</p>
-      </details>
-    {/if}
     </div>
 
   {/if}
@@ -1059,14 +1037,9 @@
   .boot { min-height: 100dvh; background: var(--base); }
   main { min-height: 100dvh; }
   p { margin: 0; }
-  .wrap { overflow-wrap: anywhere; }
+
   .card { padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3); }
   h2 { margin: 0; }
-  summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; list-style: none; font-weight: 600; cursor: pointer; }
-  details.card { padding-block: var(--s1); }
-  details.card[open] { padding-bottom: var(--s4); }
-  summary::-webkit-details-marker { display: none; }
-  .hint { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 400; }
   dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: var(--s2) var(--s3); font-size: 15px; }
   dt { color: var(--dim); }
   dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }

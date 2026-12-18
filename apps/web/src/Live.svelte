@@ -18,7 +18,9 @@
     roomLevel,
   } from "./lib/live";
   import { TOLERANCE_DB, toneView } from "./lib/tone";
-  import { answerFor, feedbackWatchWord, bandLines, numberLines, numbersHeading, readingsWait, rtaView, tilesFor, type Tile } from "./lib/answer";
+  import { answerFor, feedbackWatchWord, bandLines, numbersHeading, readingsWait, rtaView, tilesFor, type Tile } from "./lib/answer";
+  import { formatHz, readingGroups } from "./lib/readings";
+  import Readings from "./Readings.svelte";
   import Learn from "./Learn.svelte";
   import { clarityAdvice, createClarityTracker, type BalanceTemplates, type ClarityReading } from "@eti/engine";
   import { createAdvisor } from "./lib/advisor";
@@ -63,6 +65,7 @@
     onStop,
     onCalibrate,
     onWrong,
+    microphone = null,
     preview = null,
   }: {
     frame: AnalysisFrame | null;
@@ -104,6 +107,8 @@
     onCalibrate: () => void;
     /** The volunteer said a suggestion was wrong, and why. The app keeps it on the phone for learning. */
     onWrong?: (entry: WrongEntry) => void;
+    /** The microphone path in words, for Show numbers: "48 kHz, one channel, phone processing off". */
+    microphone?: string | null;
     /**
      * Only for the contact sheets: a decision and program state the advisor would reach after minutes of
      * listening, so every Live state can be photographed from one frame. Null in the app.
@@ -264,7 +269,36 @@
   const waitingCount = $derived(fixes.filter((f) => f.kind === "waiting").length);
   const watch = $derived(feedbackWatchWord(frame?.feedback ?? null));
   const rta = $derived(frame ? rtaView(frame.bands.centres, frame.bands.levelsDb) : null);
-  const numbers = $derived(frame ? numberLines(frame, offsetDb) : []);
+  // The advisor keeps the values its last decision read; a new decision is the moment they change.
+  const metricsNow = $derived.by(() => {
+    void decision;
+    return advisor.metrics();
+  });
+  // How the moment was picked, with the tracker's own share when it picked it, so an engineer can see how firm it is.
+  const momentHow = $derived(
+    !moment?.moment
+      ? ""
+      : moment.status === "manual"
+        ? "Set by you"
+        : `Picked up automatically, ${Math.round((moment.shares[moment.moment] ?? 0) * 100)}% of recent listening${moment.status === "guess" ? ", still checking" : ""}`,
+  );
+  // Show numbers and the evidence sheet read the same groups, so the two never disagree.
+  const readings = $derived(
+    frame
+      ? readingGroups({
+          frame,
+          offsetDb,
+          card: answer.card ?? front?.card ?? null,
+          metrics: metricsNow,
+          zones: tone?.zones ?? null,
+          toleranceDb: TOLERANCE_DB,
+          clarity: moment?.moment === "speaking" ? clarity : null,
+          programPresent,
+          moment: moment?.moment ? { label: momentLabel(moment.moment, venue), how: momentHow } : null,
+          microphone,
+        })
+      : [],
+  );
   const bandRows = $derived(frame ? bandLines(frame.bands.centres, frame.bands.levelsDb) : []);
   let sheetOpen = $state(false);
   let openTile = $state<Tile["id"] | null>(null);
@@ -298,6 +332,8 @@
   const bars = $derived(frame ? frame.bands.levelsDb.map((db) => Math.min(1, Math.max(0, (db + 80) / 50))) : null);
   const momentWordNow = $derived(moment?.moment ? momentLabel(moment.moment, venue) : "Moment not set");
   const alarm = $derived(answer.kind === "feedback");
+  // While the room rings, only the ringing matters; the rest would bury the one number that helps.
+  const shownReadings = $derived(alarm ? readings.filter((g) => g.id === "feedback") : readings);
   // The answer already says "Hold the phone still"; the notice saying "Hold still" above it would only repeat it.
   const primaryNotice = $derived(split.primary && !(split.primary.id === "hold-still" && answer.kind === "hold") ? split.primary : null);
   const holdNote = $derived(answer.kind === "hold" ? (notices.find((n) => n.id === "hold-still")?.body ?? null) : null);
@@ -370,7 +406,7 @@
       <dl class="spec">
         {#if answer.where}<dt class="t-label dim">Where</dt><dd class="t-body where">{answer.where}</dd>{/if}
         {#if answer.card && answer.canDoIt}<dt class="t-label dim">Why</dt><dd class="t-body">{answer.card.advice.reason}</dd>{/if}
-        {#if showNumbers && answer.card?.advice.numbers}<dt class="t-label dim">Numbers</dt><dd class="t-small dim engineer num">{answer.card.advice.numbers}</dd>{/if}
+        {#if showNumbers && answer.card?.advice.numbers}<dt class="t-label dim">Amount</dt><dd class="t-small dim engineer num">{answer.card.advice.numbers}</dd>{/if}
       </dl>
     {/if}
     {#if holdNote}<p class="t-small dim">{holdNote}</p>{/if}
@@ -459,6 +495,10 @@
     </div>
   </section>
 
+  {#if showNumbers && shownReadings.length > 0}
+    <Readings groups={shownReadings} label={numbersHeading(programPresent)} />
+  {/if}
+
   {#if !alarm}
     <footer class="foot">
       <button type="button" class="evidence t-small" aria-haspopup="dialog" onclick={() => (evidenceOpen = true)}>Why Etí says this</button>
@@ -480,9 +520,7 @@
   <section class="numbers" aria-label="Numbers">
     <h2 class="t-card">{numbersHeading(programPresent)}</h2>
     <p class="t-small dim">{note ?? (confidence ? `Etí's confidence is ${confidence.toLowerCase()}.` : "Etí has not heard enough yet.")}</p>
-    <dl class="nums">
-      {#each numbers as row, i (i)}<dt>{row.label}</dt><dd class="num">{row.value}{#if row.note}<span class="t-small dim note">{row.note}</span>{/if}</dd>{/each}
-    </dl>
+    <Readings groups={readings} label={numbersHeading(programPresent)} />
     {#if rta}
       <svg width="100%" viewBox="0 0 350 110" role="img" aria-label="Third-octave curve against the target">
         {#if programPresent}<path d={line(rta.filter((p) => !Number.isNaN(p.targetDb)).map((p) => ({ hz: p.hz, v: p.targetDb })))} fill="none" stroke="var(--faint)" stroke-width="1.5" stroke-dasharray="5 5" />{/if}
@@ -490,10 +528,10 @@
       </svg>
       <p class="t-small dim">{programPresent ? "Line is the room, dashes are the target. 50 Hz to 20 kHz." : "Room noise: nothing is playing, so there is no target. 50 Hz to 20 kHz."}</p>
     {/if}
-    <h3 class="t-label dim">Spectrum, raw</h3>
-    <p class="t-small dim">Third-octave levels with the energy summed across each band, as the mic hears them. Only DC and sub-20 Hz are removed.</p>
+    <h3 class="t-label dim">Every third-octave band</h3>
+    <p class="t-small dim">As the mic hears them: unweighted, slow meter, against the phone's full scale. Nothing is boosted to make up for the phone. Below 100 Hz a phone mic is only approximate.</p>
     <dl class="nums">
-      {#each bandRows as row (row.hz)}<dt>{row.hz} Hz</dt><dd class="num">{row.value}</dd>{/each}
+      {#each bandRows as row (row.hz)}<dt>{formatHz(row.hz)}</dt><dd class="num">{row.value}</dd>{/each}
     </dl>
   </section>
 </Sheet>
@@ -887,8 +925,5 @@
   .nums dd {
     margin: 0;
     text-align: right;
-  }
-  .nums dd .note {
-    display: block;
   }
 </style>

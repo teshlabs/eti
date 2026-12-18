@@ -65,6 +65,8 @@ export interface Advisor {
   floor: AmbientFloor;
   /** Guard issues the engine adds to the signal's own: thumps with no voice are the phone being handled. */
   extraGuardIssues(): GuardIssue[];
+  /** The measured values the last decision read, by metric id, for Show numbers. Empty before the first reading. */
+  metrics(): Readonly<Record<string, number | null | undefined>>;
   reset(): void;
 }
 
@@ -92,6 +94,7 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
   const builder = createSituationBuilder();
   const gate = createProgramGate();
   let extraIssues: GuardIssue[] = [];
+  let lastMetrics: Readonly<Record<string, number | null | undefined>> = {};
   const tracker = createBalanceTracker();
   let lastTime = -Infinity;
   let givenTemplates: BalanceTemplates | null = null;
@@ -150,6 +153,7 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
         gearGeq: input.mixer.gear.geq,
         programPresent: program.programPresent,
       });
+      lastMetrics = situation.metrics;
       // Low thumps with no voice and no kit to explain them are a hand on the phone: the guard's call, "Hold the phone still".
       const handling = situation.flags["guard.handling_thumps"] === true && !input.frame.guard.issues.includes("handling");
       extraIssues = handling ? ["handling"] : [];
@@ -181,7 +185,9 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
     floor: gate.floor,
     program: () => gate.state(),
     extraGuardIssues: () => extraIssues,
+    metrics: () => lastMetrics,
     reset() {
+      lastMetrics = {};
       builder.reset();
       gate.reset();
       extraIssues = [];
