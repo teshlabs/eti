@@ -38,6 +38,8 @@ const root = document.getElementById("fixtures") as HTMLElement;
 const query = new URLSearchParams(location.search);
 const theme = query.get("theme") === "Light" ? "Light" : "Dark";
 const width = Number(query.get("w") ?? "360");
+// ?layout=row lays the phones side by side, so one window shows the tops of several screens to compare.
+if (query.get("layout") === "row") root.style.cssText = "display: flex; flex-wrap: wrap; gap: 0 24px; align-items: flex-start";
 // ?only=live-fix,report draws just those screens, so a review can look at a few side by side.
 const only = new Set((query.get("only") ?? "").split(",").filter((x) => x.length > 0));
 document.documentElement.dataset["theme"] = theme;
@@ -191,9 +193,9 @@ const homeProps = (setups: SetupRecord[]) => ({
 });
 section("home-no-setup", "Home: no setup yet", (t) => mount(Home, { target: t, props: { ...homeProps([setupRecord("My church", false)]), lastNotes: null } }));
 section("home-one-setup", "Home: one setup", (t) => mount(Home, { target: t, props: homeProps([setupRecord("Sunday service", true)]) }));
-section("home-venue-ready", "Home: venue first, room checked", (t) => mount(Home, { target: t, props: { ...homeProps([setupRecord("Sunday service", true)]), venueName: "Grace Chapel", onVenues: noop, hasRoom: true, roomLine: "Room checked today, 9:12" } }));
+section("home-venue-ready", "Home: venue first, room checked", (t) => mount(Home, { target: t, props: { ...homeProps([setupRecord("Sunday service", true)]), venueName: "Grace Chapel", onVenues: noop, hasRoom: true, roomLine: "Room checked" } }));
 section("home-switcher", "Home: venue and setup switcher", async (t) => {
-  mount(Home, { target: t, props: { ...homeProps([setupRecord("Sunday service", true), setupRecord("Youth night", true)]), venueName: "Grace Chapel", onVenues: noop, hasRoom: true, roomLine: "Room checked today, 9:12" } });
+  mount(Home, { target: t, props: { ...homeProps([setupRecord("Sunday service", true), setupRecord("Youth night", true)]), venueName: "Grace Chapel", onVenues: noop, hasRoom: true, roomLine: "Room checked" } });
   await Promise.resolve();
   (t.querySelector(".switch") as HTMLButtonElement | null)?.click();
 });
@@ -287,7 +289,13 @@ const report: ServiceReport = {
   calibrated: false,
   headline: "A steady service. Voice was clear.",
   summary: "The room stayed in a good range for most of the service.",
-  stats: [{ label: "In the good range", value: "82%" }, { label: "Rings", value: "2" }] as ServiceReport["stats"],
+  // The same four the engine builds (packages/engine/src/report.ts), so the sheet shows the real layout.
+  stats: [
+    { label: "In the good range", value: "82%" },
+    { label: "Loudest", value: "90 dB" },
+    { label: "Fixes that helped", value: "2 of 3" },
+    { label: "Feedback rang", value: "Once" },
+  ],
   series: Array.from({ length: 60 }, (_, i): [number, number] => [i * 90, (i < 17 ? 87 : i < 30 ? 83 : 76) + 3 * Math.sin(i / 2.5)]),
   segments: [
     { moment: "praise", label: "Praise", from: 0, to: 1500, range: { low: 82, high: 92 } },
@@ -296,7 +304,11 @@ const report: ServiceReport = {
   ],
   loudest: { t: 360, db: 90 },
   loudestSentence: "Loudest at 6 min, during praise.",
-  fixes: [],
+  fixes: [
+    { t: 540, what: "Bring the keyboard down a little.", result: "Helped" },
+    { t: 1200, what: "Feedback. Turn down the main voice now.", result: "Helped" },
+    { t: 3100, what: "Bring the main voice up a little.", result: "No change" },
+  ],
   rings: [{ t: 1200, hz: 2500 }],
   nextSunday: ["Ring out the main voice mic before service.", "Start the keyboard a little lower."],
   ears: { fraction: 0.4, word: "Safe", sentence: "Ears used 40% of a safe day. Safe." },

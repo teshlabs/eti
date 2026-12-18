@@ -3,7 +3,7 @@
   import { formatClock, formatDuration, type ServiceReport } from "@eti/engine";
   import { savePdf, shareReport } from "./lib/report-share";
   import { saveFile } from "./lib/share-file";
-  import { Button, ListGroup, ListRow, SectionHeader, TopBar } from "./ui";
+  import { Button, ListGroup, TopBar } from "./ui";
 
   let { report, churchName, venue = "church", onDone }: { report: ServiceReport; churchName: string; venue?: VenueType; onDone: () => void } = $props();
   const segLabel = (s: ServiceReport["segments"][number]): string => (s.moment ? momentWord(s.moment, venue) : s.label);
@@ -64,7 +64,7 @@
 
   <section class="stack">
     <div class="head2">
-      <h2 class="t-card">How loud, all service</h2>
+      <h2 class="t-label">How loud, all service</h2>
       {#if chart && chart.bands.length > 0}<span class="t-small dim key"><span class="swatch" aria-hidden="true"></span>Good range</span>{/if}
     </div>
     {#if chart}
@@ -85,7 +85,7 @@
   </section>
 
   <section class="stack">
-    <SectionHeader title="What was fixed" />
+    <h2 class="t-label">What was fixed</h2>
     {#if report.fixes.length === 0}
       <p class="t-body dim">Nothing needed fixing.</p>
     {:else}
@@ -102,7 +102,7 @@
   </section>
 
   <section class="panel next">
-    <h2 class="t-card">For next Sunday</h2>
+    <h2 class="t-label">For next Sunday</h2>
     {#if report.nextSunday.length === 0}
       <p class="t-body dim">Nothing to plan for.</p>
     {:else}
@@ -113,8 +113,8 @@
     <span class="t-small dim">Saved. The app starts next Sunday with these in mind.</span>
   </section>
 
-  <section class="stack">
-    <h2 class="t-card">Ears in the room</h2>
+  <section class="ears">
+    <h2 class="t-label">Ears in the room</h2>
     <p class="t-body">{report.ears.sentence}</p>
   </section>
 
@@ -243,6 +243,17 @@
   .result.worse {
     background: var(--warnSoft);
     color: var(--warn);
+  }
+  .ears {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    padding-top: var(--s3);
+    border-top: 1px solid var(--line);
+  }
+  .ears h2,
+  .ears p {
+    margin: 0;
   }
   ol {
     margin: 0;
