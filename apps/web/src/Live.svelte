@@ -453,7 +453,7 @@
             {#if moveChannel}<span class="ch">{moveChannel}</span>{:else if advice.channel}<span class="ch">{advice.channel.name}</span>{/if}
             {#if amount}<span class="amount mono">{amount}</span>{/if}
           </span>
-          {#if answer.where}<span class="where">{#if moveChannel && advice.channel}<span class="chname">{advice.channel.name}.</span> {/if}{controlLine(answer.where, advice.channel)}</span>
+          {#if answer.where}<span class="where">{#if moveChannel && advice.channel}<span class="chname">{advice.channel.name}.</span>{" "}{/if}{controlLine(answer.where, advice.channel)}</span>
           {:else if moveChannel && advice.channel}<span class="where"><span class="chname">{advice.channel.name}</span></span>{/if}
         </div>
       </div>
@@ -743,7 +743,7 @@
     background: var(--act);
     color: var(--onAct);
     border-color: transparent;
-    padding: 16px 18px 18px;
+    padding: 14px 18px 16px;
     gap: 10px;
     --dim: color-mix(in srgb, var(--onAct) 72%, var(--act));
     --line: color-mix(in srgb, var(--onAct) 22%, var(--act));

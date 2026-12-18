@@ -227,4 +227,19 @@ describe("Show numbers on a fix", () => {
     expect(answer?.textContent).not.toContain("-3 dB on the fader");
     expect(answer?.textContent?.match(/-3 dB/g)).toHaveLength(1);
   });
+
+  // Bug: moving the channel's name onto the control's line printed "Keyboard.The fader" with no space.
+  it("keeps a space between the channel's name and the control", () => {
+    const card = {
+      problemId: "keys-covering-vocals",
+      title: "The keyboard is covering the voice",
+      advice: { problemId: "keys-covering-vocals", causeId: "c", fix: { control: "channel.fader", action: "down" }, amountDb: 3, limited: false, channel: { n: 7, role: "keys", name: "Keyboard" }, symptom: "", instruction: "Bring the keyboard down a little.", where: "Channel 7, Keyboard: the fader.", numbers: "-3 dB on the fader", reason: "It is covering the voice.", sentence: "", notes: [], steps: [] },
+      severity: 2, confidence: 0.8, fixability: 1, score: 1, state: "todo", before: null, after: null, undo: null, doneAt: null, windowSeconds: null,
+    };
+    const body = show(frame({ timeSeconds: 40, status: "clear", tones: [] }), {
+      preview: { decision: { status: "advice", headline: "", note: "", cards: [card], noKnob: [], log: [] }, programPresent: true },
+    });
+    const where = body.querySelector(".move-words .where")?.textContent ?? "";
+    expect(where).toMatch(/^Keyboard\. \S/);
+  });
 });
