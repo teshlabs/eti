@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Button, IconButton, Segmented, TextField } from "./ui";
+  import ThemeToggle from "./ThemeToggle.svelte";
   import { drawGoogleButton, nativeGoogle } from "./lib/accounts/google-button";
   import { googleClientId } from "./lib/accounts/google";
   import { MIN_PASSWORD_LENGTH, EMAIL_PATTERN, cleanEmail, passwordStrength } from "./lib/accounts/password";
@@ -182,7 +183,7 @@
 
 <main class="page gate" aria-live="polite">
   {#if step === "welcome"}
-    <div class="brandrow"><span class="wordmark">Etí</span><span class="t-small dim">by Tesh Labs</span></div>
+    <div class="brandrow"><span class="brand"><span class="wordmark">Etí</span><span class="t-small dim">by Tesh Labs</span></span><ThemeToggle /></div>
     <div class="hero">
       <div class="bars" aria-hidden="true">
         {#each BARS as h, i (i)}<span style="height: {h * 64}px" class:hot={i === 4}></span>{/each}
@@ -302,9 +303,18 @@
   }
   .brandrow {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     min-height: var(--touch);
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s2);
+  }
+  /* The glyph sits on the page edge, so its 44 px touch area overhangs the margin instead of the words. */
+  .brandrow :global(.ib) {
+    margin-right: -10px;
   }
   .wordmark {
     font-weight: 800;

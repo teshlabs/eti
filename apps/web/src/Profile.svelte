@@ -80,6 +80,9 @@
     {/if}
   </header>
 
+  <!-- Light and Dark sit right under the name: it is the setting people come to this page for most. -->
+  <Appearance />
+
   <section class="stack" aria-labelledby="venues-h">
     <SectionHeader title="Your venues" />
     <span id="venues-h" class="sr-only">Your venues</span>
@@ -109,8 +112,6 @@
       <Button onclick={() => begin({ kind: "add" })}>Add a venue</Button>
     {/if}
   </section>
-
-  <Appearance />
 
   <section class="stack" aria-labelledby="more-h">
     <SectionHeader title="More" />

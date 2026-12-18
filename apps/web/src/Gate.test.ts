@@ -97,3 +97,12 @@ describe("Gate: forgot password", () => {
     expect(document.body.textContent).toContain("Name your venue");
   });
 });
+
+describe("Gate: welcome", () => {
+  it("offers the Dark and Light switch on the first screen, before any account", () => {
+    const svc = createAccountService({ store: createMemoryStore(), hash: fastHash, googleClientId: null });
+    mounted = mount(Gate, { target: document.body, props: { svc, hasVenue: false, onDone: () => {} } });
+    flushSync();
+    expect(document.querySelector('.brandrow [aria-label^="Switch to"]')).not.toBeNull();
+  });
+});

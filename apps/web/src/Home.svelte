@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Banner, Button, Dialog, Icon, IconButton, ListGroup, ListRow, Sheet, TextField } from "./ui";
+  import ThemeToggle from "./ThemeToggle.svelte";
   import Mark from "./Mark.svelte";
   import { setupLine as lineOf, uniqueName, type Setup } from "./lib/setups";
 
@@ -95,7 +96,10 @@
 <section class="page home">
   <div class="top">
     <span class="wordmark">Etí</span>
-    <IconButton icon="dots" label="About and settings" onclick={onAbout} />
+    <div class="top-actions">
+      <ThemeToggle />
+      <IconButton icon="dots" label="About and settings" onclick={onAbout} />
+    </div>
   </div>
 
   <header class="venue-head">
@@ -218,7 +222,11 @@
     justify-content: space-between;
     padding-top: var(--s2);
   }
-  .top :global(.ib) {
+  .top-actions {
+    display: flex;
+    align-items: center;
+  }
+  .top-actions > :global(.ib:last-child) {
     margin-right: -10px;
   }
   .wordmark {
