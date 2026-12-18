@@ -31,6 +31,8 @@ gate-signin
 gate-create
 profile
 profile-guest
+settings
+settings-sound
 soundcheck
 calibrate
 teach
