@@ -1,9 +1,9 @@
 /**
- * The two themes of Etí design v4, Quiet room: Dark (the default, because churches are dim), warm graphite
- * with bone text, and Light (daytime and bright rooms), bone paper with graphite text. Each is designed on its
- * own, not derived from the other. The accent is not a hue: it is the text colour itself (bone on Dark,
- * graphite on Light), so the only colours on screen are the three meanings, good, watch and act now
- * (docs/design-v4.md). theme.css carries the
+ * The two themes of Etí design v5, Cue card: Dark (the default, because churches are dim), near-black with
+ * bone text, and Light (daytime and bright rooms), warm paper with ink. Each is designed on its own, not derived
+ * from the other. Amber is the one colour that means "act on this": act is the amber fill of the card or button
+ * to act on, with onAct on it; accent is the same meaning as text, darkened on Light so it stays readable
+ * (docs/design-v5.md). Red is only for feedback and what cannot be undone. theme.css carries the
  * same numbers as custom properties and theme.test.ts keeps the two in step and checks every
  * text-on-surface pair against the contrast rules (4.5:1 for text, 3:1 for controls).
  */
@@ -18,50 +18,56 @@ export const DEFAULT_CHOICE: ThemeChoice = "Dark";
 
 export const TOKEN_NAMES = [
   "base", "surface", "raised", "line", "text", "dim", "faint", "accent", "onAccent", "accentSoft",
-  "good", "warn", "danger", "goodSoft", "warnSoft", "dangerSoft", "track", "scrim",
+  "act", "onAct", "onDanger", "good", "warn", "danger", "goodSoft", "warnSoft", "dangerSoft", "track", "scrim",
 ] as const;
 export type TokenName = (typeof TOKEN_NAMES)[number];
 
 export const TOKENS: Record<ThemeKey, Record<TokenName, string>> = {
   Dark: {
-    base: "#121110",
-    surface: "#1a1917",
-    raised: "#252320",
-    line: "#2f2c28",
-    text: "#ece6da",
-    dim: "#aaa398",
-    faint: "#969087",
-    accent: "#ece6da",
-    onAccent: "#161513",
-    accentSoft: "#ece6da1f",
-    good: "#7fcf9a",
-    warn: "#e8b45a",
-    danger: "#ff7568",
-    goodSoft: "#7fcf9a21",
-    warnSoft: "#e8b45a24",
-    dangerSoft: "#ff756824",
-    track: "#2e2b27",
+    base: "#0f0f0e",
+    surface: "#1b1a18",
+    raised: "#27251f",
+    line: "#36332c",
+    text: "#f3eee4",
+    dim: "#b1a99c",
+    faint: "#a39b8e",
+    accent: "#ffb23e",
+    onAccent: "#1b1305",
+    accentSoft: "#ffb23e24",
+    act: "#ffb23e",
+    onAct: "#1b1305",
+    onDanger: "#1c0806",
+    good: "#72d49c",
+    warn: "#ffc861",
+    danger: "#ff6a5c",
+    goodSoft: "#72d49c22",
+    warnSoft: "#ffc86124",
+    dangerSoft: "#ff6a5c1a",
+    track: "#2f2d28",
     scrim: "#000000b3",
   },
   Light: {
-    base: "#ede8de",
-    surface: "#f8f5ef",
-    raised: "#e7e1d6",
-    line: "#d9d2c5",
-    text: "#1a1917",
-    dim: "#55514a",
-    faint: "#625d55",
-    accent: "#1a1917",
-    onAccent: "#f8f5ef",
-    accentSoft: "#1a191712",
-    good: "#186136",
-    warn: "#714900",
-    danger: "#a4291a",
-    goodSoft: "#18613614",
-    warnSoft: "#71490014",
-    dangerSoft: "#a4291a12",
-    track: "#dcd5c8",
-    scrim: "#1a191773",
+    base: "#f3efe7",
+    surface: "#fffdf9",
+    raised: "#e9e3d7",
+    line: "#dcd4c5",
+    text: "#16140f",
+    dim: "#5b564c",
+    faint: "#655f53",
+    accent: "#8a4f00",
+    onAccent: "#fffdf9",
+    accentSoft: "#8a4f0014",
+    act: "#ffb23e",
+    onAct: "#1b1305",
+    onDanger: "#fffdf9",
+    good: "#136637",
+    warn: "#7a4a00",
+    danger: "#a8281a",
+    goodSoft: "#1366370f",
+    warnSoft: "#7a4a0014",
+    dangerSoft: "#a8281a12",
+    track: "#dcd4c5",
+    scrim: "#16140f73",
   },
 };
 

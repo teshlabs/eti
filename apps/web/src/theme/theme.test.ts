@@ -84,6 +84,9 @@ describe("contrast, checked in both themes", () => {
     });
     it(`${key}: text on the accent and on the soft tints is at least 4.5:1`, () => {
       expect(contrast(t.onAccent, t.accent)).toBeGreaterThanOrEqual(4.5);
+      // The amber act fill carries the instruction itself, in large bold words, so it is held to the text rule.
+      expect(contrast(t.onAct, t.act), "onAct on act").toBeGreaterThanOrEqual(4.5);
+      expect(contrast(t.onDanger, t.danger), "onDanger on danger").toBeGreaterThanOrEqual(4.5);
       // The danger button is solid, with the page colour as its words.
       expect(contrast(t.base, t.danger), "base on danger").toBeGreaterThanOrEqual(4.5);
       for (const [text, tint] of [["accent", "accentSoft"], ["good", "goodSoft"], ["warn", "warnSoft"], ["danger", "dangerSoft"]] as [TokenName, TokenName][]) {
@@ -314,17 +317,20 @@ describe("no-flash script in index.html", () => {
 });
 
 describe("the accent", () => {
-  // Round 4 (Quiet room): the accent is the text colour, not a hue. The only colours on screen are the three
-  // meanings (good, watch, act now), so a colour always means something (docs/design-v4.md, section 2).
+  // Round 5 (Cue card): amber is the one colour that means "act on this". The act fill and the accent text are the
+  // same amber in Dark; Light darkens the text form so it stays readable on paper (docs/design-v5.md, "Colour").
   function chroma(hex: string): number {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
     return Math.max(r, g, b) - Math.min(r, g, b);
   }
+  it("Dark: the act fill and the accent text are one amber", () => {
+    expect(TOKENS.Dark.accent).toBe(TOKENS.Dark.act);
+  });
   for (const key of THEME_KEYS as readonly ThemeKey[]) {
-    it(`${key}: is the text colour, nearly free of hue, so it never competes with good, watch or act now`, () => {
-      expect(TOKENS[key].accent).toBe(TOKENS[key].text);
-      expect(chroma(TOKENS[key].accent), "accent chroma").toBeLessThan(0.1);
-      for (const meaning of ["good", "warn", "danger"] as TokenName[]) expect(chroma(TOKENS[key][meaning]), `${meaning} chroma`).toBeGreaterThan(0.25);
+    it(`${key}: amber and the three meanings are all clearly coloured, and the text is not`, () => {
+      expect(chroma(TOKENS[key].text), "text chroma").toBeLessThan(0.1);
+      expect(TOKENS[key].act).toBe("#ffb23e");
+      for (const c of ["accent", "act", "good", "warn", "danger"] as TokenName[]) expect(chroma(TOKENS[key][c]), `${c} chroma`).toBeGreaterThan(0.25);
     });
   }
 });

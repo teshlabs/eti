@@ -1,11 +1,12 @@
-Two open-licence families, chosen in round 4 (docs/design-v4.md, "Type"):
+Two open-licence families, chosen in round 5 (docs/design-v5.md, "Type"):
 
-- Onest (The Onest Project Authors), one variable file, weights 100 to 900, for every word and every number in the
-  interface. A humanist grotesque with open shapes that stay legible small and in dim light, with tabular
-  figures (font-variant-numeric: tabular-nums), so live numbers never jitter. Licence: OFL-Onest.txt.
-- Geist Mono (The Geist Project Authors), one variable file, only for the engineer's readings behind Show numbers
-  (dB, Hz, LUFS columns), where columns of figures must line up. Licence: OFL-Geist-Mono.txt.
+- Bricolage Grotesque (The Bricolage Grotesque Project Authors), one variable file, weights 200 to 800, for every
+  word in the interface. A grotesque with a warm, slightly condensed bold that reads large from arm's length in a
+  dim hall, and with tabular figures (font-variant-numeric: tabular-nums), so live numbers never jitter.
+  Licence: OFL-Bricolage-Grotesque.txt.
+- Geist Mono (The Geist Project Authors), one variable file, for readings: the frequency of a ring, the amount of a
+  move, and the engineer's columns behind Show numbers, where figures must line up. Licence: OFL-Geist-Mono.txt.
 
-Files are the latin subsets published by Fontsource (@fontsource-variable/onest 5.3.2,
-@fontsource-variable/geist-mono 5.3.1), unchanged. The round 3 files (Archivo, IBM Plex Mono) were removed
-with the move; git history keeps them.
+Files are the latin subsets published by Fontsource (@fontsource-variable/bricolage-grotesque 5.3.2,
+@fontsource-variable/geist-mono 5.3.1), unchanged. The round 4 body face (Onest) was removed with the move; git
+history keeps it.
