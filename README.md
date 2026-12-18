@@ -88,7 +88,9 @@ Every measurement in `packages/dsp` is a pure function with no browser code, tes
 
 Level is A- and C-weighted per IEC 61672 and averaged as an equivalent continuous level over 1, 10 and 60 minutes, the way a calibrated sound level meter does:
 
-$$L_{Aeq,T} = 10\log_{10}\left(\frac{1}{T}\int_0^T \frac{p_A^2(t)}{p_0^2}\,dt\right)$$
+```math
+L_{Aeq,T} = 10\log_{10}\left(\frac{1}{T}\int_0^T \frac{p_A^2(t)}{p_0^2}\,dt\right)
+```
 
 Short-term loudness uses the K-weighting of ITU-R BS.1770 (a head shelf, then a high-pass), with coefficients computed for any sample rate that equal the published table at 48 kHz. The gap between the C- and A-weighted levels is shown as *bass weight*, a quick read on how much of the sound is low end.
 
@@ -104,7 +106,9 @@ One spectrum frame cannot tell a ring from a held note. Etí uses an 8192-point 
 
 A tone that qualifies must then stay at the same frequency and **grow along a straight line in dB**, because a loop gain above one makes each trip round the loop louder:
 
-$$L(t) \approx L_0 + g\,t, \qquad g > 0 \ \text{dB/s}$$
+```math
+L(t) \approx L_0 + g\,t, \qquad g > 0 \ \text{dB/s}
+```
 
 That is why Etí can say *Ringing, +12 dB a second* while the ring is still building, and why a steady whistle that never grows is watched but never alarmed on.
 
@@ -112,7 +116,9 @@ That is why Etí can say *Ringing, +12 dB a second* while the ring is still buil
 
 The room check plays an exponential sine sweep (Farina's method). Deconvolving the recording with the sweep's inverse, which falls 6 dB per octave, gives the room's impulse response, with the speakers' distortion pushed in front of it where it is cut away. The reverberation time comes from Schroeder backward integration,
 
-$$E(t) = \int_t^{\infty} h^2(\tau)\,d\tau,$$
+```math
+E(t) = \int_t^{\infty} h^2(\tau)\,d\tau,
+```
 
 with the slope fitted from -5 to -25 dB (T20) or -5 to -15 dB (T10) and extended to 60 dB.
 
@@ -120,7 +126,9 @@ with the slope fitted from -5 to -25 dB (T20) or -5 to -15 dB (T10) and extended
 
 During speaking, Etí estimates the speech transmission index by the modulation transfer function of IEC 60268-16, in its simplified form: seven octave bands from 125 Hz to 8 kHz, fourteen modulation frequencies from 0.63 to 12.5 Hz, and male speech weights. For an octave with reverberation time $T$ and speech-to-noise ratio $\mathrm{SNR}$, the modulation that survives at modulation frequency $F$ is
 
-$$m(F) = \frac{1}{\sqrt{1+\left(\frac{2\pi F T}{13.8}\right)^2}} \cdot \frac{1}{1+10^{-\mathrm{SNR}/10}}$$
+```math
+m(F) = \frac{1}{\sqrt{1+\left(\frac{2\pi F T}{13.8}\right)^2}} \cdot \frac{1}{1+10^{-\mathrm{SNR}/10}}
+```
 
 Each $m$ becomes an apparent signal-to-noise ratio $10\log_{10}\frac{m}{1-m}$, limited to 15 dB either way, then a transmission index $(\mathrm{SNR}_{app}+15)/30$, averaged and weighted across bands. The tests check it against hand calculation: 1 in a dead room, exactly 0.5 at 0 dB noise, 1 at 15 dB. The word on screen (*Clear*, *Mostly clear*, *Hard to follow*) comes with the cause: the room echoes, the band is too loud under the voice, or the room is noisy.
 
@@ -128,7 +136,9 @@ Each $m$ becomes an apparent signal-to-noise ratio $10\log_{10}\frac{m}{1-m}$, l
 
 From a single microphone, Etí estimates how loud each part of the band is against the voice. The live third-octave spectrum $V$ is explained as a non-negative sum of spectral shapes $W$ learned when the band was taught, and the weights $H$ are found by multiplicative updates on the Kullback-Leibler divergence:
 
-$$H \leftarrow H \odot \frac{W^{\top}\!\left(V \oslash WH\right)}{W^{\top}\mathbf{1}}$$
+```math
+H \leftarrow H \odot \frac{W^{\top}\!\left(V \oslash WH\right)}{W^{\top}\mathbf{1}}
+```
 
 Each part is taught as several shapes (a voice has vowels, a keyboard has registers), and the quiet room gets shapes of its own so hiss is never mistaken for an instrument. Since December 2026 the fit runs on every 0.1 s frame and each part's power is added over 5 s, which cut the error on real recordings (below). Balance advice stays off by default until it has been checked against a real band.
 
