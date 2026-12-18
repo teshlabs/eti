@@ -122,14 +122,23 @@ describe("the microphone is off", () => {
 });
 
 describe("the colour rule on the Live screen", () => {
-  it("with feedback ringing, the danger takes the screen: the answer and the Feedback watch line, and no tiles at all", () => {
+  it("with feedback ringing, the danger takes the screen: the answer and its ringing tone, and no tiles at all", () => {
     const body = show(frame(ringing));
-    expect(body.textContent).toContain("Feedback. Turn down");
+    expect(body.querySelector(".answer .alarm-word")?.textContent).toContain("Feedback");
+    expect(body.querySelector(".answer .ringhz")).not.toBeNull();
+    expect(body.querySelector(".answer-text")?.textContent).toMatch(/^Turn down/);
     expect(body.querySelector(".live.alarm")).not.toBeNull();
     expect(body.querySelector(".answer.act")).not.toBeNull();
-    expect(body.querySelector(".line-word.act")).not.toBeNull();
     expect(body.querySelectorAll(".tile")).toHaveLength(0);
     expect(body.textContent).not.toContain("What Etí hears");
+  });
+
+  // Daniel saw the word Feedback twice in a row and the ringing tone three times on one red screen.
+  it("says Feedback once and the ringing tone in the readout, not again in a watch line", () => {
+    const body = show(frame(ringing));
+    expect(body.textContent!.match(/Feedback/g)).toHaveLength(1);
+    expect(body.querySelector(".lines")).toBeNull();
+    expect(body.textContent).not.toContain("Feedback watch");
   });
 
   it("says once, inside the answer, that everything else waits for the ringing", () => {

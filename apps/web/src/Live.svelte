@@ -417,7 +417,8 @@
     {:else if answer.kind === "checking" && front}
       <p class="t-label tag checking"><span class="dot" aria-hidden="true"></span>Checking</p>
     {/if}
-    <p class="answer-text" role="heading" aria-level="1">{answer.text}</p>
+    <!-- Under the red Feedback tag the instruction's own leading "Feedback." would say the word twice in a row. -->
+    <p class="answer-text" role="heading" aria-level="1">{alarm ? answer.text.replace(/^Feedback\.\s+/, "") : answer.text}</p>
     {#if answer.kind === "checking" && front?.card.windowSeconds}
       <ProgressBar windowMs={front.card.windowSeconds * 1000} />
     {/if}
@@ -518,6 +519,8 @@
     {/if}
   {/if}
 
+  <!-- While it rings, the big readout already names the ringing tone; a watch line under it would repeat it. -->
+  {#if !(alarm && ring)}
   <section class="lines">
     {#if !alarm && exposure !== null}
       <div class="line-row" class:wait={waiting !== null}>
@@ -530,6 +533,7 @@
       <span class="line-word" class:act={feedback?.needsAction}>{watch}</span>
     </div>
   </section>
+  {/if}
 
   {#if showNumbers && shownReadings.length > 0}
     <Readings groups={shownReadings} label={numbersHeading(programPresent)} />
