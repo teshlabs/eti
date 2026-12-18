@@ -1,7 +1,7 @@
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildReport, createServiceLog } from "@eti/engine";
-import { KEEP_SERVICES, RESUME_WINDOW_MS, clearSession, deleteService, lastSunday, listServices, loadService, loadSession, loadStaleSession, saveService, saveSession } from "./church-memory";
+import { KEEP_SERVICES, RESUME_WINDOW_MS, clearSession, deleteService, lastSunday, listServices, loadService, loadSession, loadStaleSession, recentProblems, saveService, saveSession } from "./church-memory";
 import { openDb } from "./db";
 
 function service(startedAt: number, db = 76, ringHz: number | null = null) {
@@ -128,4 +128,20 @@ describe("services belong to a setup", () => {
     await saveSession(db, s.snapshot, 1000, "s-main");
     expect((await loadSession(db, 1500))?.setupId).toBe("s-main");
   });
+
+  it("hands the room note the problem tallies of recent services, newest first, for one setup only", async () => {
+    const db = await dbp;
+    for (const start of [1000, 3000, 2000]) {
+      const s = service(start, 76, start === 3000 ? 2500 : null);
+      await saveService(db, s.snapshot, s.report, "s-main");
+    }
+    const other = service(4000);
+    await saveService(db, other.snapshot, other.report, "s-other");
+    const recent = await recentProblems(db, "s-main", 2);
+    expect(recent).toHaveLength(2);
+    expect(recent[0]?.rings.map((r) => r.hz)).toEqual([2500]);
+    expect(recent[0]?.durationSeconds).toBe(service(3000).snapshot.durationSeconds);
+    expect(recent[1]?.rings).toEqual([]);
+  });
 });
+

@@ -35,17 +35,20 @@
     createMomentTracker,
     createServiceLog,
     createWatchdog,
+    roomLimitAdvice,
+    ROOM_LIMIT_WINDOW,
     type AnalysisFrame,
     type InstrumentState,
     type MomentState,
     type ServiceLog,
+    type ServiceProblems,
     type ServiceReport,
     type ServiceSnapshot,
     type WatchdogState,
   } from "@eti/engine";
   import { onDestroy } from "svelte";
   import { readEnvironment, watchEnvironment, type EnvironmentState } from "./lib/environment";
-  import { clearSession, lastSunday, listServices, loadService, loadSession, loadStaleSession, saveService, saveSession, type ServiceSummary } from "./lib/church-memory";
+  import { clearSession, lastSunday, listServices, recentProblems, loadService, loadSession, loadStaleSession, saveService, saveSession, type ServiceSummary } from "./lib/church-memory";
   import { deleteSetupRow, listSetups } from "./lib/setup-store";
   import { newSetup, type Setup as SavedSetup } from "./lib/setups";
   import { createAccountService, localTokenStore, type AccountService } from "./lib/accounts/service";
@@ -262,6 +265,9 @@
   // Church memory: past services, last Sunday's list, and a service that was running when the app last stopped.
   let services = $state<ServiceSummary[]>([]);
   let lastNotes = $state<{ startedAt: number; notes: string[] } | null>(null);
+  let recentTallies = $state<ServiceProblems[]>([]);
+  // Derived, so a new room check changes the note straight away without waiting for another service.
+  const roomNote = $derived(roomLimitAdvice(room?.summary ?? null, recentTallies)?.sentence ?? "");
   let resumable = $state<ServiceSnapshot | null>(null);
   let reportShown = $state<ServiceReport | null>(null);
 
@@ -269,6 +275,7 @@
     const id = current?.id;
     services = await listServices(db, id);
     lastNotes = await lastSunday(db, id);
+    recentTallies = await recentProblems(db, id, ROOM_LIMIT_WINDOW);
     const saved = await loadSession(db);
     // A running service belongs to the setup it was started in; another setup does not offer to pick it up.
     resumable = saved && (saved.setupId === undefined || saved.setupId === id) ? saved.snapshot : null;
@@ -278,6 +285,7 @@
       await saveService(db, stale.snapshot, buildReport(stale.snapshot), stale.setupId ?? id);
       services = await listServices(db, id);
       lastNotes = await lastSunday(db, id);
+      recentTallies = await recentProblems(db, id, ROOM_LIMIT_WINDOW);
     }
     if (stale) await clearSession(db);
   }
@@ -974,6 +982,7 @@
         asking={screen === "asking"}
         failure={screen === "failed" ? failure : ""}
         {lastNotes}
+        roomLimit={roomNote}
         resumable={resumable !== null}
         batteryLow={environment.battery !== null && !environment.battery.charging && environment.battery.level <= 0.15}
         onSoundcheck={() => goTab("setup", "soundcheck")}

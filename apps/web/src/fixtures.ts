@@ -1,7 +1,7 @@
 // Every screen in a known state, one after another at phone width. Built only by `npm run build:fixtures`.
 import { mount } from "svelte";
 import "./app.css";
-import { ZONES, type AnalysisFrame, type Card, type DecisionState } from "@eti/engine";
+import { ZONES, roomLimitAdvice, type AnalysisFrame, type Card, type DecisionState } from "@eti/engine";
 import type { InstrumentFrame } from "@eti/ml";
 import { buildOtherProfile, getProfile } from "@eti/mixers";
 import About from "./About.svelte";
@@ -208,6 +208,13 @@ const homeProps = (setups: SetupRecord[]) => ({
 section("home-no-setup", "Home: no setup yet", (t) => mount(Home, { target: t, props: { ...homeProps([setupRecord("My church", false)]), lastNotes: null } }));
 section("home-one-setup", "Home: one setup", (t) => mount(Home, { target: t, props: homeProps([setupRecord("Sunday service", true)]) }));
 section("home-venue-ready", "Home: venue first, room checked", (t) => mount(Home, { target: t, props: { ...homeProps([setupRecord("Sunday service", true)]), venueName: "Grace Chapel", onVenues: noop, hasRoom: true, roomLine: "Room checked" } }));
+// The sentence comes from the engine with the same synthetic services its test uses, so the picture shows what a church would read.
+section("home-room-limit", "Home: the room itself is the limit", (t) => {
+  const tally = { durationSeconds: 5400, problemSeconds: { "pastor-speech-unclear": 600 }, rings: [] };
+  const echo = { rt60Seconds: 2.2, rt60ByOctave: [125, 250, 500, 1000, 2000, 4000].map((centreHz) => ({ centreHz, rt60Seconds: 2.2 })), bassBuildUp: null, ringRisks: [], bassBalanceDb: 0, brightnessDb: 0, reliable: true, passesHeard: 3, centres: [], levelsDb: [] };
+  const note = roomLimitAdvice(echo, [tally, tally, tally, tally, { ...tally, problemSeconds: {} }])?.sentence ?? "";
+  mount(Home, { target: t, props: { ...homeProps([setupRecord("Sunday service", true)]), venueName: "Grace Chapel", onVenues: noop, hasRoom: true, roomLine: "Room checked", lastNotes: { startedAt: Date.UTC(2026, 11, 13, 9), notes: ["Feedback rang near 2.5 kHz. Keep that band down on the mic that rang, and check it early."] }, roomLimit: note } });
+});
 section("home-switcher", "Home: venue and setup switcher", async (t) => {
   mount(Home, { target: t, props: { ...homeProps([setupRecord("Sunday service", true), setupRecord("Youth night", true)]), venueName: "Grace Chapel", onVenues: noop, hasRoom: true, roomLine: "Room checked" } });
   await Promise.resolve();

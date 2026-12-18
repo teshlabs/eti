@@ -30,6 +30,7 @@
     onDeleteSetup,
     venueName = "",
     storageProblem = "",
+    roomLimit = "",
     onVenues,
   }: {
     setups: Setup[];
@@ -42,6 +43,8 @@
     asking: boolean;
     failure: string;
     lastNotes: { startedAt: number; notes: string[] } | null;
+    /** The long-run note that the hall itself is the limit. Empty almost always; it needs several services to agree. */
+    roomLimit?: string;
     resumable: boolean;
     batteryLow: boolean;
     /** Set when this phone would not let Etí save: said here, where a volunteer will see it, not only in Profile. */
@@ -155,6 +158,14 @@
           <li class="t-body"><span class="n num" aria-hidden="true">{two(i + 1)}</span>{note}</li>
         {/each}
       </ol>
+    </section>
+  {/if}
+
+  {#if roomLimit}
+    <!-- Below the Sunday list and without the accent: it is a slow job for the church, not something to change at the desk. -->
+    <section class="roomnote" aria-labelledby="roomnote-h">
+      <h2 class="t-label" id="roomnote-h">The room itself</h2>
+      <p class="t-body">{roomLimit}</p>
     </section>
   {/if}
 
@@ -333,6 +344,17 @@
     background: var(--warnSoft);
     border-radius: var(--r-lg);
     padding: var(--pad);
+  }
+  .roomnote {
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    padding: var(--s4);
+  }
+  .roomnote h2 {
+    margin: 0 0 var(--s2);
+  }
+  .roomnote p {
+    margin: 0;
   }
   .notes {
     background: var(--surface);

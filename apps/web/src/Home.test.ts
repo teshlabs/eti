@@ -163,3 +163,19 @@ describe("Setup in the corner", () => {
     expect(body.querySelector('.top [aria-label="Setup: change it or start over"]')).toBeNull();
   });
 });
+
+describe("Home's long-run room note", () => {
+  it("stays away until there is something to say", () => {
+    expect(show().textContent).not.toContain("The room itself");
+  });
+
+  it("sits below the Sunday list and never wears the accent, since it is no desk change", () => {
+    const body = show({ lastNotes: { startedAt: 1_700_000_000_000, notes: ["Keep the sub down."] }, roomLimit: "Words have been hard to follow in 4 of the last 5 services." });
+    const note = body.querySelector(".roomnote");
+    expect(note?.textContent).toContain("The room itself");
+    expect(note?.textContent).toContain("4 of the last 5 services");
+    const list = body.querySelector(".notes");
+    expect(list && note && list.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note?.querySelector(".primary, [data-accent]")).toBeNull();
+  });
+});
