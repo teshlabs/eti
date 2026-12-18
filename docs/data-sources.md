@@ -80,3 +80,11 @@ saxophone, flute, clarinet, cello, violin as a solo, double bass, congas, djembe
 shekere, choir, electric piano, electronic kit, maracas. The bench reports them as "no test
 material" and never as a score. Fetching them needs the Freesound key or a Commons allowance (see the
 list above).
+
+## Sounds the app ships
+
+### Alert chime, 2026-12-18
+File: apps/android/android/app/src/main/res/raw/eti_alert.wav, 1.25 s, 44.1 kHz mono, peak -14 dBFS.
+Made from sine tones by apps/android/scripts/make-alert-chime.py (Python standard library only); no
+recording or outside sample is in it. Own work for Tesh Labs, released as CC0. Played only as the
+optional alert sound when the phone is put away, which is off unless the volunteer turns it on.
