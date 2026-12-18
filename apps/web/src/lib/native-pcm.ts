@@ -1,5 +1,5 @@
 import { createAnalysisPipeline, type AnalysisFrame, type AnalysisPipeline } from "@eti/engine";
-import type { CaptureReport } from "./capture";
+import type { CaptureReport, Stage } from "./capture";
 import type { NativeSource } from "./eti-capture";
 
 /** Decodes base64 of 16-bit little-endian mono samples into floats in -1..1. */
@@ -60,22 +60,43 @@ export function createNativeDsp(
   };
 }
 
+/** One stage as the phone reported it: no such effect, or one now off, both mean it adds nothing. */
+function phoneStage(word: string | undefined): Stage {
+  if (word === "none" || word === "off") return "off";
+  if (word === "on") return "on";
+  return "unknown";
+}
+
+/** Reads "aec:off;ns:none;agc:off" into its three stages. Unknown words stay unknown. */
+export function parseProcessing(text: string): Record<"aec" | "ns" | "agc", Stage> | null {
+  const pairs = new Map(text.split(";").map((part) => part.split(":") as [string, string | undefined]));
+  if (!pairs.has("aec") && !pairs.has("ns") && !pairs.has("agc")) return null;
+  return { aec: phoneStage(pairs.get("aec")), ns: phoneStage(pairs.get("ns")), agc: phoneStage(pairs.get("agc")) };
+}
+
 /**
- * What the app can honestly say about phone processing for each Android source. Only the
- * unprocessed source promises raw sound; the others may carry gain or noise control the
- * app cannot read back, so they stay unknown rather than being called off.
+ * What the app can honestly say about phone processing. Best is the phone's own answer: the app
+ * asks each effect on the recording and turns off any that are on. Without it (app builds before
+ * that), the unprocessed source is raw by definition, and for the voice recognition source
+ * Android's compatibility rules (CDD 5.4.2, C-1-2 and C-1-3) require noise suppression and auto
+ * gain to be off by default; they say nothing of echo cancellation there, so that stays unknown.
  */
-export function describeNative(source: NativeSource, sampleRate: number): CaptureReport {
-  const off = source === "unprocessed";
-  return {
-    echoCancellation: off ? "off" : "unknown",
-    noiseSuppression: off ? "off" : "unknown",
-    autoGainControl: off ? "off" : "unknown",
-    processingOff: off ? true : null,
-    trackSampleRate: sampleRate,
-    contextSampleRate: sampleRate,
-    channelCount: 1,
-  };
+export function describeNative(source: NativeSource, sampleRate: number, processing?: string): CaptureReport {
+  const base = { trackSampleRate: sampleRate, contextSampleRate: sampleRate, channelCount: 1 };
+  const reported = processing ? parseProcessing(processing) : null;
+  const raw = source === "unprocessed";
+  const rules = source === "voice-recognition";
+  const stages: [Stage, Stage, Stage] = reported
+    ? [reported.aec, reported.ns, reported.agc]
+    : raw
+      ? ["off", "off", "off"]
+      : rules
+        ? ["unknown", "off", "off"]
+        : ["unknown", "unknown", "unknown"];
+  const [echoCancellation, noiseSuppression, autoGainControl] = stages;
+  const processingOff = stages.includes("on") ? false : stages.includes("unknown") ? null : true;
+  const basis: CaptureReport["basis"] = reported ? "phone" : raw ? "raw-source" : rules ? "android-rules" : "phone-silent";
+  return { echoCancellation, noiseSuppression, autoGainControl, processingOff, basis, ...base };
 }
 
 /** The reason the Android service gives when the volunteer pressed Stop on the notification. */

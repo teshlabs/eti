@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
   import { testing } from "@eti/dsp";
-  import { FAILURE_MESSAGES, classifyFailure, startCapture, type LiveCapture } from "./lib/capture";
+  import { failureMessage, startCapture, type LiveCapture } from "./lib/capture";
   import {
     REFERENCE_APP,
     computeOffset,
@@ -59,7 +59,7 @@
       // Android app that is the native capture, borrowed if a service is already listening.
       capture = await startCapture();
     } catch (error) {
-      message = FAILURE_MESSAGES[classifyFailure(error)];
+      message = failureMessage(error);
       step = "failed";
       return;
     }

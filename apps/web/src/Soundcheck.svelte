@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
   import { reliabilityNote, roomFindings, type PhoneCheckResult } from "@eti/engine";
-  import { startCapture, FAILURE_MESSAGES, classifyFailure, type LiveCapture } from "./lib/capture";
+  import { startCapture, failureMessage, type LiveCapture } from "./lib/capture";
   import { runPhoneCheck, type PhoneCheckStep } from "./lib/phone-check-run";
   import { measuredRoom, roomStatus, skippedRoom, type RoomRecord } from "./lib/room-store";
   import { createWorkerMeasure } from "./lib/room-worker-client";
@@ -49,7 +49,7 @@
       capture = await startCapture();
       return capture;
     } catch (error) {
-      problem = FAILURE_MESSAGES[classifyFailure(error)];
+      problem = failureMessage(error);
       return null;
     }
   }

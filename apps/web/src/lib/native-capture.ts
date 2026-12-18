@@ -52,7 +52,7 @@ async function openNativeCapture(): Promise<LiveCapture> {
   let stopped = false;
   return {
     kind: "native",
-    report: describeNative(started.source, started.sampleRate),
+    report: describeNative(started.source, started.sampleRate, started.processing),
     sampleRate: started.sampleRate,
     context: null,
     source: null,

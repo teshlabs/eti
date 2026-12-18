@@ -70,7 +70,7 @@ const nativeWithSound = await evaluate(`(async () => {
   await ctx.close();
   await P.stop();
   handle.remove();
-  return JSON.stringify({ source: started.source, sampleRate: started.sampleRate, chunks, chunksWhilePlaying: during, playedSeconds: Math.round(playedSeconds * 10) / 10, graph: state });
+  return JSON.stringify({ source: started.source, sampleRate: started.sampleRate, processing: started.processing, chunks, chunksWhilePlaying: during, playedSeconds: Math.round(playedSeconds * 10) / 10, graph: state });
 })().catch((e) => "error: " + (e && e.message || e))`);
 console.log(JSON.stringify({ check: "native-capture-with-playback", result: nativeWithSound }));
 socket.close();

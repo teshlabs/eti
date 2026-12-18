@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
   import { teachTemplates, type BalanceGroup, type BalanceTemplates } from "@eti/engine";
-  import { startCapture, FAILURE_MESSAGES, classifyFailure, type LiveCapture } from "./lib/capture";
+  import { startCapture, failureMessage, type LiveCapture } from "./lib/capture";
   import type { MixerRecord } from "./lib/mixer-setup";
   import { teachSteps, type TeachStep } from "./lib/teach";
   import { Banner, Button, Steps, TopBar } from "./ui";
@@ -40,7 +40,7 @@
       try {
         capture = await startCapture();
       } catch (error) {
-        problem = FAILURE_MESSAGES[classifyFailure(error)];
+        problem = failureMessage(error);
         return;
       }
     }

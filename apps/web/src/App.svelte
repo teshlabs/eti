@@ -1,11 +1,10 @@
 <script lang="ts">
   import {
-    FAILURE_MESSAGES,
+    failureMessage,
     classifyFailure,
     startCapture,
     type CaptureReport,
     type LiveCapture,
-    type Stage,
   } from "./lib/capture";
   import { microphoneLine } from "./lib/readings";
   import About from "./About.svelte";
@@ -76,7 +75,7 @@
   import { checkForUpdate, nativeManifestFetcher } from "./lib/self-update";
   import { describeLastChecked, describeOutcome, readLastChecked, shouldCheckOnResume, writeLastChecked } from "./lib/update-status";
   import { UPDATE_MANIFEST_URL, UPDATE_ORIGIN } from "./lib/update-origin";
-
+  import { processingSentence, STAGES, stageText } from "./lib/processing-words";
   type Screen = "idle" | "asking" | "live" | "failed";
 
   let screen = $state<Screen>("idle");
@@ -549,7 +548,6 @@
   }
 
 
-  const stageWord: Record<Stage, string> = { off: "Off", on: "On", unknown: "Not reported" };
 
   /** A service shorter than this is a mistaken tap, not a service, and gets no report. */
   const MIN_REPORT_SECONDS = 60;
@@ -571,7 +569,7 @@
     try {
       capture = await startCapture();
     } catch (error) {
-      failure = FAILURE_MESSAGES[classifyFailure(error)];
+      failure = failureMessage(error);
       screen = "failed";
       return;
     }
@@ -1044,17 +1042,9 @@
     {#if report.processingOff !== true}
     <section class="panel card">
       <h2 class="t-card">Is the phone changing the sound?</h2>
-      <p class:warn={report.processingOff === false}>
-        {#if report.processingOff === false}
-          Yes. This phone is still processing the sound, so Etí will be less sure.
-        {:else}
-          Not sure. This browser does not say what it applied.
-        {/if}
-      </p>
+      <p class:warn={report.processingOff === false}>{processingSentence(report)}</p>
       <dl>
-        <dt>Echo cancellation</dt><dd>{stageWord[report.echoCancellation]}</dd>
-        <dt>Noise suppression</dt><dd>{stageWord[report.noiseSuppression]}</dd>
-        <dt>Auto gain</dt><dd>{stageWord[report.autoGainControl]}</dd>
+        {#each STAGES as stage (stage.which)}<dt>{stage.label}</dt><dd>{stageText(report, stage.which)}</dd>{/each}
       </dl>
     </section>
     {/if}
