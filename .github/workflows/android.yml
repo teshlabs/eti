@@ -172,14 +172,17 @@ jobs:
   # Proof that the app updates itself from production, on a real Android emulator. The APK is built
   # with its web code stamped as very old, so whatever production serves is newer. The check reads
   # the real manifest, downloads, and the update is applied when the app goes to the background.
-  # Pass means logcat shows the switch to production's bundle, and after a cold start the new code
-  # confirms it booted (no rollback).
+  # Pass means logcat shows the switch to production's bundle, or to a newer one deployed while
+  # this job ran (a merge often lands mid-run), and after a cold start the new code confirms it
+  # booted (no rollback). The rules live in scripts/self-update-verdict.sh.
   self-update:
     if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Check the pass and fail rules against real and broken logs
+        run: bash apps/android/scripts/self-update-verdict.test.sh
       - uses: actions/setup-node@v4
         with:
           node-version: 22
