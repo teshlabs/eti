@@ -7,6 +7,9 @@ coverage/
 # Audio is never committed: recordings hold the congregation's voices.
 .recordings/
 *.wav
+# The one exception: the alert chime, a synthesized tone with no voice in it, made by
+# apps/android/scripts/make-alert-chime.py.
+!apps/android/android/app/src/main/res/raw/eti_alert.wav
 # Android: the web build copied in by `cap sync`, and Gradle output.
 apps/android/android/app/src/main/assets/public/
 apps/android/android/app/src/main/assets/capacitor.config.json

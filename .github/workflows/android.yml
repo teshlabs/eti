@@ -286,9 +286,14 @@ jobs:
           during=$(echo "$line" | jq -r '.result | fromjson? | .chunksWhilePlaying // 0')
           [ "${during:-0}" -ge 20 ] || { echo "FAIL: the native capture sent $during chunks during 3 s of playback"; ok=0; }
           echo "$line" | jq -r '.result | fromjson? | .graph' | grep -q running || { echo "FAIL: the playback graph was not running"; ok=0; }
+          # The alert notices, on both channels, and the chime played on its own.
+          alerts=$(grep 'with-permission .*"check":"alerts"' mic-paths.txt | sed 's/^with-permission //' | jq -r '.result')
+          for key in quiet sound preview; do
+            echo "$alerts" | jq -e ".$key == true" >/dev/null 2>&1 || { echo "FAIL: the alert check gave $alerts"; ok=0; break; }
+          done
           # The old build is the evidence of the cause, so it is reported, not required.
           grep 'without-permission .*web-view-microphone' mic-paths.txt || true
-          [ $ok = 1 ] && echo "PASS: both microphone paths work in the app"
+          [ $ok = 1 ] && echo "PASS: both microphone paths and the alerts work in the app"
           [ $ok = 1 ]
       - name: Keep the results
         if: always()

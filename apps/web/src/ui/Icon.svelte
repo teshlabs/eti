@@ -1,5 +1,5 @@
 <script module lang="ts">
-  export type IconName = "back" | "close" | "check" | "alert" | "chevron" | "plus" | "minus" | "mic" | "eye" | "eye-off" | "live" | "setup" | "learn" | "reports" | "up" | "down" | "dots" | "info" | "caret" | "sun" | "moon" | "level" | "feedback" | "ear" | "tone";
+  export type IconName = "back" | "close" | "check" | "alert" | "chevron" | "plus" | "minus" | "mic" | "eye" | "eye-off" | "live" | "setup" | "learn" | "reports" | "up" | "down" | "dots" | "info" | "caret" | "sun" | "moon" | "level" | "feedback" | "ear" | "tone" | "settings" | "bell";
 </script>
 
 <script lang="ts">
@@ -36,6 +36,10 @@
     ear: "M7 9.5a5 5 0 0 1 10 0c0 3-2.6 3.8-3.2 6.1-.5 1.9-1.6 3.4-3.6 3.4a3 3 0 0 1-3-2.6M10 10a2 2 0 0 1 4 0c0 1.2-1 1.6-1.4 2.4",
     // A response curve: the tone of the room from low to high.
     tone: "M3 15c2.2 0 2.8-6 5.5-6s3.2 8 6 8 3-5 6.5-5",
+    // A gear of eight teeth around a hub, drawn for Etí.
+    settings:
+      "M18.6 10.1L20.8 10.6L20.8 13.4L18.6 13.9L18.1 15L19.4 16.9L16.9 19.4L15 18.1L13.9 18.6L13.4 20.8L10.6 20.8L10.1 18.6L9 18.1L7.1 19.4L4.6 16.9L5.9 15L5.4 13.9L3.2 13.4L3.2 10.6L5.4 10.1L5.9 9L4.6 7.1L7.1 4.6L9 5.9L10.1 5.4L10.6 3.2L13.4 3.2L13.9 5.4L15 5.9L16.9 4.6L19.4 7.1L18.1 9zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
+    bell: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0",
   };
   let { name, size = 24, label }: { name: IconName; size?: number; label?: string } = $props();
 </script>

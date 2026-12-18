@@ -8,6 +8,7 @@
   } from "./lib/capture";
   import { microphoneLine } from "./lib/readings";
   import About from "./About.svelte";
+  import Settings from "./Settings.svelte";
   import { Capacitor, CapacitorHttp } from "@capacitor/core";
   import { App as CapacitorApp } from "@capacitor/app";
   import { Banner, Button, Shell, State, toast, type TabId } from "./ui";
@@ -17,7 +18,7 @@
   import type { LearnTopic } from "./lib/learn";
   import { closeTopOverlay, overlayCount, resolveBack, setOverlayOpened } from "./lib/back-stack";
   import { installHistoryBack, rearmHistoryBack } from "./lib/history-back";
-  import { backStepFor, barTabs, type View } from "./lib/navigation";
+  import { BAR_TABS, backStepFor, type View } from "./lib/navigation";
   import { saveFile } from "./lib/share-file";
   import { clearWrong, loadWrong, recordWrong, shareWrong, type WrongEntry } from "./lib/wrong-log";
   import { capturePath, clearUsage, loadUsage, recordUsage, setUsageEnabled, shareUsage, usageEnabled, type CapturePath } from "./lib/usage-log";
@@ -76,6 +77,9 @@
   import { describeLastChecked, describeOutcome, readLastChecked, shouldCheckOnResume, writeLastChecked } from "./lib/update-status";
   import { UPDATE_MANIFEST_URL, UPDATE_ORIGIN } from "./lib/update-origin";
   import { processingSentence, STAGES, stageText } from "./lib/processing-words";
+  import { createAlerts, readAlertPrefs, writeAlertPrefs, type AlertPrefs } from "./lib/alerts";
+  import { alertNoticesEnabled, alertsNativeReady, deviceAlertDeps, previewAlert } from "./lib/alert-device";
+  import { setHapticsEnabled } from "./lib/haptics";
   type Screen = "idle" | "asking" | "live" | "failed";
 
   let screen = $state<Screen>("idle");
@@ -88,6 +92,33 @@
     showNumbers = on;
     writeShowNumbers(localStorage, on);
   }
+  // Vibration and the alert sound, set in Settings. Vibration off also silences every tap buzz.
+  const savedAlertPrefs = readAlertPrefs(localStorage);
+  let alertPrefs = $state<AlertPrefs>(savedAlertPrefs);
+  setHapticsEnabled(savedAlertPrefs.vibration);
+  // Whether Android shows Etí's notices; read when Settings opens, null where it cannot be known.
+  let noticesEnabled = $state<boolean | null>(null);
+  let alertTried = $state("");
+  function changeAlertPrefs(next: AlertPrefs): void {
+    alertPrefs = next;
+    alertTried = "";
+    writeAlertPrefs(localStorage, next);
+    setHapticsEnabled(next.vibration);
+  }
+  // While the phone's own chime plays, frames are not shown or logged, so Etí never measures itself.
+  let holdUntil = 0;
+  const alerts = createAlerts(deviceAlertDeps(() => alertPrefs, (until) => (holdUntil = until)));
+  async function tryAlert(): Promise<void> {
+    const did = await previewAlert(alertPrefs);
+    alertTried = did === "nothing" ? "This phone has nothing to vibrate with." : "";
+  }
+  const alertNote = $derived.by(() => {
+    if (alertTried) return alertTried;
+    if (!Capacitor.isNativePlatform()) return "In a browser Etí can only vibrate, and only while it is open.";
+    if (!alertsNativeReady()) return "Alerts while the phone is put away, and the sound, come with the next app install. Until then Etí vibrates while it is open.";
+    if (noticesEnabled === false) return "Android has notices turned off for Etí, so a phone that is put away cannot be alerted. Turn them on in the phone's Settings, Apps, Etí, Notifications.";
+    return "";
+  });
   let view = $state<View>("main");
   // Which floating tab is lit. Kept separate from `view` so a screen reached from inside another tab
   // (About from Home, a report from its own card) does not silently steal the tab bar's highlight.
@@ -120,7 +151,13 @@
     if (id === "live") goTab("live", "main");
     else if (id === "setup") goTab("setup", current ? "setup" : "main");
     else if (id === "learn") goTab("learn", "learn");
-    else goTab("reports", "reports");
+    else if (id === "reports") goTab("reports", "reports");
+    else openSettings();
+  }
+  function openSettings(): void {
+    goTab("settings", "settings");
+    void refreshUsage();
+    void alertNoticesEnabled().then((on) => (noticesEnabled = on));
   }
   function openCatalogTopic(topic: LearnTopic): void {
     catalogTopic = topic;
@@ -506,7 +543,7 @@
 
   function subscribeFrames(live: LiveCapture): void {
     stopFrames = live.onFrame((next) => {
-      frame = next;
+      if (Date.now() >= holdUntil) frame = next;
       watchdog.beat(nowSeconds());
     });
   }
@@ -586,6 +623,9 @@
     restartCount = 0;
     watchdogState = "running";
     watchdog.reset(nowSeconds());
+    // A new service starts with no alert waits carried over from the last one.
+    alerts.reset();
+    holdUntil = 0;
     subscribeFrames(capture);
     screen = "live";
     void startRecognitionFor(capture);
@@ -842,10 +882,10 @@
   // The tab bar only shows at each tab's own top screen; a pushed detail screen hides it.
   // Setup is a pushed, step-by-step wizard (its own back chevron, step dots, and a fixed
   // bottom bar of its own), not a tab's resting root, so the floating tab bar stays hidden there.
-  const showTabs = $derived(view === "main" || view === "learn" || view === "reports");
-  // Setup is a tab only until the venue is set up. After that it is a once-in-a-while change, and it
-  // stays one tap away on Home (the setup row and the setup switcher), in Live's sheet and in Profile.
-  const tabs = $derived(barTabs(setupSaved));
+  const showTabs = $derived(view === "main" || view === "learn" || view === "reports" || view === "settings");
+  // Always the same four tabs. Setup is a once-in-a-while change, one tap away on Home's corner,
+  // in Live's sheet and in Settings.
+  const tabs = BAR_TABS;
 </script>
 
 {#if phase === "gate" && svc}
@@ -889,9 +929,9 @@
       current={calibration}
       onSaved={(record) => {
         changeCalibration(record);
-        goBack("about");
+        goBack(tab === "settings" ? "settings" : "main");
       }}
-      onBack={() => goBack("about")}
+      onBack={() => goBack(tab === "settings" ? "settings" : "main")}
     />
   {:else if view === "learn"}
     <LearnCatalog onOpen={openCatalogTopic} />
@@ -913,18 +953,13 @@
       onSignOut={() => void signOutNow()}
       onDeleteAccount={() => void deleteAccountNow()}
       onSignIn={() => (phase = "gate")}
-      onAbout={() => go("about")}
       setupName={current?.name ?? ""}
       onEditSetup={current ? () => goTab("setup", "setup") : undefined}
-      onBack={() => goBack("main")}
+      onBack={() => goBack(tab === "settings" ? "settings" : "main")}
     />
   {:else if view === "about"}
     <About
-      calibrated={calibration !== null}
-      onCalibrate={() => go("calibrate")}
       version={__APP_VERSION__}
-      {showNumbers}
-      onShowNumbers={setShowNumbers}
       {developerMode}
       {balanceAdvice}
       onBalanceAdvice={(on) => {
@@ -933,6 +968,35 @@
       }}
       onEnableDeveloper={() => void setDeveloperMode(true)}
       onDisableDeveloper={() => void setDeveloperMode(false)}
+      onReview={() => go("review")}
+      isNative={Capacitor.isNativePlatform()}
+      onBack={() => goBack("settings")}
+    />
+  {:else if view === "settings"}
+    <Settings
+      {account}
+      venueName={venue?.name ?? ""}
+      onProfile={() => go("profile")}
+      setupName={current?.name ?? ""}
+      {setupSaved}
+      onSetup={() => goTab("setup", "setup")}
+      roomLine={roomStatus(room)}
+      onRoomCheck={() => goTab("setup", "soundcheck")}
+      calibrated={calibration !== null}
+      onCalibrate={() => go("calibrate")}
+      {alertPrefs}
+      onAlertPrefs={changeAlertPrefs}
+      onTryAlert={() => void tryAlert()}
+      {alertNote}
+      {showNumbers}
+      onShowNumbers={setShowNumbers}
+      isNative={Capacitor.isNativePlatform()}
+      updateVersion={updateBundleVersion}
+      nativeVersion={updateNativeVersion}
+      updateChecked={describeLastChecked(updateLastChecked, new Date())}
+      {updateMessage}
+      {updateChecking}
+      onCheckUpdate={() => void checkForUpdates()}
       {usageOn}
       {usageCount}
       {usageMessage}
@@ -942,15 +1006,8 @@
       {wrongCount}
       onWrongShare={() => void shareWrongLog()}
       onWrongDelete={() => void deleteWrongLog()}
-      onReview={() => go("review")}
-      isNative={Capacitor.isNativePlatform()}
-      updateVersion={updateBundleVersion}
-      nativeVersion={updateNativeVersion}
-      updateChecked={describeLastChecked(updateLastChecked, new Date())}
-      {updateMessage}
-      {updateChecking}
-      onCheckUpdate={() => void checkForUpdates()}
-      onBack={() => goBack("main")}
+      version={__APP_VERSION__}
+      onAbout={() => go("about")}
     />
   {:else if view === "report" && reportShown}
     <Report
@@ -988,7 +1045,6 @@
         onResume={() => void start(resumable)}
         onFinishLeftover={() => void finishLeftover()}
         onSetup={() => goTab("setup", "setup")}
-        onAbout={() => { go("about"); void refreshUsage(); }}
       />
     {/if}
   {:else if report}
@@ -1025,6 +1081,7 @@
         onStop={stop}
         onCalibrate={() => go("calibrate")}
         onEditSetup={() => goTab("setup", "setup")}
+        onAlert={(event) => void alerts.raise(event)}
       />
       {#snippet failed(_error, reset)}
         <div class="page">

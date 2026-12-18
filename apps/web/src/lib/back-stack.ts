@@ -37,7 +37,7 @@ export type BackAction =
 /** Decides what back does, in order: an overlay, a pushed screen, a non-Live tab, then minimise. */
 export function resolveBack(state: { overlays: number; view: View; tab: TabId; reportOrigin: "home" | "reports" }): BackAction {
   if (state.overlays > 0) return { kind: "overlay" };
-  const step = backStepFor(state.view, state.reportOrigin);
+  const step = backStepFor(state.view, state.reportOrigin, state.tab);
   if (step) return { kind: "step", step };
   if (state.tab !== "live") return { kind: "first-tab" };
   return { kind: "minimise" };

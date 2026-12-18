@@ -1,10 +1,9 @@
 <script lang="ts">
   import { Banner, Button, Dialog, ListGroup, ListRow, SectionHeader, Segmented, TextField, TopBar } from "./ui";
-  import Appearance from "./Appearance.svelte";
   import type { Account, Venue } from "./lib/accounts/types";
   import { VENUES, VENUE_LABEL, type VenueType } from "./lib/venue";
 
-  /** Profile: who is using Etí, their venues (switch, add, rename, copy, delete), appearance, sign out, delete account. */
+  /** Profile: who is using Etí, their venues (switch, add, rename, copy, delete), sign out, delete account. Opened from Settings. */
   let {
     account,
     venues,
@@ -18,7 +17,6 @@
     onSignOut,
     onDeleteAccount,
     onSignIn,
-    onAbout,
     setupName = "",
     onEditSetup,
     onBack,
@@ -35,7 +33,6 @@
     onSignOut: () => void;
     onDeleteAccount: () => void;
     onSignIn: () => void;
-    onAbout: () => void;
     /** The setup in use; once it is set up, this is where it is changed, since Setup leaves the tab bar. */
     setupName?: string;
     onEditSetup?: (() => void) | undefined;
@@ -85,9 +82,6 @@
     {/if}
   </header>
 
-  <!-- Light and Dark sit right under the name: it is the setting people come to this page for most. -->
-  <Appearance />
-
   <section class="stack" aria-labelledby="venues-h">
     <SectionHeader title="Your venues" />
     <span id="venues-h" class="sr-only">Your venues</span>
@@ -121,15 +115,14 @@
     {/if}
   </section>
 
-  <section class="stack" aria-labelledby="more-h">
-    <SectionHeader title="More" />
-    <span id="more-h" class="sr-only">More</span>
-    <Button onclick={onAbout}>About Etí and settings</Button>
-    {#if account}
+  {#if account}
+    <section class="stack" aria-labelledby="account-h">
+      <SectionHeader title="Account" />
+      <span id="account-h" class="sr-only">Account</span>
       <Button onclick={onSignOut}>Sign out</Button>
       <Button variant="danger-quiet" onclick={() => begin({ kind: "deleteAccount" })}>Delete account</Button>
-    {/if}
-  </section>
+    </section>
+  {/if}
 </section>
 
 <Dialog open={mode.kind === "delete" && !!target} title="Delete {target?.name ?? ''}?" onclose={() => (mode = { kind: "none" })}>

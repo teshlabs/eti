@@ -1,6 +1,5 @@
 <script lang="ts">
   import { createTapCounter, tapHint } from "./lib/developer-mode";
-  import Appearance from "./Appearance.svelte";
   import { BUDGET, runSpeedTest } from "./lib/speed-test";
   import { drainPerHour, modelMemory, readBatteryMark, readMemory, SELF_TEST_BUDGET, writeBatteryMark } from "./lib/self-test";
   import EarTestWorker from "./ear-test-worker.ts?worker";
@@ -12,60 +11,21 @@
     developerMode,
     balanceAdvice,
     onBalanceAdvice,
-    showNumbers,
-    onShowNumbers,
     onEnableDeveloper,
     onDisableDeveloper,
-    onCalibrate,
-    calibrated,
-    usageOn,
-    usageCount,
-    usageMessage,
-    onUsageToggle,
-    onUsageShare,
-    onUsageDelete,
-    wrongCount = 0,
-    onWrongShare = () => {},
-    onWrongDelete = () => {},
     onReview = () => {},
     isNative,
-    updateVersion,
-    nativeVersion,
-    updateChecked,
-    updateMessage,
-    updateChecking,
-    onCheckUpdate,
     onBack,
   }: {
     version: string;
     developerMode: boolean;
     balanceAdvice: boolean;
     onBalanceAdvice: (on: boolean) => void;
-    showNumbers: boolean;
-    onShowNumbers: (on: boolean) => void;
     onEnableDeveloper: () => void;
     onDisableDeveloper: () => void;
-    onCalibrate: () => void;
-    calibrated: boolean;
-    usageOn: boolean;
-    usageCount: number;
-    usageMessage: string;
-    onUsageToggle: (on: boolean) => void;
-    onUsageShare: () => void;
-    onUsageDelete: () => void;
-    /** How many times "That's wrong" was pressed and kept on this phone. */
-    wrongCount?: number;
-    onWrongShare?: () => void;
-    onWrongDelete?: () => void;
     /** Developer: open the review of the 57 situations and 50 problems. */
     onReview?: () => void;
     isNative: boolean;
-    updateVersion: string;
-    nativeVersion: string;
-    updateChecked: string;
-    updateMessage: string;
-    updateChecking: boolean;
-    onCheckUpdate: () => void;
     onBack: () => void;
   } = $props();
 
@@ -173,54 +133,12 @@
       stays on this phone.
     </p>
   </header>
-  <Appearance />
-
   <section class="stack">
-    <SectionHeader title="This phone" />
-    <ListGroup label="This phone">
+    <ListGroup label="Version">
       <ListRow title="Version" value={version} onclick={tapVersion} />
-      <Toggle label="Show numbers" detail="Levels and bands, for those who want them" checked={showNumbers} onchange={onShowNumbers} />
-      <ListRow title="Calibrate level readings" value={calibrated ? "Done" : "Not done"} chevron onclick={onCalibrate} />
+      <ListRow title="Made by" value="Tesh Labs" />
     </ListGroup>
     {#if hint}<p class="t-small dim" aria-live="polite">{hint}</p>{/if}
-  </section>
-
-  {#if isNative}
-    <section class="stack">
-      <SectionHeader title="Updates" />
-      <ListGroup label="Updates">
-        <ListRow title="Bundle" value={updateVersion} />
-        <ListRow title="App" value={nativeVersion || "Unknown"} />
-        <ListRow title="Last checked" value={updateChecked} />
-      </ListGroup>
-      {#if updateMessage}<p class="t-small dim" aria-live="polite">{updateMessage}</p>{/if}
-      <Button onclick={onCheckUpdate} loading={updateChecking} disabled={updateChecking}>{updateChecking ? "Checking" : "Check now"}</Button>
-    </section>
-  {/if}
-
-  <section class="stack">
-    <SectionHeader title="Help improve Etí" />
-    <p class="t-small dim">
-      Off unless you turn it on. When it is on, Etí keeps a few numbers about each service on this phone: the day, how
-      long it ran, how much of it was in the good range, how many rings, and how many fixes helped. It never keeps
-      sound, names, notes or where you are. Nothing is sent anywhere; you choose whether to share the numbers.
-    </p>
-    <ListGroup label="Help improve Etí">
-      <Toggle label="Keep service numbers" detail={usageOn ? (usageCount === 0 ? "Nothing kept yet." : `${usageCount} ${usageCount === 1 ? "service" : "services"} kept.`) : undefined} checked={usageOn} onchange={onUsageToggle} />
-    </ListGroup>
-    {#if usageOn && usageCount > 0}
-      <Button onclick={onUsageShare}>Share the numbers</Button>
-      <Button variant="danger" onclick={onUsageDelete}>Delete the numbers</Button>
-    {/if}
-    {#if wrongCount > 0}
-      <p class="t-small dim">
-        You said {wrongCount === 1 ? "one suggestion was" : `${wrongCount} suggestions were`} wrong. Etí kept its own words, your reason
-        and the moment on this phone, never the sound. Sharing them is how the advice gets fixed.
-      </p>
-      <Button onclick={onWrongShare}>Share what was wrong</Button>
-      <Button variant="danger-quiet" onclick={onWrongDelete}>Delete what was wrong</Button>
-    {/if}
-    {#if usageMessage}<p class="t-small" aria-live="polite">{usageMessage}</p>{/if}
   </section>
 
   {#if developerMode}
@@ -252,7 +170,6 @@
     <SectionHeader title="What Etí cannot hear yet" />
     <p class="t-small dim">How loud each instrument is against the others (balance) is not reliable enough yet, so Etí says Not sure about it instead of guessing. Level, tone, feedback and clarity are measured from the room.</p>
   </section>
-  <p class="t-small dim center">Etí by Tesh Labs</p>
 </section>
 
 <style>
@@ -274,8 +191,5 @@
   }
   .verdict.bad {
     color: var(--danger);
-  }
-  .center {
-    text-align: center;
   }
 </style>

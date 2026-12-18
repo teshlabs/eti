@@ -22,7 +22,6 @@
     onResume,
     onFinishLeftover,
     onSetup,
-    onAbout,
     onOpenSetup,
     onAddSetup,
     onRenameSetup,
@@ -54,7 +53,6 @@
     onResume: () => void;
     onFinishLeftover: () => void;
     onSetup: () => void;
-    onAbout: () => void;
     onOpenSetup: (id: string) => void;
     onAddSetup: (name: string) => void;
     onRenameSetup: (id: string, name: string) => void;
@@ -104,7 +102,6 @@
            direct way back into setup to change it or start over. -->
       {#if setupSaved}<IconButton icon="setup" label="Setup: change it or start over" onclick={onSetup} />{/if}
       <ThemeToggle />
-      <IconButton icon="dots" label="About and settings" onclick={onAbout} />
     </div>
   </div>
 

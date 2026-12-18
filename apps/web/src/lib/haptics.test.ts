@@ -1,13 +1,42 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { forFixResult, installToggleHaptics, light, setHapticDriver, tick, warning } from "./haptics";
+import { forButton, forFixResult, installToggleHaptics, light, setHapticDriver, setHapticsEnabled, tick, warning } from "./haptics";
 
 function driver() {
-  return { selection: vi.fn(async () => {}), light: vi.fn(async () => {}), medium: vi.fn(async () => {}), success: vi.fn(async () => {}), warning: vi.fn(async () => {}) };
+  return { selection: vi.fn(async () => {}), light: vi.fn(async () => {}), medium: vi.fn(async () => {}), heavy: vi.fn(async () => {}), success: vi.fn(async () => {}), warning: vi.fn(async () => {}) };
 }
 
 describe("haptics", () => {
-  afterEach(() => setHapticDriver());
+  afterEach(() => {
+    setHapticDriver();
+    setHapticsEnabled(true);
+  });
+
+  it("presses harder the more a button matters", () => {
+    const d = driver();
+    setHapticDriver(d);
+    forButton("quiet");
+    forButton("secondary");
+    forButton("primary");
+    forButton("act");
+    forButton("danger");
+    forButton("danger-quiet");
+    expect(d.light).toHaveBeenCalledTimes(3);
+    expect(d.medium).toHaveBeenCalledTimes(2);
+    expect(d.heavy).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays still when vibration is turned off in Settings", () => {
+    const d = driver();
+    setHapticDriver(d);
+    setHapticsEnabled(false);
+    tick();
+    forButton("danger");
+    forFixResult("helped");
+    expect(d.selection).not.toHaveBeenCalled();
+    expect(d.heavy).not.toHaveBeenCalled();
+    expect(d.success).not.toHaveBeenCalled();
+  });
 
   it("maps each gesture to its feel", () => {
     const d = driver();

@@ -73,4 +73,18 @@ const nativeWithSound = await evaluate(`(async () => {
   return JSON.stringify({ source: started.source, sampleRate: started.sampleRate, processing: started.processing, chunks, chunksWhilePlaying: during, playedSeconds: Math.round(playedSeconds * 10) / 10, graph: state });
 })().catch((e) => "error: " + (e && e.message || e))`);
 console.log(JSON.stringify({ check: "native-capture-with-playback", result: nativeWithSound }));
+
+// The alert notice a phone that is put away gets: posted on the vibrate-only channel and on the
+// chime channel, then the chime played on its own as Settings' "Try the alert" does. Builds from
+// before alerts existed report "absent".
+const alerts = await evaluate(`(async () => {
+  if (!Capacitor.isPluginAvailable("EtiAlerts")) return "absent";
+  const P = Capacitor.Plugins.EtiAlerts;
+  const status = await P.status();
+  const quiet = await P.notify({ title: "Feedback is ringing", body: "Emulator check, vibrate only.", sound: false });
+  const sound = await P.notify({ title: "Feedback is ringing", body: "Emulator check, with the chime.", sound: true });
+  const preview = await P.preview();
+  return JSON.stringify({ enabled: status.enabled, quiet: quiet.posted, sound: sound.posted, preview: preview.played });
+})().catch((e) => "error: " + (e && e.message || e))`);
+console.log(JSON.stringify({ check: "alerts", result: alerts }));
 socket.close();
