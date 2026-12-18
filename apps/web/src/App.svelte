@@ -710,7 +710,8 @@
   async function refreshUpdateInfo(): Promise<void> {
     if (!Capacitor.isNativePlatform()) return;
     const { bundle, native } = await CapacitorUpdater.current();
-    updateBundleVersion = bundle.version;
+    // Built-in code is shown by its dated version too, so About matches what the check compares.
+    updateBundleVersion = bundle.id === "builtin" ? __BUNDLE_VERSION__ : bundle.version;
     updateNativeVersion = native;
   }
 
@@ -726,6 +727,7 @@
       isListening: recognitionStatus !== "off",
       fetchManifest: (url) => fetch(url),
       updater: CapacitorUpdater,
+      builtinVersion: __BUNDLE_VERSION__,
     });
     updateMessage = describeOutcome(result);
     if (result.outcome !== "deferred-listening") {

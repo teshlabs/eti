@@ -114,8 +114,10 @@ export async function checkForUpdate(options: {
   isListening: boolean;
   fetchManifest: ManifestFetcher;
   updater: UpdaterLike;
+  /** The self-update version of the web code built into the APK. */
+  builtinVersion?: string;
 }): Promise<UpdateCheckResult> {
-  const { manifestUrl, trustedOrigin, isListening, fetchManifest, updater } = options;
+  const { manifestUrl, trustedOrigin, isListening, fetchManifest, updater, builtinVersion } = options;
 
   // No network call at all while a service is being listened to, not even to read the manifest.
   if (isListening) return { outcome: "deferred-listening" };
@@ -138,7 +140,11 @@ export async function checkForUpdate(options: {
   if (manifest.files?.some((f) => !isTrustedManifestUrl(f.download_url, trustedOrigin))) return { outcome: "untrusted-origin" };
 
   const { bundle, native } = await updater.current();
-  if (!isNewerVersion(manifest.version, bundle.version)) return { outcome: "up-to-date", version: bundle.version };
+  // The plugin names the built-in code after the APK ("1.0.0-debug.12"), which every dated
+  // version beats, so an APK built from newer code than production would be swapped for the
+  // older production code on first open. Compare against the version baked in at build time.
+  const installed = bundle.id === "builtin" && builtinVersion ? builtinVersion : bundle.version;
+  if (!isNewerVersion(manifest.version, installed)) return { outcome: "up-to-date", version: installed };
 
   if (!nativeSatisfies(native, manifest.minNativeVersion)) {
     return { outcome: "needs-native-update", minNativeVersion: manifest.minNativeVersion, version: manifest.version };

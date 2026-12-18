@@ -1,12 +1,11 @@
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { listFiles } from "./list-files";
 import { statSync } from "node:fs";
 import { ASSET_FILE_LIMIT_BYTES, ZIP_SKIP_FILES, createArchiver } from "./archive-dist";
 import { UPDATE_ORIGIN } from "../src/lib/update-origin";
-import { versionString } from "../src/lib/update-version";
+import { bundleVersion } from "./build-version";
 
 // Runs once after `vite build`, writing the self-update manifest and bundle zip straight into
 // this build's own output (dist/updates/), so Cloudflare's existing git-triggered deploy of
@@ -19,34 +18,12 @@ import { versionString } from "../src/lib/update-version";
 // API that 1.0.0 lacks.
 const MIN_NATIVE_VERSION = "1.0.0";
 
-function commitSha(): string {
-  for (const name of ["GITHUB_SHA", "CF_PAGES_COMMIT_SHA", "WORKERS_CI_COMMIT_SHA"]) {
-    const value = process.env[name];
-    if (value) return value;
-  }
-  try {
-    return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-  } catch {
-    return "0".repeat(40);
-  }
-}
-
-function commitDate(sha: string): Date {
-  try {
-    const iso = execFileSync("git", ["show", "-s", "--format=%cI", sha], { encoding: "utf8" }).trim();
-    return new Date(iso);
-  } catch {
-    return new Date();
-  }
-}
-
 async function main(): Promise<void> {
   const distDir = new URL("../dist/", import.meta.url);
   const updatesDir = new URL("updates/", distDir);
   mkdirSync(updatesDir, { recursive: true });
 
-  const sha = commitSha();
-  const version = versionString(commitDate(sha), sha);
+  const version = bundleVersion();
   const zipPath = new URL(`${version}.zip`, updatesDir);
 
   await createArchiver(distDir, "updates", zipPath, ZIP_SKIP_FILES);

@@ -8,7 +8,7 @@ const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), 
 // folder the app's build never touches, and is never deployed.
 export default defineConfig({
   plugins: [svelte()],
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __BUNDLE_VERSION__: JSON.stringify("fixture") },
   publicDir: false,
   build: { target: "es2022", outDir: "dist-fixtures", emptyOutDir: true, rollupOptions: { input: ["fixtures.html", "directions.html"] } },
 });

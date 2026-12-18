@@ -182,4 +182,26 @@ describe("checkForUpdate", () => {
     const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest: fakeFetch(withFiles([{ file_name: 1 }])), updater: fakeUpdater() });
     expect(result.outcome).toBe("check-failed");
   });
+  // The plugin reports built-in code under the APK's own name, which any dated version beats.
+  const apkNamed = () =>
+    fakeUpdater({ current: vi.fn(async () => ({ bundle: { id: "builtin", version: "1.0.0-debug.90", checksum: "" }, native: "1.0.0-debug.90" })) });
+
+  it("keeps an APK's built-in code when it is newer than production, instead of swapping in older code", async () => {
+    const updater = apkNamed();
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest: fakeFetch(withFiles(files)), updater, builtinVersion: "202601030000-ccccccc" });
+    expect(result).toEqual({ outcome: "up-to-date", version: "202601030000-ccccccc" });
+    expect(updater.download).not.toHaveBeenCalled();
+  });
+
+  it("updates an APK's built-in code when production is newer", async () => {
+    const updater = apkNamed();
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest: fakeFetch(withFiles(files)), updater, builtinVersion: "202601010000-aaaaaaa" });
+    expect(result.outcome).toBe("update-queued");
+  });
+
+  it("compares a downloaded bundle by its own version, not the built-in one", async () => {
+    const updater = fakeUpdater({ current: vi.fn(async () => ({ bundle: { id: "abc", version: "202601020000-bbbbbbb", checksum: "" }, native: "1.0.0" })) });
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest: fakeFetch(withFiles(files)), updater, builtinVersion: "209901010000-zzzzzzz" });
+    expect(result).toEqual({ outcome: "up-to-date", version: "202601020000-bbbbbbb" });
+  });
 });
