@@ -14,6 +14,7 @@ live-hold-still
 home-no-setup
 home-one-setup
 home-venue-ready
+home-room-limit
 home-switcher
 home-two-setups
 setup
