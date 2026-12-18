@@ -1,4 +1,4 @@
-import { bandPower, estimateBalance, learnTemplate, refineTemplate } from "@eti/dsp";
+import { bandPower, createFrameBalance, estimateBalance, learnShapes, learnTemplate, refineTemplate, SHAPES_FOR_BACKGROUND, type FrameBalance } from "@eti/dsp";
 import type { Moment } from "@eti/ml";
 import { BALANCE_GROUPS, BALANCE_TARGETS, balanceReference, type BalanceGroup } from "./targets";
 import type { InstrumentState } from "./instrument-tracker";
@@ -18,6 +18,11 @@ export interface TaughtInput {
   learnedAt: number;
   /** How many volunteer moves have refined it. */
   refinedBy: number;
+  /**
+   * Several shapes from lightly smoothed frames (a voice's vowels, a keyboard's registers), for the
+   * frame-by-frame fit. Missing on templates taught before it existed: those keep the single-shape fit.
+   */
+  shapes?: number[][];
 }
 
 export interface BalanceTemplates {
@@ -25,7 +30,19 @@ export interface BalanceTemplates {
   /** Band power of the room with nothing playing, taken off before anything is judged. */
   noisePower: number[];
   inputs: TaughtInput[];
+  /** Shapes of the room's own noise from the same lightly smoothed frames, for the frame-by-frame fit. */
+  backgroundShapes?: number[][];
 }
+
+/**
+ * How the balance is heard. "templates" fits one shape per input to the five-second average, as Etí
+ * always has. "frames" fits several shapes per input to each tenth of a second and adds the powers up,
+ * which measured closer to the truth on real recordings (tools/replay balance-eval). The old way stays
+ * so the switch can go back, and it is used whenever templates lack the shapes the new way needs.
+ */
+export type BalanceMethod = "templates" | "frames";
+/** Frames a second the frame-by-frame fit is fed: the app emits one analysis frame every 0.1 s. */
+export const BALANCE_FRAME_RATE = 10;
 
 /** What the recogniser's instrument ids say about each group. A group is left out of the sum only when all its ids are known to be silent. */
 const GROUP_INSTRUMENTS: Record<BalanceGroup, readonly string[]> = {
@@ -56,8 +73,17 @@ export function emptyTemplates(): BalanceTemplates {
   return { version: 1, noisePower: [], inputs: [] };
 }
 
-/** The templates from the line check: one recording per input, plus a few seconds of silence. Frames are band levels in dB. */
-export function teachTemplates(silenceFrames: ReadonlyArray<readonly number[]>, taught: ReadonlyArray<{ group: BalanceGroup; frames: ReadonlyArray<readonly number[]> }>, now: number): BalanceTemplates {
+/**
+ * The templates from the line check: one recording per input, plus a few seconds of silence. Frames are
+ * band levels in dB. `fast` holds the same recordings as lightly smoothed frames, when the analyser gave
+ * them; they teach the shapes the frame-by-frame fit uses.
+ */
+export function teachTemplates(
+  silenceFrames: ReadonlyArray<readonly number[]>,
+  taught: ReadonlyArray<{ group: BalanceGroup; frames: ReadonlyArray<readonly number[]> }>,
+  now: number,
+  fast?: { silenceFrames: ReadonlyArray<readonly number[]>; taught: ReadonlyArray<{ group: BalanceGroup; frames: ReadonlyArray<readonly number[]> }> },
+): BalanceTemplates {
   const bands = silenceFrames[0]?.length ?? taught[0]?.frames[0]?.length ?? 0;
   const noisePower = new Array<number>(bands).fill(0);
   for (const f of silenceFrames) {
@@ -67,13 +93,37 @@ export function teachTemplates(silenceFrames: ReadonlyArray<readonly number[]>, 
   const inputs: TaughtInput[] = [];
   for (const t of taught) {
     // An input that was too quiet to tell from the room's hiss teaches nothing; it is left out and balance says Not sure for it.
+    let template: number[];
     try {
-      inputs.push({ group: t.group, template: learnTemplate(t.frames, { noisePower }), learnedAt: now, refinedBy: 0 });
+      template = learnTemplate(t.frames, { noisePower });
     } catch {
       continue;
     }
+    const input: TaughtInput = { group: t.group, template, learnedAt: now, refinedBy: 0 };
+    const shapes = shapesOf(fast?.taught.find((f) => f.group === t.group)?.frames);
+    if (shapes) input.shapes = shapes;
+    inputs.push(input);
   }
-  return { version: 1, noisePower, inputs };
+  const out: BalanceTemplates = { version: 1, noisePower, inputs };
+  const background = shapesOf(fast?.silenceFrames, SHAPES_FOR_BACKGROUND);
+  if (background) out.backgroundShapes = background;
+  return out;
+}
+
+function shapesOf(frames: ReadonlyArray<readonly number[]> | undefined, k?: number): number[][] | null {
+  if (!frames || frames.length === 0) return null;
+  try {
+    return learnShapes(frames, k === undefined ? {} : { k });
+  } catch {
+    return null;
+  }
+}
+
+/** True when every taught input and the room have the shapes the frame-by-frame fit needs. */
+export function hasFrameShapes(t: BalanceTemplates): boolean {
+  const bands = t.noisePower.length;
+  const ok = (s: number[][] | undefined): boolean => Array.isArray(s) && s.length > 0 && s.every((x) => x.length === bands);
+  return t.inputs.length > 0 && ok(t.backgroundShapes) && t.inputs.every((i) => ok(i.shapes));
 }
 
 export interface BalanceReading {
@@ -94,19 +144,35 @@ export interface BalanceReading {
 }
 
 export interface BalanceTracker {
-  /** Feed a frame's band levels (dB) with the moment and what the recogniser hears. Null until there is enough to judge. */
-  update(timeSeconds: number, levelsDb: readonly number[], moment: Moment | null, instruments: readonly InstrumentState[] | null): BalanceReading | null;
+  /**
+   * Feed a frame's band levels (dB) with the moment and what the recogniser hears, and the lightly
+   * smoothed levels when the analyser gives them. Null until there is enough to judge.
+   */
+  update(timeSeconds: number, levelsDb: readonly number[], moment: Moment | null, instruments: readonly InstrumentState[] | null, fastLevelsDb?: readonly number[]): BalanceReading | null;
   /** The five-second average now, in band power: the "before" or "after" of a volunteer move. */
   recentPower(): number[] | null;
   /** One volunteer move changed `group` by `gainChangeDb` and nothing else. Returns true when a template changed. */
   learnFromMove(group: BalanceGroup, gainChangeDb: number, before: readonly number[], after: readonly number[]): boolean;
   templates(): BalanceTemplates;
   setTemplates(next: BalanceTemplates): void;
+  /** The method in use for the next frame: "frames" only when it was asked for and the templates allow it. */
+  method(): BalanceMethod;
   reset(): void;
 }
 
-export function createBalanceTracker(initial: BalanceTemplates = emptyTemplates()): BalanceTracker {
+export function createBalanceTracker(initial: BalanceTemplates = emptyTemplates(), options: { method?: BalanceMethod } = {}): BalanceTracker {
   let taught = initial;
+  const wanted = options.method ?? "templates";
+  let frameFit: FrameBalance | null = null;
+  let frameCount = 0;
+  const buildFrameFit = (): void => {
+    frameCount = 0;
+    frameFit =
+      wanted === "frames" && hasFrameShapes(taught)
+        ? createFrameBalance({ inputs: taught.inputs.map((i) => i.shapes as number[][]), background: taught.backgroundShapes as number[][], windowFrames: BALANCE_WINDOW_SECONDS * BALANCE_FRAME_RATE })
+        : null;
+  };
+  buildFrameFit();
   const times: number[] = [];
   const frames: number[][] = [];
   let warm: Map<BalanceGroup, number> = new Map();
@@ -119,8 +185,71 @@ export function createBalanceTracker(initial: BalanceTemplates = emptyTemplates(
     return mean;
   }
 
+  const silentIn = (instruments: readonly InstrumentState[] | null) => (group: BalanceGroup): boolean => {
+    const ids = GROUP_INSTRUMENTS[group];
+    if (ids.length === 0 || instruments === null) return false;
+    const states = ids.map((id) => instruments.find((i) => i.id === id)).filter((i): i is InstrumentState => i !== undefined);
+    // Only a group the recogniser is sure is not playing is dropped; unknown stays in, so a missing label cannot hide an input.
+    return states.length > 0 && states.every((s) => s.present === false);
+  };
+
+  function updateFrames(fit: FrameBalance, fastLevelsDb: readonly number[], moment: Moment | null, instruments: readonly InstrumentState[] | null): BalanceReading | null {
+    fit.push(fastLevelsDb);
+    frameCount += 1;
+    if (frameCount < MIN_FRAMES) return null;
+    const reference = balanceReference(moment);
+    const refIndex = taught.inputs.findIndex((i) => i.group === reference);
+    if (refIndex < 0) return null;
+    const estimate = fit.estimate(refIndex);
+    if (estimate === null) return null;
+    // Every taught input is fitted, so a silent one simply gets little; the recogniser's word only hides it from the reading.
+    const silent = silentIn(instruments);
+    const rel = new Map<BalanceGroup, number>();
+    taught.inputs.forEach((input, k) => {
+      if (input.group !== reference && silent(input.group)) return;
+      rel.set(input.group, estimate.relativeDb[k] as number);
+    });
+    // Same scale as the shapes fit was measured with: residual 0.625 or more is no confidence.
+    return reading(reference, rel, moment, Math.max(0, Math.min(1, 1 - estimate.residual / 0.625)));
+  }
+
+  function reading(reference: BalanceGroup, rel: ReadonlyMap<BalanceGroup, number>, moment: Moment | null, confidence: number): BalanceReading {
+    const relativeDb: Partial<Record<BalanceGroup, number>> = {};
+    const offDb: Partial<Record<BalanceGroup, number | null>> = {};
+    let dominant: BalanceReading["dominant"] = null;
+    const targets = moment === null ? {} : BALANCE_TARGETS[moment];
+    for (const g of BALANCE_GROUPS) {
+      const raw = rel.get(g);
+      if (raw === undefined) {
+        offDb[g] = null;
+        continue;
+      }
+      const value = Math.max(FLOOR_DB, Number.isFinite(raw) ? raw : FLOOR_DB);
+      relativeDb[g] = value;
+      const range = g === reference ? undefined : targets[g];
+      if (!range) {
+        offDb[g] = null;
+        continue;
+      }
+      const off = value > range.high ? value - range.high : value < range.low ? value - range.low : 0;
+      offDb[g] = off;
+      if (off > 0 && (dominant === null || off > dominant.overDb)) dominant = { group: g, overDb: off };
+    }
+    return { reference, relativeDb, offDb, dominant, confidence, trusted: confidence >= BALANCE_CONFIDENCE_MIN };
+  }
+
   return {
-    update(timeSeconds, levelsDb, moment, instruments) {
+    update(timeSeconds, levelsDb, moment, instruments, fastLevelsDb) {
+      if (frameFit !== null && fastLevelsDb !== undefined && fastLevelsDb.length === taught.noisePower.length) {
+        // The slow frames are still kept: a volunteer move is learned from their average either way.
+        times.push(timeSeconds);
+        frames.push(bandPower(levelsDb));
+        while (times.length > 0 && (times[0] as number) < timeSeconds - BALANCE_WINDOW_SECONDS) {
+          times.shift();
+          frames.shift();
+        }
+        return updateFrames(frameFit, fastLevelsDb, moment, instruments);
+      }
       times.push(timeSeconds);
       frames.push(bandPower(levelsDb));
       while (times.length > 0 && (times[0] as number) < timeSeconds - BALANCE_WINDOW_SECONDS) {
@@ -130,13 +259,7 @@ export function createBalanceTracker(initial: BalanceTemplates = emptyTemplates(
       const power = average();
       if (power === null || taught.inputs.length === 0 || taught.noisePower.length !== power.length) return null;
 
-      const silent = (group: BalanceGroup): boolean => {
-        const ids = GROUP_INSTRUMENTS[group];
-        if (ids.length === 0 || instruments === null) return false;
-        const states = ids.map((id) => instruments.find((i) => i.id === id)).filter((i): i is InstrumentState => i !== undefined);
-        // Only a group the recogniser is sure is not playing is dropped; unknown stays in, so a missing label cannot hide an input.
-        return states.length > 0 && states.every((s) => s.present === false);
-      };
+      const silent = silentIn(instruments);
       const reference = balanceReference(moment);
       const used = taught.inputs.filter((i) => i.group === reference || !silent(i.group));
       const refIndex = used.findIndex((i) => i.group === reference);
@@ -150,28 +273,7 @@ export function createBalanceTracker(initial: BalanceTemplates = emptyTemplates(
       });
       warm = new Map(used.map((i, k) => [i.group, estimate.weights[k] as number]));
 
-      const relativeDb: Partial<Record<BalanceGroup, number>> = {};
-      const offDb: Partial<Record<BalanceGroup, number | null>> = {};
-      let dominant: BalanceReading["dominant"] = null;
-      const targets = moment === null ? {} : BALANCE_TARGETS[moment];
-      for (const g of BALANCE_GROUPS) {
-        const k = used.findIndex((i) => i.group === g);
-        if (k < 0) {
-          offDb[g] = null;
-          continue;
-        }
-        const rel = Math.max(FLOOR_DB, estimate.relativeDb[k] as number);
-        relativeDb[g] = rel;
-        const range = g === reference ? undefined : targets[g];
-        if (!range) {
-          offDb[g] = null;
-          continue;
-        }
-        const off = rel > range.high ? rel - range.high : rel < range.low ? rel - range.low : 0;
-        offDb[g] = off;
-        if (off > 0 && (dominant === null || off > dominant.overDb)) dominant = { group: g, overDb: off };
-      }
-      return { reference, relativeDb, offDb, dominant, confidence: estimate.confidence, trusted: estimate.confidence >= BALANCE_CONFIDENCE_MIN };
+      return reading(reference, new Map(used.map((i, k) => [i.group, estimate.relativeDb[k] as number])), moment, estimate.confidence);
     },
 
     recentPower: average,
@@ -191,11 +293,15 @@ export function createBalanceTracker(initial: BalanceTemplates = emptyTemplates(
     setTemplates(next) {
       taught = next;
       warm = new Map();
+      buildFrameFit();
     },
+    method: () => (frameFit === null ? "templates" : "frames"),
     reset() {
       times.length = 0;
       frames.length = 0;
       warm = new Map();
+      frameFit?.reset();
+      frameCount = 0;
     },
   };
 }
