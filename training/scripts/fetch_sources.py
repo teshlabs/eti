@@ -108,7 +108,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
     ap.add_argument("--per-entry", type=int, default=24)
+    # The balance measurement needs a stretch to teach from and a longer one to play, so it asks for
+    # long clips of a few entries only; the bench keeps the defaults.
+    ap.add_argument("--entries", default="", help="comma-separated entry ids; all when empty")
+    ap.add_argument("--min-seconds", type=float, default=1.5)
+    ap.add_argument("--max-bytes", type=int, default=MAX_BYTES)
     args = ap.parse_args(argv)
+    only = {e for e in args.entries.split(",") if e}
     os.makedirs(args.out, exist_ok=True)
     work = os.path.join(args.out, "_meta")
     os.makedirs(work, exist_ok=True)
@@ -126,6 +132,8 @@ def main(argv=None):
 
     chosen = {}
     for entry, label in ENTRY_LABEL.items():
+        if only and entry not in only:
+            continue
         same = SAME_THING.get(label, set()) | {label}
         cands = []
         for split, fname, labels in rows:
@@ -138,7 +146,7 @@ def main(argv=None):
             if lic:
                 cands.append((split, fname, lic, m))
         # Evenly spread through the list so one uploader's batch does not fill the entry.
-        step = max(1, len(cands) // (args.per_entry * 3))
+        step = max(1, len(cands) // (args.per_entry * (3 if args.min_seconds <= 1.5 else 10)))
         chosen[entry] = cands[::step]
         print(f"{entry}: {len(cands)} candidates", file=sys.stderr)
 
@@ -158,13 +166,13 @@ def main(argv=None):
             try:
                 if not os.path.exists(dest):
                     data = get(url)
-                    if len(data) > MAX_BYTES:
+                    if len(data) > args.max_bytes:
                         continue
                     os.makedirs(os.path.dirname(dest), exist_ok=True)
                     open(dest, "wb").write(data)
                 with wave.open(dest, "rb") as w:
                     seconds = w.getnframes() / w.getframerate()
-                if seconds < 1.5:
+                if seconds < args.min_seconds:
                     os.remove(dest)
                     continue
             except Exception as e:  # noqa: BLE001

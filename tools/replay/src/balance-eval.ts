@@ -14,6 +14,9 @@
  *  - shapes-fast: the same, on frames smoothed over 0.1 s instead of 1 s, so a kick, a word or a chord
  *    shows in the frames it happens in instead of being blurred into its neighbours.
  *  - shapes-fast-8: shapes-fast with eight shapes per part, for parts with many registers or vowels.
+ *  - fast-beta: shapes-fast fitted with the beta divergence at beta 0.5 instead of 1 (KL). KL lets the
+ *    loudest bands decide; at 0.5 a quiet part's own bands count for more, which is where it is told apart.
+ *  - fast6, fast6-beta: the same on sixth-octave bands (twice as many), with KL and with beta 0.5.
  */
 
 import { createBandAnalyser, estimateMix, learnShapes, SHAPES_FOR_BACKGROUND, testing } from "@eti/dsp";
@@ -23,7 +26,7 @@ export const PARTS = ["voice", "keys", "bass", "drums"] as const;
 export type Part = (typeof PARTS)[number];
 const GROUP: Record<Part, BalanceGroup> = { voice: "main-voice", keys: "keys", bass: "bass", drums: "kit" };
 
-export const METHODS = ["shipped", "shapes", "shapes-fast", "shapes-fast-8"] as const;
+export const METHODS = ["shipped", "shapes", "shapes-fast", "shapes-fast-8", "fast-beta", "fast6", "fast6-beta"] as const;
 export type Method = (typeof METHODS)[number];
 
 export interface TrialInput {
@@ -56,9 +59,9 @@ const VOICE_DB = -20;
 const WINDOW_SECONDS = 5;
 
 /** The analyser the app runs (packages/engine pipeline.ts), with the smoothing given. */
-function analyse(signal: Float32Array, sampleRate: number, smoothingSeconds: number): number[][] {
+function analyse(signal: Float32Array, sampleRate: number, smoothingSeconds: number, perOctave: 3 | 6 = 3): number[][] {
   const hop = Math.round(sampleRate * 0.05);
-  const analyser = createBandAnalyser({ sampleRate, fftSize: 16384, hopSize: hop, perOctave: 3, minHz: 50, maxHz: Math.min(16000, sampleRate / 2 / 1.13), smoothingSeconds });
+  const analyser = createBandAnalyser({ sampleRate, fftSize: 16384, hopSize: hop, perOctave, minHz: 50, maxHz: Math.min(16000, sampleRate / 2 / 1.13), smoothingSeconds });
   const frames: number[][] = [];
   for (let at = 0; at + hop <= signal.length; at += hop) if (analyser.push(signal.subarray(at, at + hop))) frames.push(Array.from(analyser.levelsDb));
   return frames;
@@ -81,17 +84,20 @@ export function runTrial(input: TrialInput, methods: readonly Method[] = METHODS
 
   // Teaching: each part alone at a usual level, with the room's hiss 30 dB under it, then the quiet room.
   const hiss = (n: number, s: number): Float32Array => testing.atLevel(testing.pinkNoise({ sampleRate: sr, durationSeconds: n / sr, rms: 1, seed: s }), VOICE_DB - 30);
-  const teachFrames: Record<"slow" | "fast", Record<Part, number[][]>> = { slow: {} as Record<Part, number[][]>, fast: {} as Record<Part, number[][]> };
+  const teachFrames: Record<"slow" | "fast" | "fast6", Record<Part, number[][]>> = { slow: {} as Record<Part, number[][]>, fast: {} as Record<Part, number[][]>, fast6: {} as Record<Part, number[][]> };
+  const six = methods.some((m) => m.startsWith("fast6"));
   PARTS.forEach((part, i) => {
     const solo = testing.atLevel(heard(part, input.recordings[part].slice(0, teachN), i), VOICE_DB);
     testing.addInto(solo, hiss(solo.length, 900 + seed * 10 + i));
     // The first second is the analyser filling up; the Teach flow drops it the same way.
     teachFrames.slow[part] = analyse(solo, sr, 1).slice(20);
     teachFrames.fast[part] = analyse(solo, sr, 0.1).slice(20);
+    teachFrames.fast6[part] = six ? analyse(solo, sr, 0.1, 6).slice(20) : [];
   });
   const quiet = hiss(Math.round(4 * sr), 1900 + seed);
   const quietSlow = analyse(quiet, sr, 1).slice(20);
   const quietFast = analyse(quiet, sr, 0.1).slice(20);
+  const quietFast6 = six ? analyse(quiet, sr, 0.1, 6).slice(20) : [];
 
   // The service: the rest of each recording at its gain, in the same seats, the crowd under it.
   const sources = PARTS.map((part, i) => testing.atLevel(heard(part, input.recordings[part].slice(teachN, teachN + playN), i), VOICE_DB + input.gainsDb[part]));
@@ -100,6 +106,7 @@ export function runTrial(input: TrialInput, methods: readonly Method[] = METHODS
   testing.addInto(mix, noiseAt(playN, 0, VOICE_DB + input.noiseDb));
   const slow = analyse(mix, sr, 1);
   const fast = analyse(mix, sr, 0.1);
+  const fast6 = six ? analyse(mix, sr, 0.1, 6) : [];
   const hop = Math.round(sr * 0.05);
   const perSecond = Math.round(sr / hop);
   const windowFrames = WINDOW_SECONDS * perSecond;
@@ -132,7 +139,11 @@ export function runTrial(input: TrialInput, methods: readonly Method[] = METHODS
   const shapesFast = methods.includes("shapes-fast") ? { inputs: PARTS.map((p) => ({ shapes: learnShapes(teachFrames.fast[p]) })), background: learnShapes(quietFast, { k: SHAPES_FOR_BACKGROUND }) } : null;
   const shapesFast8 = methods.includes("shapes-fast-8") ? { inputs: PARTS.map((p) => ({ shapes: learnShapes(teachFrames.fast[p], { k: 8 }) })), background: learnShapes(quietFast, { k: SHAPES_FOR_BACKGROUND }) } : null;
 
-  // Frames line up between the two analysers: same hop, same start.
+  const fastBeta = methods.includes("fast-beta") ? { inputs: PARTS.map((p) => learnShapes(teachFrames.fast[p])), background: learnShapes(quietFast, { k: SHAPES_FOR_BACKGROUND }) } : null;
+  const six1 = six ? { inputs: PARTS.map((p) => learnShapes(teachFrames.fast6[p])), background: learnShapes(quietFast6, { k: SHAPES_FOR_BACKGROUND }) } : null;
+  const asRel = (db: number[]): Partial<Record<Part, number>> => Object.fromEntries(PARTS.map((p, i) => [p, (db[i] as number) - (db[0] as number)]));
+
+  // Frames line up between the analysers: same hop, same start.
   const frames = Math.min(slow.length, fast.length);
   for (let k = 0; k < frames; k++) {
     const shipped = tracker?.update(k * 0.05, slow[k] as number[], "worship", null) ?? null;
@@ -152,8 +163,57 @@ export function runTrial(input: TrialInput, methods: readonly Method[] = METHODS
       const est = estimateMix(fast.slice(k - windowFrames + 1, k + 1), shapesFast8.inputs, shapesFast8.background, 0, { iterations: 100 });
       record("shapes-fast-8", Object.fromEntries(PARTS.map((p, i) => [p, est.relativeDb[i]])), truth);
     }
+    if (fastBeta) record("fast-beta", asRel(fitFrames(fast.slice(k - windowFrames + 1, k + 1), fastBeta.inputs, fastBeta.background, 0.5, 30)), truth);
+    if (six1 && methods.includes("fast6")) record("fast6", asRel(fitFrames(fast6.slice(k - windowFrames + 1, k + 1), six1.inputs, six1.background, 1, 30)), truth);
+    if (six1 && methods.includes("fast6-beta")) record("fast6-beta", asRel(fitFrames(fast6.slice(k - windowFrames + 1, k + 1), six1.inputs, six1.background, 0.5, 30)), truth);
   }
   return scores;
+}
+
+/**
+ * Per-frame fit with fixed shapes by multiplicative updates on the beta divergence, warm started from the
+ * last frame, the weights of each part's shapes added over the window. Beta 1 is KL.
+ */
+export function fitFrames(framesDb: ReadonlyArray<readonly number[]>, inputs: ReadonlyArray<ReadonlyArray<readonly number[]>>, background: ReadonlyArray<readonly number[]>, beta: number, iterations: number): number[] {
+  const shapes: Array<readonly number[]> = [];
+  const owner: number[] = [];
+  inputs.forEach((list, i) => list.forEach((sh) => (shapes.push(sh), owner.push(i))));
+  background.forEach((sh) => (shapes.push(sh), owner.push(-1)));
+  const n = shapes.length;
+  const bands = framesDb[0]?.length ?? 0;
+  const totals = new Array<number>(inputs.length).fill(0);
+  let h: number[] | null = null;
+  const model = new Array<number>(bands).fill(0);
+  for (const f of framesDb) {
+    const v = f.map((db) => (Number.isFinite(db) ? 10 ** (db / 10) : 0));
+    const sum = v.reduce((a, b) => a + b, 0);
+    if (!(sum > 0)) continue;
+    const cur: number[] = h ? h.map((x) => Math.max(x, sum * 1e-6)) : new Array<number>(n).fill(sum / n);
+    for (let it = 0; it < iterations; it++) {
+      for (let b = 0; b < bands; b++) {
+        let m = 1e-20;
+        for (let j = 0; j < n; j++) m += (cur[j] as number) * ((shapes[j] as readonly number[])[b] as number);
+        model[b] = m;
+      }
+      for (let j = 0; j < n; j++) {
+        const w = shapes[j] as readonly number[];
+        let num = 0;
+        let den = 0;
+        for (let b = 0; b < bands; b++) {
+          const m = model[b] as number;
+          num += (w[b] as number) * (v[b] as number) * m ** (beta - 2);
+          den += (w[b] as number) * m ** (beta - 1);
+        }
+        cur[j] = (cur[j] as number) * (den > 0 ? num / den : 1);
+      }
+    }
+    h = cur;
+    cur.forEach((x, j) => {
+      const o = owner[j] as number;
+      if (o >= 0) totals[o] = (totals[o] as number) + x;
+    });
+  }
+  return totals.map((t) => 10 * Math.log10(t + 1e-30));
 }
 
 export interface Summary {

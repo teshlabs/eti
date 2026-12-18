@@ -2,8 +2,7 @@ name: Balance accuracy
 
 # Measures how well Etí hears the balance (tools/replay/src/balance-eval.ts) on real recordings:
 # FSD50K clips of singing, piano and keyboards, bass guitar, drum kit and kick, and crowds, CC0 and
-# CC BY only, fetched here from the URLs recorded in docs/data-sources/fsd50k-fetch-2026-12-16.json
-# with each clip's licence. The audio never enters the repository; only the numbers (and the list of
+# CC BY only, fetched here by training/scripts/fetch_sources.py, which records each clip's licence. The audio never enters the repository; only the numbers (and the list of
 # clips with their licences and uploaders) go to the balance-eval-results branch, never to main.
 # Runs on a push to the balance-eval-run branch, or by hand.
 on:
@@ -36,35 +35,17 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: ~/balance-data
-          key: balance-data-v1-${{ github.run_id }}
-          restore-keys: balance-data-v1-
-      - name: Fetch the clips from the licence record
-        run: |
-          python3 - <<'PY'
-          import json, os, urllib.request
-          record = json.load(open("docs/data-sources/fsd50k-fetch-2026-12-16.json"))
-          want = {"lead-vocal", "acoustic-piano", "keys", "electric-bass", "kit", "kick", "crowd"}
-          root = os.path.expanduser("~/balance-data")
-          keep = [c for c in record if c["entry"] in want and c["licence"] in ("CC0", "CC-BY")]
-          got = 0
-          for c in keep:
-              path = os.path.join(root, c["file"])
-              os.makedirs(os.path.dirname(path), exist_ok=True)
-              if not os.path.exists(path):
-                  try:
-                      urllib.request.urlretrieve(c["url"], path)
-                  except Exception as e:
-                      print("skipped", c["file"], e)
-                      continue
-              got += 1
-          json.dump(keep, open(os.path.join(root, "sources.json"), "w"), indent=1)
-          print(got, "of", len(keep), "clips")
-          PY
+          key: balance-data-v2-${{ github.run_id }}
+          restore-keys: balance-data-v2-
+      # Long clips from FSD50K's development and evaluation sets, CC0 and CC BY only, each clip's licence
+      # read from the set's metadata and written to sources.json beside the audio.
+      - name: Fetch long clips
+        run: python3 training/scripts/fetch_sources.py ~/balance-data --entries lead-vocal,acoustic-piano,keys,electric-bass,kit,kick,crowd --per-entry 40 --min-seconds 16 --max-bytes 12000000
       - uses: actions/cache/save@v4
         if: always()
         with:
           path: ~/balance-data
-          key: balance-data-v1-${{ github.run_id }}
+          key: balance-data-v2-${{ github.run_id }}
       - name: Measure on synthetic instruments
         run: cd tools/replay && npx tsx src/balance-eval-cli.ts none ../../balance-out/synthetic --synthetic --trials 20
       - name: Measure on real recordings

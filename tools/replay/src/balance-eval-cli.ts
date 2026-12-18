@@ -6,7 +6,7 @@
  *   tsx src/balance-eval-cli.ts DATA_DIR OUT_DIR [--trials 60] [--synthetic]
  *
  * Each trial picks one singing clip, one piano or keyboard clip, one bass guitar clip and one drum kit
- * or kick clip, at least 12 s long, from different uploaders where it can, and mixes them as
+ * or kick clip, at least 16 s long, from different uploaders where it can, and mixes them as
  * balance-eval.ts describes. The crowd clips are the noise.
  */
 
@@ -26,8 +26,10 @@ interface Clip {
 }
 
 const ENTRIES: Record<Part, string[]> = { voice: ["lead-vocal"], keys: ["acoustic-piano", "keys"], bass: ["electric-bass"], drums: ["kit", "kick"] };
-const MIN_SECONDS = 12;
-const TEACH_SECONDS = 4;
+// The app teaches for 8 s (apps/web/src/lib/teach.ts). Here 6 s, so a 16 s clip still leaves 10 s to play
+// and five readings: a little harder than the app, never easier.
+const MIN_SECONDS = 16;
+const TEACH_SECONDS = 6;
 const MAX_PLAY = 20;
 
 const args = process.argv.slice(2);
