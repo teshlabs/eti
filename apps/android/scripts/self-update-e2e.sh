@@ -14,7 +14,7 @@ adb shell pm grant "$pkg" android.permission.RECORD_AUDIO || true
 adb logcat -c
 
 launch() { adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 >/dev/null; }
-seen() { adb logcat -d -s Capacitor-updater:* Capacitor/Console:* Capacitor:* chromium:* > "$log"; grep -q "$1" "$log"; }
+seen() { adb logcat -d -s CapgoUpdater:* Capacitor-updater:* Capacitor/Console:* Capacitor:* chromium:* > "$log"; grep -q "$1" "$log"; }
 
 launch
 # The check runs as the app opens; the download reuses unchanged files, so it is short.
@@ -35,10 +35,11 @@ done
 adb shell am force-stop "$pkg"
 launch
 sleep 30
-adb logcat -d -s Capacitor-updater:* Capacitor/Console:* Capacitor:* > "$log"
+adb logcat -d -s CapgoUpdater:* Capacitor-updater:* Capacitor/Console:* Capacitor:* > "$log"
 
+# The evidence, in the job log itself, since artifacts are not always easy to open.
 echo "---- updater lines ----"
-grep -E "Capacitor-updater" "$log" | grep -vE "sendStats|stats" | tail -80
+grep -E "manifest|[Dd]ownload|[Nn]ext bundle|Updated to bundle|loaded successfully|Resetting|Reset failed|$want" "$log" | cut -c1-300 | tail -60
 
 ok=1
 grep -q "Updated to bundle: $want" "$log" || { echo "FAIL: never switched to $want"; ok=0; }
