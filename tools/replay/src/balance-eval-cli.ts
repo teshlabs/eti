@@ -29,6 +29,8 @@ const ENTRIES: Record<Part, string[]> = { voice: ["lead-vocal"], keys: ["acousti
 // The app teaches for 8 s (apps/web/src/lib/teach.ts). Here 6 s, so a 16 s clip still leaves 10 s to play
 // and five readings: a little harder than the app, never easier.
 const MIN_SECONDS = 16;
+// Measuring only, nothing here ships: CC BY-SA (from Wikimedia Commons) is allowed for evaluation, never NC.
+const MEASURE_LICENCES = ["CC0", "CC-BY", "CC-BY-SA"];
 const TEACH_SECONDS = 6;
 const MAX_PLAY = 20;
 
@@ -77,7 +79,7 @@ if (args.includes("--synthetic")) {
   };
   const pool: Record<Part, Clip[]> = { voice: [], keys: [], bass: [], drums: [] };
   for (const part of PARTS)
-    for (const c of sources.filter((s) => ENTRIES[part].includes(s.entry) && (s.licence === "CC0" || s.licence === "CC-BY"))) {
+    for (const c of sources.filter((s) => ENTRIES[part].includes(s.entry) && MEASURE_LICENCES.includes(s.licence))) {
       const x = load(c);
       if (x && x.length >= MIN_SECONDS * 32000) pool[part].push(c);
     }

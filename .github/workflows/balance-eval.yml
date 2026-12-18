@@ -2,7 +2,9 @@ name: Balance accuracy
 
 # Measures how well Etí hears the balance (tools/replay/src/balance-eval.ts) on real recordings:
 # FSD50K clips of singing, piano and keyboards, bass guitar, drum kit and kick, and crowds, CC0 and
-# CC BY only, fetched here by training/scripts/fetch_sources.py, which records each clip's licence. The audio never enters the repository; only the numbers (and the list of
+# CC BY only, fetched here by training/scripts/fetch_sources.py, which records each clip's licence, and
+# bass guitar from Wikimedia Commons (CC0, CC BY, CC BY-SA for measuring only) by fetch_commons.py.
+# The audio never enters the repository; only the numbers (and the list of
 # clips with their licences and uploaders) go to the balance-eval-results branch, never to main.
 # Runs on a push to the balance-eval-run branch, or by hand.
 on:
@@ -41,6 +43,12 @@ jobs:
       # read from the set's metadata and written to sources.json beside the audio.
       - name: Fetch long clips
         run: python3 training/scripts/fetch_sources.py ~/balance-data --entries lead-vocal,acoustic-piano,keys,electric-bass,kit,kick,crowd --per-entry 40 --min-seconds 16 --max-bytes 12000000
+      # FSD50K has almost no bass guitar clip of 16 s or more, so bass also comes from Wikimedia Commons,
+      # each file's licence read from its own page (CC0, CC BY, or CC BY-SA kept for measuring only).
+      - name: Fetch bass from Wikimedia Commons
+        run: |
+          python3 training/scripts/fetch_commons.py ~/balance-data/commons-raw --entries electric-bass --per-entry 40
+          python3 training/scripts/commons_to_sources.py ~/balance-data/commons-raw ~/balance-data --min-seconds 16
       - uses: actions/cache/save@v4
         if: always()
         with:

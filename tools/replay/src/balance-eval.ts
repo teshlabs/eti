@@ -17,6 +17,9 @@
  *  - fast-beta: shapes-fast fitted with the beta divergence at beta 0.5 instead of 1 (KL). KL lets the
  *    loudest bands decide; at 0.5 a quiet part's own bands count for more, which is where it is told apart.
  *  - fast6, fast6-beta: the same on sixth-octave bands (twice as many), with KL and with beta 0.5.
+ *  - app-frames: the tracker in packages/engine with its frame-by-frame method switched on, taught and fed
+ *    exactly as the app does it (one frame every 0.1 s, slow and lightly smoothed levels together), so
+ *    this row is the code that ships, not a copy of it.
  */
 
 import { createBandAnalyser, estimateMix, learnShapes, SHAPES_FOR_BACKGROUND, testing } from "@eti/dsp";
@@ -26,7 +29,7 @@ export const PARTS = ["voice", "keys", "bass", "drums"] as const;
 export type Part = (typeof PARTS)[number];
 const GROUP: Record<Part, BalanceGroup> = { voice: "main-voice", keys: "keys", bass: "bass", drums: "kit" };
 
-export const METHODS = ["shipped", "shapes", "shapes-fast", "shapes-fast-8", "fast-beta", "fast6", "fast6-beta"] as const;
+export const METHODS = ["shipped", "app-frames", "shapes", "shapes-fast", "shapes-fast-8", "fast-beta", "fast6", "fast6-beta"] as const;
 export type Method = (typeof METHODS)[number];
 
 export interface TrialInput {
@@ -135,6 +138,18 @@ export function runTrial(input: TrialInput, methods: readonly Method[] = METHODS
   const tracker = methods.includes("shipped")
     ? createBalanceTracker(teachTemplates(quietSlow, PARTS.map((p) => ({ group: GROUP[p], frames: teachFrames.slow[p] })), 0))
     : null;
+  // The app hands the tracker one frame every 0.1 s; the analysers here hop every 0.05 s, so every second one.
+  const everyOther = (f: number[][]): number[][] => f.filter((_, i) => i % 2 === 1);
+  const appFrames = methods.includes("app-frames")
+    ? createBalanceTracker(
+        teachTemplates(everyOther(quietSlow), PARTS.map((p) => ({ group: GROUP[p], frames: everyOther(teachFrames.slow[p]) })), 0, {
+          silenceFrames: everyOther(quietFast),
+          taught: PARTS.map((p) => ({ group: GROUP[p], frames: everyOther(teachFrames.fast[p]) })),
+        }),
+        { method: "frames" },
+      )
+    : null;
+  if (appFrames !== null && appFrames.method() !== "frames") throw new Error("The frame-by-frame method did not switch on: the taught templates lack shapes");
   const shapesSlow = methods.includes("shapes") ? { inputs: PARTS.map((p) => ({ shapes: learnShapes(teachFrames.slow[p]) })), background: learnShapes(quietSlow, { k: SHAPES_FOR_BACKGROUND }) } : null;
   const shapesFast = methods.includes("shapes-fast") ? { inputs: PARTS.map((p) => ({ shapes: learnShapes(teachFrames.fast[p]) })), background: learnShapes(quietFast, { k: SHAPES_FOR_BACKGROUND }) } : null;
   const shapesFast8 = methods.includes("shapes-fast-8") ? { inputs: PARTS.map((p) => ({ shapes: learnShapes(teachFrames.fast[p], { k: 8 }) })), background: learnShapes(quietFast, { k: SHAPES_FOR_BACKGROUND }) } : null;
@@ -147,10 +162,12 @@ export function runTrial(input: TrialInput, methods: readonly Method[] = METHODS
   const frames = Math.min(slow.length, fast.length);
   for (let k = 0; k < frames; k++) {
     const shipped = tracker?.update(k * 0.05, slow[k] as number[], "worship", null) ?? null;
+    const app = appFrames !== null && k % 2 === 1 ? appFrames.update(k * 0.05, slow[k] as number[], "worship", null, fast[k] as number[]) : null;
     // Scored once a second, from 6 seconds in, as the app updates.
     if (k < 6 * perSecond || (k + 1) % perSecond !== 0) continue;
     const truth = truthAt(k);
     if (shipped) record("shipped", Object.fromEntries(PARTS.map((p) => [p, shipped.relativeDb[GROUP[p]]])), truth);
+    if (app) record("app-frames", Object.fromEntries(PARTS.map((p) => [p, app.relativeDb[GROUP[p]]])), truth);
     if (shapesSlow) {
       const est = estimateMix(slow.slice(k - windowFrames + 1, k + 1), shapesSlow.inputs, shapesSlow.background, 0, { iterations: 100 });
       record("shapes", Object.fromEntries(PARTS.map((p, i) => [p, est.relativeDb[i]])), truth);
