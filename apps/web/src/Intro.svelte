@@ -144,6 +144,8 @@
   .mark path {
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
+    /* Hidden until its turn: a round cap draws a dot even on a stroke of no length. */
+    opacity: 0;
     animation: draw 620ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
   }
   .mark .s2 {
@@ -200,7 +202,14 @@
   }
 
   @keyframes draw {
+    from {
+      opacity: 0;
+    }
+    6% {
+      opacity: 1;
+    }
     to {
+      opacity: 1;
       stroke-dashoffset: 0;
     }
   }
