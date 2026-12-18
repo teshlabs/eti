@@ -8,7 +8,8 @@
   import { runListening, runSelfPlayed, type SoundcheckOutcome, type SoundcheckProgress } from "./lib/soundcheck-flow";
   import { soundcheckWav } from "./lib/soundcheck-file";
   import { saveFile } from "./lib/share-file";
-  import { createWebAudioIo } from "./lib/web-audio-io";
+  import { createSpeaker } from "./lib/speaker";
+  import { audioIoFor } from "./lib/tap-audio-io";
   import { ActionBar, Banner, Button, SectionHeader, Steps, TopBar } from "./ui";
 
   let {
@@ -45,7 +46,7 @@
   async function ensureCapture(): Promise<LiveCapture | null> {
     if (capture) return capture;
     try {
-      capture = await startCapture({ needsAudioGraph: true });
+      capture = await startCapture();
       return capture;
     } catch (error) {
       problem = FAILURE_MESSAGES[classifyFailure(error)];
@@ -58,7 +59,7 @@
     const c = await ensureCapture();
     if (!c) return;
     phoneStep = "listening";
-    phone = await runPhoneCheck(c, createWebAudioIo(c), (step) => (phoneStep = step));
+    phone = await runPhoneCheck(c, audioIoFor(c, () => createSpeaker()), (step) => (phoneStep = step));
   }
 
   async function learnRoom(): Promise<void> {
@@ -67,7 +68,7 @@
     if (!c) return;
     roomRun = "running";
     progress = { stage: mode === "self" ? "playing" : "listening", pass: null, fraction: 0, message: mode === "self" ? "Starting the tone" : "Waiting for the tone" };
-    const io = createWebAudioIo(c);
+    const io = audioIoFor(c, () => createSpeaker());
     const onProgress = (p: SoundcheckProgress): void => {
       progress = p;
     };

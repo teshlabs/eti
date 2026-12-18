@@ -100,10 +100,10 @@ export interface LiveCapture {
 
 export interface CaptureOptions {
   /**
-   * Use the web view's own microphone even inside the Android app. Soundcheck and
-   * calibration play a tone and record it through the same audio graph, which the native
-   * capture does not have. They run before the service starts and only for a minute or two,
-   * so the browser route is safe there.
+   * Use the web view's own microphone even inside the Android app. Calibration and the room
+   * check used this until they moved to the shared native capture: inside the app the web view's
+   * microphone needs a second permission that older installs never declared, so it failed at
+   * once. Kept so a screen can still choose the browser route.
    */
   needsAudioGraph?: boolean;
 }

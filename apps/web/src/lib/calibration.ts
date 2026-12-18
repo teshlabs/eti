@@ -93,3 +93,21 @@ export async function clearCalibration(db: IDBDatabase): Promise<void> {
   tx.objectStore("settings").delete(KEY);
   await committed(tx);
 }
+
+export type MeasurePhase = "settle" | "measure" | "done";
+
+/**
+ * Says where a calibration run is from each reading's time. Times count from the first reading
+ * seen, because in the Android app the capture may be borrowed from a service whose clock started
+ * long before calibration did; counted from zero, the settle and measure windows would be skipped.
+ */
+export function measureWindow(settleSeconds: number, measureSeconds: number): (timeSeconds: number) => MeasurePhase {
+  let first: number | null = null;
+  return (timeSeconds) => {
+    first ??= timeSeconds;
+    const seconds = timeSeconds - first;
+    if (seconds < settleSeconds) return "settle";
+    if (seconds < settleSeconds + measureSeconds) return "measure";
+    return "done";
+  };
+}
