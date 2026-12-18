@@ -104,7 +104,7 @@
       </div>
     {/each}
     {#if onEditSetup}
-      <Button onclick={onEditSetup}>{setupName ? `Change the setup for ${setupName}` : "Change the setup"}</Button>
+      <Button onclick={onEditSetup}>{setupName ? `Edit setup: ${setupName}` : "Change the setup"}</Button>
     {/if}
 
     {#if mode.kind === "add" || mode.kind === "rename"}
