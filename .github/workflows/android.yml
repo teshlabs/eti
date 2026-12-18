@@ -153,6 +153,69 @@ jobs:
             adb install -r eti-debug-next.apk
             adb shell dumpsys package com.teshlabs.eti | grep "versionCode=${{ github.run_number }}000"
 
+  # Proof that the app updates itself from production, on a real Android emulator. The APK is built
+  # with its web code stamped as very old, so whatever production serves is newer. The check reads
+  # the real manifest, downloads, and the update is applied when the app goes to the background.
+  # Pass means logcat shows the switch to production's bundle, and after a cold start the new code
+  # confirms it booted (no rollback).
+  self-update:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Build the web app, stamped older than anything production serves
+        env:
+          ETI_BUNDLE_VERSION: 000000000001-selftest
+        run: npm run build -w @eti/web
+      - name: Copy it into the Android project
+        working-directory: apps/android
+        run: npx cap sync android
+      - name: Build the test APK
+        working-directory: apps/android/android
+        env:
+          ETI_VERSION_CODE: ${{ github.run_number }}
+          ETI_VERSION_NAME: 1.0.0-debug.${{ github.run_number }}
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Read what production serves now
+        id: prod
+        run: |
+          v=$(curl -fsS https://eti.teshlabs.workers.dev/updates/manifest.json | jq -r .version)
+          echo "Production bundle: $v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "CORS header on the manifest:"
+          curl -fsSI -H "Origin: https://localhost" https://eti.teshlabs.workers.dev/updates/manifest.json | grep -i "access-control-allow-origin" || echo "none"
+      - name: Enable the emulator's hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install, open, let it update, reopen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash apps/android/scripts/self-update-e2e.sh apps/android/android/app/build/outputs/apk/debug/app-debug.apk "${{ steps.prod.outputs.version }}"
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: self-update-logcat
+          path: self-update-logcat.txt
+          if-no-files-found: ignore
+
   release:
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest

@@ -21,4 +21,11 @@ describe("listFiles", () => {
       download_url: "https://o.example/index.html",
     });
   });
+
+  it("leaves out Cloudflare's config files, which the origin never serves", () => {
+    const dir = mkdtempSync(join(tmpdir(), "eti-dist-"));
+    writeFileSync(join(dir, "index.html"), "hello");
+    writeFileSync(join(dir, "_headers"), "/updates/*");
+    expect(listFiles(dir, "https://o.example").map((f) => f.file_name)).toEqual(["index.html"]);
+  });
 });

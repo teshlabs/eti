@@ -1,0 +1,6 @@
+# The app inside the APK runs on https://localhost and reads the self-update manifest with
+# fetch(), so the manifest needs a CORS header or the WebView refuses it and no update is ever
+# found. no-cache so a phone always sees the newest manifest, not a copy cached by the network.
+/updates/manifest.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache
