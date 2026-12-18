@@ -67,14 +67,12 @@ function echoAdvice(room: RoomSummary | null, recent: ServiceProblems[]): RoomLi
   const ids = measuredLong ? ECHO_PROBLEMS : ECHO_ROOM_NAMED;
   const seen = recent.filter((s) => held(s, ids)).length;
   if (seen < ROOM_LIMIT_MIN_SERVICES) return null;
-  const because = measuredLong
-    ? `and the room check measured about ${seconds(echo)} of echo where speech sits.`
-    : "and each time it came from the room's echo rather than the desk.";
+  const because = measuredLong ? `The room's echo, about ${seconds(echo)} where speech sits, is more than the desk can fix.` : "Each time the echo of the room was the cause, which the desk cannot fix.";
   return {
     kind: "echo",
     seen,
     looked: recent.length,
-    sentence: `Words have been hard to follow in ${seen} of the last ${recent.length} services, ${because} The desk can only do so much in a room this live. Soft panels on the back wall, curtains or carpet would shorten the echo. Until then, keep the band lower so the voices sit on top.`,
+    sentence: `Words were hard to follow in ${seen} of the last ${recent.length} services. ${because} Soft panels on the back wall, curtains or carpet would shorten it. Until then, keep the band lower so the voices sit on top.`,
   };
 }
 
@@ -88,7 +86,7 @@ function bassAdvice(room: RoomSummary | null, recent: ServiceProblems[]): RoomLi
     kind: "bass",
     seen,
     looked: recent.length,
-    sentence: `The low end has been heavy or muddy in ${seen} of the last ${recent.length} services, and the room check found the hall itself builds up near ${hzWord(mode.hz)}. EQ can trim it but not remove it. Moving the subwoofer away from a corner or wall, or bass traps in the corners, would fix it at the source.`,
+    sentence: `The low end was heavy or muddy in ${seen} of the last ${recent.length} services, and the room itself builds up near ${hzWord(mode.hz)}. EQ can trim that but not remove it. Moving the subwoofer off the wall, or bass traps in the corners, would fix it at the source.`,
   };
 }
 
@@ -104,7 +102,7 @@ function ringAdvice(room: RoomSummary | null, recent: ServiceProblems[]): RoomLi
     kind: "ring",
     seen: best.seen,
     looked: recent.length,
-    sentence: `Feedback has rung near ${hzWord(best.hz)} in ${best.seen} of the last ${recent.length} services, the same band the room check found the hall throws back. Cutting it on the mic helps each Sunday. A soft panel on the hard wall facing the stage, or moving the monitor, would stop it coming back.`,
+    sentence: `Feedback rang near ${hzWord(best.hz)} in ${best.seen} of the last ${recent.length} services, the band the room check found the hall throws back. Cutting it on the mic helps each Sunday. A soft panel on the hard wall facing the stage, or moving the monitor, would stop it coming back.`,
   };
 }
 

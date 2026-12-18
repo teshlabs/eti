@@ -124,6 +124,8 @@ function live(target: HTMLElement, f: AnalysisFrame, showNumbers: boolean, over:
       onAutoMoment: noop,
       onStop: noop,
       onCalibrate: noop,
+      // The app always passes this once a setup exists, so the pictures show the corner button a church will see.
+      onEditSetup: noop,
       ...over,
     } as never,
   });
