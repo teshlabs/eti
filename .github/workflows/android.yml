@@ -105,6 +105,22 @@ jobs:
           fi
           gh release upload latest-debug eti-debug.apk --clobber
 
+      # A round branch's build gets its own standing link, so the APK can be tried before the merge.
+      # It reads updates from production like any other build, and its built-in code is stamped
+      # with its own date, so it keeps its newer code until production has something newer still.
+      - name: Publish it to the preview install link
+        if: startsWith(github.ref, 'refs/heads/round-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view preview-debug >/dev/null 2>&1; then
+            gh release create preview-debug --target "$GITHUB_SHA" --prerelease \
+              --title "Preview build" \
+              --notes "Built from the open round branch before it is merged. Install once; later changes arrive through the app's own self-update."
+          fi
+          gh release upload preview-debug eti-debug.apk --clobber
+          gh release edit preview-debug --notes "Built from ${GITHUB_REF_NAME} at ${GITHUB_SHA::7}. Install once; later changes arrive through the app's own self-update."
+
   # Proof that the one reinstall is the last: on a real Android emulator, install this build, then
   # install a newer build over it with `adb install -r` (what an update does), and check the newer
   # version is the one installed. Skipped with a warning while the fixed debug key secrets are unset,
