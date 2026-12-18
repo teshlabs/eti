@@ -340,7 +340,15 @@
   const ring = $derived(alarm && frame ? (frame.feedback.tones[0] ?? null) : null);
   const move = $derived(answer.card && (answer.kind === "fix" || alarm) ? moveKind(answer.card.advice.fix) : null);
   const moveChannel = $derived(answer.card ? channelLine(answer.card.advice.channel) : null);
+  // The move row already prints the signed amount beside the drawing; a second "Amount" line under it
+  // with Show numbers on said the same thing twice.
+  const moveShown = $derived((answer.kind === "fix" || alarm) && !!answer.card && (move !== null || moveChannel !== null));
+  const amountInMove = $derived(moveShown && !!answer.card && signedAmount(answer.card.advice.fix, answer.card.advice.amountDb) !== null);
+  const amountLine = $derived(showNumbers && !amountInMove ? (answer.card?.advice.numbers ?? null) : null);
   const primaryNotice = $derived(split.primary && !(split.primary.id === "hold-still" && answer.kind === "hold") ? split.primary : null);
+  // When Etí cannot hear at all, the notice is the whole answer. "Waiting for the music." under "Can't hear
+  // the room" told the volunteer two different things at once.
+  const deaf = $derived(primaryNotice !== null && (primaryNotice.id === "mic-off" || primaryNotice.id === "silent" || primaryNotice.id === "restart-failed"));
   const holdNote = $derived(answer.kind === "hold" ? (notices.find((n) => n.id === "hold-still")?.body ?? null) : null);
   // Loud for how long, in plain words. Without calibration the phone cannot say; the How loud tile already
   // says to calibrate, so this line is left out rather than repeating it.
@@ -392,6 +400,7 @@
 
   <!-- The answer is the first thing and the biggest: whether things are fine, and if not, the one thing to do.
        A fix is an amber cue card; feedback turns the whole screen red. -->
+  {#if !deaf || alarm}
   <section class="answer {answer.kind}" class:act={answer.act} class:cue={answer.kind === "fix"} aria-live={alarm ? "assertive" : "polite"}>
     {#if answer.kind === "fix"}
       <p class="cue-head"><span>Do this now</span>{#if waitingCount > 0}<span class="num">1 of {waitingCount + 1}</span>{/if}</p>
@@ -425,14 +434,15 @@
         </div>
       </div>
     {/if}
-    {#if (answer.where && !((answer.kind === "fix" || alarm) && answer.card && (move || moveChannel))) || (showNumbers && answer.card?.advice.numbers)}
+    {#if (answer.where && !moveShown) || amountLine}
       <dl class="spec">
-        {#if answer.where && !((answer.kind === "fix" || alarm) && answer.card && (move || moveChannel))}<dt class="t-label">Where</dt><dd class="t-body where">{answer.where}</dd>{/if}
-        {#if showNumbers && answer.card?.advice.numbers}<dt class="t-label">Amount</dt><dd class="t-small engineer mono">{answer.card.advice.numbers}</dd>{/if}
+        {#if answer.where && !moveShown}<dt class="t-label">Where</dt><dd class="t-body where">{answer.where}</dd>{/if}
+        {#if amountLine}<dt class="t-label">Amount</dt><dd class="t-small engineer mono">{amountLine}</dd>{/if}
       </dl>
     {/if}
     {#if waiting}<p class="t-small wait-note">{waiting.note}</p>{/if}
   </section>
+  {/if}
   {#if answer.card && answer.canDoIt && !alarm}<p class="why">{answer.card.advice.reason}</p>{/if}
   {#if holdNote}<p class="t-small dim">{holdNote}</p>{/if}
   {#if answer.note && !alarm}
@@ -1049,6 +1059,11 @@
     display: flex;
     flex-direction: column;
     padding: 0 var(--s1);
+  }
+  /* The switch carries list-row padding for when it sits in a group; here it lines up with the link above. */
+  .foot :global(.tg) {
+    padding-left: 0;
+    padding-right: 0;
   }
   .evidence {
     min-height: 48px;

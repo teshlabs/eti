@@ -111,6 +111,14 @@ describe("the microphone is off", () => {
     expect(head.textContent).not.toMatch(/Listening/);
     expect(head.textContent).toMatch(/Mic off/);
   });
+
+  // Bug: "Waiting for the music." sat under "Can't hear the room", two answers at once.
+  it("lets the notice stand alone, with no verdict under it", () => {
+    const body = show(frame({ timeSeconds: 40, status: "clear", tones: [] }), { micPermission: "denied" });
+    expect(body.textContent).toContain("Can't hear the room");
+    expect(body.querySelector(".answer")).toBeNull();
+    expect(body.textContent).not.toContain("Waiting for the music.");
+  });
 });
 
 describe("the colour rule on the Live screen", () => {
@@ -188,5 +196,26 @@ describe("That's wrong", () => {
     flushSync();
     expect(kept).toHaveLength(1);
     expect(kept[0]).toMatchObject({ problemId: "keys-covering-vocals", reason: "not-heard", advice: "Bring the keyboard down a little." });
+  });
+});
+
+describe("Show numbers on a fix", () => {
+  // Bug: with Show numbers on, the cue card printed "-3 dB" beside the fader and again as "Amount -3 dB
+  // on the fader" under it.
+  it("prints the amount once, beside the move", () => {
+    const card = {
+      problemId: "keys-covering-vocals",
+      title: "The keyboard is covering the voice",
+      advice: { problemId: "keys-covering-vocals", causeId: "c", fix: { control: "channel.fader", action: "down" }, amountDb: 3, limited: false, channel: { n: 7, role: "keys", name: "Keyboard" }, symptom: "", instruction: "Bring the keyboard down a little.", where: "Channel 7, Keyboard: the fader.", numbers: "-3 dB on the fader", reason: "It is covering the voice.", sentence: "", notes: [], steps: [] },
+      severity: 2, confidence: 0.8, fixability: 1, score: 1, state: "todo", before: null, after: null, undo: null, doneAt: null, windowSeconds: null,
+    };
+    const body = show(frame({ timeSeconds: 40, status: "clear", tones: [] }), {
+      showNumbers: true,
+      preview: { decision: { status: "advice", headline: "", note: "", cards: [card], noKnob: [], log: [] }, programPresent: true },
+    });
+    const answer = body.querySelector(".answer");
+    expect(answer?.textContent).toContain("-3 dB");
+    expect(answer?.textContent).not.toContain("-3 dB on the fader");
+    expect(answer?.textContent?.match(/-3 dB/g)).toHaveLength(1);
   });
 });
