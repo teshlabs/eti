@@ -232,6 +232,72 @@ jobs:
           path: self-update-logcat.txt
           if-no-files-found: ignore
 
+  microphone:
+    # Proves both microphone paths inside the real app: the web view's own microphone, with and
+    # without the permission Capacitor also asks for, and the native capture while a test sound
+    # plays, which is how calibration and the room check listen now.
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npm run build -w @eti/web
+      - name: Copy it into the Android project
+        working-directory: apps/android
+        run: npx cap sync android
+      - name: Build the app as it is, and as it was without the permission
+        working-directory: apps/android/android
+        run: |
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/with-permission.apk"
+          sed -i '/android.permission.MODIFY_AUDIO_SETTINGS/d' app/src/main/AndroidManifest.xml
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/without-permission.apk"
+          git checkout app/src/main/AndroidManifest.xml
+      - name: Enable the emulator's hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open each build and use the microphone
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash apps/android/scripts/mic-paths-e2e.sh ${{ runner.temp }}/without-permission.apk ${{ runner.temp }}/with-permission.apk
+      - name: Check what happened
+        run: |
+          cat mic-paths.txt
+          ok=1
+          grep -q 'with-permission .*"web-view-microphone","result":"granted"' mic-paths.txt || { echo "FAIL: the web view microphone did not open in this build"; ok=0; }
+          line=$(grep 'with-permission .*native-capture-with-playback' mic-paths.txt | sed 's/^with-permission //')
+          during=$(echo "$line" | jq -r '.result | fromjson? | .chunksWhilePlaying // 0')
+          [ "${during:-0}" -ge 20 ] || { echo "FAIL: the native capture sent $during chunks during 3 s of playback"; ok=0; }
+          echo "$line" | jq -r '.result | fromjson? | .graph' | grep -q running || { echo "FAIL: the playback graph was not running"; ok=0; }
+          # The old build is the evidence of the cause, so it is reported, not required.
+          grep 'without-permission .*web-view-microphone' mic-paths.txt || true
+          [ $ok = 1 ] && echo "PASS: both microphone paths work in the app"
+          [ $ok = 1 ]
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mic-paths
+          path: mic-paths.txt
+          if-no-files-found: ignore
+
   release:
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
