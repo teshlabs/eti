@@ -48,8 +48,8 @@
     flex: none;
   }
   .track.on {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--text);
+    border-color: var(--text);
   }
   .thumb {
     position: absolute;

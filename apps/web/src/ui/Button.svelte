@@ -3,8 +3,9 @@
   import { light } from "../lib/haptics";
 
   /**
-   * The button. One primary (the accent, meaning "act on this") per screen; secondary for the other
-   * choices, quiet for the least important, danger for what cannot be undone, danger-quiet for the way into it. States: rest, pressed
+   * The button. Act is the amber fill, kept for the one thing on a screen that changes the sound or starts the
+   * listening ("Start listening", "I did it"); primary is the solid ink button for the main way forward on any other
+   * screen; secondary for the other choices, quiet for the least important, danger for what cannot be undone, danger-quiet for the way into it. States: rest, pressed
    * (a small shrink on the first frame), focused (accent ring), disabled (dim, no press) and loading
    * (the label stays, a bar runs under it, and the press is ignored so it cannot be sent twice).
    */
@@ -20,7 +21,7 @@
     onclick,
     children,
   }: {
-    variant?: "primary" | "secondary" | "quiet" | "danger" | "danger-quiet";
+    variant?: "act" | "primary" | "secondary" | "quiet" | "danger" | "danger-quiet";
     size?: "lg" | "md" | "sm";
     full?: boolean;
     loading?: boolean;
@@ -62,8 +63,9 @@
     align-items: center;
     justify-content: center;
     gap: var(--s2);
-    border-radius: var(--r-pill);
+    border-radius: var(--r-md);
     border: 1.5px solid transparent;
+    letter-spacing: -0.01em;
     padding: 0 var(--s5);
     font-weight: 600;
     font-size: 17px;
@@ -76,7 +78,8 @@
     width: 100%;
   }
   .lg {
-    min-height: 56px;
+    min-height: 58px;
+    font-size: 18px;
   }
   .md {
     min-height: 48px;
@@ -86,9 +89,15 @@
     font-size: 14px;
     padding: 0 var(--s3);
   }
+  .act {
+    background: var(--act);
+    color: var(--onAct);
+    font-weight: 700;
+  }
+  /* Primary is solid ink: bone on Dark, near-black on Light. Strong enough to find, but it never says "act". */
   .primary {
-    background: var(--accent);
-    color: var(--onAccent);
+    background: var(--text);
+    color: var(--base);
   }
   /* Secondary is an outline: the hairline ring says "button" without competing with the one primary. */
   .secondary {

@@ -1,6 +1,6 @@
 /*
- * Etí design v4, Quiet room: the shared rules. Colours come only from the theme tokens (theme/theme.css).
- * Everything here is a decision in docs/design-v4.md: an 8 px grid, six type sizes in one family, soft
+ * Etí design v5, Cue card: the shared rules. Colours come only from the theme tokens (theme/theme.css).
+ * Everything here is a decision in docs/design-v5.md: an 8 px grid, six type sizes in one family, soft
  * matte panels with a hairline edge, pill-shaped controls, colour only for meaning, and motion on
  * transform and opacity only.
  */
@@ -26,8 +26,8 @@
   /* The one easing curve, and the press that answers a finger on the first frame. */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --touch: 44px;
-  --font: Onest, system-ui, sans-serif;
-  /* Only for the engineer's columns of figures behind Show numbers. Everything else is Onest. */
+  --font: "Bricolage Grotesque", system-ui, sans-serif;
+  /* Only for the engineer's columns of figures behind Show numbers. Everything else is Bricolage Grotesque. */
   --mono: "Geist Mono", ui-monospace, monospace;
 }
 
@@ -69,27 +69,27 @@ button {
   line-height: inherit;
 }
 
-/* Type scale, one family: 34 brand, 28 screen title, 20 card title, 17 body and controls, 14 secondary, 13 labels.
-   Large type is drawn a little tighter, as optical sizing would. */
+/* Type scale, one family: 40 brand and the instruction, 30 screen title, 20 card title, 17 body and controls,
+   14 secondary, 12 labels. Large type is bold and drawn tighter, so it reads from arm's length in a dim hall. */
 .t-brand {
-  font-size: 34px;
-  line-height: 38px;
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-size: 40px;
+  line-height: 42px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
   margin: 0;
 }
 .t-title {
-  font-size: 28px;
-  line-height: 32px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: 30px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
   margin: 0;
 }
 .t-card {
   font-size: 20px;
   line-height: 26px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   margin: 0;
 }
 .t-body {
@@ -104,10 +104,12 @@ button {
 }
 /* Labels name a group or a reading. Sentence case, quieter than the words they label, never the thing to act on. */
 .t-label {
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dim);
   margin: 0;
 }
 .dim {

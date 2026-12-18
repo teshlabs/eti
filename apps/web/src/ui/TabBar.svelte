@@ -72,7 +72,7 @@
     width: 24px;
     height: 3px;
     border-radius: 0 0 3px 3px;
-    background: var(--accent);
+    background: var(--text);
     transform: scaleX(0);
     transition: transform 0.24s var(--ease-out);
   }

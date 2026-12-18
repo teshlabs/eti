@@ -200,10 +200,12 @@ describe("the kit keeps to the tokens", () => {
     }
   });
   // A variable font's @font-face declares its whole range ("100 900"), which is not a weight in use.
-  it("only the three type weights of v4 are used: 400 to read, 500 to label, 600 to act on", () => {
+  // v5 weights, each with one job: 400 to read, 500 for readings, 600 for labels and cards, 700 for titles
+  // and buttons, 750 for the one sentence to act on, 800 for the wordmark only.
+  it("only the six type weights of v5 are used, each with one job", () => {
     for (const f of [...files, "../app"]) {
       const path = f === "../app" ? join(__dirname, "..", "app.css") : join(__dirname, `${f}.svelte`);
-      for (const m of readFileSync(path, "utf8").matchAll(/font-weight:\s*(\d+)\b(?!\s+\d)/g)) expect(["400", "500", "600"], f).toContain(m[1]);
+      for (const m of readFileSync(path, "utf8").matchAll(/font-weight:\s*(\d+)\b(?!\s+\d)/g)) expect(["400", "500", "600", "700", "750", "800"], f).toContain(m[1]);
     }
   });
   it("no component draws glass or a gradient: the new identity is flat", () => {
