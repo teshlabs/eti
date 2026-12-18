@@ -38,6 +38,8 @@ const root = document.getElementById("fixtures") as HTMLElement;
 const query = new URLSearchParams(location.search);
 const theme = query.get("theme") === "Light" ? "Light" : "Dark";
 const width = Number(query.get("w") ?? "360");
+// ?only=live-fix,report draws just those screens, so a review can look at a few side by side.
+const only = new Set((query.get("only") ?? "").split(",").filter((x) => x.length > 0));
 document.documentElement.dataset["theme"] = theme;
 // The app's own theme store sets the theme when a screen loads it; the sheet must keep the one it was asked for.
 new MutationObserver(() => {
@@ -45,6 +47,7 @@ new MutationObserver(() => {
 }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
 function section(name: string, title: string, build: (target: HTMLElement) => unknown): void {
+  if (only.size > 0 && !only.has(name)) return;
   const wrap = document.createElement("section");
   wrap.className = "fixture";
   wrap.dataset["name"] = name;
