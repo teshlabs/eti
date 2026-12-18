@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 /* global process, fetch, setTimeout, WebSocket, console */
 // Runs inside the emulator job of .github/workflows/android.yml, after the app is open and its
 // WebView's devtools socket is forwarded to the given port. It drives the WebView over the
@@ -87,4 +88,41 @@ const alerts = await evaluate(`(async () => {
   return JSON.stringify({ enabled: status.enabled, quiet: quiet.posted, sound: sound.posted, preview: preview.played });
 })().catch((e) => "error: " + (e && e.message || e))`);
 console.log(JSON.stringify({ check: "alerts", result: alerts }));
+// The phone put away while Etí listens: older installs have no alert notice, so their buzz and chime
+// come from the web code. This checks that, with the app sent to the background mid-capture, the web
+// code still receives audio and a sound opened earlier by a tap still plays to its end.
+const primed = await evaluate(`(async () => {
+  const P = Capacitor.Plugins.EtiCapture;
+  window.__away = { chunks: 0, ctx: new AudioContext() };
+  await window.__away.ctx.resume();
+  window.__away.handle = await P.addListener("audio", () => { window.__away.chunks += 1; });
+  await P.start();
+  return window.__away.ctx.state;
+})().catch((e) => "error: " + (e && e.message || e))`);
+execSync("adb shell input keyevent KEYCODE_HOME");
+await new Promise((r) => setTimeout(r, 4000));
+const away = await evaluate(`(async () => {
+  const a = window.__away;
+  const before = a.chunks;
+  await new Promise((r) => setTimeout(r, 2000));
+  const chunksAway = a.chunks - before;
+  const ctx = a.ctx;
+  const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.sin(2 * Math.PI * 784 * i / ctx.sampleRate) * 0.2;
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(ctx.destination);
+  const t0 = ctx.currentTime;
+  source.start();
+  const ended = await Promise.race([
+    new Promise((r) => { source.onended = () => r(true); }),
+    new Promise((r) => setTimeout(() => r(false), 4000)),
+  ]);
+  const advanced = Math.round((ctx.currentTime - t0) * 10) / 10;
+  await Capacitor.Plugins.EtiCapture.stop();
+  a.handle.remove();
+  return JSON.stringify({ primed: ${JSON.stringify(primed)}, visibility: document.visibilityState, chunksAway, ended, advanced, state: ctx.state });
+})().catch((e) => "error: " + (e && e.message || e))`);
+console.log(JSON.stringify({ check: "away", result: away }));
 socket.close();

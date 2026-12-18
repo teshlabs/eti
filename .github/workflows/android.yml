@@ -291,9 +291,13 @@ jobs:
           for key in quiet sound preview; do
             echo "$alerts" | jq -e ".$key == true" >/dev/null 2>&1 || { echo "FAIL: the alert check gave $alerts"; ok=0; break; }
           done
+          # Put away mid-capture, the web code still hears and a sound still plays, which is what
+          # older installs rely on for the alert buzz and chime.
+          away=$(grep 'with-permission .*"check":"away"' mic-paths.txt | sed 's/^with-permission //' | jq -r '.result')
+          echo "$away" | jq -e '.visibility == "hidden" and .chunksAway >= 10 and .ended == true and .state == "running"' >/dev/null 2>&1 || { echo "FAIL: the put-away check gave $away"; ok=0; }
           # The old build is the evidence of the cause, so it is reported, not required.
           grep 'without-permission .*web-view-microphone' mic-paths.txt || true
-          [ $ok = 1 ] && echo "PASS: both microphone paths and the alerts work in the app"
+          [ $ok = 1 ] && echo "PASS: both microphone paths and the alerts work in the app, also with it put away"
           [ $ok = 1 ]
       - name: Keep the results
         if: always()

@@ -79,6 +79,7 @@
   import { processingSentence, STAGES, stageText } from "./lib/processing-words";
   import { createAlerts, readAlertPrefs, writeAlertPrefs, type AlertPrefs } from "./lib/alerts";
   import { alertNoticesEnabled, alertsNativeReady, deviceAlertDeps, previewAlert } from "./lib/alert-device";
+  import { primeChime } from "./lib/chime";
   import { setHapticsEnabled } from "./lib/haptics";
   type Screen = "idle" | "asking" | "live" | "failed";
 
@@ -104,6 +105,7 @@
     alertTried = "";
     writeAlertPrefs(localStorage, next);
     setHapticsEnabled(next.vibration);
+    if (next.sound === "away") primeChime();
   }
   // While the phone's own chime plays, frames are not shown or logged, so Etí never measures itself.
   let holdUntil = 0;
@@ -115,7 +117,7 @@
   const alertNote = $derived.by(() => {
     if (alertTried) return alertTried;
     if (!Capacitor.isNativePlatform()) return "In a browser Etí can only vibrate, and only while it is open.";
-    if (!alertsNativeReady()) return "Alerts while the phone is put away, and the sound, come with the next app install. Until then Etí vibrates while it is open.";
+    if (!alertsNativeReady()) return "While Etí is listening it can buzz and chime with the phone put away. A notice on the lock screen comes with the next app install.";
     if (noticesEnabled === false) return "Android has notices turned off for Etí, so a phone that is put away cannot be alerted. Turn them on in the phone's Settings, Apps, Etí, Notifications.";
     return "";
   });
@@ -626,6 +628,8 @@
     // A new service starts with no alert waits carried over from the last one.
     alerts.reset();
     holdUntil = 0;
+    // Start is a tap, which is when Android lets the web code open the sound output for a later chime.
+    if (alertPrefs.sound === "away") primeChime();
     subscribeFrames(capture);
     screen = "live";
     void startRecognitionFor(capture);
