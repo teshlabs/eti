@@ -1,13 +1,12 @@
-[WebServer] 11:41:52 AM [vite-plugin-svelte] src/Live.svelte:132:13 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] 12:08:13 PM [vite-plugin-svelte] src/Live.svelte:132:13 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
 [WebServer] https://svelte.dev/e/state_referenced_locally
-
 [WebServer] 130:   // Hearing dose builds up over the whole service, longer than the engine's one-hour
 [WebServer] 131:   // window, so it is summed here frame by frame.
 [WebServer] 132:   let dose = startDose;
 [WebServer]                            ^
 [WebServer] 133:   let lastTime = 0;
 [WebServer] 134:   let seenRestarts = restartCount;
-[WebServer] 11:41:52 AM [vite-plugin-svelte] src/Live.svelte:134:21 This reference only captures the initial value of `restartCount`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] 12:08:13 PM [vite-plugin-svelte] src/Live.svelte:134:21 This reference only captures the initial value of `restartCount`. Did you mean to reference it inside a `$derived(...)` instead?
 [WebServer] https://svelte.dev/e/state_referenced_locally
 [WebServer] 132:   let dose = startDose;
 [WebServer] 133:   let lastTime = 0;
@@ -15,7 +14,7 @@
 [WebServer]                                       ^
 [WebServer] 135:   let shownDose = $state(startDose);
 [WebServer] 136: 
-[WebServer] 11:41:52 AM [vite-plugin-svelte] src/Live.svelte:135:25 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] 12:08:13 PM [vite-plugin-svelte] src/Live.svelte:135:25 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
 [WebServer] https://svelte.dev/e/state_referenced_locally
 [WebServer] 133:   let lastTime = 0;
 [WebServer] 134:   let seenRestarts = restartCount;
@@ -39,4 +38,4 @@ Running 4 tests using 2 workers
 [2/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Dark, 360 px
 [3/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Light, 360 px
 [4/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Light, 412 px
-  4 passed (28.8s)
+  4 passed (21.4s)
