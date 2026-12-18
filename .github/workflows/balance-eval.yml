@@ -47,6 +47,8 @@ jobs:
       # each file's licence read from its own page (CC0, CC BY, or CC BY-SA kept for measuring only).
       - name: Fetch bass from Wikimedia Commons
         run: |
+          # Commons files are Ogg, FLAC or MP3; the runner image no longer carries ffmpeg to decode them.
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null)
           python3 training/scripts/fetch_commons.py ~/balance-data/commons-raw --entries electric-bass --per-entry 40
           python3 training/scripts/commons_to_sources.py ~/balance-data/commons-raw ~/balance-data --min-seconds 16
       - uses: actions/cache/save@v4

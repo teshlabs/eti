@@ -156,10 +156,13 @@ None of these has been run on a phone. The APK builds in CI; nothing below has b
 
 ## Later: balance estimator (after item 6)
 
-- Engine balance tracker v2 built on learnShapes/estimateMix/createInputTrust, with templates version 2 and a v1 to v2
-  migration in lib/setups.ts sanitiseBalance. The live tracker is still the rank-one v1 one, kept behind the
-  balanceAdvice switch (off).
-- tools/replay balance-eval (stems plus a phone recording, alignment, per-input correlation and median error).
+- Done in round 4: the frame-by-frame balance (packages/dsp balance/stream.ts, engine method "frames",
+  shapes stored as optional fields on the same version-1 templates, so no migration was needed) and
+  tools/replay balance-eval on real solo recordings mixed at known gains. Still to do: a volunteer's fader
+  move refines only the old single template, not the shapes; teach the shapes from the move as well.
+- balance-eval with a real phone recording of a real band alongside its stems (alignment, then the same
+  scores), once Daniel can record a service with the desk's multitrack.
+- createInputTrust (8 s steadiness) is not scored by balance-eval: the clips are too short.
 - Reach 60% voice and 40% keys trusted coverage: the residual of harmonic sources is the limiter. Needs real
   recordings from Daniel, not more synthetic tuning.
 
