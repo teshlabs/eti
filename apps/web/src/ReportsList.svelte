@@ -9,7 +9,7 @@
   // The first load staggers in once; coming back to this tab later shows the list at rest.
 
   const day = (ms: number): string => new Date(ms).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-  const resultWord = (s: ServiceSummary): string => (s.inRangeShare === null ? "No levels" : `${Math.round(s.inRangeShare * 100)} percent good`);
+  const resultWord = (s: ServiceSummary): string => (s.inRangeShare === null ? "No levels" : `${Math.round(s.inRangeShare * 100)}% good`);
 </script>
 
 <div class="page">

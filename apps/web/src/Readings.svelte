@@ -57,6 +57,9 @@
     grid-template-columns: 1fr auto;
     column-gap: var(--s3);
     align-items: baseline;
+    /* Without this the grid shares the 40 px between the reading and its note, which pushes the note
+       away from the reading it explains. */
+    align-content: center;
     min-height: 40px;
     padding: 10px 0 8px;
     border-top: 1px solid var(--line);
