@@ -1,5 +1,7 @@
 # Etí design v3
 
+> Replaced by docs/design-v4.md (round 4, Quiet room). Kept for the record.
+
 Status: this is the source of truth for how Etí looks, moves and speaks. It replaces design v2. The v2
 pictures in docs/design/v2 and the v3 proposal in docs/design/v3 are history, not constraints. The
 pictures that matter now are the contact sheets in docs/design/v5/contact-sheets, made by

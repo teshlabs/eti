@@ -58,7 +58,8 @@
     overflow-y: auto;
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: var(--r-lg);
+    border-radius: 28px;
+    box-shadow: var(--lift-strong);
     padding: var(--s5);
     display: flex;
     flex-direction: column;

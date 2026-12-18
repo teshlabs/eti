@@ -1,16 +1,19 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { testing } from "@eti/dsp";
-  import { startCapture, type LiveCapture } from "./lib/capture";
+  import { failureMessage, startCapture, type LiveCapture } from "./lib/capture";
   import {
     REFERENCE_APP,
     computeOffset,
     measureSteadyLevel,
+    measureWindow,
     offsetPlausible,
     parseReference,
     saveCalibration,
     type CalibrationRecord,
   } from "./lib/calibration";
   import { openDb } from "./lib/db";
+  import { createSpeaker, type Playing, type Speaker } from "./lib/speaker";
   import { Banner, Button, ProgressBar, TextField, TopBar } from "./ui";
 
   let { current, onSaved, onBack }: { current: CalibrationRecord | null; onSaved: (record: CalibrationRecord) => void; onBack: () => void } = $props();
@@ -23,28 +26,27 @@
   let problem = $state("");
 
   let capture: LiveCapture | null = null;
-  let player: AudioBufferSourceNode | null = null;
+  let speaker: Speaker | null = null;
+  let player: Playing | null = null;
 
   // Readings come ten a second. The first few seconds are skipped so the Slow meter
   // and the room have settled; then about ten seconds are averaged.
   const SETTLE_SECONDS = 4;
   const MEASURE_SECONDS = 10;
 
-  function playNoise(context: AudioContext): void {
-    const noise = testing.pinkNoise({ sampleRate: context.sampleRate, durationSeconds: 8, rms: 0.1 });
-    const buffer = context.createBuffer(1, noise.length, context.sampleRate);
-    buffer.copyToChannel(noise as Float32Array<ArrayBuffer>, 0);
-    const source = context.createBufferSource();
-    source.buffer = buffer;
-    source.loop = true;
-    source.connect(context.destination);
-    source.start();
-    player = source;
+  async function playNoise(active: LiveCapture): Promise<void> {
+    // In the Android app the capture has no audio graph, so the speaker makes its own.
+    speaker = createSpeaker(active.context);
+    const sampleRate = active.context?.sampleRate ?? active.sampleRate;
+    const noise = testing.pinkNoise({ sampleRate, durationSeconds: 8, rms: 0.1 });
+    player = await speaker.play(noise, sampleRate, { loop: true });
   }
 
   function cleanup(): void {
     player?.stop();
     player = null;
+    speaker?.close();
+    speaker = null;
     capture?.stop();
     capture = null;
   }
@@ -53,23 +55,33 @@
     step = "measuring";
     message = "Starting the microphone";
     try {
-      capture = await startCapture({ needsAudioGraph: true });
-    } catch {
-      message = "Etí could not use the microphone.";
+      // The same microphone the service listens with, so the offset fits what Live shows. In the
+      // Android app that is the native capture, borrowed if a service is already listening.
+      capture = await startCapture();
+    } catch (error) {
+      message = failureMessage(error);
       step = "failed";
       return;
     }
     const readings: number[] = [];
     const active = capture;
-    if (!active.context) throw new Error("Calibration needs the browser microphone");
-    playNoise(active.context);
+    try {
+      await playNoise(active);
+    } catch {
+      cleanup();
+      message = "The phone could not play the noise. Stop any music or video on it and try again.";
+      step = "failed";
+      return;
+    }
+    const phase = measureWindow(SETTLE_SECONDS, MEASURE_SECONDS);
     const stopFrames = active.onFrame((frame) => {
-      if (frame.timeSeconds < SETTLE_SECONDS) {
+      const now = phase(frame.timeSeconds);
+      if (now === "settle") {
         message = "Playing noise. Keep the room quiet.";
         return;
       }
       readings.push(frame.level.aSlowDbfs);
-      if (frame.timeSeconds < SETTLE_SECONDS + MEASURE_SECONDS) return;
+      if (now === "measure") return;
       stopFrames();
       const result = measureSteadyLevel(readings);
       cleanup();
@@ -108,6 +120,9 @@
     onSaved(record);
   }
 
+  // Leaving by the back gesture mid-measure must not keep the noise playing or hold the microphone.
+  onDestroy(cleanup);
+
   function back(): void {
     cleanup();
     onBack();
@@ -115,9 +130,10 @@
 </script>
 
 <section class="page">
-  <TopBar title="Calibrate" onback={back} />
+  <TopBar onback={back} />
   <header class="stack">
-    <h1 class="t-title">Calibrate</h1>
+    <h1 class="t-title">Calibrate the phone</h1>
+    <p class="t-body dim">So Etí's dB readings match a sound meter. It takes about a minute.</p>
     {#if current}
       <p class="t-body dim">This phone is calibrated against {current.reference}. Calibrate again after changing phone cases or the phone itself.</p>
     {/if}

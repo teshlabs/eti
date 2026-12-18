@@ -112,10 +112,11 @@
     "feedbackAssistant": false
   },
   "stepLimitDb": 3,
-  "specSource": [],
+  "specSource": [
+    "https://www.la-bs.com/Objets/1402VLZ4_dt.pdf"
+  ],
   "todo": [
-    "Confirm the EQ frequencies on the printed spec.",
-    "Confirm the low cut corner."
+    "The figures are from the 1402VLZ4 data sheet (Low shelving 80 Hz, Mid peaking 2.5 kHz, High shelving 12 kHz, all +/-15 dB; 18 dB/oct 75 Hz low cut on mic channels). Confirm the other sizes, in particular whether the 1604VLZ4 has a swept MID."
   ],
   "notes": ""
 }

@@ -40,3 +40,5 @@ export type { GateReason, ProgramGate, ProgramGateInput, ProgramGateState } from
 export { heardGroups, voiceHeard } from "./heard";
 export { ENTRIES_FOR, ROLE_GROUPS_OF, DOMINANT_ROLE_OF, anyPlaying, bankInstruments } from "./entry-roles";
 export { VENUE_PRESENT_DB, withVenueEvidence } from "./venue-evidence";
+export { roomLimitAdvice, speechEcho, ECHO_LIMIT_SECONDS, ROOM_LIMIT_MIN_SERVICES, ROOM_LIMIT_WINDOW } from "./room-limit";
+export type { RoomLimitAdvice, RoomLimitKind, ServiceProblems } from "./room-limit";

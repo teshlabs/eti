@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeLastChecked, describeOutcome, readLastChecked, writeLastChecked } from "./update-status";
+import { describeLastChecked, describeOutcome, readLastChecked, shouldCheckOnResume, writeLastChecked } from "./update-status";
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -62,5 +62,20 @@ describe("describeOutcome", () => {
     expect(describeOutcome({ outcome: "needs-native-update", minNativeVersion: "2.0.0", version: "1" })).toMatch(/2\.0\.0/);
     expect(describeOutcome({ outcome: "download-failed", reason: "x" })).toMatch(/could not be downloaded/);
     expect(describeOutcome({ outcome: "update-queued", version: "1" })).toMatch(/next time/);
+  });
+});
+
+describe("shouldCheckOnResume", () => {
+  const now = new Date("2026-12-18T09:00:00Z");
+  it("checks when it never has", () => {
+    expect(shouldCheckOnResume(null, now)).toBe(true);
+    expect(shouldCheckOnResume("not a date", now)).toBe(true);
+  });
+  it("waits out the gap after a recent check", () => {
+    expect(shouldCheckOnResume("2026-12-18T08:58:00Z", now)).toBe(false);
+  });
+  it("checks again once the gap has passed", () => {
+    expect(shouldCheckOnResume("2026-12-18T08:55:00Z", now)).toBe(true);
+    expect(shouldCheckOnResume("2026-12-11T09:00:00Z", now)).toBe(true);
   });
 });

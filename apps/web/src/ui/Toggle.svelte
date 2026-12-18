@@ -63,7 +63,7 @@
   }
   .on .thumb {
     transform: translateX(20px);
-    background: var(--base);
+    background: var(--onAccent);
   }
   .word {
     width: 24px;

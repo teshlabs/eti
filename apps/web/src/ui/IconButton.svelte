@@ -18,7 +18,7 @@
     justify-content: center;
     padding: 0;
     border: 0;
-    border-radius: var(--r-md);
+    border-radius: var(--r-pill);
     background: transparent;
     color: var(--text);
     cursor: pointer;

@@ -30,6 +30,13 @@ export interface CaptureReport {
   /** Sample rate the audio graph runs at. */
   contextSampleRate: number;
   channelCount: number | null;
+  /**
+   * Where the three stages above come from, so the app can say it honestly: the browser's own
+   * report, the phone's answer when the app asked it (and turned anything off), the phone's raw
+   * source, Android's rules for the source in use when the phone could not be asked, or nothing
+   * at all (the plain microphone source on an older app build).
+   */
+  basis: "browser" | "phone" | "raw-source" | "android-rules" | "phone-silent";
 }
 
 // Newer browsers can report a mode string (for example "remote-only") instead of a
@@ -55,6 +62,7 @@ export function describeCapture(settings: MediaTrackSettings, contextSampleRate:
     trackSampleRate: settings.sampleRate ?? null,
     contextSampleRate,
     channelCount: settings.channelCount ?? null,
+    basis: "browser",
   };
 }
 
@@ -76,6 +84,21 @@ export const FAILURE_MESSAGES: Record<CaptureFailure, string> = {
   unsupported: "This browser cannot listen. Try Chrome on Android.",
   other: "Something stopped the microphone from starting. Try again.",
 };
+
+/** The same failures inside the Android app, where there is no site, browser or browser setting. */
+export const APP_FAILURE_MESSAGES: Record<CaptureFailure, string> = {
+  denied:
+    "Etí cannot hear the room because the microphone is not allowed. Open the phone's Settings, then Apps, Etí, Permissions, Microphone, choose Allow, and try again.",
+  "no-mic": "No microphone was found on this phone.",
+  busy: "The microphone is being used by another app or a call. Close it and try again.",
+  unsupported: "The microphone could not be opened. Close Etí fully, open it again and try again.",
+  other: "Something stopped the microphone from starting. Try again.",
+};
+
+/** The message for a failed start, worded for where Etí is running. */
+export function failureMessage(error: unknown, inApp: boolean = Capacitor.isNativePlatform()): string {
+  return (inApp ? APP_FAILURE_MESSAGES : FAILURE_MESSAGES)[classifyFailure(error)];
+}
 
 export interface LiveCapture {
   /** Where the sound comes from: the browser's microphone, or the Android app's own capture. */
@@ -100,10 +123,10 @@ export interface LiveCapture {
 
 export interface CaptureOptions {
   /**
-   * Use the web view's own microphone even inside the Android app. Soundcheck and
-   * calibration play a tone and record it through the same audio graph, which the native
-   * capture does not have. They run before the service starts and only for a minute or two,
-   * so the browser route is safe there.
+   * Use the web view's own microphone even inside the Android app. Calibration and the room
+   * check used this until they moved to the shared native capture: inside the app the web view's
+   * microphone needs a second permission that older installs never declared, so it failed at
+   * once. Kept so a screen can still choose the browser route.
    */
   needsAudioGraph?: boolean;
 }

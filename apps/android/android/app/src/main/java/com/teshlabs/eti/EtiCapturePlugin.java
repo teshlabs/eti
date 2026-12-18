@@ -36,10 +36,11 @@ public class EtiCapturePlugin extends Plugin {
         // sample rate and source the phone actually gave, not the ones asked for.
         MicrophoneService.sink = new MicrophoneService.Sink() {
             @Override
-            public void onStarted(int sampleRate, String source) {
+            public void onStarted(int sampleRate, String source, String processing) {
                 JSObject result = new JSObject();
                 result.put("sampleRate", sampleRate);
                 result.put("source", source);
+                result.put("processing", processing);
                 call.resolve(result);
             }
 

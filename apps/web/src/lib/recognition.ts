@@ -18,24 +18,34 @@ export interface Recognition {
  * meters carry on; the Live screen just says the extra help is off.
  */
 /**
- * Which instrument reading runs. "round3" adds the head trained on Etí Church Bench in round 3;
- * "round2" is the earlier reading, kept whole as the fallback. Set `eti.recogniser` to "round2" in
- * storage to go back without a new build; any failure to load the round 3 files also falls back.
+ * Which instrument reading runs. "round4" lays the music head (trained on real recorded songs) over
+ * round 3, for the entries it measured better on; it needs music-head.json beside the church head, and
+ * without that file it is exactly round 3. "round3" adds the head trained on Etí Church Bench;
+ * "round2" is the earlier reading, kept whole as the fallback. Set `eti.recogniser` to "round3" or
+ * "round2" in storage to go back without a new build; any failure to load a file also falls back.
  */
-export function recogniserChoice(storage: Pick<Storage, "getItem"> | null): "round2" | "round3" {
+export type RecogniserChoice = "round2" | "round3" | "round4";
+
+export function recogniserChoice(storage: Pick<Storage, "getItem"> | null): RecogniserChoice {
   try {
-    return storage?.getItem("eti.recogniser") === "round2" ? "round2" : "round3";
+    const stored = storage?.getItem("eti.recogniser");
+    return stored === "round2" || stored === "round3" ? stored : "round4";
   } catch {
-    return "round3";
+    return "round4";
   }
 }
+
+const storedChoice = (): RecogniserChoice => recogniserChoice(typeof localStorage === "undefined" ? null : localStorage);
 
 export async function startRecognition(
   capture: LiveCapture,
   modelUrl = "/models/yamnet.onnx",
   calibrationUrl = "/models/church-calibration.json",
-  headUrl: string | undefined = recogniserChoice(typeof localStorage === "undefined" ? null : localStorage) === "round3" ? "/models/church-head.json" : undefined,
+  choice: RecogniserChoice = storedChoice(),
 ): Promise<Recognition> {
+  const headUrl = choice === "round2" ? undefined : "/models/church-head.json";
+  // The worker picks the music head on the same ear as the church head that ends up running.
+  const musicHeadUrl = choice === "round4" ? "/models/music-head.json" : undefined;
   const channel = new MessageChannel();
   const stopTap = await capture.tap(channel.port1);
   const worker = new MlWorker();
@@ -62,7 +72,7 @@ export async function startRecognition(
   };
   // The YAMNet head sits beside the main one, for a phone too slow to run two ears in time.
   const fallbackHeadUrl = headUrl ? headUrl.replace(/\.json$/, "-yamnet.json") : undefined;
-  const init: MlInit = { type: "init", inputRate: capture.sampleRate, audio: channel.port2, modelUrl, calibrationUrl, ...(headUrl ? { headUrl } : {}), ...(fallbackHeadUrl ? { fallbackHeadUrl } : {}) };
+  const init: MlInit = { type: "init", inputRate: capture.sampleRate, audio: channel.port2, modelUrl, calibrationUrl, ...(headUrl ? { headUrl } : {}), ...(fallbackHeadUrl ? { fallbackHeadUrl } : {}), ...(musicHeadUrl ? { musicHeadUrl } : {}) };
   worker.postMessage(init, [channel.port2]);
 
   return {

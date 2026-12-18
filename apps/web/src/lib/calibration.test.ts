@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   clearCalibration,
   computeOffset,
+  measureWindow,
   loadCalibration,
   measureSteadyLevel,
   offsetPlausible,
@@ -105,5 +106,25 @@ describe("calibration storage", () => {
     expect((await createRecordingStore(db).list()).map((r) => r.id)).toEqual(["old"]);
     await saveCalibration(db, record);
     expect(await loadCalibration(db)).toEqual(record);
+  });
+});
+
+describe("measureWindow", () => {
+  it("settles, then measures, then finishes, counted from the first reading", () => {
+    const phase = measureWindow(4, 10);
+    expect(phase(0)).toBe("settle");
+    expect(phase(3.9)).toBe("settle");
+    expect(phase(4)).toBe("measure");
+    expect(phase(13.9)).toBe("measure");
+    expect(phase(14)).toBe("done");
+  });
+
+  it("still settles and measures when the microphone has been running for ten minutes", () => {
+    // The bug: a capture borrowed from Live's service reports times from when Live started, so
+    // counting from zero finished calibration on its first reading with nothing measured.
+    const phase = measureWindow(4, 10);
+    expect(phase(600)).toBe("settle");
+    expect(phase(605)).toBe("measure");
+    expect(phase(614)).toBe("done");
   });
 });

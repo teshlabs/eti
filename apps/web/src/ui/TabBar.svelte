@@ -5,7 +5,7 @@
 <script lang="ts">
   import Icon, { type IconName } from "./Icon.svelte";
   import { tick } from "../lib/haptics";
-  const TABS: { id: TabId; label: string; icon: IconName }[] = [
+  const ALL: { id: TabId; label: string; icon: IconName }[] = [
     { id: "live", label: "Live", icon: "live" },
     { id: "setup", label: "Setup", icon: "setup" },
     { id: "learn", label: "Learn", icon: "learn" },
@@ -15,9 +15,10 @@
   /**
    * The tab bar, docked to the bottom edge across the whole width (the content column stays centred
    * above it). The current tab has a bar on top, a filled icon and a heavier word, so the place you
-   * are is never colour alone. Each tab is at least 44 px and 25 percent of the width.
+   * are is never colour alone. Each tab is at least 44 px tall and an equal share of the width.
    */
-  let { active, onselect }: { active: TabId; onselect: (id: TabId) => void } = $props();
+  let { active, tabs = ["live", "setup", "learn", "reports"], onselect }: { active: TabId; tabs?: readonly TabId[] | undefined; onselect: (id: TabId) => void } = $props();
+  const TABS = $derived(ALL.filter((t) => tabs.includes(t.id)));
 </script>
 
 <nav aria-label="Main">
@@ -39,7 +40,7 @@
     right: 0;
     bottom: 0;
     z-index: 30;
-    background: var(--surface);
+    background: var(--base);
     border-top: 1px solid var(--line);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
@@ -61,15 +62,15 @@
     background: transparent;
     color: var(--dim);
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 500;
     cursor: pointer;
     border-radius: 0;
   }
   .mark {
     position: absolute;
     top: 0;
-    left: 25%;
-    right: 25%;
+    left: calc(50% - 12px);
+    width: 24px;
     height: 3px;
     border-radius: 0 0 3px 3px;
     background: var(--text);
@@ -78,6 +79,7 @@
   }
   .on {
     color: var(--text);
+    font-weight: 600;
   }
   .on .mark {
     transform: scaleX(1);

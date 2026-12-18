@@ -116,6 +116,24 @@ describe("program gate", () => {
       expect(s.reason).toBe("recogniser-only");
     });
 
+    it("stays closed when the room check heard only room noise, however sure a stale claim is (Dec 18, keys 99% in silence)", () => {
+      const g = createProgramGate();
+      const keys: InstrumentState[] = [{ id: "keys", score: 0.99, present: true }];
+      const s = feed(g, 0, 20, { db: -62, instruments: keys, moment: "silence-crowd", heard: "room-noise" });
+      expect(s.programPresent).toBe(false);
+      expect(s.reason).toBe("nothing-heard");
+      expect(feed(createProgramGate(), 0, 20, { db: -70, instruments: keys, heard: "silence" }).programPresent).toBe(false);
+      // The same claim with the room check reporting music still opens it, so the check only ever closes.
+      expect(feed(createProgramGate(), 0, 3, { db: -20, instruments: keys, heard: "music" }).programPresent).toBe(true);
+    });
+
+    it("closes within the usual grace once the music stops and the room check hears only noise", () => {
+      const g = createProgramGate();
+      feed(g, 0, 3, { db: -20, instruments: sure(0.9), heard: "music" });
+      expect(g.state().programPresent).toBe(true);
+      expect(feed(g, 3, 6, { db: -20, instruments: sure(0.9), heard: "room-noise" }).programPresent).toBe(false);
+    });
+
     it("does not open on a recogniser that is under 0.6 sure", () => {
       const g = createProgramGate();
       expect(feed(g, 0, 10, { db: -20, instruments: sure(0.5) }).programPresent).toBe(false);

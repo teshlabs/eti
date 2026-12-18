@@ -51,11 +51,14 @@
 </script>
 
 <div class="page mixer">
-  <TopBar title="Your mixer" onback={onBack}>
+  <TopBar onback={onBack}>
     {#snippet right()}<Steps step={2} />{/snippet}
   </TopBar>
 
-  <p class="t-body dim">So every tip names a knob you actually have. The app never connects to your mixer.</p>
+  <header class="stack">
+    <h1 class="t-title">Which mixer do you use?</h1>
+    <p class="t-body dim">So every tip names a knob you actually have. The app never connects to your mixer.</p>
+  </header>
 
   <section class="stack" aria-label="Kind of mixer">
     <SectionHeader title="Kind of mixer" />

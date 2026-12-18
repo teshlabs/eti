@@ -6,7 +6,7 @@ name: Android
 # `latest-debug` GitHub Release, the stable link the install page points at.
 on:
   push:
-    branches: [main, phase-6, "rework/**"]
+    branches: [main, phase-6, "rework/**", "round-*"]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -56,13 +56,35 @@ jobs:
           ETI_DEBUG_KEY_ALIAS: ${{ secrets.ETI_DEBUG_KEY_ALIAS }}
           ETI_DEBUG_KEY_PASSWORD: ${{ secrets.ETI_DEBUG_KEY_PASSWORD }}
           ETI_VERSION_CODE: ${{ github.run_number }}
-          ETI_VERSION_NAME: 0.0.0-debug.${{ github.run_number }}
+          ETI_VERSION_NAME: 1.0.0-debug.${{ github.run_number }}
         run: ./gradlew --no-daemon assembleDebug
+      - name: Name the file clearly
+        run: cp apps/android/android/app/build/outputs/apk/debug/app-debug.apk eti-debug.apk
+      # The install-over check needs a second APK that is newer in every way Android looks at:
+      # same package, same key, higher versionCode. Only Gradle's packaging step runs again.
+      - name: Build a newer copy for the install-over check
+        if: env.ETI_DEBUG_KEYSTORE_FILE != ''
+        working-directory: apps/android/android
+        env:
+          ETI_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.ETI_DEBUG_KEYSTORE_PASSWORD }}
+          ETI_DEBUG_KEY_ALIAS: ${{ secrets.ETI_DEBUG_KEY_ALIAS }}
+          ETI_DEBUG_KEY_PASSWORD: ${{ secrets.ETI_DEBUG_KEY_PASSWORD }}
+          ETI_VERSION_CODE: ${{ github.run_number }}000
+          ETI_VERSION_NAME: 1.0.0-debug.${{ github.run_number }}-next
+        run: |
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/eti-debug-next.apk"
       - name: Remove the debug keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/eti-debug.jks"
-      - name: Name the file clearly
-        run: cp apps/android/android/app/build/outputs/apk/debug/app-debug.apk eti-debug.apk
+      - name: Keep both APKs for the install-over check
+        if: hashFiles('eti-debug-next.apk') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-over-apks
+          path: |
+            eti-debug.apk
+            eti-debug-next.apk
       - uses: actions/upload-artifact@v4
         with:
           name: eti-debug-apk
@@ -82,6 +104,199 @@ jobs:
               --notes "Rebuilt from main after every merge. Install once; later changes arrive through the app's own self-update."
           fi
           gh release upload latest-debug eti-debug.apk --clobber
+
+      # A round branch's build gets its own standing link, so the APK can be tried before the merge.
+      # It reads updates from production like any other build, and its built-in code is stamped
+      # with its own date, so it keeps its newer code until production has something newer still.
+      - name: Publish it to the preview install link
+        if: startsWith(github.ref, 'refs/heads/round-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view preview-debug >/dev/null 2>&1; then
+            gh release create preview-debug --target "$GITHUB_SHA" --prerelease \
+              --title "Preview build" \
+              --notes "Built from the open round branch before it is merged. Install once; later changes arrive through the app's own self-update."
+          fi
+          gh release upload preview-debug eti-debug.apk --clobber
+          gh release edit preview-debug --notes "Built from ${GITHUB_REF_NAME} at ${GITHUB_SHA::7}. Install once; later changes arrive through the app's own self-update."
+
+  # Proof that the one reinstall is the last: on a real Android emulator, install this build, then
+  # install a newer build over it with `adb install -r` (what an update does), and check the newer
+  # version is the one installed. Skipped with a warning while the fixed debug key secrets are unset,
+  # because two APKs from Gradle's throwaway key would prove nothing about the next build.
+  install-over:
+    needs: debug
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Fetch the two APKs
+        id: fetch
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: install-over-apks
+      - name: Say why the check was skipped
+        if: steps.fetch.outcome != 'success'
+        run: |
+          echo "::warning::No install-over APKs, because the fixed debug key secrets are not set. See docs/android-signing.md."
+      - name: Same package and same signing certificate
+        if: steps.fetch.outcome == 'success'
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          a=$("$apksigner" verify --print-certs eti-debug.apk | grep 'SHA-256 digest')
+          b=$("$apksigner" verify --print-certs eti-debug-next.apk | grep 'SHA-256 digest')
+          echo "older: $a"; echo "newer: $b"
+          [ "$a" = "$b" ] || { echo "::error::The two APKs are signed with different keys"; exit 1; }
+      - name: Enable the emulator's hardware acceleration
+        if: steps.fetch.outcome == 'success'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install the older APK, then the newer one over it
+        if: steps.fetch.outcome == 'success'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install eti-debug.apk
+            adb shell dumpsys package com.teshlabs.eti | grep versionCode
+            adb install -r eti-debug-next.apk
+            adb shell dumpsys package com.teshlabs.eti | grep "versionCode=${{ github.run_number }}000"
+
+  # Proof that the app updates itself from production, on a real Android emulator. The APK is built
+  # with its web code stamped as very old, so whatever production serves is newer. The check reads
+  # the real manifest, downloads, and the update is applied when the app goes to the background.
+  # Pass means logcat shows the switch to production's bundle, and after a cold start the new code
+  # confirms it booted (no rollback).
+  self-update:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Build the web app, stamped older than anything production serves
+        env:
+          ETI_BUNDLE_VERSION: 000000000001-selftest
+        run: npm run build -w @eti/web
+      - name: Copy it into the Android project
+        working-directory: apps/android
+        run: npx cap sync android
+      - name: Build the test APK
+        working-directory: apps/android/android
+        env:
+          ETI_VERSION_CODE: ${{ github.run_number }}
+          ETI_VERSION_NAME: 1.0.0-debug.${{ github.run_number }}
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Read what production serves now
+        id: prod
+        run: |
+          v=$(curl -fsS https://eti.teshlabs.workers.dev/updates/manifest.json | jq -r .version)
+          echo "Production bundle: $v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "CORS header on the manifest:"
+          curl -fsSI -H "Origin: https://localhost" https://eti.teshlabs.workers.dev/updates/manifest.json | grep -i "access-control-allow-origin" || echo "none"
+      - name: Enable the emulator's hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install, open, let it update, reopen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash apps/android/scripts/self-update-e2e.sh apps/android/android/app/build/outputs/apk/debug/app-debug.apk "${{ steps.prod.outputs.version }}"
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: self-update-logcat
+          path: self-update-logcat.txt
+          if-no-files-found: ignore
+
+  microphone:
+    # Proves both microphone paths inside the real app: the web view's own microphone, with and
+    # without the permission Capacitor also asks for, and the native capture while a test sound
+    # plays, which is how calibration and the room check listen now.
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npm run build -w @eti/web
+      - name: Copy it into the Android project
+        working-directory: apps/android
+        run: npx cap sync android
+      - name: Build the app as it is, and as it was without the permission
+        working-directory: apps/android/android
+        run: |
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/with-permission.apk"
+          sed -i '/android.permission.MODIFY_AUDIO_SETTINGS/d' app/src/main/AndroidManifest.xml
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/without-permission.apk"
+          git checkout app/src/main/AndroidManifest.xml
+      - name: Enable the emulator's hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open each build and use the microphone
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash apps/android/scripts/mic-paths-e2e.sh ${{ runner.temp }}/without-permission.apk ${{ runner.temp }}/with-permission.apk
+      - name: Check what happened
+        run: |
+          cat mic-paths.txt
+          ok=1
+          grep -q 'with-permission .*"web-view-microphone","result":"granted"' mic-paths.txt || { echo "FAIL: the web view microphone did not open in this build"; ok=0; }
+          line=$(grep 'with-permission .*native-capture-with-playback' mic-paths.txt | sed 's/^with-permission //')
+          during=$(echo "$line" | jq -r '.result | fromjson? | .chunksWhilePlaying // 0')
+          [ "${during:-0}" -ge 20 ] || { echo "FAIL: the native capture sent $during chunks during 3 s of playback"; ok=0; }
+          echo "$line" | jq -r '.result | fromjson? | .graph' | grep -q running || { echo "FAIL: the playback graph was not running"; ok=0; }
+          # The old build is the evidence of the cause, so it is reported, not required.
+          grep 'without-permission .*web-view-microphone' mic-paths.txt || true
+          [ $ok = 1 ] && echo "PASS: both microphone paths work in the app"
+          [ $ok = 1 ]
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mic-paths
+          path: mic-paths.txt
+          if-no-files-found: ignore
 
   release:
     if: github.ref_type == 'tag'

@@ -1,30 +1,31 @@
 <script lang="ts">
   import {
-    FAILURE_MESSAGES,
-    RAW_CONSTRAINTS,
+    failureMessage,
     classifyFailure,
     startCapture,
     type CaptureReport,
     type LiveCapture,
-    type Stage,
   } from "./lib/capture";
-  import { numberRows } from "./lib/format";
+  import { microphoneLine } from "./lib/readings";
   import About from "./About.svelte";
-  import { Capacitor } from "@capacitor/core";
+  import { Capacitor, CapacitorHttp } from "@capacitor/core";
   import { App as CapacitorApp } from "@capacitor/app";
-  import { Banner, Button, Shell, State, type TabId } from "./ui";
+  import { Banner, Button, Shell, State, toast, type TabId } from "./ui";
   import LearnCatalog from "./LearnCatalog.svelte";
   import ReportsList from "./ReportsList.svelte";
   import Learn from "./Learn.svelte";
   import type { LearnTopic } from "./lib/learn";
-  import { closeTopOverlay, overlayCount, resolveBack } from "./lib/back-stack";
-  import { backStepFor, type View } from "./lib/navigation";
-  import { browserDownload } from "./lib/report-share";
+  import { closeTopOverlay, overlayCount, resolveBack, setOverlayOpened } from "./lib/back-stack";
+  import { installHistoryBack, rearmHistoryBack } from "./lib/history-back";
+  import { backStepFor, barTabs, type View } from "./lib/navigation";
+  import { saveFile } from "./lib/share-file";
+  import { clearWrong, loadWrong, recordWrong, shareWrong, type WrongEntry } from "./lib/wrong-log";
   import { capturePath, clearUsage, loadUsage, recordUsage, setUsageEnabled, shareUsage, usageEnabled, type CapturePath } from "./lib/usage-log";
   import { readBalanceAdvice, writeBalanceAdvice } from "./lib/balance-advice";
   import { readDeveloperMode, writeDeveloperMode } from "./lib/developer-mode";
   import Recordings from "./Recordings.svelte";
   import Labelling from "./Labelling.svelte";
+  import Review from "./Review.svelte";
   import Calibrate from "./Calibrate.svelte";
   import Live from "./Live.svelte";
   import {
@@ -33,20 +34,24 @@
     createMomentTracker,
     createServiceLog,
     createWatchdog,
+    roomLimitAdvice,
+    ROOM_LIMIT_WINDOW,
     type AnalysisFrame,
     type InstrumentState,
     type MomentState,
     type ServiceLog,
+    type ServiceProblems,
     type ServiceReport,
     type ServiceSnapshot,
     type WatchdogState,
   } from "@eti/engine";
   import { onDestroy } from "svelte";
   import { readEnvironment, watchEnvironment, type EnvironmentState } from "./lib/environment";
-  import { clearSession, lastSunday, listServices, loadService, loadSession, loadStaleSession, saveService, saveSession, type ServiceSummary } from "./lib/church-memory";
+  import { clearSession, lastSunday, listServices, recentProblems, loadService, loadSession, loadStaleSession, saveService, saveSession, type ServiceSummary } from "./lib/church-memory";
   import { deleteSetupRow, listSetups } from "./lib/setup-store";
   import { newSetup, type Setup as SavedSetup } from "./lib/setups";
-  import { createAccountService, type AccountService } from "./lib/accounts/service";
+  import { createAccountService, localTokenStore, type AccountService } from "./lib/accounts/service";
+  import { accountsUrl, createRemote } from "./lib/accounts/remote";
   import { createIdbStore } from "./lib/accounts/idb-store";
   import { composeSetup } from "./lib/accounts/migrate";
   import type { Account, Venue } from "./lib/accounts/types";
@@ -67,17 +72,16 @@
   import { defaultMixer, fitFeeds, mixerLine as mixerLineOf, profileFor, reconcileChannels, stageMonitorCount, type MixerRecord } from "./lib/mixer-setup";
   import { roomStatus, type RoomRecord } from "./lib/room-store";
   import { CapacitorUpdater } from "@capgo/capacitor-updater";
-  import { checkForUpdate } from "./lib/self-update";
-  import { describeLastChecked, describeOutcome, readLastChecked, writeLastChecked } from "./lib/update-status";
+  import { checkForUpdate, nativeManifestFetcher } from "./lib/self-update";
+  import { describeLastChecked, describeOutcome, readLastChecked, shouldCheckOnResume, writeLastChecked } from "./lib/update-status";
   import { UPDATE_MANIFEST_URL, UPDATE_ORIGIN } from "./lib/update-origin";
-
+  import { processingSentence, STAGES, stageText } from "./lib/processing-words";
   type Screen = "idle" | "asking" | "live" | "failed";
 
   let screen = $state<Screen>("idle");
   let report = $state<CaptureReport | null>(null);
   let failure = $state("");
   let frame = $state.raw<AnalysisFrame | null>(null);
-  let numbersOpen = $state(false);
   // One switch for the whole phone, kept in local storage so an engineer sets it once.
   let showNumbers = $state(readShowNumbers(localStorage));
   function setShowNumbers(on: boolean): void {
@@ -125,14 +129,18 @@
   /** What the hardware back button (and the Android back gesture) does, in order: close an open sheet
       or dialog, pop a pushed screen, return a non-Live tab to the first tab. Only at the first tab's
       root does it minimise, never exit, so listening carries on in the foreground service. */
-  function hardwareBack(): void {
+  function backStep(): "handled" | "at-root" {
     const action = resolveBack({ overlays: overlayCount(), view, tab, reportOrigin });
     if (action.kind === "overlay") closeTopOverlay();
     else if (action.kind === "step") {
       if (action.step.tab) goTab(action.step.tab, action.step.view);
       else goBack(action.step.view);
     } else if (action.kind === "first-tab") goTab("live", "main");
-    else void CapacitorApp.minimizeApp();
+    else return "at-root";
+    return "handled";
+  }
+  function hardwareBack(): void {
+    if (backStep() === "at-root") void CapacitorApp.minimizeApp();
   }
   // Every place Etí listens in is a saved setup; the current one is what Live, Soundcheck and Report use.
   let setups = $state<SavedSetup[]>([]);
@@ -158,6 +166,8 @@
     const land = await svc.landing();
     account = await svc.currentAccount();
     venues = await svc.venues();
+    // Every change to venues and setups ends here, so this is where they are sent to the other phones.
+    syncSoon();
     if (!land) return false;
     venue = land.venue;
     setups = (await svc.setupsOf(land.venue.id)).map((s) => composeSetup(land.venue, s));
@@ -168,7 +178,14 @@
   async function boot(): Promise<void> {
     try {
       const db = await openDb();
-      const service = createAccountService({ store: createIdbStore(db) });
+      // With no accounts server in this build, accounts stay on this phone exactly as before.
+      const serverUrl = accountsUrl(import.meta.env as Record<string, string | undefined>);
+      const service = createAccountService({
+        store: createIdbStore(db),
+        remote: serverUrl ? createRemote(serverUrl) : null,
+        tokens: localTokenStore(localStorage),
+        syncStorage: localStorage,
+      });
       svc = service;
       // Setups saved before accounts existed come in once, under whoever is using the phone; ids are kept so past services still match.
       await service.importSetups(await listSetups(db));
@@ -177,6 +194,7 @@
         return;
       }
       phase = "ready";
+      syncSoon(0);
       const refreshDb = await openDb();
       await refreshMemory(refreshDb);
       refreshDb.close();
@@ -196,6 +214,7 @@
       tab = "live";
       view = "main";
       phase = "ready";
+      syncSoon(0);
       const db = await openDb();
       await refreshMemory(db);
       db.close();
@@ -204,9 +223,50 @@
     } else phase = "gate";
   }
 
+  /**
+   * Settings sync with the accounts server, for a signed-in account. It runs shortly after a change,
+   * on opening and on coming back to the app; a failure is silent and the next change tries again.
+   * Venues and setups only: recordings and services never leave the phone.
+   */
+  let syncTimer: ReturnType<typeof setTimeout> | undefined;
+  let syncing = false;
+  let lastSynced = $state(0);
+  function syncSoon(delayMs = 3000): void {
+    if (!svc?.serverReady()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => void syncNow(), delayMs);
+  }
+  async function syncNow(): Promise<void> {
+    if (!svc || syncing) return;
+    syncing = true;
+    try {
+      const result = await svc.syncNow();
+      if (result) {
+        lastSynced = Date.now();
+        // Something came from another phone. Show it, unless a service is running, so nothing moves under the volunteer.
+        if ((result.pulled > 0 || result.keptBoth > 0) && !capture) await loadLanding();
+      }
+    } catch {
+      // The phone's own copy is untouched; the next change or visit tries again.
+    } finally {
+      syncing = false;
+    }
+  }
+  const onVisible = (): void => {
+    if (document.visibilityState === "visible" && phase === "ready") syncSoon(0);
+  };
+  document.addEventListener("visibilitychange", onVisible);
+  onDestroy(() => {
+    document.removeEventListener("visibilitychange", onVisible);
+    clearTimeout(syncTimer);
+  });
+
   // Church memory: past services, last Sunday's list, and a service that was running when the app last stopped.
   let services = $state<ServiceSummary[]>([]);
   let lastNotes = $state<{ startedAt: number; notes: string[] } | null>(null);
+  let recentTallies = $state<ServiceProblems[]>([]);
+  // Derived, so a new room check changes the note straight away without waiting for another service.
+  const roomNote = $derived(roomLimitAdvice(room?.summary ?? null, recentTallies)?.sentence ?? "");
   let resumable = $state<ServiceSnapshot | null>(null);
   let reportShown = $state<ServiceReport | null>(null);
 
@@ -214,6 +274,7 @@
     const id = current?.id;
     services = await listServices(db, id);
     lastNotes = await lastSunday(db, id);
+    recentTallies = await recentProblems(db, id, ROOM_LIMIT_WINDOW);
     const saved = await loadSession(db);
     // A running service belongs to the setup it was started in; another setup does not offer to pick it up.
     resumable = saved && (saved.setupId === undefined || saved.setupId === id) ? saved.snapshot : null;
@@ -223,6 +284,7 @@
       await saveService(db, stale.snapshot, buildReport(stale.snapshot), stale.setupId ?? id);
       services = await listServices(db, id);
       lastNotes = await lastSunday(db, id);
+      recentTallies = await recentProblems(db, id, ROOM_LIMIT_WINDOW);
     }
     if (stale) await clearSession(db);
   }
@@ -233,9 +295,12 @@
     current = stamped;
     setups = setups.map((s) => (s.id === stamped.id ? stamped : s));
     // `current` is deep reactive state; IndexedDB cannot clone a reactive proxy, so what is saved is a plain copy.
-    void svc?.saveComposed($state.snapshot(stamped) as SavedSetup).catch(() => {
-      storageProblem = "This phone would not let Etí save that change. It will try again with the next one.";
-    });
+    void svc
+      ?.saveComposed($state.snapshot(stamped) as SavedSetup)
+      .then(() => syncSoon())
+      .catch(() => {
+        storageProblem = "This phone would not let Etí save that change. It will try again with the next one.";
+      });
   }
 
   function changeSetup(next: SavedSetup): void {
@@ -349,7 +414,13 @@
     if (!svc) return;
     const ids: string[] = [];
     for (const v of venues) ids.push(...(await svc.setupsOf(v.id)).map((s) => s.id));
-    await svc.deleteAccount();
+    try {
+      await svc.deleteAccount();
+    } catch (error) {
+      // Offline: the account is kept whole, here and on the server, and the reason is shown on the same screen.
+      storageProblem = error instanceof Error ? error.message : "Etí could not delete the account. Try again.";
+      return;
+    }
     await forgetServices(ids);
     phase = "gate";
   }
@@ -406,8 +477,26 @@
     },
   );
   let stopBackButton: (() => void) | undefined;
-  // Android's back gesture and the hardware back button both fire this.
-  void CapacitorApp.addListener("backButton", hardwareBack).then((h) => (stopBackButton = () => h.remove()));
+  if (Capacitor.isNativePlatform()) {
+    // In the Android app the back gesture and the hardware back button both fire this.
+    void CapacitorApp.addListener("backButton", hardwareBack).then((h) => (stopBackButton = () => h.remove()));
+    // A return to the app is the other moment to look for an update; checkForUpdates itself stays
+    // off the network while a service is being listened to.
+    void CapacitorApp.addListener("resume", () => {
+      if (!updateChecking && shouldCheckOnResume(updateLastChecked, new Date())) void checkForUpdates();
+    });
+  } else if (typeof window !== "undefined") {
+    // In Chrome and the installed web app, back walks the page's history instead; a guard entry
+    // turns each press into one of Etí's own back steps, and only a second back at Live leaves.
+    stopBackButton = installHistoryBack(window, backStep, () => toast("Press back again to leave Etí."));
+    setOverlayOpened(() => rearmHistoryBack(window));
+  }
+  // Every move away from Live's top puts the guard back, so back after a warning is caught again.
+  $effect(() => {
+    void view;
+    void tab;
+    if (!Capacitor.isNativePlatform() && typeof window !== "undefined") rearmHistoryBack(window);
+  });
 
   onDestroy(() => {
     stopEnvironment?.();
@@ -458,9 +547,7 @@
     momentState = momentTracker.clearManual(frame?.timeSeconds ?? 0);
   }
 
-  const numbers = $derived(report ? numberRows(report) : []);
 
-  const stageWord: Record<Stage, string> = { off: "Off", on: "On", unknown: "Not reported" };
 
   /** A service shorter than this is a mistaken tap, not a service, and gets no report. */
   const MIN_REPORT_SECONDS = 60;
@@ -482,7 +569,7 @@
     try {
       capture = await startCapture();
     } catch (error) {
-      failure = FAILURE_MESSAGES[classifyFailure(error)];
+      failure = failureMessage(error);
       screen = "failed";
       return;
     }
@@ -567,11 +654,36 @@
   let usageCount = $state(0);
   let usageMessage = $state("");
 
+  let wrongCount = $state(0);
+
   async function refreshUsage(): Promise<void> {
     const db = await openDb();
     usageOn = await usageEnabled(db);
     usageCount = (await loadUsage(db)).length;
+    wrongCount = (await loadWrong(db)).length;
     db.close();
+  }
+
+  async function keepWrong(entry: WrongEntry): Promise<void> {
+    const db = await openDb();
+    wrongCount = await recordWrong(db, entry);
+    db.close();
+  }
+
+  async function shareWrongLog(): Promise<void> {
+    const db = await openDb();
+    const entries = await loadWrong(db);
+    db.close();
+    const result = await shareWrong(entries, { navigator, download: saveFile });
+    usageMessage = result === "copied" ? "Copied. Paste it where you want to send it." : result === "downloaded" ? "Saved as a file." : "";
+  }
+
+  async function deleteWrongLog(): Promise<void> {
+    const db = await openDb();
+    await clearWrong(db);
+    db.close();
+    usageMessage = "Deleted.";
+    await refreshUsage();
   }
 
   async function toggleUsage(on: boolean): Promise<void> {
@@ -586,7 +698,7 @@
     const db = await openDb();
     const entries = await loadUsage(db);
     db.close();
-    const result = await shareUsage(entries, { navigator, download: browserDownload });
+    const result = await shareUsage(entries, { navigator, download: saveFile });
     usageMessage = result === "copied" ? "Copied. Paste it where you want to send it." : result === "downloaded" ? "Saved as a file." : "";
   }
 
@@ -609,7 +721,8 @@
   async function refreshUpdateInfo(): Promise<void> {
     if (!Capacitor.isNativePlatform()) return;
     const { bundle, native } = await CapacitorUpdater.current();
-    updateBundleVersion = bundle.version;
+    // Built-in code is shown by its dated version too, so About matches what the check compares.
+    updateBundleVersion = bundle.id === "builtin" ? __BUNDLE_VERSION__ : bundle.version;
     updateNativeVersion = native;
   }
 
@@ -623,8 +736,9 @@
       manifestUrl: UPDATE_MANIFEST_URL,
       trustedOrigin: UPDATE_ORIGIN,
       isListening: recognitionStatus !== "off",
-      fetchManifest: (url) => fetch(url),
+      fetchManifest: nativeManifestFetcher(CapacitorHttp),
       updater: CapacitorUpdater,
+      builtinVersion: __BUNDLE_VERSION__,
     });
     updateMessage = describeOutcome(result);
     if (result.outcome !== "deferred-listening") {
@@ -729,6 +843,9 @@
   // Setup is a pushed, step-by-step wizard (its own back chevron, step dots, and a fixed
   // bottom bar of its own), not a tab's resting root, so the floating tab bar stays hidden there.
   const showTabs = $derived(view === "main" || view === "learn" || view === "reports");
+  // Setup is a tab only until the venue is set up. After that it is a once-in-a-while change, and it
+  // stays one tap away on Home (the setup row and the setup switcher), in Live's sheet and in Profile.
+  const tabs = $derived(barTabs(setupSaved));
 </script>
 
 {#if phase === "gate" && svc}
@@ -736,7 +853,7 @@
 {:else if phase === "loading"}
   <div class="boot" aria-busy="true" aria-label="Opening Etí"></div>
 {:else}
-<Shell {tab} pushKey={view} back={navBack} {showTabs} onTab={selectTab}>
+<Shell {tab} pushKey={view} back={navBack} {showTabs} {tabs} onTab={selectTab}>
 <main>
   {#if view === "setup" && current}
     <Setup value={current as SavedSetup} onChange={changeSetup} onNext={toMixer} onBack={() => goTab("live", "main")} />
@@ -765,6 +882,8 @@
     />
   {:else if view === "label" && developerMode}
     <Labelling onBack={() => goBack("main")} />
+  {:else if view === "review" && developerMode}
+    <Review onBack={() => goBack("about")} />
   {:else if view === "calibrate"}
     <Calibrate
       current={calibration}
@@ -795,6 +914,8 @@
       onDeleteAccount={() => void deleteAccountNow()}
       onSignIn={() => (phase = "gate")}
       onAbout={() => go("about")}
+      setupName={current?.name ?? ""}
+      onEditSetup={current ? () => goTab("setup", "setup") : undefined}
       onBack={() => goBack("main")}
     />
   {:else if view === "about"}
@@ -818,6 +939,10 @@
       onUsageToggle={(on) => void toggleUsage(on)}
       onUsageShare={() => void shareUsageNumbers()}
       onUsageDelete={() => void deleteUsage()}
+      {wrongCount}
+      onWrongShare={() => void shareWrongLog()}
+      onWrongDelete={() => void deleteWrongLog()}
+      onReview={() => go("review")}
       isNative={Capacitor.isNativePlatform()}
       updateVersion={updateBundleVersion}
       nativeVersion={updateNativeVersion}
@@ -855,6 +980,7 @@
         asking={screen === "asking"}
         failure={screen === "failed" ? failure : ""}
         {lastNotes}
+        roomLimit={roomNote}
         resumable={resumable !== null}
         batteryLow={environment.battery !== null && !environment.battery.charging && environment.battery.level <= 0.15}
         onSoundcheck={() => goTab("setup", "soundcheck")}
@@ -875,6 +1001,8 @@
         balance={current?.balance ?? null}
         {balanceAdvice}
         onBalanceLearned={(templates) => current && commit({ ...current, balance: templates })}
+        onWrong={(entry) => void keepWrong(entry)}
+        microphone={microphoneLine(report)}
         {showNumbers}
         onShowNumbers={setShowNumbers}
         venue={current?.venue ?? "church"}
@@ -896,6 +1024,7 @@
         onAutoMoment={autoMoment}
         onStop={stop}
         onCalibrate={() => go("calibrate")}
+        onEditSetup={() => goTab("setup", "setup")}
       />
       {#snippet failed(_error, reset)}
         <div class="page">
@@ -909,45 +1038,17 @@
     <div class="page extras">
     {#if notice}<Banner tone="info">{notice}</Banner>{/if}
 
-    {#if showNumbers || report.processingOff !== true}
+    <!-- Only a phone that is still processing the sound, or will not say, needs this card; "off" is one line in Show numbers. -->
+    {#if report.processingOff !== true}
     <section class="panel card">
       <h2 class="t-card">Is the phone changing the sound?</h2>
-      <p class:warn={report.processingOff === false}>
-        {#if report.processingOff === true}
-          No. Echo cancellation, noise suppression and auto gain are all off.
-        {:else if report.processingOff === false}
-          Yes. This phone is still processing the sound, so Etí will be less sure.
-        {:else}
-          Not sure. This browser does not say what it applied.
-        {/if}
-      </p>
+      <p class:warn={report.processingOff === false}>{processingSentence(report)}</p>
       <dl>
-        <dt>Echo cancellation</dt><dd>{stageWord[report.echoCancellation]}</dd>
-        <dt>Noise suppression</dt><dd>{stageWord[report.noiseSuppression]}</dd>
-        <dt>Auto gain</dt><dd>{stageWord[report.autoGainControl]}</dd>
+        {#each STAGES as stage (stage.which)}<dt>{stage.label}</dt><dd>{stageText(report, stage.which)}</dd>{/each}
       </dl>
     </section>
     {/if}
 
-    {#if showNumbers && numbers.length > 0}
-      <details class="panel card" bind:open={numbersOpen}>
-        <summary>
-          <span>Numbers</span>
-          <span class="hint dim t-small">
-            {numbersOpen ? "Tap to hide" : "Tap to show"}
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d={numbersOpen ? "M3 10l5-5 5 5" : "M3 6l5 5 5-5"} />
-            </svg>
-          </span>
-        </summary>
-        <dl>
-          {#each numbers as row (row.label)}
-            <dt>{row.label}</dt><dd>{row.value}</dd>
-          {/each}
-        </dl>
-        <p class="dim t-small wrap">Asked for: {JSON.stringify(RAW_CONSTRAINTS)}</p>
-      </details>
-    {/if}
     </div>
 
   {/if}
@@ -966,14 +1067,9 @@
   .boot { min-height: 100dvh; background: var(--base); }
   main { min-height: 100dvh; }
   p { margin: 0; }
-  .wrap { overflow-wrap: anywhere; }
+
   .card { padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3); }
   h2 { margin: 0; }
-  summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; list-style: none; font-weight: 600; cursor: pointer; }
-  details.card { padding-block: var(--s1); }
-  details.card[open] { padding-bottom: var(--s4); }
-  summary::-webkit-details-marker { display: none; }
-  .hint { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 400; }
   dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: var(--s2) var(--s3); font-size: 15px; }
   dt { color: var(--dim); }
   dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }

@@ -1,7 +1,7 @@
 // Every screen in a known state, one after another at phone width. Built only by `npm run build:fixtures`.
 import { mount } from "svelte";
 import "./app.css";
-import type { AnalysisFrame, Card, DecisionState } from "@eti/engine";
+import { ZONES, roomLimitAdvice, type AnalysisFrame, type Card, type DecisionState } from "@eti/engine";
 import type { InstrumentFrame } from "@eti/ml";
 import { buildOtherProfile, getProfile } from "@eti/mixers";
 import About from "./About.svelte";
@@ -29,6 +29,7 @@ import { createAccountService } from "./lib/accounts/service";
 import { createMemoryStore } from "./lib/accounts/memory-store";
 import type { Account, Venue } from "./lib/accounts/types";
 import type { ServiceReport } from "@eti/engine";
+import { writeThemeChoice } from "./theme/theme";
 
 const noop = (): void => {};
 const root = document.getElementById("fixtures") as HTMLElement;
@@ -38,19 +39,27 @@ const root = document.getElementById("fixtures") as HTMLElement;
 const query = new URLSearchParams(location.search);
 const theme = query.get("theme") === "Light" ? "Light" : "Dark";
 const width = Number(query.get("w") ?? "360");
+// ?layout=row lays the phones side by side, so one window shows the tops of several screens to compare.
+if (query.get("layout") === "row") root.style.cssText = "display: flex; flex-wrap: wrap; gap: 0 24px; align-items: flex-start";
+// ?only=live-fix,report draws just those screens, so a review can look at a few side by side.
+const only = new Set((query.get("only") ?? "").split(",").filter((x) => x.length > 0));
 document.documentElement.dataset["theme"] = theme;
+// The store reads the saved choice, so the sheet saves the theme it was asked for; otherwise the
+// Light sheet showed Dark ticked in Appearance and a sun on the switch, which the app never does.
+writeThemeChoice(localStorage, theme);
 // The app's own theme store sets the theme when a screen loads it; the sheet must keep the one it was asked for.
 new MutationObserver(() => {
   if (document.documentElement.dataset["theme"] !== theme) document.documentElement.dataset["theme"] = theme;
 }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
 function section(name: string, title: string, build: (target: HTMLElement) => unknown): void {
+  if (only.size > 0 && !only.has(name)) return;
   const wrap = document.createElement("section");
   wrap.className = "fixture";
   wrap.dataset["name"] = name;
   const h = document.createElement("h2");
   h.textContent = title;
-  h.style.cssText = "font: 600 14px Archivo, sans-serif; margin: 24px 0 8px; color: var(--dim)";
+  h.style.cssText = "font: 600 14px 'Bricolage Grotesque', sans-serif; margin: 24px 0 8px; color: var(--dim)";
   const phone = document.createElement("div");
   phone.className = "phone";
   // The transform makes the docked bars (action bar, tab bar) sit at the bottom of this box rather than of the page.
@@ -63,6 +72,8 @@ function section(name: string, title: string, build: (target: HTMLElement) => un
 // A third-octave spectrum with a gentle slope, so the numbers panel has something real-looking to list.
 const CENTRES = [50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000];
 const levels = CENTRES.map((hz) => -38 - 7 * Math.log2(hz / 100));
+// A spectrum sitting on each tone zone's target, so a "sounding good" screen does not show a heavy bass graph beside it.
+const balancedLevels = CENTRES.map((hz) => -30 + (ZONES.find((z) => hz >= z.fromHz && hz < z.toHz)?.targetDb ?? -20) + (hz < 160 ? 1.5 : hz >= 5000 ? -1 : 0));
 
 const frame = (over: Partial<AnalysisFrame> & { issues?: string[] } = {}): AnalysisFrame => {
   const { issues, ...rest } = over;
@@ -90,7 +101,7 @@ function live(target: HTMLElement, f: AnalysisFrame, showNumbers: boolean, over:
     target,
     props: {
       frame: f,
-      offsetDb: null,
+      offsetDb: 100,
       setup: inputs,
       setupName: "Sunday service",
       showNumbers,
@@ -113,9 +124,17 @@ function live(target: HTMLElement, f: AnalysisFrame, showNumbers: boolean, over:
       onAutoMoment: noop,
       onStop: noop,
       onCalibrate: noop,
+      // The app always passes this once a setup exists, so the pictures show the corner button a church will see.
+      onEditSetup: noop,
       ...over,
     } as never,
   });
+  // The app docks a 56 px tab bar over the bottom of a 740 px tall phone, so a dashed line at 684 px marks
+  // what shows without scrolling. The review checks that the answer, level, feedback and hearing sit above it.
+  const fold = document.createElement("div");
+  fold.setAttribute("aria-hidden", "true");
+  fold.style.cssText = "position: absolute; left: 0; right: 0; top: 684px; border-top: 1px dashed var(--faint); pointer-events: none";
+  target.append(fold);
 }
 
 function card(problemId: string, state: Card["state"], over: Partial<Card> = {}): Card {
@@ -143,18 +162,23 @@ const heardBand: InstrumentFrame = {
     { id: "shaker", depth: "instrument", confidence: 0.62, levelDb: -20, calibrated: true },
   ],
 } as InstrumentFrame;
+// What the room check reports when only the room's own noise is there: nothing named.
+const heardRoom: InstrumentFrame = { timeSeconds: 40, unknown: false, unsure: [], playing: [], heard: "room-noise" };
 const playing = frame({ level: { zSlowDbfs: -20, aSlowDbfs: -22, cSlowDbfs: -20 }, loudness: { momentaryLufs: -20, shortTermLufs: -21 }, leqA: { leq1: -22, leq10: -22, leq60: -23, coveredSeconds: 60 } } as Partial<AnalysisFrame>);
-const praise = { moment: { moment: "worship", status: "confirmed", automatic: "worship" } };
+const praise = { moment: { moment: "worship", status: "confirmed", automatic: "worship", heldSeconds: 120, shares: { worship: 0.82, praise: 0.12, speaking: 0.03, "silence-crowd": 0.03 } } };
 
 section("live-fix", "Live: a fix to do", (t) => live(t, playing, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "todo"), card("boomy-low-end", "todo")], "advice"), programPresent: true } }));
 section("live-checking", "Live: checking a fix", (t) => live(t, playing, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "checking", { doneAt: 30, windowSeconds: 20 })], "checking"), programPresent: true } }));
 section("live-helped", "Live: that helped", (t) => live(t, playing, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "helped", { before: -2, after: 3 })], "quiet"), programPresent: true } }));
 section("live-no-change", "Live: no change", (t) => live(t, playing, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "no-change")], "quiet"), programPresent: true } }));
-section("live-good", "Live: sounding good", (t) => live(t, playing, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([], "quiet"), programPresent: true } }));
+section("live-good", "Live: sounding good", (t) => live(t, { ...playing, bands: { centres: CENTRES, levelsDb: balancedLevels } } as AnalysisFrame, false, { ...praise, heardFrame: heardBand, preview: { decision: decided([], "quiet"), programPresent: true } }));
 section("live-feedback-fix", "Live: feedback, with the fader to pull", (t) => live(t, frame({ feedback: ringing }), false, { heardFrame: heardBand, preview: { decision: decided([card("feedback-active", "todo")], "advice"), programPresent: true } }));
 section("live-feedback", "Live: feedback ringing", (t) => live(t, frame({ feedback: ringing }), false));
 section("live-waiting", "Live: waiting for the music", (t) => live(t, frame(), false));
-section("live-numbers-room-noise", "Live: Show numbers on, nothing playing (Room noise)", (t) => live(t, frame(), true));
+section("live-numbers-fix", "Live: Show numbers on, a fix to do", (t) => live(t, playing, true, { ...praise, microphone: "48 kHz, one channel, phone processing off", heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "todo")], "advice"), programPresent: true, metrics: { "band.vocal_cover_db": 4.6 } } }));
+section("live-numbers-feedback", "Live: Show numbers on, feedback ringing", (t) => live(t, frame({ feedback: ringing }), true, { microphone: "48 kHz, one channel, phone processing off", heardFrame: heardBand, preview: { decision: decided([card("feedback-active", "todo")], "advice"), programPresent: true } }));
+section("live-numbers-room-noise", "Live: Show numbers on, nothing playing (Room noise)", (t) => live(t, frame(), true, { heardFrame: heardRoom }));
+section("live-not-calibrated", "Live: phone not calibrated yet", (t) => live(t, playing, false, { ...praise, offsetDb: null, heardFrame: heardBand, preview: { decision: decided([card("keys-covering-vocals", "todo")], "advice"), programPresent: true } }));
 section("live-hold-still", "Live: hold the phone still", (t) => live(t, frame({ issues: ["handling"] }), false));
 
 const setupRecord = (name: string, configured: boolean): SetupRecord => ({ ...newSetup(name, 1_700_000_000_000), configured });
@@ -185,9 +209,16 @@ const homeProps = (setups: SetupRecord[]) => ({
 });
 section("home-no-setup", "Home: no setup yet", (t) => mount(Home, { target: t, props: { ...homeProps([setupRecord("My church", false)]), lastNotes: null } }));
 section("home-one-setup", "Home: one setup", (t) => mount(Home, { target: t, props: homeProps([setupRecord("Sunday service", true)]) }));
-section("home-venue-ready", "Home: venue first, room checked", (t) => mount(Home, { target: t, props: { ...homeProps([setupRecord("Sunday service", true)]), venueName: "Grace Chapel", onVenues: noop, hasRoom: true, roomLine: "Room checked today, 9:12" } }));
+section("home-venue-ready", "Home: venue first, room checked", (t) => mount(Home, { target: t, props: { ...homeProps([setupRecord("Sunday service", true)]), venueName: "Grace Chapel", onVenues: noop, hasRoom: true, roomLine: "Room checked" } }));
+// The sentence comes from the engine with the same synthetic services its test uses, so the picture shows what a church would read.
+section("home-room-limit", "Home: the room itself is the limit", (t) => {
+  const tally = { durationSeconds: 5400, problemSeconds: { "pastor-speech-unclear": 600 }, rings: [] };
+  const echo = { rt60Seconds: 2.2, rt60ByOctave: [125, 250, 500, 1000, 2000, 4000].map((centreHz) => ({ centreHz, rt60Seconds: 2.2 })), bassBuildUp: null, ringRisks: [], bassBalanceDb: 0, brightnessDb: 0, reliable: true, passesHeard: 3, centres: [], levelsDb: [] };
+  const note = roomLimitAdvice(echo, [tally, tally, tally, tally, { ...tally, problemSeconds: {} }])?.sentence ?? "";
+  mount(Home, { target: t, props: { ...homeProps([setupRecord("Sunday service", true)]), venueName: "Grace Chapel", onVenues: noop, hasRoom: true, roomLine: "Room checked", lastNotes: { startedAt: Date.UTC(2026, 11, 13, 9), notes: ["Feedback rang near 2.5 kHz. Keep that band down on the mic that rang, and check it early."] }, roomLimit: note } });
+});
 section("home-switcher", "Home: venue and setup switcher", async (t) => {
-  mount(Home, { target: t, props: { ...homeProps([setupRecord("Sunday service", true), setupRecord("Youth night", true)]), venueName: "Grace Chapel", onVenues: noop, hasRoom: true, roomLine: "Room checked today, 9:12" } });
+  mount(Home, { target: t, props: { ...homeProps([setupRecord("Sunday service", true), setupRecord("Youth night", true)]), venueName: "Grace Chapel", onVenues: noop, hasRoom: true, roomLine: "Room checked" } });
   await Promise.resolve();
   (t.querySelector(".switch") as HTMLButtonElement | null)?.click();
 });
@@ -260,7 +291,7 @@ const account: Account = { id: "a1", name: "Grace Mensah", email: "grace@example
 const venue = (id: string, name: string, kind: Venue["kind"]): Venue => ({ id, ownerId: "a1", name, kind, mainWord: "Main", room: null, calibration: null, createdAt: 1_700_000_000_000, updatedAt: 1_700_000_000_000 });
 const venues = [venue("v1", "Grace Chapel", "church"), venue("v2", "Community hall", "hall")];
 const profile = (acc: Account | null) => ({ account: acc, venues, currentVenueId: "v1", storageProblem: "", onSwitchVenue: noop, onAddVenue: noop, onRenameVenue: noop, onCopyVenue: noop, onDeleteVenue: noop, onSignOut: noop, onDeleteAccount: noop, onSignIn: noop, onAbout: noop, onBack: noop });
-section("profile", "Profile", (t) => mount(Profile, { target: t, props: profile(account) }));
+section("profile", "Profile", (t) => mount(Profile, { target: t, props: { ...profile(account), setupName: "Sunday service", onEditSetup: noop } }));
 section("profile-guest", "Profile: guest", (t) => mount(Profile, { target: t, props: profile(null) }));
 
 section("soundcheck", "Soundcheck", (t) => mount(Soundcheck, { target: t, props: { saved: null, onResult: noop, onStartListening: noop, onTeach: noop, onBack: noop } }));
@@ -281,12 +312,26 @@ const report: ServiceReport = {
   calibrated: false,
   headline: "A steady service. Voice was clear.",
   summary: "The room stayed in a good range for most of the service.",
-  stats: [{ label: "In the good range", value: "82%" }, { label: "Rings", value: "2" }] as ServiceReport["stats"],
-  series: Array.from({ length: 60 }, (_, i): [number, number] => [i * 90, -40 + 6 * Math.sin(i / 5)]),
-  segments: [],
-  loudest: { t: 2400, db: -34 },
-  loudestSentence: "Loudest at 40 min, during praise.",
-  fixes: [],
+  // The same four the engine builds (packages/engine/src/report.ts), so the sheet shows the real layout.
+  stats: [
+    { label: "In the good range", value: "82%" },
+    { label: "Loudest", value: "90 dB" },
+    { label: "Fixes that helped", value: "2 of 3" },
+    { label: "Feedback rang", value: "Once" },
+  ],
+  series: Array.from({ length: 60 }, (_, i): [number, number] => [i * 90, (i < 17 ? 87 : i < 30 ? 83 : 76) + 3 * Math.sin(i / 2.5)]),
+  segments: [
+    { moment: "praise", label: "Praise", from: 0, to: 1500, range: { low: 82, high: 92 } },
+    { moment: "worship", label: "Worship", from: 1500, to: 2700, range: { low: 78, high: 88 } },
+    { moment: "speaking", label: "Sermon", from: 2700, to: 5400, range: { low: 70, high: 80 } },
+  ],
+  loudest: { t: 360, db: 90 },
+  loudestSentence: "Loudest at 6 min, during praise.",
+  fixes: [
+    { t: 540, what: "Bring the keyboard down a little.", result: "Helped" },
+    { t: 1200, what: "Feedback. Turn down the main voice now.", result: "Helped" },
+    { t: 3100, what: "Bring the main voice up a little.", result: "No change" },
+  ],
   rings: [{ t: 1200, hz: 2500 }],
   nextSunday: ["Ring out the main voice mic before service.", "Start the keyboard a little lower."],
   ears: { fraction: 0.4, word: "Safe", sentence: "Ears used 40% of a safe day. Safe." },

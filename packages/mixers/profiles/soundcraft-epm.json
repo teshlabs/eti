@@ -40,7 +40,7 @@
         "shape": "shelf-low",
         "frequency": {
           "mode": "fixed",
-          "hz": 80
+          "hz": 60
         },
         "gainRangeDb": [
           -15,
@@ -55,7 +55,7 @@
         "frequency": {
           "mode": "sweep",
           "minHz": 150,
-          "maxHz": 3500
+          "maxHz": 3000
         },
         "gainRangeDb": [
           -15,
@@ -113,12 +113,12 @@
   "stepLimitDb": 3,
   "specSource": [
     "https://www.andertons.co.uk/soundcraft-epm12-12-channel-analogue-mixer",
-    "https://www.andertons.co.uk/soundcraft-epm12/"
+    "https://www.andertons.co.uk/soundcraft-epm12/",
+    "https://goknight.com/content/documentation/Soundcraft-EPM-TD (1).pdf"
   ],
   "todo": [
-    "Mono strips have a 3-band EQ with a swept MID; stereo strips have 2 bands. The MID sweep range and the LOW and HIGH corners are not in the source, so they are stand-ins and fixability is capped at 0.6.",
-    "Add strips once the mono and stereo channel numbers of each model are known."
+    "Add strips once the channel numbers of the stereo inputs on each model are known: the data sheet gives 6, 8 or 12 mono inputs (3-band EQ, swept MID) and two stereo inputs (2-band EQ, 60 Hz and 12 kHz) but not how the stereo inputs are numbered.",
+    "The low cut corner is not in the data sheet; 100 Hz is from the retailer listing."
   ],
-  "notes": "",
-  "rangesUnsourced": true
+  "notes": "Soundcraft EPM data sheet (Architect's and Engineer's Specification): mono inputs have shelving HF and LF at 12 kHz and 60 Hz, +/-15 dB, and an MF from 140 Hz to 3 kHz (the typical specification table says 150 Hz to 3.5 kHz); stereo inputs have HF and LF only."
 }

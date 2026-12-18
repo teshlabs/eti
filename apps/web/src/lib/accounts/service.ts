@@ -3,7 +3,9 @@ import type { MainWord, VenueType } from "../venue";
 import { checkGoogleToken, googleClientId as buildClientId } from "./google";
 import { composeSetup, splitSetup } from "./migrate";
 import { EMAIL_PATTERN, MIN_PASSWORD_LENGTH, cleanEmail, hashPassword, verifyPassword } from "./password";
+import { RemoteError, type Remote, type RemoteSession } from "./remote";
 import type { AccountStore } from "./store";
+import { clearSyncState, loadSyncState, saveSyncState, syncOnce, type SyncResult } from "./sync";
 import { AuthError, GUEST_OWNER, type Account, type Pointer, type Venue, type VenueSetup } from "./types";
 
 /**
@@ -50,6 +52,44 @@ export interface AccountService extends AuthProvider {
   /** Brings setups saved before accounts existed into the current owner. Existing ids are kept, so history still matches. */
   importSetups(old: readonly Setup[]): Promise<number>;
   saveComposed(edited: Setup): Promise<void>;
+
+  /** True when this build has an accounts server, so the account can be used on other phones. */
+  serverReady(): boolean;
+  /** Asks the server to mail a reset link. The answer is the same whether or not the account exists. */
+  requestReset(email: string): Promise<void>;
+  /** Sets a new password from the link's token and signs this phone in. */
+  confirmReset(token: string, password: string): Promise<Account>;
+  /**
+   * Makes this phone's venues and setups and the server's the same, for the signed-in account.
+   * Null when there is nothing to sync with (no server in this build, a guest, or signed out there).
+   */
+  syncNow(): Promise<SyncResult | null>;
+}
+
+/** Where the server's session token for each account is kept on this phone. */
+export interface TokenStore {
+  get(accountId: string): string | null;
+  set(accountId: string, token: string | null): void;
+}
+
+export function localTokenStore(storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null): TokenStore {
+  return {
+    get: (id) => {
+      try {
+        return storage?.getItem(`eti.session.${id}`) ?? null;
+      } catch {
+        return null;
+      }
+    },
+    set: (id, token) => {
+      try {
+        if (token) storage?.setItem(`eti.session.${id}`, token);
+        else storage?.removeItem(`eti.session.${id}`);
+      } catch {
+        // Blocked storage: the phone simply stays signed out on the server.
+      }
+    },
+  };
 }
 
 export interface ServiceOptions {
@@ -58,6 +98,25 @@ export interface ServiceOptions {
   /** Lets tests use few iterations; production keeps the default. */
   hash?: typeof hashPassword;
   googleClientId?: string | null;
+  /**
+   * The accounts server. Absent: accounts live on this phone only, exactly as before the server
+   * existed (the switch; the local path is kept whole).
+   */
+  remote?: Remote | null;
+  tokens?: TokenStore;
+  /** Where the sync remembers what it agreed with the server. */
+  syncStorage?: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
+}
+
+const SERVER_CODES = new Set(["email-taken", "bad-email", "weak-password", "bad-name", "wrong-credentials", "google-unavailable", "google-rejected", "too-many", "reset-expired"]);
+
+/** The server's refusal as the error every screen already shows. */
+function fromRemote(error: unknown): AuthError {
+  if (error instanceof RemoteError) {
+    if (error.offline) return new AuthError("offline", error.message);
+    return new AuthError(SERVER_CODES.has(error.code) ? (error.code as AuthError["code"]) : "storage", error.message);
+  }
+  return new AuthError("storage", "Something went wrong. Try again.");
 }
 
 let idCounter = 0;
@@ -71,6 +130,10 @@ export function createAccountService(options: ServiceOptions): AccountService {
   const now = (): number => (last = Math.max(last + 1, clock()));
   const hash = options.hash ?? hashPassword;
   const clientId = options.googleClientId === undefined ? buildClientId() : options.googleClientId;
+  const remote = options.remote ?? null;
+  const memoryTokens = new Map<string, string>();
+  const tokens: TokenStore = options.tokens ?? { get: (id) => memoryTokens.get(id) ?? null, set: (id, t) => void (t ? memoryTokens.set(id, t) : memoryTokens.delete(id)) };
+  const syncStorage = options.syncStorage ?? null;
 
   async function ownerId(): Promise<string> {
     return (await store.session()) ?? GUEST_OWNER;
@@ -106,6 +169,33 @@ export function createAccountService(options: ServiceOptions): AccountService {
     return account;
   }
 
+  /**
+   * The server's account becomes this phone's account under the same id. An account made on this
+   * phone before (same email, another id) hands its venues over, so nothing made offline is left behind.
+   * The password hash is kept on the phone too, so signing in still works with no internet.
+   */
+  async function fromServer(session: RemoteSession, password?: string): Promise<Account> {
+    const byId = await store.accountById(session.account.id);
+    const byEmail = await store.accountByEmail(session.account.email);
+    const earlier = byId ?? byEmail;
+    const account: Account = {
+      id: session.account.id,
+      name: session.account.name,
+      email: session.account.email,
+      method: session.account.method,
+      password: password !== undefined ? await hash(password) : (earlier?.password ?? null),
+      createdAt: earlier?.createdAt ?? now(),
+    };
+    if (byEmail && byEmail.id !== account.id) {
+      for (const v of await store.venues(byEmail.id)) await store.putVenue({ ...v, ownerId: account.id, updatedAt: now() });
+      const p = await store.pointer(byEmail.id);
+      if (p && !(await store.pointer(account.id))) await store.setPointer(account.id, p);
+      await store.deleteAccount(byEmail.id);
+    }
+    await store.putAccount(account);
+    tokens.set(account.id, session.token);
+    return start(account);
+  }
   const service: AccountService = {
     ownerId,
     welcomed: () => store.welcomed(),
@@ -118,12 +208,41 @@ export function createAccountService(options: ServiceOptions): AccountService {
       if (!EMAIL_PATTERN.test(mail)) throw new AuthError("bad-email", "That email address does not look right.");
       if (password.length < MIN_PASSWORD_LENGTH) throw new AuthError("weak-password", `Use at least ${MIN_PASSWORD_LENGTH} characters for the password.`);
       if (await store.accountByEmail(mail)) throw new AuthError("email-taken", "There is already an account with that email on this phone. Sign in instead.");
+      if (remote) {
+        try {
+          return await fromServer(await remote.signUp({ name: cleanedName, email: mail, password }), password);
+        } catch (error) {
+          // With no internet the account is made on this phone; the next sign-in puts it on the server.
+          if (!(error instanceof RemoteError && error.offline)) throw fromRemote(error);
+        }
+      }
       const account: Account = { id: newId("a", now()), name: cleanedName.slice(0, 60), email: mail, method: "email", password: await hash(password), createdAt: now() };
       await store.putAccount(account);
       return start(account);
     },
 
     async signInEmail({ email, password }) {
+      if (remote) {
+        try {
+          return await fromServer(await remote.signIn({ email: cleanEmail(email), password }), password);
+        } catch (error) {
+          if (!(error instanceof RemoteError)) throw fromRemote(error);
+          // Offline: the phone's own copy of the account signs in, as before.
+          // Refused by the server: an account made on this phone before the server existed may not be
+          // there yet. If this phone knows it and the password is right, sign in here and put it up.
+          if (!error.offline && error.code !== "wrong-credentials") throw fromRemote(error);
+          const mine = await store.accountByEmail(cleanEmail(email));
+          if (!error.offline) {
+            if (!mine || !mine.password || !(await verifyPassword(password, mine.password))) throw fromRemote(error);
+            try {
+              return await fromServer(await remote.signUp({ name: mine.name, email: mine.email, password }), password);
+            } catch {
+              // Someone else holds that email on the server: this account stays on this phone only.
+              return start(mine);
+            }
+          }
+        }
+      }
       const account = await store.accountByEmail(cleanEmail(email));
       // The same message for a missing account and a wrong password, so the form does not reveal which emails exist.
       const wrong = new AuthError("wrong-credentials", "That email and password do not match.");
@@ -134,6 +253,14 @@ export function createAccountService(options: ServiceOptions): AccountService {
     },
 
     async signInGoogle(idToken) {
+      if (remote) {
+        try {
+          return await fromServer(await remote.google(idToken));
+        } catch (error) {
+          // Offline, or Google not set up on the server yet: check the token here as before.
+          if (!(error instanceof RemoteError) || !(error.offline || error.code === "google-unavailable")) throw fromRemote(error);
+        }
+      }
       if (!clientId) throw new AuthError("google-unavailable", "Google sign-in is being set up. Use email for now, or continue without an account.");
       const p = checkGoogleToken(idToken, clientId, now());
       const existing = await store.accountByEmail(p.email);
@@ -148,6 +275,13 @@ export function createAccountService(options: ServiceOptions): AccountService {
       await store.setWelcomed(true);
     },
     async signOut() {
+      const id = await store.session();
+      const token = id ? tokens.get(id) : null;
+      if (id && token && remote) {
+        // Best effort: if the server cannot be reached the token still leaves this phone.
+        await remote.signOut(token).catch(() => undefined);
+      }
+      if (id) tokens.set(id, null);
       await store.setSession(null);
     },
     async currentAccount() {
@@ -156,7 +290,20 @@ export function createAccountService(options: ServiceOptions): AccountService {
     },
     async deleteAccount() {
       const id = await store.session();
-      if (id) await store.deleteAccount(id);
+      if (!id) return;
+      const token = tokens.get(id);
+      if (token && remote) {
+        // The server copy goes first, so a deleted account never lingers there.
+        try {
+          await remote.deleteAccount(token);
+        } catch (error) {
+          if (error instanceof RemoteError && error.offline) throw new AuthError("offline", "Deleting your account needs the internet, so the copy on the server goes too. Try again when you are online.");
+          if (!(error instanceof RemoteError && error.status === 401)) throw fromRemote(error);
+        }
+        tokens.set(id, null);
+      }
+      clearSyncState(syncStorage, id);
+      await store.deleteAccount(id);
     },
 
     async guestVenueCount() {
@@ -284,6 +431,42 @@ export function createAccountService(options: ServiceOptions): AccountService {
       const t = now();
       await store.putVenue({ ...v, kind: edited.venue, mainWord: edited.mainWord, room: edited.room, calibration: edited.calibration, updatedAt: t });
       await store.putSetup({ ...s, name: cleanName(edited.name, s.name), configured: edited.configured, inputs: edited.inputs, mixer: edited.mixer, balance: edited.balance, updatedAt: t });
+    },
+
+    serverReady: () => remote !== null,
+    async requestReset(email) {
+      if (!remote) throw new AuthError("no-server", "Resetting by email is not set up in this version of Etí.");
+      const mail = cleanEmail(email);
+      if (!EMAIL_PATTERN.test(mail)) throw new AuthError("bad-email", "That email address does not look right.");
+      try {
+        await remote.requestReset(mail);
+      } catch (error) {
+        throw fromRemote(error);
+      }
+    },
+    async confirmReset(token, password) {
+      if (!remote) throw new AuthError("no-server", "Resetting by email is not set up in this version of Etí.");
+      if (password.length < MIN_PASSWORD_LENGTH) throw new AuthError("weak-password", `Use at least ${MIN_PASSWORD_LENGTH} characters for the password.`);
+      try {
+        return await fromServer(await remote.confirmReset(token, password), password);
+      } catch (error) {
+        throw error instanceof AuthError ? error : fromRemote(error);
+      }
+    },
+    async syncNow() {
+      const id = await store.session();
+      const token = id ? tokens.get(id) : null;
+      if (!remote || !id || !token) return null;
+      try {
+        const result = await syncOnce({ store, remote, token, ownerId: id, state: loadSyncState(syncStorage, id), now, newSetupId: () => newSetupId(now()) });
+        saveSyncState(syncStorage, id, result.state);
+        return result;
+      } catch (error) {
+        // Signed out on the server (the password was reset elsewhere, or the session ran out): stay
+        // signed in on this phone and stop syncing until the next sign-in.
+        if (error instanceof RemoteError && error.status === 401) tokens.set(id, null);
+        return null;
+      }
     },
   };
   return service;

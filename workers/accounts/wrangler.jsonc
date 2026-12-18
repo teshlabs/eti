@@ -1,0 +1,24 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "eti-accounts",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-09",
+  // Accounts and settings sync for Etí: venues and setups only, never audio. Steps are in
+  // docs/accounts-server.md.
+  //
+  // No database_id: Wrangler 4.45 and later create the D1 database on the first `wrangler deploy` and
+  // keep it linked after that (Cloudflare changelog, 2025-10-24, "automatic resource provisioning").
+  // The Worker makes its own tables on first use (src/schema.ts), so no migration step is needed.
+  "d1_databases": [{ "binding": "DB", "database_name": "eti-accounts", "migrations_dir": "migrations" }],
+  "vars": {
+    // Where the app runs. The Android app's web view reports https://localhost. A * matches one run of
+    // letters, digits and dashes, which covers branch previews such as https://round-4-eti.teshlabs.workers.dev.
+    "ALLOWED_ORIGINS": "https://eti.teshlabs.workers.dev,https://*-eti.teshlabs.workers.dev,https://localhost",
+    // The page the reset link opens. The token travels after #, so it never reaches a server log.
+    "APP_URL": "https://eti.teshlabs.workers.dev",
+    // Until this is a real sender on a domain verified with Resend, password reset answers
+    // "not switched on yet" instead of promising a mail that never comes.
+    "MAIL_FROM": "Etí <no-reply@example.invalid>"
+    // Secrets, set with `wrangler secret put` or the dashboard, never here: GOOGLE_CLIENT_IDS, RESEND_API_KEY.
+  }
+}

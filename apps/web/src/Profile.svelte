@@ -19,6 +19,8 @@
     onDeleteAccount,
     onSignIn,
     onAbout,
+    setupName = "",
+    onEditSetup,
     onBack,
   }: {
     account: Account | null;
@@ -34,6 +36,9 @@
     onDeleteAccount: () => void;
     onSignIn: () => void;
     onAbout: () => void;
+    /** The setup in use; once it is set up, this is where it is changed, since Setup leaves the tab bar. */
+    setupName?: string;
+    onEditSetup?: (() => void) | undefined;
     onBack: () => void;
   } = $props();
 
@@ -64,19 +69,24 @@
 </script>
 
 <section class="page profile">
-  <TopBar title="Profile" onback={onBack} />
+  <TopBar onback={onBack} />
   {#if storageProblem}<Banner tone="warn">{storageProblem}</Banner>{/if}
 
-  <section class="stack" aria-labelledby="who-h">
-    <SectionHeader title="You" />
-    <span id="who-h" class="sr-only">You</span>
+  <!-- Who is signed in is the first thing this page answers, so it is the title, not a row in a list. -->
+  <header class="who" aria-label="You">
     {#if account}
-      <ListGroup label="You"><ListRow title={account.name} detail="{account.email} · signed in with {how}" /></ListGroup>
+      <span class="initial" aria-hidden="true">{account.name.trim().charAt(0).toUpperCase() || "E"}</span>
+      <h1 class="t-title">{account.name}</h1>
+      <p class="t-small dim">{account.email} · signed in with {how}</p>
     {:else}
-      <ListGroup label="You"><ListRow title="Using Etí without an account" detail="Everything is kept on this phone only." /></ListGroup>
+      <h1 class="t-title">Using Etí without an account</h1>
+      <p class="t-body dim">Everything is kept on this phone only.</p>
       <Button onclick={onSignIn}>Sign in or create an account</Button>
     {/if}
-  </section>
+  </header>
+
+  <!-- Light and Dark sit right under the name: it is the setting people come to this page for most. -->
+  <Appearance />
 
   <section class="stack" aria-labelledby="venues-h">
     <SectionHeader title="Your venues" />
@@ -93,6 +103,9 @@
         </div>
       </div>
     {/each}
+    {#if onEditSetup}
+      <Button onclick={onEditSetup}>{setupName ? `Edit setup: ${setupName}` : "Change the setup"}</Button>
+    {/if}
 
     {#if mode.kind === "add" || mode.kind === "rename"}
       <form class="panel" onsubmit={submit}>
@@ -108,15 +121,13 @@
     {/if}
   </section>
 
-  <Appearance />
-
   <section class="stack" aria-labelledby="more-h">
     <SectionHeader title="More" />
     <span id="more-h" class="sr-only">More</span>
     <Button onclick={onAbout}>About Etí and settings</Button>
     {#if account}
       <Button onclick={onSignOut}>Sign out</Button>
-      <Button variant="danger" onclick={() => begin({ kind: "deleteAccount" })}>Delete account</Button>
+      <Button variant="danger-quiet" onclick={() => begin({ kind: "deleteAccount" })}>Delete account</Button>
     {/if}
   </section>
 </section>
@@ -139,6 +150,30 @@
 </Dialog>
 
 <style>
+  .who {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s2);
+    padding-top: var(--s2);
+  }
+  .who h1,
+  .who p {
+    margin: 0;
+  }
+  .initial {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--text);
+    color: var(--base);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: var(--s1);
+  }
   .venue {
     display: flex;
     flex-direction: column;

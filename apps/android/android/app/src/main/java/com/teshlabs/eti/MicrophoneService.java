@@ -32,7 +32,7 @@ public class MicrophoneService extends Service {
 
     /** Receives what the recording thread produces. Set by the plugin before the service starts. */
     public interface Sink {
-        void onStarted(int sampleRate, String source);
+        void onStarted(int sampleRate, String source, String processing);
 
         void onFailed(String message);
 
@@ -170,13 +170,16 @@ public class MicrophoneService extends Service {
         }
 
         String reason = stopReason;
+        PhoneProcessing processing = null;
         try {
+            // Asked before recording starts, so any effect the phone attached is off from the first sample.
+            processing = PhoneProcessing.turnOff(record.getAudioSessionId());
             record.startRecording();
             if (record.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
                 if (first != null) first.onFailed("Another app is using the microphone.");
                 return;
             }
-            if (first != null) first.onStarted(record.getSampleRate(), name);
+            if (first != null) first.onStarted(record.getSampleRate(), name, processing == null ? "" : processing.report);
 
             short[] samples = new short[CHUNK_SAMPLES];
             byte[] bytes = new byte[CHUNK_SAMPLES * 2];
@@ -207,6 +210,7 @@ public class MicrophoneService extends Service {
             } catch (IllegalStateException ignored) {
                 // Already stopped.
             }
+            if (processing != null) processing.release();
             record.release();
             Sink last = sink;
             // The reason is read now, not when recording began, so a Stop pressed in between is reported.

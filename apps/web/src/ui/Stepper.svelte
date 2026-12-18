@@ -15,9 +15,9 @@
   .st {
     display: inline-flex;
     align-items: center;
-    border: 1px solid var(--faint);
-    border-radius: var(--r-md);
+    border-radius: var(--r-pill);
     background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--line);
   }
   button {
     width: 44px;
@@ -29,7 +29,7 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    border-radius: var(--r-md);
+    border-radius: var(--r-pill);
   }
   button:disabled {
     opacity: 0.35;

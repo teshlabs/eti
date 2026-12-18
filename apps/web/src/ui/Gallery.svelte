@@ -28,6 +28,7 @@
       <Button variant="secondary">Secondary</Button>
       <Button variant="quiet">Quiet</Button>
       <Button variant="danger">Danger</Button>
+      <Button variant="danger-quiet">Danger, quiet</Button>
       <Button variant="secondary" size="sm" full={false}>Small</Button>
     </div>
     <div class="row">
@@ -90,6 +91,8 @@
     <div class="row"><Steps step={1} /><Steps step={2} /><Steps step={3} /></div>
     <div class="row"><Mark size={32} /><Icon name="mic" /><Icon name="alert" /></div>
     <div class="inline"><TabBar active="live" onselect={() => undefined} /></div>
+    <!-- Once the venue is set up, Setup leaves the bar and three tabs share it. -->
+    <div class="inline"><TabBar active="live" tabs={["live", "learn", "reports"]} onselect={() => undefined} /></div>
     <Dialog open={false} title="Delete this setup?" onclose={() => undefined}>
       Its mixer and channel names go with it.
       {#snippet actions()}<Button variant="danger">Delete</Button>{/snippet}

@@ -1,6 +1,13 @@
+import { Capacitor } from "@capacitor/core";
+
 /**
  * Loads Google Identity Services on demand and draws its button. Only called when a client id exists
  * and only on a screen that is online; offline it fails quietly and the screen says so.
+ *
+ * In the Android app the web button cannot work (Google refuses its sign-in pop-up inside a web view),
+ * so the Gate shows its own button instead, which asks Android's Credential Manager through
+ * @capgo/capacitor-social-login. Either way the screen receives a Google ID token whose audience is
+ * the web client id, so AccountService.signInGoogle and the server check it the same way.
  */
 
 interface GsiId {
@@ -40,7 +47,35 @@ export function loadGoogle(): Promise<void> {
 let handler: (idToken: string) => void = () => undefined;
 let initialisedFor: string | null = null;
 
+/** The native sign-in, or null on the web and on an older APK that does not have the plugin. */
+export interface NativeGoogle {
+  signIn(clientId: string): Promise<string>;
+}
+
+export function nativeGoogle(platform: { isNativePlatform(): boolean; isPluginAvailable(name: string): boolean } = Capacitor): NativeGoogle | null {
+  if (!platform.isNativePlatform() || !platform.isPluginAvailable("SocialLogin")) return null;
+  let initialised: string | null = null;
+  return {
+    async signIn(clientId) {
+      // Loaded only here, so the plugin's code never weighs on the web app's first paint.
+      const { SocialLogin } = await import("@capgo/capacitor-social-login");
+      if (initialised !== clientId) {
+        // Etí needs only who the person is, not access to their Google data, so the extra
+        // authorisation step (which can hang on a plain BridgeActivity) is skipped.
+        await SocialLogin.initialize({ google: { webClientId: clientId, mode: "online", skipAuthOnlyAuthorizationAfterSignIn: true } });
+        initialised = clientId;
+      }
+      const response = await SocialLogin.login({ provider: "google", options: {} });
+      const result = response.result as { idToken?: string | null } | undefined;
+      if (!result?.idToken) throw new Error("no-token");
+      return result.idToken;
+    },
+  };
+}
+
 export async function drawGoogleButton(parent: HTMLElement, clientId: string, onToken: (idToken: string) => void): Promise<void> {
+  // In the Android app the Gate shows its own button through nativeGoogle(). An older APK without the plugin: the web button would open a pop-up Google refuses in a web view.
+  if (Capacitor.isNativePlatform()) throw new Error("needs-new-app");
   await loadGoogle();
   const gsi = window.google?.accounts?.id;
   if (!gsi) throw new Error("unavailable");

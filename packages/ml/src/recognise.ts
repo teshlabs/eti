@@ -7,6 +7,7 @@ import type { InstrumentFrame } from "./instruments";
 import { talkingDrumGlide, withPhysics } from "./physics";
 import { readInstruments, scoreMoments, type InstrumentReading, type MomentScores } from "./interim";
 import { createRhythmTracker, type RhythmFeatures } from "./rhythm";
+import { createActivityGate, gateFrame, type ActivityReading } from "./activity";
 
 /**
  * Layer 3, recognise. Takes the phone's samples at whatever rate it records, brings them to
@@ -31,6 +32,8 @@ export interface RecogFrame {
   /** The same reading through the church instrument contract (instruments.ts). New screens read this. */
   instrumentFrame: InstrumentFrame;
   moment: MomentScores;
+  /** What kind of sound the room held over the last two seconds (activity.ts). */
+  activity: ActivityReading;
   /** Milliseconds the model took for this patch. */
   inferMs: number;
 }
@@ -81,6 +84,16 @@ export interface RecogniserOptions {
   physicsCutoff?: number | null;
   /** The head's own ear when it is not YAMNet. Absent: YAMNet's embedding feeds the head. */
   secondEar?: SecondEar;
+  /**
+   * Round 4's music head, on the same ear as `head` (or YAMNet when there is no head). It decides only
+   * the entries in its `takes`. Absent: the round 3 reading, unchanged.
+   */
+  music?: MlpHead;
+  /**
+   * The room gate (activity.ts): names nothing in room noise or silence, and only voices in speech.
+   * On unless set to false, which gives the reading exactly as it was before the gate.
+   */
+  roomGate?: boolean;
 }
 
 const RATE = 16000;
@@ -93,8 +106,10 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
   const resampler = createResampler(options.inputRate);
   const frontend = createMelFrontend();
   const rhythm = createRhythmTracker();
-  const fused = options.calibration ? createFusedReader(options.calibration, 3, options.head ?? null) : null;
+  const fused = options.calibration ? createFusedReader(options.calibration, 3, options.head ?? null, options.music ?? null) : null;
 
+  const gate = createActivityGate();
+  const gated = options.roomGate !== false;
   const cutoff = options.physicsCutoff ?? null;
   const second = options.secondEar ?? null;
   const secondResampler = second ? createResampler(options.inputRate, second.rate) : null;
@@ -150,7 +165,9 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
         const instruments = readInstruments(s);
         const embedding = embeddings.slice(0, EMBEDDING_SIZE);
         const read = fused ? fused.read(s, other ?? embedding, timeSeconds) : readEntries(s, timeSeconds);
-        const instrumentFrame = audio ? withPhysics(read, { talkingDrum: talkingDrumGlide(audio, RATE) }, cutoff) : read;
+        const physical = audio ? withPhysics(read, { talkingDrum: talkingDrumGlide(audio, RATE) }, cutoff) : read;
+        const activity = gate.next(s);
+        const instrumentFrame = gated ? gateFrame(physical, activity) : physical;
         onFrame({
           timeSeconds,
           scores: s,
@@ -159,6 +176,7 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
           instruments,
           instrumentFrame,
           moment: scoreMoments(s, features),
+          activity,
           inferMs: now() - started,
         });
       })
@@ -200,6 +218,7 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
       frontend.reset();
       rhythm.reset();
       fused?.reset();
+      gate.reset();
       frames = 0;
       droppedCount = 0;
       heard.fill(0);

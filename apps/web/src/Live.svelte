@@ -18,7 +18,9 @@
     roomLevel,
   } from "./lib/live";
   import { TOLERANCE_DB, toneView } from "./lib/tone";
-  import { answerFor, feedbackWatchWord, bandLines, numberLines, numbersHeading, readingsWait, rtaView, tilesFor, type Tile } from "./lib/answer";
+  import { answerFor, feedbackWatchWord, bandLines, numbersHeading, readingsWait, rtaView, tilesFor, type Tile } from "./lib/answer";
+  import { formatHz, readingGroups } from "./lib/readings";
+  import Readings from "./Readings.svelte";
   import Learn from "./Learn.svelte";
   import { clarityAdvice, createClarityTracker, type BalanceTemplates, type ClarityReading } from "@eti/engine";
   import { createAdvisor } from "./lib/advisor";
@@ -28,8 +30,10 @@
   import type { RoomRecord } from "./lib/room-store";
   import { advicePaused, liveNotices, splitNotices, type DecisionState, type ServiceLog, type WatchdogState } from "@eti/engine";
   import type { EnvironmentState } from "./lib/environment";
-  import { Banner, Button, Hearing, Icon, Listening, ProgressBar, RoomStrip, Toggle } from "./ui";
+  import { Banner, Button, FeedbackPanel, Hearing, Icon, IconButton, LevelPanel, Listening, MoveDiagram, ProgressBar, RoomStrip, TonePanel, Toggle } from "./ui";
+  import { channelLine, controlLine, moveKind, signedAmount } from "./lib/move";
   import Sheet from "./ui/Sheet.svelte";
+  import { WRONG_REASONS, buildWrongEntry, type WrongEntry, type WrongReason } from "./lib/wrong-log";
   import { forFixResult, light as hapticDidIt, medium as hapticFeedback } from "./lib/haptics";
 
   let {
@@ -61,6 +65,9 @@
     onAutoMoment,
     onStop,
     onCalibrate,
+    onEditSetup,
+    onWrong,
+    microphone = null,
     preview = null,
   }: {
     frame: AnalysisFrame | null;
@@ -100,11 +107,17 @@
     onAutoMoment: () => void;
     onStop: () => void;
     onCalibrate: () => void;
+    /** Setup is not a tab once the venue is set up, so the service's own sheet is where it is changed. */
+    onEditSetup?: () => void;
+    /** The volunteer said a suggestion was wrong, and why. The app keeps it on the phone for learning. */
+    onWrong?: (entry: WrongEntry) => void;
+    /** The microphone path in words, for Show numbers: "48 kHz, one channel, phone processing off". */
+    microphone?: string | null;
     /**
      * Only for the contact sheets: a decision and program state the advisor would reach after minutes of
      * listening, so every Live state can be photographed from one frame. Null in the app.
      */
-    preview?: { decision: DecisionState; programPresent: boolean } | null;
+    preview?: { decision: DecisionState; programPresent: boolean; metrics?: Record<string, number | null> } | null;
   } = $props();
 
   // Hearing dose builds up over the whole service, longer than the engine's one-hour
@@ -143,7 +156,7 @@
       shownDose = dose;
     }
     // The advisor goes first: its gate feeds the ambient floor that the words measure reads.
-    decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer, mainWord, balance, balanceAdvice });
+    decision = advisor.update({ frame, moment, instruments, heard: heardFrame?.heard ?? null, offsetDb, doseFraction: dose, room, mixer, mainWord, balance, balanceAdvice });
     programPresent = advisor.program().programPresent;
     if (preview) {
       decision = preview.decision;
@@ -207,6 +220,21 @@
   };
   const undone = (): void => void (decision = advisor.undone(now()));
 
+  // "That's wrong": the card the volunteer disagreed with, while the reasons sheet is open.
+  let wrongCard = $state.raw<{ problemId: string; advice: string } | null>(null);
+  let wrongThanks = $state(false);
+  const wrongPicked = (reason: WrongReason): void => {
+    const card = wrongCard;
+    wrongCard = null;
+    if (!card) return;
+    onWrong?.(buildWrongEntry({ nowMs: Date.now(), serviceSeconds: now(), problemId: card.problemId, advice: card.advice, reason, moment: moment?.moment ?? null, profileId: mixer.profileId ?? null }));
+    // A wrong suggestion goes quiet for a while, the same as one the volunteer will not do.
+    decision = advisor.skip(card.problemId, now());
+    wrongThanks = true;
+    // The thank-you is a passing line, not a new state of the screen.
+    setTimeout(() => (wrongThanks = false), 8000);
+  };
+
   const level = $derived(frame ? roomLevel(frame, offsetDb).splA : null);
   // Until recognition has a moment, the plain hearing-safety words apply; after that the words are about the moment.
   const word = $derived.by(() => {
@@ -245,7 +273,36 @@
   const waitingCount = $derived(fixes.filter((f) => f.kind === "waiting").length);
   const watch = $derived(feedbackWatchWord(frame?.feedback ?? null));
   const rta = $derived(frame ? rtaView(frame.bands.centres, frame.bands.levelsDb) : null);
-  const numbers = $derived(frame ? numberLines(frame, offsetDb) : []);
+  // The advisor keeps the values its last decision read; a new decision is the moment they change.
+  const metricsNow = $derived.by(() => {
+    void decision;
+    return preview?.metrics ?? advisor.metrics();
+  });
+  // How the moment was picked, with the tracker's own share when it picked it, so an engineer can see how firm it is.
+  const momentHow = $derived(
+    !moment?.moment
+      ? ""
+      : moment.status === "manual"
+        ? "Set by you"
+        : `Picked up automatically, ${Math.round((moment.shares[moment.moment] ?? 0) * 100)}% of recent listening${moment.status === "guess" ? ", still checking" : ""}`,
+  );
+  // Show numbers and the evidence sheet read the same groups, so the two never disagree.
+  const readings = $derived(
+    frame
+      ? readingGroups({
+          frame,
+          offsetDb,
+          card: answer.card ?? front?.card ?? null,
+          metrics: metricsNow,
+          zones: tone?.zones ?? null,
+          toleranceDb: TOLERANCE_DB,
+          clarity: moment?.moment === "speaking" ? clarity : null,
+          programPresent,
+          moment: moment?.moment ? { label: momentLabel(moment.moment, venue), how: momentHow } : null,
+          microphone,
+        })
+      : [],
+  );
   const bandRows = $derived(frame ? bandLines(frame.bands.centres, frame.bands.levelsDb) : []);
   let sheetOpen = $state(false);
   let openTile = $state<Tile["id"] | null>(null);
@@ -279,11 +336,35 @@
   const bars = $derived(frame ? frame.bands.levelsDb.map((db) => Math.min(1, Math.max(0, (db + 80) / 50))) : null);
   const momentWordNow = $derived(moment?.moment ? momentLabel(moment.moment, venue) : "Moment not set");
   const alarm = $derived(answer.kind === "feedback");
+  // While the room rings, only the ringing matters; the rest would bury the one number that helps.
+  const shownReadings = $derived(alarm ? readings.filter((g) => g.id === "feedback") : readings);
   // The answer already says "Hold the phone still"; the notice saying "Hold still" above it would only repeat it.
+  // The ring that set the alarm off, for the big reading on the red screen: its pitch and how fast it grows.
+  const ring = $derived(alarm && frame ? (frame.feedback.tones[0] ?? null) : null);
+  const move = $derived(answer.card && (answer.kind === "fix" || alarm) ? moveKind(answer.card.advice.fix) : null);
+  const moveChannel = $derived(answer.card ? channelLine(answer.card.advice.channel) : null);
+  // The move row already prints the signed amount beside the drawing; a second "Amount" line under it
+  // with Show numbers on said the same thing twice.
+  const moveShown = $derived((answer.kind === "fix" || alarm) && !!answer.card && (move !== null || moveChannel !== null));
+  const amountInMove = $derived(moveShown && !!answer.card && signedAmount(answer.card.advice.fix, answer.card.advice.amountDb) !== null);
+  const amountLine = $derived(showNumbers && !amountInMove ? (answer.card?.advice.numbers ?? null) : null);
   const primaryNotice = $derived(split.primary && !(split.primary.id === "hold-still" && answer.kind === "hold") ? split.primary : null);
+  // When Etí cannot hear at all, the notice is the whole answer. "Waiting for the music." under "Can't hear
+  // the room" told the volunteer two different things at once.
+  const deaf = $derived(primaryNotice !== null && (primaryNotice.id === "mic-off" || primaryNotice.id === "silent" || primaryNotice.id === "restart-failed"));
   const holdNote = $derived(answer.kind === "hold" ? (notices.find((n) => n.id === "hold-still")?.body ?? null) : null);
-  // Loud for how long, in plain words. Without calibration the phone cannot say, and it says what to do instead.
-  const exposure = $derived(offsetDb === null ? "Calibrate the phone to see this" : `${earsWord(shownDose)}, ${earsNote(shownDose).toLowerCase()}`);
+  // Loud for how long, in plain words. Without calibration the phone cannot say; the How loud tile already
+  // says to calibrate, so this line is left out rather than repeating it.
+  const exposure = $derived(offsetDb === null ? null : `${earsWord(shownDose)}, ${earsNote(shownDose).toLowerCase()}`);
+  // The panels carry loudness (the level meter) and the low end (the tone graph); the tiles keep the rest.
+  const boardTiles = $derived(tiles.filter((t) => t.id !== "loud" && t.id !== "low"));
+  // The level panel's word: with music, whether it is right for the moment; without, how loud the room is.
+  const levelWord = $derived.by(() => {
+    if (level === null) return null;
+    if (!programPresent) return loudnessWord(level);
+    const t = tiles.find((x) => x.id === "loud");
+    return t && (t.state === "right" || t.state === "off") ? t.word : null;
+  });
   let evidenceOpen = $state(false);
 </script>
 
@@ -294,12 +375,17 @@
   {#if alarm}<div class="hazard" aria-hidden="true"></div>{/if}
   <header class="head">
     <div class="who">
-      <h1 class="t-small setupname">{setupName}</h1>
-      <button type="button" class="momentchip t-label" aria-haspopup="dialog" aria-expanded={sheetOpen} onclick={() => (sheetOpen = !sheetOpen)}>
-        {momentWordNow}<span class="sr-only">. Change what is happening now, or end the service</span>
-      </button>
+      <h1 class="setupname">{setupName}</h1>
+      <Listening {bars} count={6} active={micPermission !== "denied"} word={micPermission === "denied" ? "Mic off" : alarm ? "Watching" : frame ? listeningLabel(frame.timeSeconds) : "Starting"} />
     </div>
-    <Listening {bars} active={micPermission !== "denied"} word={alarm ? "Watching" : frame ? listeningLabel(frame.timeSeconds) : "Starting"} />
+    <div class="headright">
+      <button type="button" class="momentchip" aria-haspopup="dialog" aria-expanded={sheetOpen} onclick={() => (sheetOpen = !sheetOpen)}>
+        {momentWordNow}<Icon name="caret" size={18} /><span class="sr-only">. Change what is happening now, or end the service</span>
+      </button>
+      <!-- Setup is off the tab bar once done, so it stays one tap away in the corner, where a
+           volunteer who set something up wrong will look. Hidden during an alarm, which owns the screen. -->
+      {#if onEditSetup && !alarm}<IconButton icon="setup" label="Setup: change it or start over" onclick={() => onEditSetup?.()} />{/if}
+    </div>
   </header>
 
   <Sheet open={sheetOpen} label="What is happening now" onclose={() => (sheetOpen = false)}>
@@ -314,6 +400,7 @@
         Go back to automatic{moment.automatic ? ` (Etí hears ${momentLabel(moment.automatic, venue).toLowerCase()})` : ""}
       </Button>
     {/if}
+    {#if onEditSetup}<Button variant="quiet" onclick={() => { sheetOpen = false; onEditSetup?.(); }}>Change the setup</Button>{/if}
     <Button variant="danger" onclick={() => { sheetOpen = false; onStop(); }}>End service</Button>
   </Sheet>
 
@@ -329,61 +416,124 @@
     </section>
   {/if}
 
-  <!-- The answer is the first thing and the biggest: whether things are fine, and if not, the one thing to do. -->
-  <section class="answer {answer.kind}" class:act={answer.act} aria-live={alarm ? "assertive" : "polite"}>
+  <!-- The room's level sits at the top like a console's master meter: always there, always moving, with
+       the hearing-safety lines on it. Hidden while the room rings (only the fix matters) or Etí cannot hear. -->
+  {#if !alarm && !deaf}
+    <LevelPanel splA={level} aDbfs={frame?.level.aSlowDbfs ?? null} verdict={levelWord} {exposure} expanded={openTile === "loud"} onpress={() => (level === null ? onCalibrate() : (openTile = openTile === "loud" ? null : "loud"))} />
+  {/if}
+
+  <!-- The answer is the first thing and the biggest: whether things are fine, and if not, the one thing to do.
+       A fix is an amber cue card; feedback turns the whole screen red. -->
+  {#if !deaf || alarm}
+  <section class="answer {answer.kind}" class:act={answer.act} class:cue={answer.kind === "fix"} aria-live={alarm ? "assertive" : "polite"}>
     {#if answer.kind === "fix"}
-      <p class="t-label tag">Do this now</p>
+      <p class="cue-head"><span>Do this now</span>{#if waitingCount > 0}<span class="num">1 of {waitingCount + 1}</span>{/if}</p>
     {:else if alarm}
-      <p class="tag danger"><span class="octagon" aria-hidden="true"><Icon name="alert" size={24} /></span><span class="t-card">Feedback{#if answer.note}<span class="tagnote t-small">{answer.note}</span>{/if}</span></p>
+      <p class="tag danger"><span class="octagon" aria-hidden="true"><Icon name="alert" size={22} /></span><span class="alarm-word">Feedback{#if answer.note}<span class="tagnote t-small">{answer.note}</span>{/if}</span></p>
+      {#if ring}
+        <p class="ringhz mono">{formatHz(ring.frequency)}</p>
+        <p class="ringnote">{ring.state === "ringing" ? "Ringing" : "Building"}{ring.growthDbPerSecond > 0.5 ? `, +${Math.round(ring.growthDbPerSecond)} dB a second` : ""}</p>
+      {/if}
     {:else if answer.kind === "good"}
       <span class="okmark"><Icon name="check" size={28} label="All good" /></span>
     {:else if answer.kind === "result"}
       <span class="okmark" class:no={front?.tone !== "good"}>{#if front?.tone === "good"}<Icon name="check" size={28} label="Better" />{:else}<Icon name="alert" size={28} label="Not better" />{/if}</span>
     {:else if answer.kind === "checking" && front}
-      <p class="t-label tag">Checking</p>
+      <p class="t-label tag checking"><span class="dot" aria-hidden="true"></span>Checking</p>
     {/if}
-    <p class="answer-text" role="heading" aria-level="1">{answer.text}</p>
+    <!-- Under the red Feedback tag the instruction's own leading "Feedback." would say the word twice in a row. -->
+    <p class="answer-text" role="heading" aria-level="1">{alarm ? answer.text.replace(/^Feedback\.\s+/, "") : answer.text}</p>
     {#if answer.kind === "checking" && front?.card.windowSeconds}
       <ProgressBar windowMs={front.card.windowSeconds * 1000} />
     {/if}
-    {#if answer.where || (answer.card && answer.canDoIt) || (showNumbers && answer.card?.advice.numbers)}
-      <dl class="spec">
-        {#if answer.where}<dt class="t-label dim">Where</dt><dd class="t-body where">{answer.where}</dd>{/if}
-        {#if answer.card && answer.canDoIt}<dt class="t-label dim">Why</dt><dd class="t-body">{answer.card.advice.reason}</dd>{/if}
-        {#if showNumbers && answer.card?.advice.numbers}<dt class="t-label dim">Numbers</dt><dd class="t-small dim engineer num">{answer.card.advice.numbers}</dd>{/if}
-      </dl>
-    {/if}
-    {#if holdNote}<p class="t-small dim">{holdNote}</p>{/if}
-    {#if answer.note && !alarm}
-      <p class="t-small dim listening">{answer.note}</p>
-    {/if}
-    {#if answer.canDoIt && answer.card}
-      {@const shown = answer.card}
-      <div class="buttons">
-        <Button variant={alarm ? "danger" : "primary"} size="lg" onclick={didIt}>{alarm ? "I turned it down" : "I did it"}</Button>
-        {#if !alarm}
-          <Button onclick={() => (learning = learnFromCard(shown, profile))}>Show me where</Button>
-        {/if}
+    {#if (answer.kind === "fix" || alarm) && answer.card && (move || moveChannel)}
+      {@const advice = answer.card.advice}
+      {@const amount = signedAmount(advice.fix, advice.amountDb)}
+      <div class="move-row">
+        {#if move}<MoveDiagram kind={move} size={alarm ? 80 : 72} />{/if}
+        <!-- The channel and the amount share the first line, so the card stays short enough for the meters
+             below it to fit on one phone screen. -->
+        <div class="move-words">
+          <span class="chline">
+            {#if moveChannel}<span class="ch">{moveChannel}</span>{:else if advice.channel}<span class="ch">{advice.channel.name}</span>{/if}
+            {#if amount}<span class="amount mono">{amount}</span>{/if}
+          </span>
+          {#if answer.where}<span class="where">{#if moveChannel && advice.channel}<span class="chname">{advice.channel.name}.</span>{" "}{/if}{controlLine(answer.where, advice.channel)}</span>
+          {:else if moveChannel && advice.channel}<span class="where"><span class="chname">{advice.channel.name}</span></span>{/if}
+        </div>
       </div>
     {/if}
-    {#if front?.canUndo}
-      <div class="buttons"><Button variant="primary" onclick={undone}>I put it back</Button></div>
+    {#if (answer.where && !moveShown) || amountLine}
+      <dl class="spec">
+        {#if answer.where && !moveShown}<dt class="t-label">Where</dt><dd class="t-body where">{answer.where}</dd>{/if}
+        {#if amountLine}<dt class="t-label">Amount</dt><dd class="t-small engineer mono">{amountLine}</dd>{/if}
+      </dl>
     {/if}
-    {#if waitingCount > 0 && answer.kind === "fix"}<p class="t-small dim">{waitingCount === 1 ? "One more after this." : `${waitingCount} more after this.`}</p>{/if}
-    {#if fixNote && answer.kind === "good"}<p class="t-small dim">{fixNote}</p>{/if}
-    {#if waiting}<p class="t-small dim wait-note">{waiting.note}</p>{/if}
+    {#if waiting}<p class="t-small wait-note">{waiting.note}</p>{/if}
   </section>
-
-  {#if !alarm}
+  {/if}
+  <!-- "That's wrong" sits beside the reason it disputes, which frees a whole row of buttons for the meters. -->
+  {#if answer.card && answer.canDoIt && !alarm}
+    {@const disputed = answer.card}
+    <div class="whyrow">
+      <p class="why">{disputed.advice.reason}</p>
+      <Button variant="quiet" size="sm" onclick={() => { wrongThanks = false; wrongCard = { problemId: disputed.problemId, advice: disputed.advice.instruction }; }}>That's wrong</Button>
+    </div>
+  {/if}
+  {#if holdNote}<p class="t-small dim">{holdNote}</p>{/if}
+  {#if answer.note && !alarm}
+    <p class="t-small dim listening">{answer.note}</p>
+  {/if}
+  {#if answer.canDoIt && answer.card}
+    {@const shown = answer.card}
+    <div class="buttons" class:alarmbuttons={alarm}>
+      {#if alarm}
+        <button type="button" class="stop" onclick={didIt}>I turned it down</button>
+      {:else}
+        <div class="pair">
+          <Button variant="primary" size="lg" onclick={didIt}>I did it</Button>
+          <Button size="lg" onclick={() => (learning = learnFromCard(shown, profile))}>Show me where</Button>
+        </div>
+      {/if}
+    </div>
+    {#if alarm && ring}<p class="after">Then cut {formatHz(ring.frequency)} on the graphic EQ, if you have one.</p>{/if}
+  {/if}
+  {#if wrongThanks && !(answer.canDoIt && answer.card)}<p class="t-small dim" aria-live="polite">Noted. Etí leaves that one for now.</p>{/if}
+  {#if front?.canUndo}
+    <div class="buttons"><Button variant="primary" onclick={undone}>I put it back</Button></div>
+  {/if}
+  {#if fixNote && answer.kind === "good"}<p class="t-small dim">{fixNote}</p>{/if}
+  {#if !alarm && !deaf}
     {#if split.notes.filter((n) => n.id !== "offline").length > 0}
       <p class="t-small dim notes">{split.notes.filter((n) => n.id !== "offline").map((n) => n.title).join(" · ")}</p>
     {/if}
-
-    <Hearing frame={heard} />
-
+    <!-- The board: the feedback watch and what Etí hears side by side, then the tone. Each is a small
+         instrument that reads at a glance, so a phone screen holds the answer and every live reading. -->
+    <div class="board">
+      <FeedbackPanel status={frame?.feedback.status === "ringing" ? "ringing" : frame?.feedback.status === "watching" ? "watching" : "clear"} hz={frame?.feedback.status !== "clear" ? (frame?.feedback.tones[0]?.frequency ?? null) : null} />
+      <Hearing frame={heard} compact limit={3} />
+    </div>
     {#if programPresent}
+      <TonePanel zones={tone?.zones ?? null} expanded={openTile === "low"} onpress={() => (openTile = openTile === "low" ? null : "low")} />
+    {/if}
+    {#if openTile === "loud" || (openTile && programPresent)}
+      <section class="detail" aria-live="polite">
+        {#if openTile === "loud"}
+          <p class="t-body">{word ?? "Waiting for sound."}</p>
+          {#if level !== null}<p class="t-small dim engineer num">{Math.round(level)} dB(A) now</p>{/if}
+        {:else if openTile === "words"}
+          {#if clarity && clarity.word !== "Clear"}<p class="t-body">{clarityAdvice(clarity.cause, mainWord)}</p>{:else if clarity}<p class="t-body">People in the seats should follow the words.</p>{:else}<p class="t-body dim">Etí listens for a few phrases first.</p>{/if}
+          {#if showNumbers && tiles.find((x) => x.id === "words")?.engineer}<p class="t-small dim engineer num">{tiles.find((x) => x.id === "words")?.engineer}</p>{/if}
+        {:else}
+          {#each tileRows(openTile) as r (r)}<p class="t-body">{r}</p>{:else}<p class="t-body dim">Nothing counted for this in Setup.</p>{/each}
+          {#if openTile === "low" && tone}<p class="t-small dim engineer num">Low zone {tone.zones[0]!.deviationDb >= 0 ? "+" : ""}{tone.zones[0]!.deviationDb.toFixed(1)} dB from the target</p>{/if}
+        {/if}
+      </section>
+    {/if}
+
+    {#if programPresent && boardTiles.length > 0}
       <section class="tiles" class:wait={waiting !== null} aria-label="How it sounds">
-        {#each tiles as tile (tile.id)}
+        {#each boardTiles as tile (tile.id)}
           <button type="button" class="tile" class:off={tile.state === "off"} aria-expanded={openTile === tile.id} onclick={() => (openTile = openTile === tile.id ? null : tile.id)}>
             <RoomStrip label={tile.name} word={tile.word} at={tile.bar ? tile.bar.level : null} off={tile.state === "off"} zoneLeft={tile.bar?.zoneLeft ?? 34} zoneWidth={tile.bar?.zoneWidth ?? 32} />
           </button>
@@ -402,34 +552,11 @@
         </section>
       {/if}
     {/if}
-    {#if openTile && programPresent}
-      <section class="detail" aria-live="polite">
-        {#if openTile === "loud"}
-          <p class="t-body">{word ?? "Waiting for sound."}</p>
-          {#if level !== null}<p class="t-small dim engineer num">{Math.round(level)} dB(A) now</p>{:else}<Button variant="quiet" size="sm" onclick={onCalibrate}>{offsetDb === null ? "Calibrate to see dB" : "Waiting for sound"}</Button>{/if}
-        {:else if openTile === "words"}
-          {#if clarity && clarity.word !== "Clear"}<p class="t-body">{clarityAdvice(clarity.cause, mainWord)}</p>{:else if clarity}<p class="t-body">People in the seats should follow the words.</p>{:else}<p class="t-body dim">Etí listens for a few phrases first.</p>{/if}
-          {#if showNumbers && tiles.find((x) => x.id === "words")?.engineer}<p class="t-small dim engineer num">{tiles.find((x) => x.id === "words")?.engineer}</p>{/if}
-        {:else}
-          {#each tileRows(openTile) as r (r)}<p class="t-body">{r}</p>{:else}<p class="t-body dim">Nothing counted for this in Setup.</p>{/each}
-          {#if openTile === "low" && tone}<p class="t-small dim engineer num">Low zone {tone.zones[0]!.deviationDb >= 0 ? "+" : ""}{tone.zones[0]!.deviationDb.toFixed(1)} dB from the target</p>{/if}
-        {/if}
-      </section>
-    {/if}
   {/if}
 
-  <section class="lines">
-    {#if !alarm}
-      <div class="line-row" class:wait={waiting !== null}>
-        <span class="t-small dim line-name">Loud for how long</span>
-        <span class="line-word">{exposure}</span>
-      </div>
-    {/if}
-    <div class="line-row">
-      <span class="t-small dim line-name">Feedback watch</span>
-      <span class="line-word" class:act={feedback?.needsAction}>{watch}</span>
-    </div>
-  </section>
+  {#if showNumbers && shownReadings.length > 0}
+    <Readings groups={shownReadings} label={numbersHeading(programPresent)} />
+  {/if}
 
   {#if !alarm}
     <footer class="foot">
@@ -439,13 +566,20 @@
   {/if}
 </section>
 
+<Sheet open={wrongCard !== null} label="What is wrong with it" onclose={() => (wrongCard = null)}>
+  <h2 class="t-card">What is wrong with it?</h2>
+  <p class="t-small dim">{wrongCard?.advice}</p>
+  <div class="buttons" role="group" aria-label="Reasons">
+    {#each WRONG_REASONS as r (r.id)}<Button onclick={() => wrongPicked(r.id)}>{r.label}</Button>{/each}
+  </div>
+  <p class="t-small dim">Kept on this phone with Etí's words and the moment, never the sound. You can share or delete it in About.</p>
+</Sheet>
+
 <Sheet open={evidenceOpen} label="Why Etí says this" onclose={() => (evidenceOpen = false)}>
   <section class="numbers" aria-label="Numbers">
     <h2 class="t-card">{numbersHeading(programPresent)}</h2>
     <p class="t-small dim">{note ?? (confidence ? `Etí's confidence is ${confidence.toLowerCase()}.` : "Etí has not heard enough yet.")}</p>
-    <dl class="nums">
-      {#each numbers as row, i (i)}<dt>{row.label}</dt><dd class="num">{row.value}{#if row.note}<span class="t-small dim note">{row.note}</span>{/if}</dd>{/each}
-    </dl>
+    <Readings groups={readings} label={numbersHeading(programPresent)} />
     {#if rta}
       <svg width="100%" viewBox="0 0 350 110" role="img" aria-label="Third-octave curve against the target">
         {#if programPresent}<path d={line(rta.filter((p) => !Number.isNaN(p.targetDb)).map((p) => ({ hz: p.hz, v: p.targetDb })))} fill="none" stroke="var(--faint)" stroke-width="1.5" stroke-dasharray="5 5" />{/if}
@@ -453,33 +587,53 @@
       </svg>
       <p class="t-small dim">{programPresent ? "Line is the room, dashes are the target. 50 Hz to 20 kHz." : "Room noise: nothing is playing, so there is no target. 50 Hz to 20 kHz."}</p>
     {/if}
-    <h3 class="t-label dim">Spectrum, raw</h3>
-    <p class="t-small dim">Third-octave levels with the energy summed across each band, as the mic hears them. Only DC and sub-20 Hz are removed.</p>
+    <h3 class="t-label dim">Every third-octave band</h3>
+    <p class="t-small dim">As the mic hears them: unweighted, slow meter, against the phone's full scale. Nothing is boosted to make up for the phone. Below 100 Hz a phone mic is only approximate.</p>
     <dl class="nums">
-      {#each bandRows as row (row.hz)}<dt>{row.hz} Hz</dt><dd class="num">{row.value}</dd>{/each}
+      {#each bandRows as row (row.hz)}<dt>{formatHz(row.hz)}</dt><dd class="num">{row.value}</dd>{/each}
     </dl>
   </section>
 </Sheet>
 {/if}
 
 <style>
+  /* A dashboard, not a document: the panels sit 12 px apart so the answer and every live reading fit
+     on one phone screen, with the rest below. */
   .live {
     padding-top: var(--s2);
     position: relative;
+    /* 10 px between sections: at 360 x 740 this is what lets the fix card, its buttons and the
+       feedback and hearing panels all sit above the tab bar. */
+    gap: 10px;
   }
   /* Saving battery stops motion (see kit.css data-hidden rules); it never greys the screen out. */
   .live.saving :global(.b) {
     animation: none;
   }
-  /* Feedback takes the whole screen: the page itself turns to the danger tint and only the fix remains. */
+  /* Feedback takes the whole screen: the page itself turns red, so it reads from across the room before
+     a single word is read, and only the fix remains on it. */
   .live.alarm {
-    background: var(--dangerSoft);
-    min-height: 100dvh;
-  }
-  .hazard {
-    height: 8px;
-    margin: calc(var(--s2) * -1) calc(var(--margin) * -1) 0;
     background: var(--danger);
+    color: var(--onDanger);
+    min-height: 100dvh;
+    --dim: color-mix(in srgb, var(--onDanger) 78%, var(--danger));
+    --line: color-mix(in srgb, var(--onDanger) 28%, var(--danger));
+  }
+  /* Green bars vanish on red; on the alarm page the sign of life takes the page's own ink. */
+  .live.alarm .who :global(.li .b) {
+    background: var(--onDanger);
+  }
+  .live.alarm .momentchip {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--onDanger) 45%, transparent);
+    color: var(--onDanger);
+  }
+  /* The page edge carries a hatched band, so the alarm reads by pattern too, not by colour alone. */
+  .hazard {
+    height: 10px;
+    margin: calc(var(--s2) * -1) calc(var(--margin) * -1) 0;
+    background: repeating-linear-gradient(135deg, var(--onDanger) 0 10px, transparent 10px 20px);
+    opacity: 0.85;
   }
   .head {
     display: flex;
@@ -488,17 +642,39 @@
     gap: var(--s3);
     min-height: 56px;
   }
-  .head :global(.li) {
-    flex: 0 0 auto;
-    width: 132px;
-  }
   .who {
     min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
   }
+  /* Under the setup name the listening bars are a small, quiet sign of life, not a meter to read. */
+  .who :global(.li) {
+    min-height: 24px;
+    gap: var(--s2);
+  }
+  .who :global(.li .bars) {
+    flex: none;
+    width: 26px;
+    gap: 2px;
+  }
+  .who :global(.li .bars),
+  .who :global(.li .b) {
+    height: 14px;
+  }
+  .who :global(.li .word) {
+    font-size: 13px;
+  }
+  .headright {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--s1);
+    margin-right: calc(var(--s2) * -1);
+  }
   .setupname {
+    font-size: 17px;
+    line-height: 22px;
     font-weight: 600;
     margin: 0;
     overflow: hidden;
@@ -506,18 +682,21 @@
     white-space: nowrap;
     max-width: 100%;
   }
+  /* The moment is a pill on the right: what Etí thinks is happening, and the way to correct it. */
   .momentchip {
+    flex: none;
     min-height: 44px;
-    margin: -12px 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--dim);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    text-decoration-color: var(--line);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 var(--s3) 0 var(--s4);
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line);
+    background: var(--raised);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
     cursor: pointer;
-    text-align: left;
   }
   .moment-grid {
     display: grid;
@@ -525,9 +704,9 @@
     gap: var(--s2);
   }
   .moment {
-    min-height: 48px;
-    border-radius: var(--r-md);
-    border: 1px solid var(--faint);
+    min-height: 52px;
+    border-radius: var(--r-pill);
+    border: 1.5px solid color-mix(in srgb, var(--text) 24%, transparent);
     background: transparent;
     color: var(--text);
     font-size: 14px;
@@ -540,15 +719,18 @@
     color: var(--base);
   }
   .notice {
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    padding: var(--s3) 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    box-shadow: var(--lift);
+    padding: var(--pad);
     display: flex;
     flex-direction: column;
     gap: var(--s2);
   }
   .notice.urgent {
-    border-top: 2px solid var(--warn);
+    background: var(--warnSoft);
+    border-color: transparent;
   }
   .notice.urgent .t-label {
     color: var(--warn);
@@ -557,61 +739,130 @@
     margin: 0;
   }
 
-  /* The answer: no box. Its label and its size say what kind of answer it is. */
+  /* The answer is the one panel that matters. A fix to make is the cue card: the only amber fill on the
+     screen and the biggest words, so a volunteer finds it at arm's length in a dim room. Other answers
+     (all good, checking, unsure) sit on a quiet surface; amber means only "act on this". */
   .answer {
     display: flex;
     flex-direction: column;
     gap: var(--s3);
-    padding-top: var(--s2);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 16px 18px 18px;
+  }
+  .answer.cue {
+    background: var(--act);
+    color: var(--onAct);
+    border-color: transparent;
+    padding: 14px 18px 16px;
+    gap: 10px;
+    --dim: color-mix(in srgb, var(--onAct) 72%, var(--act));
+    --line: color-mix(in srgb, var(--onAct) 22%, var(--act));
+  }
+  .answer.feedback {
+    background: transparent;
+    border-color: transparent;
+    padding: var(--s2) 0 0;
+  }
+  .cue-head {
+    margin: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .cue-head .num {
+    font-family: var(--mono);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
   }
   .answer-text {
     margin: 0;
-    font-size: 34px;
-    line-height: 38px;
+    font-size: 30px;
+    line-height: 34px;
     font-weight: 700;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  .answer.cue .answer-text {
+    font-size: 30px;
+    line-height: 33px;
+    font-weight: 750;
   }
   .answer.good .answer-text,
   .answer.waiting .answer-text,
   .answer.cooling .answer-text,
   .answer.unsure .answer-text,
   .answer.hold .answer-text {
-    font-size: 28px;
-    line-height: 32px;
+    font-size: 26px;
+    line-height: 31px;
   }
   .answer.feedback .answer-text {
-    font-size: 40px;
-    line-height: 44px;
+    font-size: 36px;
+    line-height: 39px;
+    font-weight: 750;
   }
   .tag {
     margin: 0;
     display: inline-flex;
     align-items: center;
     gap: var(--s2);
-    color: var(--accent);
+    color: var(--dim);
+    font-weight: 600;
+  }
+  .tag .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
   }
   .tag.danger {
-    color: var(--danger);
+    color: var(--onDanger);
   }
-  .tag.danger .t-card {
-    color: var(--danger);
+  .alarm-word {
+    font-size: 15px;
+    line-height: 20px;
     font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
   /* An octagon, so the warning reads by shape as well as colour. */
   .octagon {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     flex: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--danger);
-    color: var(--base);
+    background: var(--onDanger);
+    color: var(--danger);
     clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
   }
   .tagnote {
     margin-left: var(--s2);
     font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  /* The ringing frequency is the one number a sound person reaches for, so it is the biggest thing here. */
+  .ringhz {
+    margin: var(--s1) 0 0;
+    font-family: var(--mono);
+    font-size: 64px;
+    line-height: 64px;
+    font-weight: 500;
+    letter-spacing: -0.04em;
+  }
+  .ringnote {
+    margin: 0;
+    font-size: 15px;
+    line-height: 20px;
     color: var(--dim);
   }
   .okmark {
@@ -633,12 +884,82 @@
   .okmark.no :global(svg) {
     transform: rotate(-45deg);
   }
+  /* The move: a drawing of the control and the words for it, side by side, read together. */
+  .move-row {
+    display: flex;
+    align-items: center;
+    gap: var(--s4);
+    padding-top: var(--s3);
+    border-top: 1.5px solid var(--line);
+  }
+  .move-row :global(svg) {
+    flex: none;
+    width: 36px;
+    height: 72px;
+  }
+  .alarm .move-row :global(svg) {
+    width: 40px;
+    height: 80px;
+  }
+  .move-words {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .chline {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s2);
+    min-width: 0;
+  }
+  .chline .amount {
+    margin: 0 0 0 auto;
+    padding-left: var(--s2);
+    white-space: nowrap;
+  }
+  .ch {
+    flex: none;
+    font-size: 20px;
+    line-height: 24px;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+  }
+  /* The channel's name opens the line about the control, in full colour, so the volunteer can match it
+     to the scribble strip. */
+  .where .chname {
+    font-weight: 600;
+  }
+  .cue .where .chname {
+    color: var(--onAct);
+  }
+  .alarm .where .chname {
+    color: var(--onDanger);
+  }
+  .move-words .where {
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 500;
+    color: var(--dim);
+  }
+  .amount {
+    margin-top: var(--s1);
+    font-family: var(--mono);
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+  }
   .spec {
     margin: 0;
+    padding-top: var(--s3);
+    border-top: 1px solid var(--line);
     display: grid;
     grid-template-columns: 72px minmax(0, 1fr);
     gap: var(--s2) var(--s3);
     align-items: baseline;
+  }
+  .answer.cue .spec .t-label {
+    color: var(--dim);
   }
   .spec dt {
     margin: 0;
@@ -647,14 +968,69 @@
     margin: 0;
   }
   .where {
-    font-weight: 600;
+    font-weight: 500;
+  }
+  .whyrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2);
+    margin: calc(-1 * var(--s1)) 0;
+  }
+  .whyrow :global(.btn) {
+    flex: none;
+    width: auto;
+    white-space: nowrap;
+  }
+  .whyrow .why {
+    flex: 1 1 auto;
+  }
+  .why {
+    margin: 0;
+    padding: 0 var(--s1);
+    min-width: 0;
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--dim);
   }
   .buttons {
     display: flex;
     flex-direction: column;
     gap: var(--s2);
-    margin-top: var(--s2);
     align-self: stretch;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--s2);
+  }
+  /* Two buttons share a 328 px row at 360 px wide, so their side padding shrinks to keep each label on one line. */
+  .pair :global(.btn) {
+    padding: 0 var(--s2);
+    font-size: 17px;
+    white-space: nowrap;
+  }
+  /* During feedback the one button is the inverse of the page, the size of a palm. */
+  .stop {
+    min-height: 72px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--onDanger);
+    color: var(--danger);
+    font: inherit;
+    font-size: 21px;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+  }
+  .stop:focus-visible {
+    outline: 3px solid var(--onDanger);
+    outline-offset: 3px;
+  }
+  .after {
+    margin: 0;
+    font-size: 15px;
+    line-height: 22px;
   }
   .notes {
     margin: 0;
@@ -666,16 +1042,25 @@
   .tiles {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s3);
+    gap: 10px;
   }
+  /* Each reading is a small meter: a matte tile, its label, its word and a bar against the right zone. */
   .tile {
-    padding: 0;
-    border: 0;
-    background: transparent;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 14px 14px 16px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: var(--lift);
     text-align: left;
     cursor: pointer;
     border-radius: var(--r-md);
     min-width: 0;
+    color: var(--text);
+  }
+  .tile[aria-expanded="true"] {
+    border-color: color-mix(in srgb, var(--text) 40%, transparent);
   }
   .tiles.wait .tile {
     opacity: 0.55;
@@ -702,37 +1087,23 @@
     display: flex;
     flex-direction: column;
     gap: var(--s2);
-    border-top: 1px solid var(--line);
-    padding-top: var(--s3);
+    padding: 0 var(--s1);
   }
-  .lines {
-    border-top: 1px solid var(--line);
-  }
-  .line-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--s3);
-    min-height: 48px;
-    padding: var(--s3) 0;
-  }
-  .line-row + .line-row {
-    border-top: 1px solid var(--line);
-  }
-  .line-row.wait {
-    opacity: 0.55;
-  }
-  .line-word {
-    text-align: right;
-    font-weight: 600;
-  }
-  .line-word.act {
-    color: var(--danger);
+  /* Feedback and Hearing share a row; each keeps at least half the column. */
+  .board {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s2);
   }
   .foot {
-    border-top: 1px solid var(--line);
     display: flex;
     flex-direction: column;
+    padding: 0 var(--s1);
+  }
+  /* The switch carries list-row padding for when it sits in a group; here it lines up with the link above. */
+  .foot :global(.tg) {
+    padding-left: 0;
+    padding-right: 0;
   }
   .evidence {
     min-height: 48px;
@@ -740,9 +1111,11 @@
     background: transparent;
     padding: 0;
     text-align: left;
-    color: var(--text);
+    color: var(--dim);
+    font-weight: 500;
     text-decoration: underline;
-    text-underline-offset: 4px;
+    text-decoration-color: var(--line);
+    text-underline-offset: 5px;
     cursor: pointer;
   }
   .numbers {
@@ -763,14 +1136,14 @@
     gap: var(--s2) var(--s3);
     font-size: 14px;
   }
+  .nums dd {
+    font-family: var(--mono);
+  }
   .nums dt {
     color: var(--dim);
   }
   .nums dd {
     margin: 0;
     text-align: right;
-  }
-  .nums dd .note {
-    display: block;
   }
 </style>

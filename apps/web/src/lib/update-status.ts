@@ -29,6 +29,18 @@ export function writeLastChecked(storage: SimpleStorage, iso: string): void {
   }
 }
 
+/** Phones keep an app alive in the background for days, so a check only on a cold start could
+ * leave a fix waiting a week. Checking on every return to the app as well, at most once per gap,
+ * gets a pushed change to the phone the next time it is opened without a check on every glance. */
+export const RESUME_CHECK_GAP_MINUTES = 5;
+
+export function shouldCheckOnResume(lastCheckedIso: string | null, now: Date, gapMinutes = RESUME_CHECK_GAP_MINUTES): boolean {
+  if (!lastCheckedIso) return true;
+  const then = new Date(lastCheckedIso).getTime();
+  if (Number.isNaN(then)) return true;
+  return now.getTime() - then >= gapMinutes * 60_000;
+}
+
 export function describeLastChecked(lastCheckedIso: string | null, now: Date): string {
   if (!lastCheckedIso) return "Never";
   const then = new Date(lastCheckedIso);

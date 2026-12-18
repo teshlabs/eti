@@ -87,6 +87,16 @@ function openSwitcher(body: HTMLElement): void {
   flushSync();
 }
 
+describe("Before you start", () => {
+  // The bug this catches: the room row read "Room checked" twice, once as its name and once as its note.
+  it("says Room checked once, with only what is left of the status beside it", () => {
+    const done = show({ hasRoom: true, roomLine: "Room checked" });
+    expect(done.textContent?.match(/Room checked/g)?.length).toBe(1);
+    const unsure = show({ hasRoom: true, roomLine: "Room checked, results uncertain" });
+    expect(unsure.textContent).toContain("Results uncertain");
+  });
+});
+
 describe("Venue first", () => {
   it("leads with the venue name, and the setup is the line under it", () => {
     const body = show({ venueName: "Grace Chapel" });
@@ -128,5 +138,44 @@ describe("Your setups", () => {
     openSwitcher(body);
     expect(body.textContent).toContain("Add a setup");
     expect(body.textContent).toContain("Delete");
+  });
+});
+
+describe("Light mode from Home", () => {
+  it("puts the Dark and Light switch in the top bar, beside About and settings", () => {
+    show();
+    const top = document.querySelector(".top");
+    expect(top?.querySelector('[aria-label^="Switch to"]')).not.toBeNull();
+    expect(top?.querySelector('[aria-label="About and settings"]')).not.toBeNull();
+  });
+});
+
+describe("Setup in the corner", () => {
+  it("offers setup in the top corner once the church is set up", () => {
+    const onSetup = vi.fn();
+    const body = show({ onSetup });
+    body.querySelector<HTMLButtonElement>('.top [aria-label="Setup: change it or start over"]')!.click();
+    expect(onSetup).toHaveBeenCalledOnce();
+  });
+
+  it("leaves it to the checklist before setup is done", () => {
+    const body = show({ setupSaved: false });
+    expect(body.querySelector('.top [aria-label="Setup: change it or start over"]')).toBeNull();
+  });
+});
+
+describe("Home's long-run room note", () => {
+  it("stays away until there is something to say", () => {
+    expect(show().textContent).not.toContain("The room itself");
+  });
+
+  it("sits below the Sunday list and never wears the accent, since it is no desk change", () => {
+    const body = show({ lastNotes: { startedAt: 1_700_000_000_000, notes: ["Keep the sub down."] }, roomLimit: "Words have been hard to follow in 4 of the last 5 services." });
+    const note = body.querySelector(".roomnote");
+    expect(note?.textContent).toContain("The room itself");
+    expect(note?.textContent).toContain("4 of the last 5 services");
+    const list = body.querySelector(".notes");
+    expect(list && note && list.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note?.querySelector(".primary, [data-accent]")).toBeNull();
   });
 });

@@ -44,6 +44,26 @@ export interface ManifestFetcher {
   (url: string): Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 }
 
+/** The slice of Capacitor's native HTTP plugin the manifest read uses. */
+export interface NativeHttpLike {
+  get(options: { url: string; headers?: Record<string, string>; responseType?: "json" }): Promise<{ status: number; data: unknown }>;
+}
+
+/** Reads the manifest through the phone's own HTTP stack instead of the WebView's fetch. The app
+ * runs on https://localhost, so a WebView fetch to our origin is cross-origin and fails unless the
+ * origin sends a CORS header; the native request is not subject to CORS at all, so an update can
+ * never be lost to a missing header. */
+export function nativeManifestFetcher(http: NativeHttpLike): ManifestFetcher {
+  return async (url) => {
+    const response = await http.get({ url, headers: { "Cache-Control": "no-cache" }, responseType: "json" });
+    const ok = response.status >= 200 && response.status < 300;
+    // Some Android versions hand JSON back as a string despite responseType. Parsed only when
+    // asked for, so an error page's body never turns a plain HTTP failure into a parse error.
+    const json = async (): Promise<unknown> => (typeof response.data === "string" ? (JSON.parse(response.data) as unknown) : response.data);
+    return { ok, status: response.status, json };
+  };
+}
+
 export type UpdateCheckResult =
   | { outcome: "deferred-listening" }
   | { outcome: "untrusted-origin" }
@@ -71,7 +91,8 @@ export function isNewerVersion(candidate: string, current: string): boolean {
  * reads as 0, so "0.0.0-debug.1" against a minimum of "0.0.0" is never wrongly blocked. */
 export function nativeSatisfies(native: string, minNativeVersion: string): boolean {
   const parts = (v: string): [number, number, number] => {
-    const m = /^(\d+)\.(\d+)\.(\d+)/.exec(v);
+    // A release APK is named after its tag, so a leading v ("v1.0.0") is allowed.
+    const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(v);
     return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
   };
   const [an, bn, cn] = parts(native);
@@ -113,8 +134,10 @@ export async function checkForUpdate(options: {
   isListening: boolean;
   fetchManifest: ManifestFetcher;
   updater: UpdaterLike;
+  /** The self-update version of the web code built into the APK. */
+  builtinVersion?: string;
 }): Promise<UpdateCheckResult> {
-  const { manifestUrl, trustedOrigin, isListening, fetchManifest, updater } = options;
+  const { manifestUrl, trustedOrigin, isListening, fetchManifest, updater, builtinVersion } = options;
 
   // No network call at all while a service is being listened to, not even to read the manifest.
   if (isListening) return { outcome: "deferred-listening" };
@@ -137,7 +160,11 @@ export async function checkForUpdate(options: {
   if (manifest.files?.some((f) => !isTrustedManifestUrl(f.download_url, trustedOrigin))) return { outcome: "untrusted-origin" };
 
   const { bundle, native } = await updater.current();
-  if (!isNewerVersion(manifest.version, bundle.version)) return { outcome: "up-to-date", version: bundle.version };
+  // The plugin names the built-in code after the APK ("1.0.0-debug.12"), which every dated
+  // version beats, so an APK built from newer code than production would be swapped for the
+  // older production code on first open. Compare against the version baked in at build time.
+  const installed = bundle.id === "builtin" && builtinVersion ? builtinVersion : bundle.version;
+  if (!isNewerVersion(manifest.version, installed)) return { outcome: "up-to-date", version: installed };
 
   if (!nativeSatisfies(native, manifest.minNativeVersion)) {
     return { outcome: "needs-native-update", minNativeVersion: manifest.minNativeVersion, version: manifest.version };

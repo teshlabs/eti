@@ -82,3 +82,12 @@ export const SECOND_EAR_MIN_DEVICE_GB = 4;
 export function memoryAllowsSecondEar(deviceMemoryGb: number | undefined): boolean {
   return deviceMemoryGb === undefined || deviceMemoryGb >= SECOND_EAR_MIN_DEVICE_GB;
 }
+
+/**
+ * Round 4's music head file for the ear the church head runs on: the given file is the second ear's
+ * (EfficientAT), and its "-yamnet" twin is YAMNet's. No ear: no music head.
+ */
+export function musicHeadFor(url: string, ear: string | null): string | undefined {
+  if (ear === null) return undefined;
+  return ear === "yamnet" ? url.replace(/\.json$/, "-yamnet.json") : url;
+}

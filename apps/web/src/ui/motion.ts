@@ -3,7 +3,7 @@
  * Only transform and opacity are animated.
  */
 
-import { sampleCurve, SPRING_FADE, SPRING_PUSH, SPRING_SHEET, springCurve } from "./spring";
+import { sampleCurve, SPRING_PUSH, SPRING_SHEET, springCurve } from "./spring";
 
 export const EASE = "cubic-bezier(.2,.8,.2,1)";
 export const MS = {
@@ -136,21 +136,29 @@ export function nextChipCount(count: number): number {
 }
 
 const pushCurve = springCurve(SPRING_PUSH);
-const fadeCurve = springCurve(SPRING_FADE);
 const sheetCurve = springCurve(SPRING_SHEET);
 
 /** How far the screen underneath moves while a new one covers it, as a share of its width (the parallax). */
 export const PARALLAX = 0.28;
 
-/** Tab change: a spring cross-fade with an 8 px rise. Reduced motion: a shorter plain fade. */
-export function tabEnter(_node: Element, opts: { reduced?: boolean } = {}): TransitionConfig {
+/**
+ * Tab change: a fade-through, the pattern Material and most large apps use between top-level
+ * destinations. The old tab fades out in 90 ms; only then does the new one fade in over 210 ms while
+ * it grows from 98.5 percent. The two never show at the same time, which is what made the old
+ * cross-fade look like one page smeared over the other. Reduced motion: an instant switch.
+ */
+export const TAB_OUT_MS = 90;
+export const TAB_IN_MS = 210;
+export function tabEnter(_node: Element, opts: { reduced?: boolean } = {}): TransitionConfig & { delay: number } {
   const reduced = opts.reduced ?? prefersReducedMotion();
-  if (reduced) return { duration: MS.reduced, easing: (t) => t, css: (t) => `opacity: ${t}` };
-  return { duration: fadeCurve.durationMs, easing: (t) => sampleCurve(fadeCurve.samples, t), css: (t, u) => `opacity: ${t}; transform: translateY(${8 * u}px)` };
+  if (reduced) return { delay: 0, duration: 0, easing: (t) => t, css: () => "" };
+  return { delay: TAB_OUT_MS, duration: TAB_IN_MS, easing: easeOut, css: (t, u) => `opacity: ${t}; transform: scale(${(1 - 0.015 * u).toFixed(4)})` };
 }
-export function tabLeave(_node: Element, opts: { reduced?: boolean } = {}): TransitionConfig {
+export function tabLeave(_node: Element, opts: { reduced?: boolean } = {}): TransitionConfig & { delay: number } {
   const reduced = opts.reduced ?? prefersReducedMotion();
-  return { duration: reduced ? MS.reduced : fadeCurve.durationMs, easing: (t) => t, css: (t) => `opacity: ${t}` };
+  if (reduced) return { delay: 0, duration: 0, easing: (t) => t, css: () => "" };
+  // Linear on the way out: an eased fade lingers near full strength, which is the overlap this avoids.
+  return { delay: 0, duration: TAB_OUT_MS, easing: (t) => t, css: (t) => `opacity: ${t}` };
 }
 
 /**

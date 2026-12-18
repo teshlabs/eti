@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backStepFor, type View } from "./navigation";
+import { backStepFor, barTabs, type View } from "./navigation";
 
 describe("backStepFor", () => {
   it("takes each pushed screen back to the one it was pushed from", () => {
@@ -7,6 +7,7 @@ describe("backStepFor", () => {
       ["mixer", "home", "setup"],
       ["soundcheck", "home", "mixer"],
       ["label", "home", "main"],
+      ["review", "home", "about"],
       ["calibrate", "home", "about"],
       ["about", "home", "main"],
       ["learnTopic", "home", "learn"],
@@ -32,5 +33,12 @@ describe("backStepFor", () => {
     for (const top of ["main", "learn", "reports"] as View[]) {
       expect(backStepFor(top, "home")).toBeNull();
     }
+  });
+});
+
+describe("barTabs", () => {
+  it("offers Setup until the venue is set up, then leaves it out of the bar", () => {
+    expect(barTabs(false)).toEqual(["live", "setup", "learn", "reports"]);
+    expect(barTabs(true)).toEqual(["live", "learn", "reports"]);
   });
 });

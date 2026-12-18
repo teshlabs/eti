@@ -1,0 +1,54 @@
+name: Design review
+
+# Renders pictures for reviewing the design: the round 4 directions and every fixture of the app,
+# each screen and state in both themes at 360 and 412 px, as JPEG. They are committed to the
+# design-pictures branch (never to main), because the build machine that reviews them cannot reach
+# the artifact store but can fetch from GitHub. Delete that branch when the review is over.
+on:
+  push:
+    branches: ["round-4", "round-4-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: mkdir -p review/directions && node docs/design/v6/directions/shoot.mjs review/directions
+      - run: npm run build:fixtures
+        working-directory: apps/web
+      - run: REVIEW_OUT=../../review/screens npx playwright test visual/review.spec.ts
+        working-directory: apps/web
+      # The contact sheets, written fresh, also check every fixture for overflow and small touch
+      # targets; their report says what failed. The sheets go up as the reference to commit.
+      - name: Contact sheets
+        if: always()
+        working-directory: apps/web
+        run: |
+          UPDATE_CONTACT=1 npx playwright test visual/contact-sheets.spec.ts --reporter=line > ../../review/sheets-report.txt 2>&1 || true
+          mkdir -p ../../review/sheets && cp ../../docs/design/v6/contact-sheets/* ../../review/sheets/ || true
+      - name: Commit the pictures to the design-pictures branch
+        if: always()
+        working-directory: review
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git init -q
+          git checkout -q -b design-pictures
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q origin design-pictures; then git reset -q --soft FETCH_HEAD; fi
+          git add -A
+          git commit -qm "Review pictures for ${GITHUB_SHA::7}" || exit 0
+          git push -q origin design-pictures

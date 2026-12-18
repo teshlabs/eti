@@ -1,3 +1,4 @@
+import type { Activity } from "./activity";
 /**
  * The church instrument contract. One hierarchy (family, instrument, part) that every package
  * and screen reads, and the one shape in which a frame of recognition is reported. Nothing else
@@ -181,6 +182,11 @@ export interface InstrumentFrame {
   playing: InstrumentDetection[];
   unsure: FamilyId[];
   unknown: boolean;
+  /**
+   * What kind of sound the frame was, when the room gate ran (activity.ts). "room-noise" and
+   * "silence" frames name nothing. Absent on frames from before the gate, or with it switched off.
+   */
+  heard?: Activity;
 }
 
 export const emptyFrame = (timeSeconds = 0, unknown = true): InstrumentFrame => ({ timeSeconds, playing: [], unsure: [], unknown });

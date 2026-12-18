@@ -22,8 +22,12 @@ ID. No card is needed. You can do all of this on your phone in a browser.
    project, Settings, Variables and Secrets, add a build variable with that name. Rebuild.
 
 Until the ID exists the Google button is replaced by a calm note ("Google sign-in is being set up"),
-and email and guest keep working. Etí checks the ID token's audience, issuer and expiry on the
-phone. It does not check Google's signature yet: that needs a server, and arrives with the database
-(see accounts-and-venues.md). Until then an account holds only this phone's own settings.
+and email and guest keep working. Without the accounts server, Etí checks the ID token's audience,
+issuer and expiry on the phone only. With the server (accounts-server.md, step 3), the server also
+checks Google's signature against Google's published keys before it signs anyone in.
 
-The Android app signs in natively and needs a second client ID of type Android; see native-batch.md.
+The Android app signs in through Android's own Google sheet and needs a second client ID, of type
+Android, in the same Google Cloud project: package `com.teshlabs.eti` and the SHA-1 of the fixed debug key
+(`keytool -list -v -keystore eti-debug.jks -alias etidebug`, see android-signing.md). That ID is not typed
+anywhere in Etí: Google only checks that it exists. The app still passes the web client ID, so the token's
+audience is the web client ID on both web and Android.

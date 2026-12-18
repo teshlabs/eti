@@ -36,11 +36,11 @@
     min-height: 44px;
     min-width: 44px;
     padding: 0 var(--s4);
-    border-radius: var(--r-md);
-    border: 1px solid var(--faint);
+    border-radius: var(--r-pill);
+    border: 1.5px solid color-mix(in srgb, var(--text) 24%, transparent);
     background: transparent;
     color: var(--text);
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
     display: inline-flex;
     align-items: center;
@@ -63,7 +63,7 @@
     background: var(--base);
     color: var(--text);
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -73,8 +73,8 @@
     flex: none;
     width: 44px;
     height: 44px;
-    border: 1px solid var(--faint);
-    border-radius: var(--r-md);
+    border: 1.5px solid color-mix(in srgb, var(--text) 24%, transparent);
+    border-radius: var(--r-pill);
     background: transparent;
     color: var(--text);
     font-size: 20px;

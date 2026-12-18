@@ -114,13 +114,13 @@
   "stepLimitDb": 3,
   "specSource": [
     "https://www.zzounds.com/item--BEHX1204USB",
-    "https://www.behringer.com/en/products/0601-ACW"
+    "https://www.behringer.com/en/products/0601-ACW",
+    "https://www.manualsdir.com/manuals/54675/behringer-xenyx.html?page=12"
   ],
   "todo": [
-    "The 3-band EQ is +/-15 dB, but the source does not give the LOW, MID and HIGH frequencies. They are stand-ins and fixability is capped at 0.6 until another source is cited."
+    "The figures are from the Xenyx 1204/1204FX manual (Low 80 Hz, Mid 2.5 kHz, High 12 kHz, all +/-15 dB, mono and stereo channels). Confirm the 802, 1002 and 1202 use the same corners."
   ],
   "notes": "75 Hz low cut and a one-knob compressor on the mono channels.",
-  "rangesUnsourced": true,
   "oneKnob": {
     "comp": {
       "name": "one-knob compressor"

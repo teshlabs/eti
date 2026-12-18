@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { checkForUpdate, isNewerVersion, nativeSatisfies, type UpdaterLike } from "./self-update";
+import { checkForUpdate, isNewerVersion, nativeManifestFetcher, nativeSatisfies, type UpdaterLike } from "./self-update";
 
 const ORIGIN = "https://eti.teshlabs.workers.dev";
 const MANIFEST_URL = `${ORIGIN}/updates/manifest.json`;
@@ -42,6 +42,11 @@ describe("nativeSatisfies", () => {
   });
   it("ignores a prerelease suffix on either side", () => {
     expect(nativeSatisfies("0.0.0-debug.483", "0.0.0")).toBe(true);
+  });
+  it("reads a release APK named after its tag, and holds back the APKs from before the native batch", () => {
+    expect(nativeSatisfies("v1.0.0", "1.0.0")).toBe(true);
+    expect(nativeSatisfies("1.0.0-debug.90", "1.0.0")).toBe(true);
+    expect(nativeSatisfies("0.0.0-debug.89", "1.0.0")).toBe(false);
   });
 });
 
@@ -176,5 +181,50 @@ describe("checkForUpdate", () => {
   it("rejects a malformed file list as an unexpected manifest", async () => {
     const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest: fakeFetch(withFiles([{ file_name: 1 }])), updater: fakeUpdater() });
     expect(result.outcome).toBe("check-failed");
+  });
+  // The plugin reports built-in code under the APK's own name, which any dated version beats.
+  const apkNamed = () =>
+    fakeUpdater({ current: vi.fn(async () => ({ bundle: { id: "builtin", version: "1.0.0-debug.90", checksum: "" }, native: "1.0.0-debug.90" })) });
+
+  it("keeps an APK's built-in code when it is newer than production, instead of swapping in older code", async () => {
+    const updater = apkNamed();
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest: fakeFetch(withFiles(files)), updater, builtinVersion: "202601030000-ccccccc" });
+    expect(result).toEqual({ outcome: "up-to-date", version: "202601030000-ccccccc" });
+    expect(updater.download).not.toHaveBeenCalled();
+  });
+
+  it("updates an APK's built-in code when production is newer", async () => {
+    const updater = apkNamed();
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest: fakeFetch(withFiles(files)), updater, builtinVersion: "202601010000-aaaaaaa" });
+    expect(result.outcome).toBe("update-queued");
+  });
+
+  it("compares a downloaded bundle by its own version, not the built-in one", async () => {
+    const updater = fakeUpdater({ current: vi.fn(async () => ({ bundle: { id: "abc", version: "202601020000-bbbbbbb", checksum: "" }, native: "1.0.0" })) });
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest: fakeFetch(withFiles(files)), updater, builtinVersion: "209901010000-zzzzzzz" });
+    expect(result).toEqual({ outcome: "up-to-date", version: "202601020000-bbbbbbb" });
+  });
+});
+
+describe("nativeManifestFetcher", () => {
+  const body = { version: "202601020000-bbbbbbb", url: `${ORIGIN}/updates/x.zip`, checksum: "abc", minNativeVersion: "1.0.0" };
+
+  it("reads the manifest through native HTTP and queues the update", async () => {
+    const get = vi.fn(async () => ({ status: 200, data: body }));
+    const updater = fakeUpdater();
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest: nativeManifestFetcher({ get }), updater });
+    expect(result.outcome).toBe("update-queued");
+    expect(get).toHaveBeenCalledWith(expect.objectContaining({ url: MANIFEST_URL }));
+  });
+
+  it("parses a JSON body that comes back as a string", async () => {
+    const fetcher = nativeManifestFetcher({ get: async () => ({ status: 200, data: JSON.stringify(body) }) });
+    const response = await fetcher(MANIFEST_URL);
+    expect(await response.json()).toEqual(body);
+  });
+
+  it("reports a failed check on a non-2xx status", async () => {
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest: nativeManifestFetcher({ get: async () => ({ status: 404, data: "" }) }), updater: fakeUpdater() });
+    expect(result).toEqual({ outcome: "check-failed", reason: "manifest request failed: 404" });
   });
 });

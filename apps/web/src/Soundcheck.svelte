@@ -1,13 +1,15 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
   import { reliabilityNote, roomFindings, type PhoneCheckResult } from "@eti/engine";
-  import { startCapture, FAILURE_MESSAGES, classifyFailure, type LiveCapture } from "./lib/capture";
+  import { startCapture, failureMessage, type LiveCapture } from "./lib/capture";
   import { runPhoneCheck, type PhoneCheckStep } from "./lib/phone-check-run";
   import { measuredRoom, roomStatus, skippedRoom, type RoomRecord } from "./lib/room-store";
   import { createWorkerMeasure } from "./lib/room-worker-client";
   import { runListening, runSelfPlayed, type SoundcheckOutcome, type SoundcheckProgress } from "./lib/soundcheck-flow";
   import { soundcheckWav } from "./lib/soundcheck-file";
-  import { createWebAudioIo } from "./lib/web-audio-io";
+  import { saveFile } from "./lib/share-file";
+  import { createSpeaker } from "./lib/speaker";
+  import { audioIoFor } from "./lib/tap-audio-io";
   import { ActionBar, Banner, Button, SectionHeader, Steps, TopBar } from "./ui";
 
   let {
@@ -44,10 +46,10 @@
   async function ensureCapture(): Promise<LiveCapture | null> {
     if (capture) return capture;
     try {
-      capture = await startCapture({ needsAudioGraph: true });
+      capture = await startCapture();
       return capture;
     } catch (error) {
-      problem = FAILURE_MESSAGES[classifyFailure(error)];
+      problem = failureMessage(error);
       return null;
     }
   }
@@ -57,7 +59,7 @@
     const c = await ensureCapture();
     if (!c) return;
     phoneStep = "listening";
-    phone = await runPhoneCheck(c, createWebAudioIo(c), (step) => (phoneStep = step));
+    phone = await runPhoneCheck(c, audioIoFor(c, () => createSpeaker()), (step) => (phoneStep = step));
   }
 
   async function learnRoom(): Promise<void> {
@@ -66,7 +68,7 @@
     if (!c) return;
     roomRun = "running";
     progress = { stage: mode === "self" ? "playing" : "listening", pass: null, fraction: 0, message: mode === "self" ? "Starting the tone" : "Waiting for the tone" };
-    const io = createWebAudioIo(c);
+    const io = audioIoFor(c, () => createSpeaker());
     const onProgress = (p: SoundcheckProgress): void => {
       progress = p;
     };
@@ -83,12 +85,7 @@
 
   function saveToneFile(): void {
     const { bytes } = soundcheckWav(48000);
-    const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "audio/wav" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "eti-room-tone.wav";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    saveFile(new Blob([bytes as BlobPart], { type: "audio/wav" }), "eti-room-tone.wav");
   }
 
   function skip(): void {
@@ -105,11 +102,14 @@
 </script>
 
 <div class="page soundcheck">
-  <TopBar title="Soundcheck" onback={onBack}>
+  <TopBar onback={onBack}>
     {#snippet right()}<Steps step={3} />{/snippet}
   </TopBar>
 
-  <p class="t-body dim">First we check the phone, then we learn your room.</p>
+  <header class="stack">
+    <h1 class="t-title">Check the room</h1>
+    <p class="t-body dim">First we check the phone, then we learn your room.</p>
+  </header>
 
   <section class="panel block">
     <div class="line">
@@ -119,7 +119,7 @@
     <svg class="map" width="100%" viewBox="0 0 318 120" role="img" aria-label="Stand in the middle seats, two thirds of the way back, phone at head height">
       <rect x="1" y="1" width="316" height="118" rx="8" fill="none" stroke="var(--line)" />
       <rect x="99" y="8" width="120" height="16" rx="3" fill="var(--raised)" />
-      <text x="159" y="20" text-anchor="middle" fill="var(--dim)" font-size="10" font-family="Archivo, Arial">Stage</text>
+      <text x="159" y="20" text-anchor="middle" fill="var(--dim)" font-size="10" font-family="Bricolage Grotesque, Arial">Stage</text>
       <rect x="20" y="10" width="18" height="18" rx="2" fill="var(--track)" />
       <rect x="280" y="10" width="18" height="18" rx="2" fill="var(--track)" />
       <g fill="var(--raised)">
@@ -203,14 +203,14 @@
 </div>
 
 <ActionBar>
-  <Button variant="quiet" full={false} onclick={skip}>Skip the room check</Button>
+  <Button variant="quiet" full={false} onclick={skip}>Skip check</Button>
   <Button variant="primary" onclick={onStartListening}>Start listening</Button>
 </ActionBar>
 
 <style>
   .block { display: grid; gap: var(--s3); padding: var(--s4); }
   .line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); }
-  .state { font-size: 14px; font-weight: 600; }
+  .state { font-size: 14px; font-weight: 600; white-space: nowrap; }
   .state.warn { color: var(--warn); }
   .state.dim { font-weight: 400; }
   p { margin: 0; }
@@ -218,7 +218,7 @@
   .checks li { display: flex; gap: var(--s3); align-items: flex-start; }
   .tick {
     flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-    background: var(--goodSoft); color: var(--good); font-weight: 700; font-size: 14px;
+    background: var(--goodSoft); color: var(--good); font-weight: 600; font-size: 14px;
   }
   .tick.fail { background: var(--warnSoft); color: var(--warn); }
   .tick.unknown { background: var(--raised); color: var(--dim); }

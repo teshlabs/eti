@@ -3,7 +3,7 @@
   import type { LiveCapture } from "./lib/capture";
   import { openDb } from "./lib/db";
   import { formatDuration, formatSize, sessionSeconds } from "./lib/format-recording";
-  import { startRecording, type ActiveRecording } from "./lib/recorder";
+  import { startRecording, startTapRecording, type ActiveRecording } from "./lib/recorder";
   import {
     LABELS,
     createRecordingStore,
@@ -13,6 +13,8 @@
     type RecordingStore,
     type SessionRecord,
   } from "./lib/recordings";
+  import { browserDownload } from "./lib/report-share";
+  import { nativeFiles, shareFile } from "./lib/share-file";
   import { Banner, Button } from "./ui";
 
   let { capture }: { capture: LiveCapture | null } = $props();
@@ -44,19 +46,23 @@
       store = createRecordingStore(await openDb());
       await refresh();
     } catch {
-      message = "This browser cannot keep recordings on the phone.";
+      message = "Etí cannot keep recordings on this phone. Free some space and try again.";
     }
   });
 
   onDestroy(() => clearInterval(ticker));
 
   async function start(): Promise<void> {
-    if (!capture || !capture.context || !capture.source || !store) return;
+    if (!capture || !store) return;
     message = "";
     try {
       // Ask the browser not to clear a long recording when space runs short.
       await navigator.storage?.persist?.();
-      active = await startRecording({ context: capture.context, source: capture.source }, store, label);
+      // The browser keeps its audio-graph recorder; the Android app, which has no audio graph, records from the tap.
+      active =
+        capture.context && capture.source
+          ? await startRecording({ context: capture.context, source: capture.source }, store, label)
+          : await startTapRecording(capture, store, label);
       wakeLock = (await navigator.wakeLock?.request("screen").catch(() => null)) ?? null;
       seconds = 0;
       ticker = setInterval(() => {
@@ -89,13 +95,12 @@
     if (!plan) return;
     try {
       const blob = await store.buildPart(session.id, plan);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = fileName(session, plan.part, plan.parts);
-      link.click();
-      // Give the browser time to start the save before the link is released.
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      // The share sheet in the app and in Chrome (pick Google Drive to send it to the bench), a download elsewhere.
+      await shareFile(blob, fileName(session, plan.part, plan.parts), "Etí recording", {
+        native: nativeFiles(),
+        navigator,
+        download: browserDownload,
+      });
     } catch {
       message = "Could not prepare that file. Try again.";
     }
@@ -115,7 +120,7 @@
   const labelText = (value: RecordingLabel): string => LABELS.find((l) => l.value === value)?.text ?? value;
 </script>
 
-{#if capture && capture.context}
+{#if capture}
   <section class="panel block">
     <h2 class="t-card">Record this session</h2>
     {#if active}
@@ -152,7 +157,7 @@
         {:else}
           {#each plans as plan, index (plan.part)}
             <Button variant="secondary" onclick={() => download(session, index)}>
-              Save {plans.length > 1 ? `part ${plan.part} of ${plan.parts}` : "file"}
+              Share {plans.length > 1 ? `part ${plan.part} of ${plan.parts}` : "file"}
               ({formatSize(plan.endSample - plan.startSample)})
             </Button>
           {/each}

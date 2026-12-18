@@ -31,6 +31,12 @@ export interface MlpHeadMeta {
    * rules' reading was worth more than the head's. Absent: the head decides every entry it has.
    */
   rulesFor?: string[];
+  /**
+   * Round 4's music head only: the entries it decides when it runs beside the church head, chosen on
+   * real-music selection clips by training/scripts/music_head.py. Every other entry keeps the reading
+   * it had. Absent or empty: the head decides nothing, so loading it changes nothing.
+   */
+  takes?: string[];
 }
 
 export interface MlpHead {

@@ -111,21 +111,31 @@ describe("chip count", () => {
   });
 });
 
-describe("tab change: a spring cross-fade with an 8 px rise", () => {
+describe("tab change: a fade-through with no overlap", () => {
   const node = document.createElement("div");
-  it("fades in while rising 8 px, and fades out in place, both on the spring's own duration", () => {
+  it("the old tab is fully gone before the new one starts to show", () => {
+    const out = tabLeave(node, { reduced: false });
     const enter = tabEnter(node, { reduced: false });
-    expect(enter.duration).toBeGreaterThan(100);
-    expect(enter.duration).toBeLessThan(500);
-    expect(enter.css(0, 1)).toBe("opacity: 0; transform: translateY(8px)");
-    expect(enter.css(1, 0)).toBe("opacity: 1; transform: translateY(0px)");
-    expect(tabLeave(node, { reduced: false }).css(0.5, 0.5)).toBe("opacity: 0.5");
+    expect(out.delay + out.duration).toBeLessThanOrEqual(enter.delay);
+    // During its delay the new tab is held at its first frame, which must be invisible.
+    expect(enter.css(0, 1)).toContain("opacity: 0");
+    expect(out.css(0, 1)).toBe("opacity: 0");
   });
-  it("with reduced motion, both are a fade of at most 150 ms and never move", () => {
+  it("is short enough to feel instant: 300 ms end to end, about 18 frames at 60 fps", () => {
+    const enter = tabEnter(node, { reduced: false });
+    expect(enter.delay + enter.duration).toBeLessThanOrEqual(300);
+  });
+  it("the new tab only grows slightly into place and never slides", () => {
+    const enter = tabEnter(node, { reduced: false });
+    expect(enter.css(0, 1)).toBe("opacity: 0; transform: scale(0.9850)");
+    expect(enter.css(1, 0)).toBe("opacity: 1; transform: scale(1.0000)");
+    expect(enter.css(0.5, 0.5)).not.toContain("translate");
+  });
+  it("with reduced motion the switch is instant", () => {
     for (const make of [tabEnter, tabLeave]) {
       const t = make(node, { reduced: true });
-      expect(t.duration).toBeLessThanOrEqual(150);
-      expect(t.css(0.5, 0.5)).not.toContain("transform");
+      expect(t.duration).toBe(0);
+      expect(t.delay).toBe(0);
     }
   });
 });

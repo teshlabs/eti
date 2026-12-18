@@ -5,8 +5,9 @@
    * so it is calm and never distracting. It is the one moving thing on a quiet Live screen. Bars move
    * by scale only. Paused (not listening) it holds still and says so.
    */
-  let { bars = null, active = true, word = "Listening" }: { bars?: readonly number[] | null; active?: boolean; word?: string } = $props();
-  const COUNT = 20;
+  // `count` sets how many bars: 20 as the centre of a screen, a handful as a small sign beside a title.
+  let { bars = null, active = true, word = "Listening", count = 20 }: { bars?: readonly number[] | null; active?: boolean; word?: string; count?: number } = $props();
+  const COUNT = $derived(Math.max(3, Math.round(count)));
   const heights = $derived(Array.from({ length: COUNT }, (_, i) => {
     if (!bars || bars.length === 0) return 0.28;
     const v = bars[Math.min(bars.length - 1, Math.floor((i / COUNT) * bars.length))] ?? 0;
@@ -41,11 +42,13 @@
     flex: 1;
     height: 32px;
     border-radius: 2px;
-    background: var(--dim);
+    /* Green while the phone hears the room: colour here means "listening, all well". */
+    background: var(--good);
     transform-origin: center;
     transition: transform 0.28s var(--ease-out);
   }
   .idle .b {
+    background: var(--dim);
     animation: breathe 3.6s ease-in-out infinite;
   }
   .paused .b {
@@ -53,7 +56,7 @@
     animation: none;
   }
   .word {
-    font-weight: 600;
+    font-weight: 500;
     color: var(--dim);
   }
   @keyframes breathe {

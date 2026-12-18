@@ -1,0 +1,355 @@
+<!doctype html>
+<!--
+  Round 4 design directions. Three genuinely different looks for the same four screens (Home, Live with a
+  fix, Live with feedback, the service report), each in a dark and a light theme, at 412 px. The words and
+  the structure are the app's own; only the look changes. Rendered by shoot.mjs in CI.
+  Fonts: Onest, Geist Mono, Chivo, Chivo Mono, Bricolage Grotesque, Hanken Grotesk, all SIL OFL 1.1,
+  from Fontsource (see docs/design-v4.md, "Licences").
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Etí round 4 directions</title>
+<style>
+@font-face { font-family: "Onest"; src: url(fonts/onest-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url(fonts/geist-mono-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Chivo"; src: url(fonts/chivo-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Chivo Mono"; src: url(fonts/chivo-mono-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Bricolage"; src: url(fonts/bricolage-grotesque-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "Hanken"; src: url(fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #808080; font-family: system-ui; padding: 24px; }
+#board { display: flex; flex-direction: column; gap: 32px; background: #8a8a86; padding: 24px; }
+.row { display: flex; gap: 24px; align-items: flex-start; padding: 24px; background: #77776f; }
+.row > h2 { writing-mode: vertical-rl; transform: rotate(180deg); font: 600 18px system-ui; color: #fff; }
+
+/* ---------- shared phone frame ---------- */
+.phone { width: 412px; height: 892px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--base); color: var(--text); font-family: var(--font); font-feature-settings: "tnum" 1; -webkit-font-smoothing: antialiased; }
+.phone .scroll { flex: 1; overflow: hidden; padding: 8px var(--pad) 24px; display: flex; flex-direction: column; gap: var(--gap); }
+.phone svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: var(--stroke, 1.75); stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.statusbar { height: 32px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font: 600 13px var(--font); color: var(--text); opacity: .8; }
+.tabs { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px calc(10px); border-top: var(--tabline); background: var(--tabbg); }
+.tab { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; color: var(--faint); font: 500 12px var(--font); }
+.tab.on { color: var(--text); }
+.btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; width: 100%; border: 0; font: var(--btnfont); }
+.list { list-style: none; display: flex; flex-direction: column; }
+.sr { position: absolute; left: -9999px; }
+
+/* =========================================================================================
+   A. QUIET ROOM: graphite and bone. Colour only ever means something (good, watch, act).
+   ========================================================================================= */
+.A { --font: "Onest", system-ui; --mono: "Geist Mono", monospace; --pad: 20px; --gap: 16px; --r: 22px; --btnfont: 600 17px/1 var(--font); }
+.A.dark { --base: #121110; --surface: #1a1917; --raised: #23211e; --line: rgba(236,230,218,.09); --text: #ece6da; --dim: #a8a196; --faint: #77716a;
+  --primary: #ece6da; --onPrimary: #161513; --good: #7fcf9a; --warn: #e8b45a; --danger: #ff6b5e; --goodSoft: rgba(127,207,154,.13); --warnSoft: rgba(232,180,90,.14); --dangerSoft: rgba(255,107,94,.16);
+  --track: #2c2a26; --tabbg: #121110; --tabline: 1px solid rgba(236,230,218,.07); --shadow: none; }
+.A.light { --base: #ede8de; --surface: #f8f5ef; --raised: #fffdf9; --line: rgba(26,25,23,.08); --text: #1a1917; --dim: #5e5a53; --faint: #8b867d;
+  --primary: #1a1917; --onPrimary: #f8f5ef; --good: #1f7a45; --warn: #9a6200; --danger: #c2321f; --goodSoft: rgba(31,122,69,.10); --warnSoft: rgba(154,98,0,.10); --dangerSoft: rgba(194,50,31,.10);
+  --track: #ddd7cc; --tabbg: #ede8de; --tabline: 1px solid rgba(26,25,23,.07); --shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 1px 2px rgba(40,30,10,.06), 0 6px 18px -8px rgba(40,30,10,.14); }
+.A::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .05; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>"); }
+.A .top { display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
+.A .eyebrow { font: 500 13px/1.3 var(--font); color: var(--dim); letter-spacing: .01em; }
+.A .venue { display: inline-flex; align-items: center; gap: 6px; font: 600 15px var(--font); color: var(--text); }
+.A h1 { font: 600 34px/1.08 var(--font); letter-spacing: -.025em; }
+.A h1.ans { font-size: 32px; line-height: 1.12; }
+.A .lead { font: 400 16px/1.45 var(--font); color: var(--dim); }
+.A .card { background: var(--surface); border-radius: var(--r); padding: 20px; box-shadow: var(--shadow); border: 1px solid var(--line); }
+.A .btn.primary { background: var(--primary); color: var(--onPrimary); border-radius: 999px; }
+.A .btn.second { background: transparent; color: var(--text); border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--line), inset 0 0 0 1.5px color-mix(in srgb, var(--text) 18%, transparent); }
+.A .btn.act { background: var(--danger); color: #1b0a08; border-radius: 999px; font-size: 18px; min-height: 64px; }
+.A.light .btn.act { color: #fff; }
+.A .sect { font: 600 13px var(--font); color: var(--dim); margin: 8px 4px 0; }
+.A .rowi { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--line); font: 400 15.5px/1.4 var(--font); }
+.A .rowi:first-child { border-top: 0; padding-top: 2px; }
+.A .num-dot { width: 24px; height: 24px; border-radius: 50%; background: var(--raised); color: var(--dim); font: 600 12px/24px var(--font); text-align: center; flex: none; border: 1px solid var(--line); }
+.A .pill { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--raised); border: 1px solid var(--line); font: 600 14px var(--font); }
+.A .listen { display: inline-flex; align-items: flex-end; gap: 3px; height: 18px; }
+.A .listen i { width: 3px; border-radius: 2px; background: var(--good); }
+.A .state { display: inline-flex; align-items: center; gap: 8px; font: 600 13px var(--font); letter-spacing: .02em; }
+.A .state .dot { width: 8px; height: 8px; border-radius: 50%; }
+.A .where { display: grid; grid-template-columns: 64px 1fr; gap: 10px 12px; font: 400 15px/1.4 var(--font); margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.A .where dt { color: var(--faint); font-weight: 500; }
+.A .meters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.A .meter { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow); }
+.A .meter .k { font: 500 13px var(--font); color: var(--dim); }
+.A .meter .v { font: 600 18px/1.15 var(--font); letter-spacing: -.01em; }
+.A .bar { position: relative; height: 8px; border-radius: 99px; background: var(--track); overflow: hidden; }
+.A .bar .zone { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--text) 14%, transparent); }
+.A .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
+.A .bar .tick { position: absolute; top: -3px; bottom: -3px; width: 3px; border-radius: 2px; background: var(--text); }
+.A .foot { display: flex; justify-content: space-between; align-items: center; color: var(--dim); font: 500 14px var(--font); padding: 4px 4px 0; }
+.A .switch { width: 44px; height: 26px; border-radius: 99px; background: var(--track); position: relative; }
+.A .switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--dim); }
+.A .alarm { position: absolute; inset: 0; background: color-mix(in srgb, var(--danger) 12%, var(--base)); display: flex; flex-direction: column; }
+.A .alarm .scroll { justify-content: flex-start; }
+.A .ring { display: flex; flex-direction: column; gap: 12px; }
+.A .spec { height: 132px; position: relative; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.A .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.A .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: var(--shadow); }
+.A .stat b { display: block; font: 600 26px/1.1 var(--font); letter-spacing: -.02em; }
+.A .stat span { font: 400 13.5px/1.35 var(--font); color: var(--dim); }
+
+/* =========================================================================================
+   B. DESK: an instrument panel. Engraved panels, mono labels, segment meters, one cue colour.
+   ========================================================================================= */
+.B { --font: "Chivo", system-ui; --mono: "Chivo Mono", monospace; --pad: 16px; --gap: 12px; --btnfont: 700 15px/1 var(--mono); --stroke: 2; }
+.B.dark { --base: #0b0d0d; --surface: #141817; --raised: #1b201f; --line: #2a302e; --text: #e8ecea; --dim: #95a09c; --faint: #5f6966; --cue: #39d0bb; --onCue: #04120f;
+  --good: #46d46a; --warn: #f2c230; --danger: #ff4a3d; --track: #202624; --tabbg: #0b0d0d; --tabline: 1px solid #2a302e; }
+.B.light { --base: #dfe2df; --surface: #eef0ed; --raised: #f7f8f6; --line: #b9bfbb; --text: #101413; --dim: #4a5451; --faint: #7a8380; --cue: #007a6b; --onCue: #ffffff;
+  --good: #11853a; --warn: #9a6a00; --danger: #c41f12; --track: #cfd4d0; --tabbg: #dfe2df; --tabline: 1px solid #b9bfbb; }
+.B .top { display: flex; align-items: center; justify-content: space-between; min-height: 48px; border-bottom: 1px solid var(--line); margin: 0 calc(var(--pad) * -1); padding: 0 var(--pad); }
+.B .lbl { font: 500 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.B h1 { font: 800 30px/1.08 var(--font); letter-spacing: -.02em; }
+.B .lead { font: 400 15px/1.45 var(--font); color: var(--dim); }
+.B .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 14px; box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 6%, transparent); }
+.B .btn { border-radius: 4px; letter-spacing: .08em; text-transform: uppercase; }
+.B .btn.primary { background: var(--cue); color: var(--onCue); }
+.B .btn.second { background: var(--raised); color: var(--text); border: 1px solid var(--line); }
+.B .btn.act { background: var(--danger); color: #fff; min-height: 64px; }
+.B .rowi { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); font: 400 15px/1.4 var(--font); }
+.B .rowi:first-child { border-top: 0; padding-top: 2px; }
+.B .rowi b { font: 500 12px/20px var(--mono); color: var(--cue); }
+.B .chip { font: 600 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; border: 1px solid var(--line); border-radius: 3px; padding: 9px 10px; background: var(--raised); }
+.B .led { width: 9px; height: 9px; border-radius: 2px; display: inline-block; box-shadow: 0 0 8px currentColor; background: currentColor; }
+.B .where { display: grid; grid-template-columns: 70px 1fr; gap: 8px 10px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); font: 400 14.5px/1.4 var(--font); }
+.B .where dt { font: 500 11px/20px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.B .strips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.B .strip { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.B .segs { display: flex; flex-direction: column-reverse; gap: 3px; width: 22px; }
+.B .segs i { height: 7px; border-radius: 1px; background: var(--track); }
+.B .strip .v { font: 600 12px var(--mono); text-align: center; }
+.B .foot { display: flex; justify-content: space-between; align-items: center; font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); padding-top: 4px; }
+.B .switch { width: 46px; height: 24px; border-radius: 3px; background: var(--track); border: 1px solid var(--line); position: relative; }
+.B .switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 16px; border-radius: 2px; background: var(--dim); }
+.B .alarm { position: absolute; inset: 0; background: var(--base); display: flex; flex-direction: column; box-shadow: inset 0 0 0 6px var(--danger); }
+.B .spec { height: 140px; position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 100% 28px, 47px 100%; }
+.B .stats { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+.B .stat { padding: 12px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.B .stat:nth-child(2n) { border-right: 0; } .B .stat:nth-child(n+3) { border-bottom: 0; }
+.B .stat b { display: block; font: 600 24px/1.1 var(--mono); }
+.B .stat span { font: 500 10.5px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+
+/* =========================================================================================
+   C. DAYLIGHT: soft, friendly and roomy, with one brand colour (plum) and big headline type.
+   ========================================================================================= */
+.C { --font: "Hanken", system-ui; --display: "Bricolage", system-ui; --pad: 22px; --gap: 18px; --btnfont: 700 17px/1 var(--font); }
+.C.light { --base: #f6f1ec; --surface: #ffffff; --raised: #efe7f3; --line: rgba(60,30,70,.08); --text: #20162a; --dim: #6a5f72; --faint: #998ea0; --brand: #5d2e84; --onBrand: #fff; --brandSoft: #ece2f4;
+  --good: #217a4b; --warn: #9b5c00; --danger: #c2322b; --goodSoft: #e3f2e8; --warnSoft: #f8ecd8; --dangerSoft: #fbe3e0; --track: #ebe3ef; --tabbg: #ffffff; --tabline: 0; --shadow: 0 2px 6px rgba(60,30,70,.05), 0 16px 32px -16px rgba(60,30,70,.18); }
+.C.dark { --base: #17121c; --surface: #221a29; --raised: #2d2335; --line: rgba(240,225,250,.08); --text: #f4eef8; --dim: #b6a9c0; --faint: #84778e; --brand: #c9a2ec; --onBrand: #1d1027; --brandSoft: #3a2a49;
+  --good: #7fd8a4; --warn: #f0b75c; --danger: #ff7b6e; --goodSoft: rgba(127,216,164,.14); --warnSoft: rgba(240,183,92,.14); --dangerSoft: rgba(255,123,110,.15); --track: #33293b; --tabbg: #1d1723; --tabline: 0; --shadow: 0 16px 32px -16px rgba(0,0,0,.6); }
+.C .top { display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
+.C h1 { font: 700 36px/1.04 var(--display); letter-spacing: -.035em; }
+.C h1.ans { font-size: 34px; }
+.C .lead { font: 400 16.5px/1.5 var(--font); color: var(--dim); }
+.C .card { background: var(--surface); border-radius: 28px; padding: 22px; box-shadow: var(--shadow); }
+.C .btn { border-radius: 999px; min-height: 58px; }
+.C .btn.primary { background: var(--brand); color: var(--onBrand); }
+.C .btn.second { background: var(--brandSoft); color: var(--text); }
+.C .btn.act { background: var(--danger); color: #fff; min-height: 64px; }
+.C .tag { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; font: 700 13px var(--font); }
+.C .rowi { display: flex; gap: 14px; padding: 12px 0; font: 500 16px/1.4 var(--font); }
+.C .rowi .n { width: 30px; height: 30px; border-radius: 10px; background: var(--brandSoft); color: var(--brand); font: 800 14px/30px var(--font); text-align: center; flex: none; }
+.C .where { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; font: 400 15.5px/1.45 var(--font); color: var(--dim); }
+.C .where b { color: var(--text); font-weight: 700; }
+.C .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.C .tile { border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-height: 112px; justify-content: space-between; }
+.C .tile .k { font: 600 14px var(--font); opacity: .8; }
+.C .tile .v { font: 700 22px/1.1 var(--display); letter-spacing: -.02em; }
+.C .foot { display: flex; justify-content: space-between; align-items: center; font: 600 15px var(--font); color: var(--brand); }
+.C .switch { width: 48px; height: 28px; border-radius: 99px; background: var(--track); position: relative; }
+.C .switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.C .alarm { position: absolute; inset: 0; background: var(--danger); color: #fff; display: flex; flex-direction: column; --text: #fff; --dim: rgba(255,255,255,.82); }
+.C .alarm .card { background: rgba(255,255,255,.14); box-shadow: none; color: #fff; }
+.C .alarm .btn.act { background: #fff; color: #9e1f19; }
+.C .spec { height: 130px; position: relative; border-radius: 22px; background: rgba(255,255,255,.12); overflow: hidden; }
+.C .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.C .stat { background: var(--surface); border-radius: 22px; padding: 16px; box-shadow: var(--shadow); }
+.C .stat b { display: block; font: 700 30px/1 var(--display); letter-spacing: -.03em; color: var(--brand); }
+.C .stat span { font: 500 14px/1.35 var(--font); color: var(--dim); }
+</style>
+</head>
+<body>
+<div id="board"></div>
+<script>
+// Icons drawn for Etí on a 24 px grid with round ends (no icon set).
+const P = {
+  live: "M3 12h3l3-7 4 14 3-9 2 2h3", setup: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4",
+  learn: "M4 5h7a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4zM20 5h-4a3 3 0 0 0-3 3", reports: "M5 20V10M10 20V4M15 20v-7M20 20v-4",
+  down: "M12 5v14M6 13l6 6 6-6", chevron: "M9 6l6 6-6 6", caret: "M7 10l5 5 5-5", play: "M8 5.5v13l10.5-6.5z", check: "M5 12.5l4.2 4.2L19 7",
+  room: "M3 19h18M5 19V9l7-5 7 5v10M10 19v-5h4v5", share: "M12 4v11M7.5 8.5 12 4l4.5 4.5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4",
+};
+const ic = (n) => `<svg class="i" viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
+const mark = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 512 512" style="flex:none"><g fill="none" stroke="currentColor" stroke-width="34" stroke-linecap="round"><path d="M176 360V188a80 80 0 0 1 160 0v28"/><path d="M336 216c0 56-40 64-40 112a56 56 0 0 1-56 56"/><path d="M256 188v68"/></g></svg>`;
+const status = `<div class="statusbar"><span>9:41</span><span>●●● 82%</span></div>`;
+const tabs = (on) => `<nav class="tabs">${[["live","Live"],["setup","Setup"],["learn","Learn"],["reports","Reports"]].map(([k,l]) => `<div class="tab ${k===on?"on":""}">${ic(k)}<span>${l}</span></div>`).join("")}</nav>`;
+const NEXT = ["Turn the bass guitar's low end down before the service starts.", "Worship reached 96 dB(A). Keep it under 92.", "Check the choir mics. One rang at 2.5 kHz."];
+
+// A level line for the report chart: 2 h service, worship loud stretch, sermon quieter.
+function levelPath(w, h) {
+  const pts = []; for (let i = 0; i <= 120; i++) { const t = i / 120; let db = 82 + 7 * Math.sin(t * 9) * (t < .45 ? 1 : .3) + (t > .3 && t < .4 ? 6 : 0) - (t > .5 && t < .85 ? 10 : 0) + Math.sin(i * 1.7) * 1.6; pts.push([t * w, h - ((db - 60) / 40) * h]); }
+  return pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+}
+function specPath(w, h, peakX) {
+  const pts = []; for (let i = 0; i <= 80; i++) { const x = i / 80 * w; const d = Math.abs(x - peakX); const v = .25 + .18 * Math.sin(i * .7) * Math.cos(i * .23) + (d < 30 ? (1 - d / 30) ** 2 * .7 : 0); pts.push([x, h - v * h]); }
+  return pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+}
+
+/* ---------------- A ---------------- */
+const A = {
+  home: () => `${status}<div class="scroll">
+    <div class="top"><span class="venue">${mark(26)} Grace Chapel ${ic("caret")}</span><span class="pill">Sunday service</span></div>
+    <div style="margin-top:8px"><p class="eyebrow">Behringer XR18 · room checked Sun 14 Dec</p><h1 style="margin-top:8px">Ready when the service starts.</h1></div>
+    <button class="btn primary">${ic("play")} Start listening</button>
+    <button class="btn second">Do the room check again</button>
+    <p class="sect">Before next Sunday</p>
+    <div class="card"><ul class="list">${NEXT.map((t, i) => `<li class="rowi"><span class="num-dot">${i + 1}</span><span>${t}</span></li>`).join("")}</ul></div>
+    <p class="sect">Last service</p>
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px"><div><div style="font:600 16px var(--font)">A good service. One ring caught.</div><div class="eyebrow" style="margin-top:4px">Sun 14 Dec · 2 h 05 min</div></div>${ic("chevron")}</div>
+  </div>${tabs("live")}`,
+  fix: () => `${status}<div class="scroll">
+    <div class="top"><div style="display:flex;gap:12px;align-items:center"><span class="listen"><i style="height:8px"></i><i style="height:16px"></i><i style="height:11px"></i><i style="height:14px"></i></span><span style="font:600 16px var(--font)">Sunday service</span></div><span class="pill">Worship ${ic("caret")}</span></div>
+    <div class="card" style="padding:22px">
+      <div class="state" style="color:var(--warn)"><span class="dot" style="background:var(--warn)"></span>Do this now</div>
+      <h1 class="ans" style="margin-top:12px">Bring the keyboard down a little.</h1>
+      <dl class="where"><dt>Where</dt><dd>Channel 7, Keyboard. Fader down about 3 dB.</dd><dt>Why</dt><dd>It is covering the main voice.</dd></dl>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:20px"><button class="btn primary">${ic("check")} I did it</button><button class="btn second">Show me where</button></div>
+    </div>
+    <div class="meters">
+      <div class="meter"><span class="k">How loud</span><span class="v">88 dB(A)</span><div class="bar"><div class="zone" style="left:45%;width:30%"></div><div class="tick" style="left:58%"></div></div><span class="k" style="color:var(--good)">In range for worship</span></div>
+      <div class="meter"><span class="k">The voice</span><span class="v">Covered</span><div class="bar"><div class="fill" style="width:38%;background:var(--warn)"></div></div><span class="k" style="color:var(--warn)">Keys on top of it</span></div>
+      <div class="meter"><span class="k">The band</span><span class="v">Keys too loud</span><div class="bar"><div class="fill" style="width:72%;background:var(--warn)"></div></div><span class="k">3 dB over</span></div>
+      <div class="meter"><span class="k">Low end</span><span class="v">Good</span><div class="bar"><div class="zone" style="left:35%;width:30%"></div><div class="tick" style="left:49%"></div></div><span class="k" style="color:var(--good)">Even</span></div>
+    </div>
+    <div class="card" style="padding:16px 20px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;justify-content:space-between;font:500 15px var(--font)"><span>Ears today</span><span style="color:var(--dim)">41% of a safe day</span></div><div class="bar"><div class="fill" style="width:41%;background:var(--text);opacity:.55"></div></div>
+      <div style="display:flex;justify-content:space-between;font:500 15px var(--font)"><span>Feedback watch</span><span style="color:var(--good)">Nothing ringing</span></div>
+    </div>
+    <div class="foot"><span>Why Etí says this</span><span style="display:flex;gap:10px;align-items:center">Show numbers <span class="switch"></span></span></div>
+  </div>${tabs("live")}`,
+  feedback: () => `<div class="alarm">${status}<div class="scroll">
+    <div class="top"><span style="font:600 16px var(--font)">Sunday service</span><span class="pill">Speaking ${ic("caret")}</span></div>
+    <div class="state" style="color:var(--danger);font-size:15px;margin-top:12px"><span class="dot" style="background:var(--danger);width:12px;height:12px;box-shadow:0 0 0 6px var(--dangerSoft)"></span>Feedback</div>
+    <h1 style="font-size:40px">Pull the pastor's mic down now.</h1>
+    <p class="lead" style="color:var(--text)">Channel 1, Pastor. Fader down 6 dB, then listen.</p>
+    <div class="ring"><div class="spec"><svg width="372" height="132" style="position:absolute;inset:0"><path d="${specPath(372, 120, 250)} L372 132 L0 132Z" fill="var(--dangerSoft)"/><path d="${specPath(372, 120, 250)}" fill="none" stroke="var(--danger)" stroke-width="2"/><line x1="250" x2="250" y1="0" y2="132" stroke="var(--danger)" stroke-dasharray="3 4"/></svg><span style="position:absolute;left:16px;top:14px;font:600 14px var(--font)">Ringing at 2.5 kHz</span><span style="position:absolute;left:16px;top:36px;font:400 13px var(--font);color:var(--dim)">Growing for 1.2 s</span></div></div>
+    <div style="flex:1"></div>
+    <button class="btn act">${ic("down")} I turned it down</button>
+    <button class="btn second">It has stopped</button>
+  </div>${tabs("live")}</div>`,
+  report: () => `${status}<div class="scroll">
+    <div class="top"><span class="eyebrow">Sun 14 Dec · 2 h 05 min</span><span style="font:600 16px var(--font)">Done</span></div>
+    <div><p class="eyebrow">Service report</p><h1 style="margin-top:8px;font-size:30px">A good service. One ring caught early.</h1><p class="lead" style="margin-top:10px">Worship ran loud for six minutes. Two of three fixes helped.</p></div>
+    <div class="stats"><div class="stat"><b>89</b><span>dB(A) average in worship</span></div><div class="stat"><b>2 of 3</b><span>fixes helped</span></div><div class="stat"><b>1</b><span>ring caught in 0.6 s</span></div><div class="stat"><b>38%</b><span>of a safe day for ears</span></div></div>
+    <div class="card" style="padding:16px"><svg width="338" height="120" viewBox="0 0 338 120"><rect x="0" y="22" width="152" height="30" fill="color-mix(in srgb, var(--text) 8%, transparent)" rx="4"/><rect x="170" y="50" width="118" height="30" fill="color-mix(in srgb, var(--text) 8%, transparent)" rx="4"/><path d="${levelPath(338, 100)}" fill="none" stroke="var(--text)" stroke-width="1.75"/><circle cx="118" cy="14" r="4" fill="var(--warn)"/></svg>
+      <div style="display:flex;gap:4px;margin-top:8px;font:500 12px var(--font);color:var(--dim)"><span style="flex:4.5">Worship</span><span style="flex:1.2">Prayer</span><span style="flex:3.6">Speaking</span><span style="flex:1.2">End</span></div></div>
+    <p class="sect">Before next Sunday</p>
+    <div class="card"><ul class="list">${NEXT.slice(0, 2).map((t, i) => `<li class="rowi"><span class="num-dot">${i + 1}</span><span>${t}</span></li>`).join("")}</ul></div>
+    <div style="display:flex;gap:10px"><button class="btn primary">${ic("share")} Share</button><button class="btn second">Save as PDF</button></div>
+  </div>${tabs("reports")}`,
+};
+
+/* ---------------- B ---------------- */
+const segs = (n, lit, colour) => `<div class="segs">${Array.from({ length: n }, (_, i) => `<i style="${i < lit ? `background:${typeof colour === "function" ? colour(i) : colour}` : ""}"></i>`).join("")}</div>`;
+const lvl = (i) => (i > 9 ? "var(--danger)" : i > 7 ? "var(--warn)" : "var(--good)");
+const B = {
+  home: () => `${status}<div class="scroll">
+    <div class="top"><span style="display:flex;gap:10px;align-items:center;font:800 16px var(--font)">${mark(24)} GRACE CHAPEL ${ic("caret")}</span><span class="chip">Sunday service</span></div>
+    <div class="panel"><p class="lbl">Desk · Room</p><p style="font:500 15px var(--mono);margin-top:8px">BEHRINGER XR18</p><p class="lead" style="margin-top:2px">Room checked Sun 14 Dec</p><div style="display:flex;gap:8px;margin-top:10px;align-items:center"><span class="led" style="color:var(--good)"></span><span class="lbl" style="color:var(--text)">Ready</span></div></div>
+    <button class="btn primary">${ic("play")} Start listening</button>
+    <button class="btn second">Room check</button>
+    <div class="panel"><p class="lbl" style="margin-bottom:8px">Before next Sunday</p><ul class="list">${NEXT.map((t, i) => `<li class="rowi"><b>0${i + 1}</b><span>${t}</span></li>`).join("")}</ul></div>
+    <div class="panel" style="display:flex;justify-content:space-between;align-items:center"><div><p class="lbl">Last service · 14 Dec · 2:05</p><p style="font:600 15px var(--font);margin-top:6px">A good service. One ring caught.</p></div>${ic("chevron")}</div>
+  </div>${tabs("live")}`,
+  fix: () => `${status}<div class="scroll">
+    <div class="top"><span style="display:flex;gap:10px;align-items:center"><span class="led" style="color:var(--good)"></span><span style="font:700 15px var(--font)">Sunday service</span></span><span class="chip">Worship ${ic("caret")}</span></div>
+    <div class="panel" style="border-left:4px solid var(--warn)">
+      <p class="lbl" style="color:var(--warn)">Do this now</p>
+      <h1 style="margin-top:10px">Bring the keyboard down a little.</h1>
+      <dl class="where"><dt>Where</dt><dd>CH 07 Keyboard. Fader −3 dB.</dd><dt>Why</dt><dd>It is covering the main voice.</dd></dl>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px"><button class="btn primary">I did it</button><button class="btn second">Show me</button></div>
+    </div>
+    <div class="strips">
+      <div class="strip"><span class="lbl">Level</span>${segs(12, 8, lvl)}<span class="v">88<br><span style="color:var(--dim)">dBA</span></span></div>
+      <div class="strip"><span class="lbl">Voice</span>${segs(12, 4, "var(--warn)")}<span class="v" style="color:var(--warn)">LOW</span></div>
+      <div class="strip"><span class="lbl">Band</span>${segs(12, 10, "var(--warn)")}<span class="v" style="color:var(--warn)">KEYS+</span></div>
+      <div class="strip"><span class="lbl">Low</span>${segs(12, 6, "var(--good)")}<span class="v" style="color:var(--good)">OK</span></div>
+    </div>
+    <div class="panel" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between"><span class="lbl">Ear dose</span><span style="font:600 13px var(--mono)">41%</span></div><div style="height:6px;background:var(--track);border-radius:1px"><div style="width:41%;height:100%;background:var(--cue)"></div></div><div style="display:flex;justify-content:space-between"><span class="lbl">Feedback watch</span><span style="display:flex;gap:8px;align-items:center;font:600 13px var(--mono);color:var(--good)"><span class="led"></span>CLEAR</span></div></div>
+    <div class="foot"><span>Why Etí says this</span><span style="display:flex;gap:8px;align-items:center">Numbers <span class="switch"></span></span></div>
+  </div>${tabs("live")}`,
+  feedback: () => `<div class="alarm">${status}<div class="scroll">
+    <div class="top"><span style="font:700 15px var(--font)">Sunday service</span><span class="chip">Speaking</span></div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:10px"><span class="led" style="color:var(--danger);width:14px;height:14px"></span><span style="font:700 14px var(--mono);letter-spacing:.14em;color:var(--danger)">FEEDBACK</span></div>
+    <h1 style="font-size:38px">Pull the pastor's mic down now.</h1>
+    <div class="panel"><dl class="where" style="margin:0;padding:0;border:0"><dt>Where</dt><dd>CH 01 Pastor. Fader −6 dB.</dd><dt>Ring</dt><dd>2.5 kHz, growing for 1.2 s</dd></dl></div>
+    <div class="spec"><svg width="380" height="140" style="position:absolute;inset:0"><path d="${specPath(380, 128, 258)}" fill="none" stroke="var(--danger)" stroke-width="2"/><rect x="250" y="0" width="16" height="140" fill="var(--danger)" opacity=".15"/></svg><span class="lbl" style="position:absolute;right:8px;bottom:8px">63 · 250 · 1k · 4k · 16k</span></div>
+    <div style="flex:1"></div>
+    <button class="btn act">${ic("down")} I turned it down</button>
+  </div>${tabs("live")}</div>`,
+  report: () => `${status}<div class="scroll">
+    <div class="top"><span class="lbl">Report · 14 Dec · 2:05</span><span class="chip">Done</span></div>
+    <h1 style="font-size:28px">A good service. One ring caught early.</h1><p class="lead">Worship ran loud for six minutes. Two of three fixes helped.</p>
+    <div class="stats"><div class="stat"><b>89</b><span>dBA worship avg</span></div><div class="stat"><b>2/3</b><span>fixes helped</span></div><div class="stat"><b>1</b><span>ring · 0.6 s</span></div><div class="stat"><b>38%</b><span>ear dose</span></div></div>
+    <div class="spec" style="height:150px"><svg width="380" height="150" style="position:absolute;inset:0"><path d="${levelPath(380, 120)}" transform="translate(0 15)" fill="none" stroke="var(--cue)" stroke-width="1.75"/></svg><span class="lbl" style="position:absolute;left:8px;bottom:8px">WORSHIP · PRAYER · SPEAKING · END</span></div>
+    <div class="panel"><p class="lbl" style="margin-bottom:8px">Before next Sunday</p><ul class="list">${NEXT.slice(0, 2).map((t, i) => `<li class="rowi"><b>0${i + 1}</b><span>${t}</span></li>`).join("")}</ul></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn primary">Share</button><button class="btn second">PDF</button></div>
+  </div>${tabs("reports")}`,
+};
+
+/* ---------------- C ---------------- */
+const C = {
+  home: () => `${status}<div class="scroll">
+    <div class="top"><span style="display:flex;gap:10px;align-items:center;font:700 16px var(--font);color:var(--brand)">${mark(28)}<span style="color:var(--text)">Grace Chapel</span>${ic("caret")}</span></div>
+    <div><h1>Good morning. Sunday service is set up.</h1><p class="lead" style="margin-top:10px">Behringer XR18. Room checked on Sunday 14 December.</p></div>
+    <button class="btn primary">${ic("play")} Start listening</button>
+    <button class="btn second">Check the room again</button>
+    <div class="card"><p style="font:700 18px var(--display)">Before next Sunday</p><ul class="list" style="margin-top:6px">${NEXT.map((t, i) => `<li class="rowi"><span class="n">${i + 1}</span><span>${t}</span></li>`).join("")}</ul></div>
+  </div>${tabs("live")}`,
+  fix: () => `${status}<div class="scroll">
+    <div class="top"><span style="font:700 16px var(--font)">Sunday service</span><span class="tag" style="background:var(--brandSoft);color:var(--brand)">Worship ${ic("caret")}</span></div>
+    <div class="card">
+      <span class="tag" style="background:var(--warnSoft);color:var(--warn)">Do this now</span>
+      <h1 class="ans" style="margin-top:14px">Bring the keyboard down a little.</h1>
+      <div class="where"><span><b>Where:</b> Channel 7, Keyboard. Fader down about 3 dB.</span><span><b>Why:</b> It is covering the main voice.</span></div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:20px"><button class="btn primary">${ic("check")} I did it</button><button class="btn second">Show me where</button></div>
+    </div>
+    <div class="tiles">
+      <div class="tile" style="background:var(--goodSoft)"><span class="k">How loud</span><span class="v" style="color:var(--good)">Just right</span></div>
+      <div class="tile" style="background:var(--warnSoft)"><span class="k">The voice</span><span class="v" style="color:var(--warn)">Covered</span></div>
+      <div class="tile" style="background:var(--warnSoft)"><span class="k">The band</span><span class="v" style="color:var(--warn)">Keys too loud</span></div>
+      <div class="tile" style="background:var(--goodSoft)"><span class="k">Low end</span><span class="v" style="color:var(--good)">Good</span></div>
+    </div>
+    <div class="foot"><span>Why Etí says this</span><span style="display:flex;gap:10px;align-items:center;color:var(--dim)">Numbers <span class="switch"></span></span></div>
+  </div>${tabs("live")}`,
+  feedback: () => `<div class="alarm">${status}<div class="scroll">
+    <div class="top"><span style="font:700 16px var(--font)">Sunday service</span></div>
+    <span style="font:800 15px var(--font);letter-spacing:.06em;text-transform:uppercase;margin-top:12px">Feedback</span>
+    <h1 style="font-size:42px">Pull the pastor's mic down now.</h1>
+    <p class="lead">Channel 1, Pastor. Fader down 6 dB.</p>
+    <div class="spec"><svg width="368" height="130" style="position:absolute;inset:0"><path d="${specPath(368, 118, 248)} L368 130 L0 130Z" fill="rgba(255,255,255,.22)"/></svg><span style="position:absolute;left:18px;top:14px;font:700 15px var(--font)">Ringing at 2.5 kHz</span></div>
+    <div style="flex:1"></div>
+    <button class="btn act">I turned it down</button>
+  </div>${tabs("live")}</div>`,
+  report: () => `${status}<div class="scroll">
+    <div class="top"><span style="font:600 14px var(--font);color:var(--dim)">Sun 14 Dec · 2 h 05 min</span><span style="font:700 16px var(--font);color:var(--brand)">Done</span></div>
+    <h1 style="font-size:32px">A good service. One ring caught early.</h1>
+    <div class="stats"><div class="stat"><b>89</b><span>dB(A) in worship</span></div><div class="stat"><b>2 of 3</b><span>fixes helped</span></div><div class="stat"><b>1</b><span>ring caught</span></div><div class="stat"><b>38%</b><span>ear dose</span></div></div>
+    <div class="card" style="padding:18px"><svg width="324" height="110"><path d="${levelPath(324, 100)} L324 110 L0 110Z" fill="var(--brandSoft)"/><path d="${levelPath(324, 100)}" fill="none" stroke="var(--brand)" stroke-width="2.25"/></svg></div>
+    <div class="card"><p style="font:700 18px var(--display)">Before next Sunday</p><ul class="list" style="margin-top:6px">${NEXT.slice(0, 2).map((t, i) => `<li class="rowi"><span class="n">${i + 1}</span><span>${t}</span></li>`).join("")}</ul></div>
+  </div>${tabs("reports")}`,
+};
+
+const DIRS = [["A", "A. Quiet room", A], ["B", "B. Desk", B], ["C", "C. Daylight", C]];
+const board = document.getElementById("board");
+for (const [key, title, d] of DIRS) {
+  for (const theme of ["dark", "light"]) {
+    const row = document.createElement("div");
+    row.className = "row"; row.dataset.name = `${key}-${theme}`;
+    row.innerHTML = `<h2>${title} · ${theme}</h2>` + ["home", "fix", "feedback", "report"].map((s) => `<div class="phone ${key} ${theme}" data-screen="${s}">${d[s]()}</div>`).join("");
+    board.appendChild(row);
+  }
+}
+</script>
+</body>
+</html>

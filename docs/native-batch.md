@@ -1,5 +1,30 @@
 # Native changes waiting for the one reinstall
 
+## Status, 17 December 2026 (round 4)
+
+Done on branch round-4, waiting for the one reinstall:
+- Page colour: `colors_eti.xml`, `EtiBarsPlugin`'s default, `capacitor.config.json` and the web manifest
+  now carry the v4 Dark base `#121110`; `apps/web/src/theme/native-colours.test.ts` fails if they drift.
+- Google sign-in in the Android app: `@capgo/capacitor-social-login` 8.7.13 (Google only; Facebook,
+  Apple and Twitter switched off in `capacitor.config.json` so their SDKs are not bundled). The Gate shows
+  "Continue with Google", which asks Android's Credential Manager with the web client id and passes the ID
+  token to the same `signInGoogle`. An older APK without the plugin shows a note instead of a broken button.
+- `MIN_NATIVE_VERSION` is now 1.0.0, and the workflow names debug APKs `1.0.0-debug.N`, so an APK from
+  before this batch is told once to install the new app; every APK after it satisfies 1.0.0.
+- CI: the debug job builds a second, newer APK with the same key, and the new install-over job checks the
+  certificates match and installs older then newer on an API 34 emulator (`adb install -r`).
+
+Not done here, and why:
+- The fixed debug key could not be stored as repository secrets: GitHub's secrets API is refused from this
+  environment (repository, environment and organisation secrets all answer 403). Steps are in
+  android-signing.md, "Debug builds: one fixed key".
+- Nothing native was compiled: no Android SDK here, and GitHub Actions has not started a job since commit
+  2d80dfa (account billing). The first green Android run is the check.
+- Order matters: install the APK built from this branch before merging, because once main serves bundles
+  that need 1.0.0, an older APK stops taking web updates until it is replaced.
+
+## History
+
 Everything here changes the installed app (the APK), not the web bundle. Land them together in one
 native PR, then bump `MIN_NATIVE_VERSION` in apps/web/scripts/emit-update-bundle.ts once, so Daniel
 reinstalls at most once. Until then every web change reaches his phone by self-update.

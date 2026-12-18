@@ -11,8 +11,18 @@
   "plugins": {
     "CapacitorUpdater": {
       "autoUpdate": "off",
-      "appReadyTimeout": 10000
+      "appReadyTimeout": 10000,
+      "statsUrl": ""
+    },
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "facebook": false,
+        "apple": false,
+        "twitter": false
+      },
+      "logLevel": 1
     }
   },
-  "backgroundColor": "#151412"
+  "backgroundColor": "#0f0f0e"
 }

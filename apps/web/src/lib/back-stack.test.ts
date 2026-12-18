@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { closeTopOverlay, overlayCount, pushOverlay, resolveBack } from "./back-stack";
+import { closeTopOverlay, overlayCount, pushOverlay, resolveBack, setOverlayOpened } from "./back-stack";
 
 const base = { overlays: 0, view: "main" as const, tab: "live" as const, reportOrigin: "home" as const };
 
@@ -35,5 +35,16 @@ describe("overlay stack", () => {
     expect(closeTopOverlay()).toBe(true);
     expect(a).toHaveBeenCalledOnce();
     expect(closeTopOverlay()).toBe(false);
+  });
+});
+
+describe("an overlay opening", () => {
+  it("is announced, so the browser's back guard is in place before back is pressed to close it", () => {
+    const seen = vi.fn();
+    setOverlayOpened(seen);
+    const remove = pushOverlay(() => undefined);
+    expect(seen).toHaveBeenCalledTimes(1);
+    remove();
+    setOverlayOpened(() => undefined);
   });
 });

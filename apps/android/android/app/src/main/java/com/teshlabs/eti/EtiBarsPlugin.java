@@ -7,6 +7,9 @@ import android.os.Build;
 import android.view.Window;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import android.app.ActivityManager;
+import android.os.Debug;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -51,6 +54,25 @@ public class EtiBarsPlugin extends Plugin {
     }
 
     /**
+     * Memory for the developer self-test. pssKb is this app's main process (Android's proportional
+     * set size). The web view draws and runs wasm in its own renderer process, which that figure
+     * leaves out, so availKb (memory still free on the phone) is returned too: the self-test reads it
+     * before and after loading the models and reports the drop, which does include the renderer.
+     */
+    @PluginMethod
+    public void memory(PluginCall call) {
+        Debug.MemoryInfo info = new Debug.MemoryInfo();
+        Debug.getMemoryInfo(info);
+        ActivityManager manager = (ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);
+        ActivityManager.MemoryInfo system = new ActivityManager.MemoryInfo();
+        if (manager != null) manager.getMemoryInfo(system);
+        JSObject out = new JSObject();
+        out.put("pssKb", info.getTotalPss());
+        out.put("availKb", manager != null ? system.availMem / 1024 : -1);
+        call.resolve(out);
+    }
+
+    /**
      * Makes the whole window, bars and cutout area included, the theme's page colour, so the app
      * reads as one surface wrapping the camera cutout instead of a black strip above it. The page
      * itself draws under the bars when the web view passes insets through; when it does not, these
@@ -80,6 +102,6 @@ public class EtiBarsPlugin extends Plugin {
     /** The page colour saved by the last run, or the default dark base before there is one. */
     static int savedBase(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        return prefs.getInt(KEY_BASE, Color.parseColor("#151412"));
+        return prefs.getInt(KEY_BASE, Color.parseColor("#0f0f0e"));
     }
 }

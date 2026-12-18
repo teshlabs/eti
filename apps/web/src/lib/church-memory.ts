@@ -1,4 +1,4 @@
-import { upgradeReport, upgradeSnapshot, type ServiceReport, type ServiceSnapshot } from "@eti/engine";
+import { upgradeReport, upgradeSnapshot, type ServiceProblems, type ServiceReport, type ServiceSnapshot } from "@eti/engine";
 import { committed, done } from "./db";
 import { deleteSetting, loadSetting, saveSetting } from "./settings";
 
@@ -66,6 +66,16 @@ export async function lastSunday(db: IDBDatabase, setupId?: string): Promise<{ s
   if (!newest) return null;
   const stored = await loadService(db, newest.id);
   return stored ? { startedAt: stored.startedAt, notes: stored.report.nextSunday } : null;
+}
+
+/** What recent services held, newest first, for the long-run room note. Reads only the problem tallies, never audio. */
+export async function recentProblems(db: IDBDatabase, setupId: string | undefined, limit: number): Promise<ServiceProblems[]> {
+  const all = ((await done(db.transaction("services").objectStore("services").getAll())) as StoredService[]).filter((s) => setupId === undefined || s.setupId === setupId);
+  return all
+    .sort((a, b) => b.startedAt - a.startedAt)
+    .slice(0, limit)
+    // Older saves may lack a field; an empty tally is the safe reading of a service that recorded nothing.
+    .map((s) => ({ durationSeconds: s.snapshot?.durationSeconds ?? s.report.durationSeconds, problemSeconds: s.snapshot?.problemSeconds ?? {}, rings: s.snapshot?.rings ?? s.report.rings ?? [] }));
 }
 
 const SESSION_KEY = "current-service";

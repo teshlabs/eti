@@ -4,13 +4,14 @@ import type { NativeDspOut } from "../native-dsp-worker";
 import type { LiveCapture } from "./capture";
 import { EtiCapture } from "./eti-capture";
 import { decodePcm16, describeNative, stoppedFromNotification } from "./native-pcm";
+import { createCaptureShare } from "./shared-capture";
 
 /**
  * Capture for the Android app. It matches the browser capture so the rest of the app does
  * not care where the sound comes from. Throws a DOMException named like the browser's own
  * errors so the existing failure messages apply.
  */
-export async function startNativeCapture(): Promise<LiveCapture> {
+async function openNativeCapture(): Promise<LiveCapture> {
   const before = await EtiCapture.checkPermissions();
   let permission = before.microphone;
   if (permission !== "granted") permission = (await EtiCapture.requestPermissions({ permissions: ["microphone"] })).microphone;
@@ -51,7 +52,7 @@ export async function startNativeCapture(): Promise<LiveCapture> {
   let stopped = false;
   return {
     kind: "native",
-    report: describeNative(started.source, started.sampleRate),
+    report: describeNative(started.source, started.sampleRate, started.processing),
     sampleRate: started.sampleRate,
     context: null,
     source: null,
@@ -82,3 +83,9 @@ export async function startNativeCapture(): Promise<LiveCapture> {
     },
   };
 }
+
+/**
+ * The Android capture, shared. Calibration, the room check and the band lesson open it while a
+ * service may already be listening; they borrow that capture instead of starting a second one.
+ */
+export const startNativeCapture = createCaptureShare(openNativeCapture);

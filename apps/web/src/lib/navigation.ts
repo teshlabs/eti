@@ -9,6 +9,7 @@ export type View =
   | "soundcheck"
   | "teach"
   | "label"
+  | "review"
   | "report"
   | "learn"
   | "learnTopic"
@@ -38,6 +39,8 @@ export function backStepFor(view: View, reportOrigin: "home" | "reports"): BackS
       return { tab: "live", view: "main" };
     case "label":
       return { view: "main" };
+    case "review":
+      return { view: "about" };
     case "calibrate":
       return { view: "about" };
     case "about":
@@ -51,4 +54,12 @@ export function backStepFor(view: View, reportOrigin: "home" | "reports"): BackS
     default:
       return null;
   }
+}
+
+/**
+ * The tabs the bar offers. Setup is a tab while the venue still has to be set up; once it is, it is
+ * changed rarely, so it leaves the bar and is reached from Home, Live's sheet and Profile instead.
+ */
+export function barTabs(setupSaved: boolean): readonly TabId[] {
+  return setupSaved ? ["live", "learn", "reports"] : ["live", "setup", "learn", "reports"];
 }

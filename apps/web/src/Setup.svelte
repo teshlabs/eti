@@ -142,9 +142,6 @@
 </ActionBar>
 
 <style>
-  .setup {
-    padding-bottom: 112px;
-  }
   .chip-row,
   .chip-wrap {
     display: flex;
@@ -188,6 +185,6 @@
   }
   .total {
     font-size: 20px;
-    font-weight: 700;
+    font-weight: 600;
   }
 </style>

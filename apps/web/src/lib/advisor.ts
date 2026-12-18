@@ -2,6 +2,7 @@ import { BALANCE_GROUPS, createBalanceTracker, createDecider, createProgramGate,
 import { canonicalRole, ROLE_GROUPS, type MixContext } from "@eti/knowledge";
 import { profileFor, type MixerRecord } from "./mixer-setup";
 import type { RoomRecord } from "./room-store";
+import type { Activity } from "@eti/ml";
 
 /**
  * Joins the engine's situation builder and decision layer to what the app knows about the church:
@@ -13,6 +14,8 @@ export interface AdvisorInput {
   frame: AnalysisFrame;
   moment: MomentState | null;
   instruments: readonly InstrumentState[] | null;
+  /** The recogniser's room check on its latest frame (music, speech, room noise or silence), or null without one. */
+  heard?: Activity | null;
   offsetDb: number | null;
   doseFraction: number;
   room: RoomRecord | null;
@@ -65,6 +68,8 @@ export interface Advisor {
   floor: AmbientFloor;
   /** Guard issues the engine adds to the signal's own: thumps with no voice are the phone being handled. */
   extraGuardIssues(): GuardIssue[];
+  /** The measured values the last decision read, by metric id, for Show numbers. Empty before the first reading. */
+  metrics(): Readonly<Record<string, number | null | undefined>>;
   reset(): void;
 }
 
@@ -92,6 +97,7 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
   const builder = createSituationBuilder();
   const gate = createProgramGate();
   let extraIssues: GuardIssue[] = [];
+  let lastMetrics: Readonly<Record<string, number | null | undefined>> = {};
   const tracker = createBalanceTracker();
   let lastTime = -Infinity;
   let givenTemplates: BalanceTemplates | null = null;
@@ -130,6 +136,7 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
         moment: input.moment?.moment ?? null,
         momentConfirmed: input.moment?.status === "confirmed" || input.moment?.status === "manual",
         instruments: input.instruments,
+        heard: input.heard ?? null,
       });
       // The decision layer counts in seconds; a faster feed would only make every wait shorter than it says.
       if (t - lastTime < 1) return decider.state();
@@ -150,6 +157,7 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
         gearGeq: input.mixer.gear.geq,
         programPresent: program.programPresent,
       });
+      lastMetrics = situation.metrics;
       // Low thumps with no voice and no kit to explain them are a hand on the phone: the guard's call, "Hold the phone still".
       const handling = situation.flags["guard.handling_thumps"] === true && !input.frame.guard.issues.includes("handling");
       extraIssues = handling ? ["handling"] : [];
@@ -181,7 +189,9 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
     floor: gate.floor,
     program: () => gate.state(),
     extraGuardIssues: () => extraIssues,
+    metrics: () => lastMetrics,
     reset() {
+      lastMetrics = {};
       builder.reset();
       gate.reset();
       extraIssues = [];

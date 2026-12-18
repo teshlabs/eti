@@ -101,8 +101,9 @@
     background: var(--surface);
     border: 1px solid var(--line);
     border-bottom: 0;
-    border-radius: var(--r-lg) var(--r-lg) 0 0;
-    padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    border-radius: 28px 28px 0 0;
+    box-shadow: var(--lift-strong);
+    padding: 0 var(--pad) calc(var(--pad) + env(safe-area-inset-bottom, 0px));
     display: flex;
     flex-direction: column;
     gap: 10px;

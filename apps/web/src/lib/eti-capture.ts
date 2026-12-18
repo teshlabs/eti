@@ -14,6 +14,11 @@ export interface NativeStartResult {
   /** Samples a second actually delivered. The phone decides, so it is read back, never assumed. */
   sampleRate: number;
   source: NativeSource;
+  /**
+   * What the phone said about its own processing on this recording, after Etí asked it to turn
+   * any off: "aec:off;ns:none;agc:off". Missing from app builds before this was added.
+   */
+  processing?: string;
 }
 
 export interface NativeAudioChunk {
