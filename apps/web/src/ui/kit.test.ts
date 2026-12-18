@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import ActionBar from "./ActionBar.svelte";
 import Banner from "./Banner.svelte";
 import Button from "./Button.svelte";
 import Chip from "./Chip.svelte";
@@ -29,6 +30,18 @@ afterEach(() => {
   for (const m of mounted) void unmount(m);
   mounted = [];
   document.body.innerHTML = "";
+});
+
+describe("ActionBar", () => {
+  // The bar is fixed to the bottom edge. Without a block of the same height in the page, the last card of
+  // the room check (Teach Eti your band) sat under the bar and its button could not be reached.
+  it("keeps room in the page for itself, so the last content can scroll clear of it", () => {
+    const el = render(ActionBar as never, { children: text("Next") });
+    const space = el.querySelector(".ab-space");
+    expect(space).not.toBeNull();
+    expect(space!.getAttribute("aria-hidden")).toBe("true");
+    expect(space!.nextElementSibling?.classList.contains("ab")).toBe(true);
+  });
 });
 
 describe("Button", () => {

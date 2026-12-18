@@ -7,9 +7,17 @@
   let { children }: { children: Snippet } = $props();
 </script>
 
+<!-- The bar is fixed, so it takes no room in the page. This empty block takes the same room in the flow,
+     so the last thing on a long screen can scroll up clear of the bar instead of hiding under it. -->
+<div class="ab-space" aria-hidden="true"></div>
 <div class="ab"><div class="in">{@render children()}</div></div>
 
 <style>
+  /* Matches the bar: 12 px above and below a 48 px button, plus its 1 px top line and the home bar. */
+  .ab-space {
+    flex: none;
+    height: calc(var(--s3) * 2 + 48px + 1px + env(safe-area-inset-bottom, 0px));
+  }
   .ab {
     position: fixed;
     left: 0;

@@ -142,9 +142,6 @@
 </ActionBar>
 
 <style>
-  .setup {
-    padding-bottom: 112px;
-  }
   .chip-row,
   .chip-wrap {
     display: flex;
