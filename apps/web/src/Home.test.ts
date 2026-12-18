@@ -149,3 +149,17 @@ describe("Light mode from Home", () => {
     expect(top?.querySelector('[aria-label="About and settings"]')).not.toBeNull();
   });
 });
+
+describe("Setup in the corner", () => {
+  it("offers setup in the top corner once the church is set up", () => {
+    const onSetup = vi.fn();
+    const body = show({ onSetup });
+    body.querySelector<HTMLButtonElement>('.top [aria-label="Setup: change it or start over"]')!.click();
+    expect(onSetup).toHaveBeenCalledOnce();
+  });
+
+  it("leaves it to the checklist before setup is done", () => {
+    const body = show({ setupSaved: false });
+    expect(body.querySelector('.top [aria-label="Setup: change it or start over"]')).toBeNull();
+  });
+});

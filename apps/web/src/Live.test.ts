@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { flushSync, mount, unmount } from "svelte";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AnalysisFrame } from "@eti/engine";
 import Live from "./Live.svelte";
 import { defaultInputs } from "./lib/setup";
@@ -241,5 +241,21 @@ describe("Show numbers on a fix", () => {
     });
     const where = body.querySelector(".move-words .where")?.textContent ?? "";
     expect(where).toMatch(/^Keyboard\. \S/);
+  });
+});
+
+describe("setup from the Live screen", () => {
+  const setupButton = (body: HTMLElement) => body.querySelector<HTMLButtonElement>('.head [aria-label="Setup: change it or start over"]');
+
+  it("keeps setup one tap away in the top corner once it is off the tab bar", () => {
+    const onEditSetup = vi.fn();
+    const body = show(frame({ timeSeconds: 40, status: "clear", tones: [] }), { onEditSetup });
+    setupButton(body)!.click();
+    expect(onEditSetup).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the corner to the alarm while feedback rings", () => {
+    const body = show(frame(ringing), { onEditSetup: () => {} });
+    expect(setupButton(body)).toBeNull();
   });
 });

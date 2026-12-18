@@ -97,6 +97,9 @@
   <div class="top">
     <span class="wordmark">Etí</span>
     <div class="top-actions">
+      <!-- Once the church is set up the checklist below only says Done, so the corner keeps a
+           direct way back into setup to change it or start over. -->
+      {#if setupSaved}<IconButton icon="setup" label="Setup: change it or start over" onclick={onSetup} />{/if}
       <ThemeToggle />
       <IconButton icon="dots" label="About and settings" onclick={onAbout} />
     </div>

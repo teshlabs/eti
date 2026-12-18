@@ -30,7 +30,7 @@
   import type { RoomRecord } from "./lib/room-store";
   import { advicePaused, liveNotices, splitNotices, type DecisionState, type ServiceLog, type WatchdogState } from "@eti/engine";
   import type { EnvironmentState } from "./lib/environment";
-  import { Banner, Button, FeedbackPanel, Hearing, Icon, LevelPanel, Listening, MoveDiagram, ProgressBar, RoomStrip, TonePanel, Toggle } from "./ui";
+  import { Banner, Button, FeedbackPanel, Hearing, Icon, IconButton, LevelPanel, Listening, MoveDiagram, ProgressBar, RoomStrip, TonePanel, Toggle } from "./ui";
   import { channelLine, controlLine, moveKind, signedAmount } from "./lib/move";
   import Sheet from "./ui/Sheet.svelte";
   import { WRONG_REASONS, buildWrongEntry, type WrongEntry, type WrongReason } from "./lib/wrong-log";
@@ -378,9 +378,14 @@
       <h1 class="setupname">{setupName}</h1>
       <Listening {bars} count={6} active={micPermission !== "denied"} word={micPermission === "denied" ? "Mic off" : alarm ? "Watching" : frame ? listeningLabel(frame.timeSeconds) : "Starting"} />
     </div>
-    <button type="button" class="momentchip" aria-haspopup="dialog" aria-expanded={sheetOpen} onclick={() => (sheetOpen = !sheetOpen)}>
-      {momentWordNow}<Icon name="caret" size={18} /><span class="sr-only">. Change what is happening now, or end the service</span>
-    </button>
+    <div class="headright">
+      <button type="button" class="momentchip" aria-haspopup="dialog" aria-expanded={sheetOpen} onclick={() => (sheetOpen = !sheetOpen)}>
+        {momentWordNow}<Icon name="caret" size={18} /><span class="sr-only">. Change what is happening now, or end the service</span>
+      </button>
+      <!-- Setup is off the tab bar once done, so it stays one tap away in the corner, where a
+           volunteer who set something up wrong will look. Hidden during an alarm, which owns the screen. -->
+      {#if onEditSetup && !alarm}<IconButton icon="setup" label="Setup: change it or start over" onclick={() => onEditSetup?.()} />{/if}
+    </div>
   </header>
 
   <Sheet open={sheetOpen} label="What is happening now" onclose={() => (sheetOpen = false)}>
@@ -659,6 +664,13 @@
   }
   .who :global(.li .word) {
     font-size: 13px;
+  }
+  .headright {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--s1);
+    margin-right: calc(var(--s2) * -1);
   }
   .setupname {
     font-size: 17px;
