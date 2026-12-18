@@ -6,6 +6,8 @@ live-good
 live-feedback-fix
 live-feedback
 live-waiting
+live-numbers-fix
+live-numbers-feedback
 live-numbers-room-noise
 live-not-calibrated
 live-hold-still
