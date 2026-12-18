@@ -9,7 +9,7 @@
   } from "./lib/capture";
   import { microphoneLine } from "./lib/readings";
   import About from "./About.svelte";
-  import { Capacitor } from "@capacitor/core";
+  import { Capacitor, CapacitorHttp } from "@capacitor/core";
   import { App as CapacitorApp } from "@capacitor/app";
   import { Banner, Button, Shell, State, toast, type TabId } from "./ui";
   import LearnCatalog from "./LearnCatalog.svelte";
@@ -70,7 +70,7 @@
   import { defaultMixer, fitFeeds, mixerLine as mixerLineOf, profileFor, reconcileChannels, stageMonitorCount, type MixerRecord } from "./lib/mixer-setup";
   import { roomStatus, type RoomRecord } from "./lib/room-store";
   import { CapacitorUpdater } from "@capgo/capacitor-updater";
-  import { checkForUpdate } from "./lib/self-update";
+  import { checkForUpdate, nativeManifestFetcher } from "./lib/self-update";
   import { describeLastChecked, describeOutcome, readLastChecked, writeLastChecked } from "./lib/update-status";
   import { UPDATE_MANIFEST_URL, UPDATE_ORIGIN } from "./lib/update-origin";
 
@@ -725,7 +725,7 @@
       manifestUrl: UPDATE_MANIFEST_URL,
       trustedOrigin: UPDATE_ORIGIN,
       isListening: recognitionStatus !== "off",
-      fetchManifest: (url) => fetch(url),
+      fetchManifest: nativeManifestFetcher(CapacitorHttp),
       updater: CapacitorUpdater,
       builtinVersion: __BUNDLE_VERSION__,
     });

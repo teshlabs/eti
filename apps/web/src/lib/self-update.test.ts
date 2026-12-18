@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { checkForUpdate, isNewerVersion, nativeSatisfies, type UpdaterLike } from "./self-update";
+import { checkForUpdate, isNewerVersion, nativeManifestFetcher, nativeSatisfies, type UpdaterLike } from "./self-update";
 
 const ORIGIN = "https://eti.teshlabs.workers.dev";
 const MANIFEST_URL = `${ORIGIN}/updates/manifest.json`;
@@ -203,5 +203,28 @@ describe("checkForUpdate", () => {
     const updater = fakeUpdater({ current: vi.fn(async () => ({ bundle: { id: "abc", version: "202601020000-bbbbbbb", checksum: "" }, native: "1.0.0" })) });
     const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest: fakeFetch(withFiles(files)), updater, builtinVersion: "209901010000-zzzzzzz" });
     expect(result).toEqual({ outcome: "up-to-date", version: "202601020000-bbbbbbb" });
+  });
+});
+
+describe("nativeManifestFetcher", () => {
+  const body = { version: "202601020000-bbbbbbb", url: `${ORIGIN}/updates/x.zip`, checksum: "abc", minNativeVersion: "1.0.0" };
+
+  it("reads the manifest through native HTTP and queues the update", async () => {
+    const get = vi.fn(async () => ({ status: 200, data: body }));
+    const updater = fakeUpdater();
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest: nativeManifestFetcher({ get }), updater });
+    expect(result.outcome).toBe("update-queued");
+    expect(get).toHaveBeenCalledWith(expect.objectContaining({ url: MANIFEST_URL }));
+  });
+
+  it("parses a JSON body that comes back as a string", async () => {
+    const fetcher = nativeManifestFetcher({ get: async () => ({ status: 200, data: JSON.stringify(body) }) });
+    const response = await fetcher(MANIFEST_URL);
+    expect(await response.json()).toEqual(body);
+  });
+
+  it("reports a failed check on a non-2xx status", async () => {
+    const result = await checkForUpdate({ manifestUrl: MANIFEST_URL, trustedOrigin: ORIGIN, isListening: false, fetchManifest: nativeManifestFetcher({ get: async () => ({ status: 404, data: "" }) }), updater: fakeUpdater() });
+    expect(result).toEqual({ outcome: "check-failed", reason: "manifest request failed: 404" });
   });
 });
