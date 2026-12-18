@@ -35,6 +35,8 @@
   import Sheet from "./ui/Sheet.svelte";
   import { WRONG_REASONS, buildWrongEntry, type WrongEntry, type WrongReason } from "./lib/wrong-log";
   import { forFixResult, light as hapticDidIt, medium as hapticFeedback } from "./lib/haptics";
+  import type { AlertEvent } from "./lib/alerts";
+  import { liveAlerts, QUIET_LIVE, type LiveAlertState } from "./lib/live-alerts";
 
   let {
     frame,
@@ -69,6 +71,7 @@
     onWrong,
     microphone = null,
     preview = null,
+    onAlert,
   }: {
     frame: AnalysisFrame | null;
     offsetDb: number | null;
@@ -118,6 +121,8 @@
      * listening, so every Live state can be photographed from one frame. Null in the app.
      */
     preview?: { decision: DecisionState; programPresent: boolean; metrics?: Record<string, number | null> } | null;
+    /** Feedback, listening stopping, a fix gone wrong, a new tip: the app decides how to get the volunteer's attention. */
+    onAlert?: (event: AlertEvent) => void;
   } = $props();
 
   // Hearing dose builds up over the whole service, longer than the engine's one-hour
@@ -308,12 +313,22 @@
   let openTile = $state<Tile["id"] | null>(null);
   let noKnobOpen = $state(false);
 
-  // A short haptic the moment feedback takes the screen over, not on every frame it stays that way.
-  let wasFeedback = false;
+  // The moment something changes that needs the volunteer (feedback, listening stopping, a fix gone
+  // wrong, a new tip), not on every frame it stays that way. The app picks the buzz or the notice.
+  let alertBefore: LiveAlertState = QUIET_LIVE;
   $effect(() => {
-    const isFeedback = answer.kind === "feedback";
-    if (isFeedback && !wasFeedback) hapticFeedback();
-    wasFeedback = isFeedback;
+    const now: LiveAlertState = {
+      feedback: answer.kind === "feedback",
+      ringHz: frame?.feedback.tones[0]?.frequency ?? null,
+      notice: primaryNotice?.id ?? null,
+      worse: decision.cards.some((c) => c.state === "worse"),
+      topTip: decision.cards.find((c) => c.state === "todo")?.problemId ?? null,
+    };
+    for (const event of liveAlerts(alertBefore, now)) {
+      if (onAlert) onAlert(event);
+      else if (event.kind === "feedback") hapticFeedback();
+    }
+    alertBefore = now;
   });
 
   // The engine's verdict on a fix, felt once when it lands: success if it helped, a warning if not.

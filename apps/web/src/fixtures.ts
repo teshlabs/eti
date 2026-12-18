@@ -5,6 +5,7 @@ import { ZONES, roomLimitAdvice, type AnalysisFrame, type Card, type DecisionSta
 import type { InstrumentFrame } from "@eti/ml";
 import { buildOtherProfile, getProfile } from "@eti/mixers";
 import About from "./About.svelte";
+import Settings from "./Settings.svelte";
 import Home from "./Home.svelte";
 import Live from "./Live.svelte";
 import Mixer from "./Mixer.svelte";
@@ -200,7 +201,6 @@ const homeProps = (setups: SetupRecord[]) => ({
   onResume: noop,
   onFinishLeftover: noop,
   onSetup: noop,
-  onAbout: noop,
   onOpenSetup: noop,
   onAddSetup: noop,
   onRenameSetup: noop,
@@ -242,30 +242,48 @@ for (const [name, dev] of [["about", false], ["about-developer", true]] as const
         developerMode: dev,
         balanceAdvice: false,
         onBalanceAdvice: noop,
-        showNumbers: true,
-        onShowNumbers: noop,
         onEnableDeveloper: noop,
         onDisableDeveloper: noop,
-        onCalibrate: noop,
-        calibrated: false,
-        usageOn: false,
-        usageCount: 0,
-        usageMessage: "",
-        onUsageToggle: noop,
-        onUsageShare: noop,
-        onUsageDelete: noop,
         isNative: false,
-        updateVersion: "builtin",
-        nativeVersion: "0.0.0-debug.1",
-        updateChecked: "Never",
-        updateMessage: "",
-        updateChecking: false,
-        onCheckUpdate: noop,
         onBack: noop,
       },
     }),
   );
 }
+
+const settingsProps = (sound: "off" | "away") => ({
+  account: null as Account | null,
+  venueName: "Grace Chapel",
+  onProfile: noop,
+  setupName: "Sunday service",
+  setupSaved: true,
+  onSetup: noop,
+  roomLine: "Room checked",
+  onRoomCheck: noop,
+  calibrated: false,
+  onCalibrate: noop,
+  alertPrefs: { vibration: true, sound },
+  onAlertPrefs: noop,
+  onTryAlert: noop,
+  alertNote: "",
+  showNumbers: false,
+  onShowNumbers: noop,
+  isNative: true,
+  updateVersion: "202612180900-abc1234",
+  nativeVersion: "1.0",
+  updateChecked: "Today at 09:00",
+  updateMessage: "",
+  updateChecking: false,
+  onCheckUpdate: noop,
+  usageOn: false,
+  usageCount: 0,
+  usageMessage: "",
+  onUsageToggle: noop,
+  onUsageShare: noop,
+  onUsageDelete: noop,
+  version: "0.1.0",
+  onAbout: noop,
+});
 
 
 // More Live states: each is a state a volunteer can really meet.
@@ -290,9 +308,11 @@ for (const [name, label, button] of [
 const account: Account = { id: "a1", name: "Grace Mensah", email: "grace@example.org", method: "email", password: null, createdAt: 1_700_000_000_000 };
 const venue = (id: string, name: string, kind: Venue["kind"]): Venue => ({ id, ownerId: "a1", name, kind, mainWord: "Main", room: null, calibration: null, createdAt: 1_700_000_000_000, updatedAt: 1_700_000_000_000 });
 const venues = [venue("v1", "Grace Chapel", "church"), venue("v2", "Community hall", "hall")];
-const profile = (acc: Account | null) => ({ account: acc, venues, currentVenueId: "v1", storageProblem: "", onSwitchVenue: noop, onAddVenue: noop, onRenameVenue: noop, onCopyVenue: noop, onDeleteVenue: noop, onSignOut: noop, onDeleteAccount: noop, onSignIn: noop, onAbout: noop, onBack: noop });
+const profile = (acc: Account | null) => ({ account: acc, venues, currentVenueId: "v1", storageProblem: "", onSwitchVenue: noop, onAddVenue: noop, onRenameVenue: noop, onCopyVenue: noop, onDeleteVenue: noop, onSignOut: noop, onDeleteAccount: noop, onSignIn: noop, onBack: noop });
 section("profile", "Profile", (t) => mount(Profile, { target: t, props: { ...profile(account), setupName: "Sunday service", onEditSetup: noop } }));
 section("profile-guest", "Profile: guest", (t) => mount(Profile, { target: t, props: profile(null) }));
+section("settings", "Settings", (t) => mount(Settings, { target: t, props: { ...settingsProps("off"), account } }));
+section("settings-sound", "Settings: alert sound when away", (t) => mount(Settings, { target: t, props: { ...settingsProps("away"), account: null } }));
 
 section("soundcheck", "Soundcheck", (t) => mount(Soundcheck, { target: t, props: { saved: null, onResult: noop, onStartListening: noop, onTeach: noop, onBack: noop } }));
 section("calibrate", "Calibrate", (t) => mount(Calibrate, { target: t, props: { current: null, onSaved: noop, onBack: noop } }));

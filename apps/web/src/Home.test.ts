@@ -142,11 +142,11 @@ describe("Your setups", () => {
 });
 
 describe("Light mode from Home", () => {
-  it("puts the Dark and Light switch in the top bar, beside About and settings", () => {
+  it("puts the Dark and Light switch in the top bar, and leaves settings to the Settings tab", () => {
     show();
     const top = document.querySelector(".top");
     expect(top?.querySelector('[aria-label^="Switch to"]')).not.toBeNull();
-    expect(top?.querySelector('[aria-label="About and settings"]')).not.toBeNull();
+    expect(top?.querySelector('[aria-label="About and settings"]')).toBeNull();
   });
 });
 

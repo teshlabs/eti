@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backStepFor, barTabs, type View } from "./navigation";
+import { BAR_TABS, backStepFor, type View } from "./navigation";
 
 describe("backStepFor", () => {
   it("takes each pushed screen back to the one it was pushed from", () => {
@@ -8,8 +8,9 @@ describe("backStepFor", () => {
       ["soundcheck", "home", "mixer"],
       ["label", "home", "main"],
       ["review", "home", "about"],
-      ["calibrate", "home", "about"],
-      ["about", "home", "main"],
+      ["calibrate", "home", "main"],
+      ["about", "home", "settings"],
+      ["profile", "home", "main"],
       ["learnTopic", "home", "learn"],
     ];
     for (const [from, origin, to] of cases) {
@@ -30,15 +31,21 @@ describe("backStepFor", () => {
   });
 
   it("returns null at a tab's own top screen, for the platform's own default", () => {
-    for (const top of ["main", "learn", "reports"] as View[]) {
+    for (const top of ["main", "learn", "reports", "settings"] as View[]) {
       expect(backStepFor(top, "home")).toBeNull();
     }
   });
 });
 
-describe("barTabs", () => {
-  it("offers Setup until the venue is set up, then leaves it out of the bar", () => {
-    expect(barTabs(false)).toEqual(["live", "setup", "learn", "reports"]);
-    expect(barTabs(true)).toEqual(["live", "learn", "reports"]);
+it("returns calibration and the profile to Settings when they were opened there", () => {
+  for (const view of ["calibrate", "profile"] as View[]) {
+    expect(backStepFor(view, "home", "settings")).toEqual({ view: "settings" });
+    expect(backStepFor(view, "home", "live")).toEqual({ view: "main" });
+  }
+});
+
+describe("BAR_TABS", () => {
+  it("is four tabs, Settings last, whether or not the church is set up", () => {
+    expect(BAR_TABS).toEqual(["live", "learn", "reports", "settings"]);
   });
 });

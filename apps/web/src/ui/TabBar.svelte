@@ -1,5 +1,5 @@
 <script module lang="ts">
-  export type TabId = "live" | "setup" | "learn" | "reports";
+  export type TabId = "live" | "setup" | "learn" | "reports" | "settings";
 </script>
 
 <script lang="ts">
@@ -10,6 +10,7 @@
     { id: "setup", label: "Setup", icon: "setup" },
     { id: "learn", label: "Learn", icon: "learn" },
     { id: "reports", label: "Reports", icon: "reports" },
+    { id: "settings", label: "Settings", icon: "settings" },
   ];
 
   /**
@@ -17,7 +18,7 @@
    * above it). The current tab has a bar on top, a filled icon and a heavier word, so the place you
    * are is never colour alone. Each tab is at least 44 px tall and an equal share of the width.
    */
-  let { active, tabs = ["live", "setup", "learn", "reports"], onselect }: { active: TabId; tabs?: readonly TabId[] | undefined; onselect: (id: TabId) => void } = $props();
+  let { active, tabs = ["live", "learn", "reports", "settings"], onselect }: { active: TabId; tabs?: readonly TabId[] | undefined; onselect: (id: TabId) => void } = $props();
   const TABS = $derived(ALL.filter((t) => tabs.includes(t.id)));
 </script>
 

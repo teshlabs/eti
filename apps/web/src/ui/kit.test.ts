@@ -195,16 +195,16 @@ describe("ProgressBar", () => {
 });
 
 describe("TabBar", () => {
-  it("has Live, Setup, Learn and Reports, marks the active one and reports a tap", () => {
+  it("has Live, Learn, Reports and Settings, marks the active one and reports a tap", () => {
     const onselect = vi.fn();
-    const el = render(TabBar as never, { active: "setup", onselect });
+    const el = render(TabBar as never, { active: "settings", onselect });
     const items = [...el.querySelectorAll("button")];
-    expect(items.map((b) => b.textContent?.trim())).toEqual(["Live", "Setup", "Learn", "Reports"]);
-    expect(items.map((b) => b.getAttribute("aria-current"))).toEqual([null, "page", null, null]);
-    items[2]?.click();
+    expect(items.map((b) => b.textContent?.trim())).toEqual(["Live", "Learn", "Reports", "Settings"]);
+    expect(items.map((b) => b.getAttribute("aria-current"))).toEqual([null, null, null, "page"]);
+    items[1]?.click();
     expect(onselect).toHaveBeenCalledWith("learn");
   });
-  it("offers only the tabs it is given, so Setup can leave the bar once the venue is set up", () => {
+  it("offers only the tabs it is given", () => {
     const el = render(TabBar as never, { active: "live", tabs: ["live", "learn", "reports"], onselect: vi.fn() });
     expect([...el.querySelectorAll("button")].map((b) => b.textContent?.trim())).toEqual(["Live", "Learn", "Reports"]);
   });
