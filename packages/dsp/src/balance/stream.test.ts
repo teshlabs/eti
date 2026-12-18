@@ -86,8 +86,8 @@ describe("the balance fitted frame by frame", () => {
     const frames = Array.from({ length: 20 }, (_, f) => toDb(mixture(many, many.map((_, i) => [1, 0.5, 0.2, 0.1].map((x) => x * (1 + ((f + i) % 3)))))));
     // Warm the code up first so the timing is the steady cost, not the compiler's first pass.
     for (let r = 0; r < 20; r++) for (const f of frames) fit.push(f);
-    const t0 = performance.now();
+    const t0 = Date.now();
     for (let r = 0; r < 20; r++) for (const f of frames) fit.push(f);
-    expect((performance.now() - t0) / 20).toBeLessThan(5);
+    expect((Date.now() - t0) / 20).toBeLessThan(5);
   });
 });
