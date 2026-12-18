@@ -1,28 +1,28 @@
-[WebServer] 11:36:19 AM [vite-plugin-svelte] src/Live.svelte:130:13 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] 11:39:00 AM [vite-plugin-svelte] src/Live.svelte:132:13 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
 [WebServer] https://svelte.dev/e/state_referenced_locally
-[WebServer] 128:   // Hearing dose builds up over the whole service, longer than the engine's one-hour
-[WebServer] 129:   // window, so it is summed here frame by frame.
-[WebServer] 130:   let dose = startDose;
-[WebServer]                            ^
-[WebServer] 131:   let lastTime = 0;
-[WebServer] 132:   let seenRestarts = restartCount;
 
-[WebServer] 11:36:19 AM [vite-plugin-svelte] src/Live.svelte:132:21 This reference only captures the initial value of `restartCount`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] 130:   // Hearing dose builds up over the whole service, longer than the engine's one-hour
+[WebServer] 131:   // window, so it is summed here frame by frame.
+[WebServer] 132:   let dose = startDose;
+[WebServer]                            ^
+[WebServer] 133:   let lastTime = 0;
+[WebServer] 134:   let seenRestarts = restartCount;
+[WebServer] 11:39:00 AM [vite-plugin-svelte] src/Live.svelte:134:21 This reference only captures the initial value of `restartCount`. Did you mean to reference it inside a `$derived(...)` instead?
 [WebServer] https://svelte.dev/e/state_referenced_locally
-[WebServer] 130:   let dose = startDose;
-[WebServer] 131:   let lastTime = 0;
-[WebServer] 132:   let seenRestarts = restartCount;
+[WebServer] 132:   let dose = startDose;
+[WebServer] 133:   let lastTime = 0;
+[WebServer] 134:   let seenRestarts = restartCount;
 [WebServer]                                       ^
-[WebServer] 133:   let shownDose = $state(startDose);
-[WebServer] 134: 
-[WebServer] 11:36:19 AM [vite-plugin-svelte] src/Live.svelte:133:25 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
+[WebServer] 135:   let shownDose = $state(startDose);
+[WebServer] 136: 
+[WebServer] 11:39:00 AM [vite-plugin-svelte] src/Live.svelte:135:25 This reference only captures the initial value of `startDose`. Did you mean to reference it inside a `$derived(...)` instead?
 [WebServer] https://svelte.dev/e/state_referenced_locally
-[WebServer] 131:   let lastTime = 0;
-[WebServer] 132:   let seenRestarts = restartCount;
-[WebServer] 133:   let shownDose = $state(startDose);
+[WebServer] 133:   let lastTime = 0;
+[WebServer] 134:   let seenRestarts = restartCount;
+[WebServer] 135:   let shownDose = $state(startDose);
 [WebServer]                                        ^
-[WebServer] 134: 
-[WebServer] 135:   // The advice runs on the phone from the same frames as the meters, so it works with no network.
+[WebServer] 136: 
+[WebServer] 137:   // The advice runs on the phone from the same frames as the meters, so it works with no network.
 
 [WebServer] 
 [WebServer] ../fonts/onest-latin-wght-normal.woff2 referenced in ../fonts/onest-latin-wght-normal.woff2 didn't resolve at build time, it will remain unchanged to be resolved at runtime
@@ -39,4 +39,4 @@ Running 4 tests using 2 workers
 [2/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Dark, 360 px
 [3/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Light, 360 px
 [4/4] visual/contact-sheets.spec.ts:57:5 › contact sheet, Light, 412 px
-  4 passed (21.4s)
+  4 passed (24.9s)
