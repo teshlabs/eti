@@ -11,13 +11,14 @@
   import About from "./About.svelte";
   import { Capacitor } from "@capacitor/core";
   import { App as CapacitorApp } from "@capacitor/app";
-  import { Banner, Button, Shell, State, type TabId } from "./ui";
+  import { Banner, Button, Shell, State, toast, type TabId } from "./ui";
   import LearnCatalog from "./LearnCatalog.svelte";
   import ReportsList from "./ReportsList.svelte";
   import Learn from "./Learn.svelte";
   import type { LearnTopic } from "./lib/learn";
-  import { closeTopOverlay, overlayCount, resolveBack } from "./lib/back-stack";
-  import { backStepFor, type View } from "./lib/navigation";
+  import { closeTopOverlay, overlayCount, resolveBack, setOverlayOpened } from "./lib/back-stack";
+  import { installHistoryBack, rearmHistoryBack } from "./lib/history-back";
+  import { backStepFor, barTabs, type View } from "./lib/navigation";
   import { saveFile } from "./lib/share-file";
   import { clearWrong, loadWrong, recordWrong, shareWrong, type WrongEntry } from "./lib/wrong-log";
   import { capturePath, clearUsage, loadUsage, recordUsage, setUsageEnabled, shareUsage, usageEnabled, type CapturePath } from "./lib/usage-log";
@@ -126,14 +127,18 @@
   /** What the hardware back button (and the Android back gesture) does, in order: close an open sheet
       or dialog, pop a pushed screen, return a non-Live tab to the first tab. Only at the first tab's
       root does it minimise, never exit, so listening carries on in the foreground service. */
-  function hardwareBack(): void {
+  function backStep(): "handled" | "at-root" {
     const action = resolveBack({ overlays: overlayCount(), view, tab, reportOrigin });
     if (action.kind === "overlay") closeTopOverlay();
     else if (action.kind === "step") {
       if (action.step.tab) goTab(action.step.tab, action.step.view);
       else goBack(action.step.view);
     } else if (action.kind === "first-tab") goTab("live", "main");
-    else void CapacitorApp.minimizeApp();
+    else return "at-root";
+    return "handled";
+  }
+  function hardwareBack(): void {
+    if (backStep() === "at-root") void CapacitorApp.minimizeApp();
   }
   // Every place Etí listens in is a saved setup; the current one is what Live, Soundcheck and Report use.
   let setups = $state<SavedSetup[]>([]);
@@ -465,8 +470,21 @@
     },
   );
   let stopBackButton: (() => void) | undefined;
-  // Android's back gesture and the hardware back button both fire this.
-  void CapacitorApp.addListener("backButton", hardwareBack).then((h) => (stopBackButton = () => h.remove()));
+  if (Capacitor.isNativePlatform()) {
+    // In the Android app the back gesture and the hardware back button both fire this.
+    void CapacitorApp.addListener("backButton", hardwareBack).then((h) => (stopBackButton = () => h.remove()));
+  } else if (typeof window !== "undefined") {
+    // In Chrome and the installed web app, back walks the page's history instead; a guard entry
+    // turns each press into one of Etí's own back steps, and only a second back at Live leaves.
+    stopBackButton = installHistoryBack(window, backStep, () => toast("Press back again to leave Etí."));
+    setOverlayOpened(() => rearmHistoryBack(window));
+  }
+  // Every move away from Live's top puts the guard back, so back after a warning is caught again.
+  $effect(() => {
+    void view;
+    void tab;
+    if (!Capacitor.isNativePlatform() && typeof window !== "undefined") rearmHistoryBack(window);
+  });
 
   onDestroy(() => {
     stopEnvironment?.();
@@ -812,6 +830,9 @@
   // Setup is a pushed, step-by-step wizard (its own back chevron, step dots, and a fixed
   // bottom bar of its own), not a tab's resting root, so the floating tab bar stays hidden there.
   const showTabs = $derived(view === "main" || view === "learn" || view === "reports");
+  // Setup is a tab only until the venue is set up. After that it is a once-in-a-while change, and it
+  // stays one tap away on Home (the setup row and the setup switcher), in Live's sheet and in Profile.
+  const tabs = $derived(barTabs(setupSaved));
 </script>
 
 {#if phase === "gate" && svc}
@@ -819,7 +840,7 @@
 {:else if phase === "loading"}
   <div class="boot" aria-busy="true" aria-label="Opening Etí"></div>
 {:else}
-<Shell {tab} pushKey={view} back={navBack} {showTabs} onTab={selectTab}>
+<Shell {tab} pushKey={view} back={navBack} {showTabs} {tabs} onTab={selectTab}>
 <main>
   {#if view === "setup" && current}
     <Setup value={current as SavedSetup} onChange={changeSetup} onNext={toMixer} onBack={() => goTab("live", "main")} />
@@ -880,6 +901,8 @@
       onDeleteAccount={() => void deleteAccountNow()}
       onSignIn={() => (phase = "gate")}
       onAbout={() => go("about")}
+      setupName={current?.name ?? ""}
+      onEditSetup={current ? () => goTab("setup", "setup") : undefined}
       onBack={() => goBack("main")}
     />
   {:else if view === "about"}
@@ -987,6 +1010,7 @@
         onAutoMoment={autoMoment}
         onStop={stop}
         onCalibrate={() => go("calibrate")}
+        onEditSetup={() => goTab("setup", "setup")}
       />
       {#snippet failed(_error, reset)}
         <div class="page">

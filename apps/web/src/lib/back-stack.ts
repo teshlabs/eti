@@ -6,9 +6,16 @@ import { backStepFor, type BackStep, type View } from "./navigation";
  * closed first, so back always undoes the most recent thing the person opened.
  */
 const overlays: Array<() => void> = [];
+let opened: () => void = () => undefined;
+
+/** Told each time a sheet or dialog opens, so the browser's back guard can be put back first. */
+export function setOverlayOpened(fn: () => void): void {
+  opened = fn;
+}
 
 export function pushOverlay(close: () => void): () => void {
   overlays.push(close);
+  opened();
   return () => {
     const at = overlays.lastIndexOf(close);
     if (at >= 0) overlays.splice(at, 1);

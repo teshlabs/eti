@@ -6,17 +6,20 @@
 
   /**
    * The app's one shell: a docked tab bar, the toast host, and the two nested transitions: a
-   * cross-fade with a small rise when the tab itself changes, and inside it a push-from-the-side
-   * slide for going deeper within a tab, in the direction `back` says.
+   * fade-through when the tab itself changes (the old tab is gone before the new one shows, so the
+   * two never sit on top of each other), and inside it a push-from-the-side slide for going deeper
+   * within a tab, in the direction `back` says.
    *
    * `tab` and `pushKey` are the two keys a caller re-renders on: changing `tab` alone gets the
-   * cross-fade; changing `pushKey` while `tab` stays the same gets the push.
+   * fade-through; changing `pushKey` while `tab` stays the same gets the push. `tabs` lists the tabs
+   * the bar offers.
    */
   let {
     tab,
     pushKey,
     back = false,
     showTabs = true,
+    tabs,
     onTab,
     children,
   }: {
@@ -24,6 +27,7 @@
     pushKey: string;
     back?: boolean;
     showTabs?: boolean;
+    tabs?: readonly TabId[] | undefined;
     onTab: (id: TabId) => void;
     children: Snippet;
   } = $props();
@@ -41,7 +45,7 @@
       </div>
     {/key}
   </div>
-  {#if showTabs}<TabBar active={tab} onselect={onTab} />{/if}
+  {#if showTabs}<TabBar active={tab} {tabs} onselect={onTab} />{/if}
   <Toast />
 </div>
 

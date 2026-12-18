@@ -55,3 +55,11 @@ export function backStepFor(view: View, reportOrigin: "home" | "reports"): BackS
       return null;
   }
 }
+
+/**
+ * The tabs the bar offers. Setup is a tab while the venue still has to be set up; once it is, it is
+ * changed rarely, so it leaves the bar and is reached from Home, Live's sheet and Profile instead.
+ */
+export function barTabs(setupSaved: boolean): readonly TabId[] {
+  return setupSaved ? ["live", "learn", "reports"] : ["live", "setup", "learn", "reports"];
+}

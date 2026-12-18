@@ -201,6 +201,10 @@ describe("TabBar", () => {
     items[2]?.click();
     expect(onselect).toHaveBeenCalledWith("learn");
   });
+  it("offers only the tabs it is given, so Setup can leave the bar once the venue is set up", () => {
+    const el = render(TabBar as never, { active: "live", tabs: ["live", "learn", "reports"], onselect: vi.fn() });
+    expect([...el.querySelectorAll("button")].map((b) => b.textContent?.trim())).toEqual(["Live", "Learn", "Reports"]);
+  });
 });
 
 describe("the kit keeps to the tokens", () => {

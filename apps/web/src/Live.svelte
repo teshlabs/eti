@@ -65,6 +65,7 @@
     onAutoMoment,
     onStop,
     onCalibrate,
+    onEditSetup,
     onWrong,
     microphone = null,
     preview = null,
@@ -106,6 +107,8 @@
     onAutoMoment: () => void;
     onStop: () => void;
     onCalibrate: () => void;
+    /** Setup is not a tab once the venue is set up, so the service's own sheet is where it is changed. */
+    onEditSetup?: () => void;
     /** The volunteer said a suggestion was wrong, and why. The app keeps it on the phone for learning. */
     onWrong?: (entry: WrongEntry) => void;
     /** The microphone path in words, for Show numbers: "48 kHz, one channel, phone processing off". */
@@ -383,6 +386,7 @@
         Go back to automatic{moment.automatic ? ` (Etí hears ${momentLabel(moment.automatic, venue).toLowerCase()})` : ""}
       </Button>
     {/if}
+    {#if onEditSetup}<Button variant="quiet" onclick={() => { sheetOpen = false; onEditSetup?.(); }}>Change the setup</Button>{/if}
     <Button variant="danger" onclick={() => { sheetOpen = false; onStop(); }}>End service</Button>
   </Sheet>
 

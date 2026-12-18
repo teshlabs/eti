@@ -5,7 +5,7 @@
 <script lang="ts">
   import Icon, { type IconName } from "./Icon.svelte";
   import { tick } from "../lib/haptics";
-  const TABS: { id: TabId; label: string; icon: IconName }[] = [
+  const ALL: { id: TabId; label: string; icon: IconName }[] = [
     { id: "live", label: "Live", icon: "live" },
     { id: "setup", label: "Setup", icon: "setup" },
     { id: "learn", label: "Learn", icon: "learn" },
@@ -15,9 +15,10 @@
   /**
    * The tab bar, docked to the bottom edge across the whole width (the content column stays centred
    * above it). The current tab has a bar on top, a filled icon and a heavier word, so the place you
-   * are is never colour alone. Each tab is at least 44 px and 25 percent of the width.
+   * are is never colour alone. Each tab is at least 44 px tall and an equal share of the width.
    */
-  let { active, onselect }: { active: TabId; onselect: (id: TabId) => void } = $props();
+  let { active, tabs = ["live", "setup", "learn", "reports"], onselect }: { active: TabId; tabs?: readonly TabId[] | undefined; onselect: (id: TabId) => void } = $props();
+  const TABS = $derived(ALL.filter((t) => tabs.includes(t.id)));
 </script>
 
 <nav aria-label="Main">

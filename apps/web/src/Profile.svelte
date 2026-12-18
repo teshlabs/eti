@@ -19,6 +19,8 @@
     onDeleteAccount,
     onSignIn,
     onAbout,
+    setupName = "",
+    onEditSetup,
     onBack,
   }: {
     account: Account | null;
@@ -34,6 +36,9 @@
     onDeleteAccount: () => void;
     onSignIn: () => void;
     onAbout: () => void;
+    /** The setup in use; once it is set up, this is where it is changed, since Setup leaves the tab bar. */
+    setupName?: string;
+    onEditSetup?: (() => void) | undefined;
     onBack: () => void;
   } = $props();
 
@@ -98,6 +103,9 @@
         </div>
       </div>
     {/each}
+    {#if onEditSetup}
+      <Button onclick={onEditSetup}>{setupName ? `Change the setup for ${setupName}` : "Change the setup"}</Button>
+    {/if}
 
     {#if mode.kind === "add" || mode.kind === "rename"}
       <form class="panel" onsubmit={submit}>
