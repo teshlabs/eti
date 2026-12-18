@@ -127,6 +127,12 @@ function live(target: HTMLElement, f: AnalysisFrame, showNumbers: boolean, over:
       ...over,
     } as never,
   });
+  // The app docks a 56 px tab bar over the bottom of a 740 px tall phone, so a dashed line at 684 px marks
+  // what shows without scrolling. The review checks that the answer, level, feedback and hearing sit above it.
+  const fold = document.createElement("div");
+  fold.setAttribute("aria-hidden", "true");
+  fold.style.cssText = "position: absolute; left: 0; right: 0; top: 684px; border-top: 1px dashed var(--faint); pointer-events: none";
+  target.append(fold);
 }
 
 function card(problemId: string, state: Card["state"], over: Partial<Card> = {}): Card {
