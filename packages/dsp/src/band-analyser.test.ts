@@ -81,6 +81,27 @@ describe("band analyser", () => {
     expect(read(2)).toBeLessThan(read(0.05));
   });
 
+  it("gives the fast reading from the same spectrum: equal to an analyser smoothed that much, the slow one unchanged", () => {
+    const quiet = sine({ sampleRate: SR, durationSeconds: 1, frequency: 1000, amplitude: 0.01 });
+    const loud = sine({ sampleRate: SR, durationSeconds: 0.2, frequency: 1000, amplitude: 0.5 });
+    const both = createBandAnalyser({ ...baseOptions, smoothingSeconds: 2, fastSmoothingSeconds: 0.05 });
+    const slow = createBandAnalyser({ ...baseOptions, smoothingSeconds: 2 });
+    const fast = createBandAnalyser({ ...baseOptions, smoothingSeconds: 0.05 });
+    for (const a of [both, slow, fast]) {
+      a.push(quiet);
+      a.push(loud);
+    }
+    expect(Array.from(both.levelsDb)).toEqual(Array.from(slow.levelsDb));
+    expect(Array.from(both.fastLevelsDb)).toEqual(Array.from(fast.levelsDb));
+    expect(Math.max(...both.fastLevelsDb)).toBeGreaterThan(Math.max(...both.levelsDb) + 6);
+  });
+
+  it("reads the fast levels as the slow ones when no fast smoothing is asked for", () => {
+    const a = createBandAnalyser({ ...baseOptions, smoothingSeconds: 1 });
+    a.push(sine({ sampleRate: SR, durationSeconds: 0.5, frequency: 1000, amplitude: 0.1 }));
+    expect(a.fastLevelsDb).toBe(a.levelsDb);
+  });
+
   it("gives the same result however the input is cut into blocks", () => {
     const x = feedbackTone({ sampleRate: SR, durationSeconds: 0.6, frequency: 2000, growthDbPerSecond: 10 });
     const whole = createBandAnalyser(baseOptions);

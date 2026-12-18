@@ -11,6 +11,12 @@ export interface BandAnalyserOptions {
   maxHz: number;
   /** Time constant of the smoothing in seconds. 0 turns smoothing off. */
   smoothingSeconds: number;
+  /**
+   * A second, shorter smoothing of the same spectrum, read from `fastLevelsDb`. The balance fit needs
+   * frames where a kick, a word or a chord shows in the frames it happens in; the meters need the calm
+   * one. Both come from the one FFT, so the second costs a few additions per band.
+   */
+  fastSmoothingSeconds?: number;
 }
 
 /**
@@ -22,6 +28,8 @@ export interface BandAnalyser {
   readonly bands: Band[];
   /** Smoothed band levels in dBFS (negative infinity for silence). Updated in place. */
   readonly levelsDb: Float64Array;
+  /** Band levels with `fastSmoothingSeconds` of smoothing, or the same as `levelsDb` when that is not set. */
+  readonly fastLevelsDb: Float64Array;
   /** Feed samples. Returns true if a new reading was produced. */
   push(block: Float32Array): boolean;
 }
@@ -34,6 +42,8 @@ export function createBandAnalyser(options: BandAnalyserOptions): BandAnalyser {
   const bands = fractionalOctaveBands(options.perOctave, options.minHz, options.maxHz);
   const spectrum = createSpectrumAnalyser(fftSize);
   const alpha = smoothingSeconds > 0 ? 1 - Math.exp(-hopSize / sampleRate / smoothingSeconds) : 1;
+  const fastSeconds = options.fastSmoothingSeconds;
+  const fastAlpha = fastSeconds === undefined ? null : fastSeconds > 0 ? 1 - Math.exp(-hopSize / sampleRate / fastSeconds) : 1;
 
   // Ring of the latest fftSize samples; frame is the unrolled copy handed to the FFT.
   const ring = new Float32Array(fftSize);
@@ -44,10 +54,13 @@ export function createBandAnalyser(options: BandAnalyserOptions): BandAnalyser {
   const smoothed = new Float64Array(bands.length);
   let primed = false;
   const levelsDb = new Float64Array(bands.length).fill(Number.NEGATIVE_INFINITY);
+  const fastSmoothed = new Float64Array(bands.length);
+  const fastLevelsDb = fastAlpha === null ? levelsDb : new Float64Array(bands.length).fill(Number.NEGATIVE_INFINITY);
 
   return {
     bands,
     levelsDb,
+    fastLevelsDb,
     push(block) {
       let produced = false;
       for (let i = 0; i < block.length; i++) {
@@ -64,6 +77,10 @@ export function createBandAnalyser(options: BandAnalyserOptions): BandAnalyser {
             const p = power[b] as number;
             smoothed[b] = primed ? (smoothed[b] as number) + alpha * (p - (smoothed[b] as number)) : p;
             levelsDb[b] = powerToDb(smoothed[b] as number);
+            if (fastAlpha !== null) {
+              fastSmoothed[b] = primed ? (fastSmoothed[b] as number) + fastAlpha * (p - (fastSmoothed[b] as number)) : p;
+              fastLevelsDb[b] = powerToDb(fastSmoothed[b] as number);
+            }
           }
           primed = true;
           produced = true;

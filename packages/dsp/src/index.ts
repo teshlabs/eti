@@ -62,6 +62,8 @@ export { bandPower, estimateBalance, learnTemplate, normalise, powerToLevelDb, r
 export { LEARN_ITERATIONS, LEARN_SEED, RESIDUAL_TRUST, SHAPES_FOR_BACKGROUND, SHAPES_PER_INPUT, estimateMix, learnShapes } from "./balance/shapes";
 export type { MixEstimate, MixInput, ShapeOptions } from "./balance/shapes";
 export { STABLE_SECONDS, STABLE_STD_DB, createInputTrust } from "./balance/trust";
+export { FRAME_BALANCE_BETA, FRAME_BALANCE_ITERATIONS, createFrameBalance } from "./balance/stream";
+export type { FrameBalance, FrameBalanceEstimate, FrameBalanceOptions } from "./balance/stream";
 export type { InputTrust } from "./balance/trust";
 export type { BalanceEstimate, SolveOptions, SolveResult, TemplateOptions } from "./balance/nmf";
 
