@@ -15,4 +15,11 @@ describe("native plugins", () => {
     expect(web.length).toBeGreaterThan(0);
     expect(web.filter((name) => !android.includes(name))).toEqual([]);
   });
+
+  // The updater posts usage stats to Capgo's own server unless statsUrl is empty. Updates come only
+  // from our origin, so nothing about the phone should go to a third party.
+  it("the updater sends no stats to a third party", () => {
+    const config = JSON.parse(readFileSync(new URL("../../android/capacitor.config.json", import.meta.url), "utf8")) as { plugins?: { CapacitorUpdater?: { statsUrl?: string } } };
+    expect(config.plugins?.CapacitorUpdater?.statsUrl).toBe("");
+  });
 });

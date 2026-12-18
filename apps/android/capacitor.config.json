@@ -11,7 +11,8 @@
   "plugins": {
     "CapacitorUpdater": {
       "autoUpdate": "off",
-      "appReadyTimeout": 10000
+      "appReadyTimeout": 10000,
+      "statsUrl": ""
     },
     "SocialLogin": {
       "providers": {
