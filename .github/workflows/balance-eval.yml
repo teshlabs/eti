@@ -1,0 +1,77 @@
+name: Balance accuracy
+
+# Measures how well Etí hears the balance (tools/replay/src/balance-eval.ts) on real recordings:
+# FSD50K clips of singing, piano and keyboards, bass guitar, drum kit and kick, and crowds, CC0 and
+# CC BY only, fetched here by training/scripts/fetch_sources.py, which records each clip's licence, and
+# bass guitar from Wikimedia Commons (CC0, CC BY, CC BY-SA for measuring only) by fetch_commons.py.
+# The audio never enters the repository; only the numbers (and the list of
+# clips with their licences and uploaders) go to the balance-eval-results branch, never to main.
+# Runs on a push to the balance-eval-run branch, or by hand.
+on:
+  push:
+    branches: ["balance-eval-run"]
+  workflow_dispatch:
+    inputs:
+      trials:
+        description: "Trials on real recordings"
+        required: false
+        default: "60"
+
+permissions:
+  contents: write
+
+env:
+  TRIALS: ${{ inputs.trials || '60' }}
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/balance-data
+          key: balance-data-v2-${{ github.run_id }}
+          restore-keys: balance-data-v2-
+      # Long clips from FSD50K's development and evaluation sets, CC0 and CC BY only, each clip's licence
+      # read from the set's metadata and written to sources.json beside the audio.
+      - name: Fetch long clips
+        run: python3 training/scripts/fetch_sources.py ~/balance-data --entries lead-vocal,acoustic-piano,keys,electric-bass,kit,kick,crowd --per-entry 40 --min-seconds 16 --max-bytes 12000000
+      # FSD50K has almost no bass guitar clip of 16 s or more, so bass also comes from Wikimedia Commons,
+      # each file's licence read from its own page (CC0, CC BY, or CC BY-SA kept for measuring only).
+      - name: Fetch bass from Wikimedia Commons
+        run: |
+          # Commons files are Ogg, FLAC or MP3; the runner image no longer carries ffmpeg to decode them.
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null)
+          python3 training/scripts/fetch_commons.py ~/balance-data/commons-raw --entries electric-bass --per-entry 40
+          python3 training/scripts/commons_to_sources.py ~/balance-data/commons-raw ~/balance-data --min-seconds 16
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/balance-data
+          key: balance-data-v2-${{ github.run_id }}
+      - name: Measure on synthetic instruments
+        run: cd tools/replay && npx tsx src/balance-eval-cli.ts none ../../balance-out/synthetic --synthetic --trials 20
+      - name: Measure on real recordings
+        run: cd tools/replay && npx tsx src/balance-eval-cli.ts ~/balance-data ../../balance-out/real --trials "$TRIALS"
+      - name: Commit the results to the balance-eval-results branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd balance-out
+          echo "${GITHUB_SHA}" > commit.txt
+          git init -q
+          git checkout -q -b balance-eval-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "Balance accuracy for ${GITHUB_SHA::7}"
+          git push -q -f origin balance-eval-results

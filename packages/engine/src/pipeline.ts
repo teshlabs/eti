@@ -39,8 +39,12 @@ export interface AnalysisFrame {
   leqFramesDbfs: number[];
   /** A-weighted Leq over 1, 10 and 60 minutes. */
   leqA: LeqLevels;
-  /** One-third-octave levels. `centres` never changes, so a consumer can keep the first copy. */
-  bands: { centres: number[]; levelsDb: number[] };
+  /**
+   * One-third-octave levels. `centres` never changes, so a consumer can keep the first copy.
+   * `fastLevelsDb` is the same spectrum smoothed over 0.1 s instead of 1 s, for the frame-by-frame
+   * balance fit; optional so recorded frames from before it existed still replay.
+   */
+  bands: { centres: number[]; levelsDb: number[]; fastLevelsDb?: number[] };
   /** Third-octave levels from a short 85 ms window with almost no smoothing, from 100 Hz: fast enough to see a pause between phrases. For the clarity measure only. */
   speechBands: { centres: number[]; levelsDb: number[] };
   lowEnd: LowEndReading;
@@ -101,6 +105,8 @@ export function createAnalysisPipeline(options: { sampleRate: number }): Analysi
         minHz: 50,
         maxHz: Math.min(16000, sampleRate / 2 / 1.13),
         smoothingSeconds: 1,
+        // One frame reaches the balance every 0.1 s, so 0.1 s of smoothing covers every bit of sound once.
+        fastSmoothingSeconds: 0.1,
       }),
       speechBands: createBandAnalyser({
         sampleRate,
@@ -182,7 +188,7 @@ export function createAnalysisPipeline(options: { sampleRate: number }): Analysi
         level: { zSlowDbfs: m.zSlow.levelDb(), aSlowDbfs: m.aSlow.levelDb(), cSlowDbfs: m.cSlow.levelDb() },
         leqFramesDbfs: pendingBlocks.splice(0),
         leqA: m.leq.levels(),
-        bands: { centres: m.bands.bands.map((b) => b.centre), levelsDb: Array.from(m.bands.levelsDb) },
+        bands: { centres: m.bands.bands.map((b) => b.centre), levelsDb: Array.from(m.bands.levelsDb), fastLevelsDb: Array.from(m.bands.fastLevelsDb) },
         speechBands: { centres: m.speechBands.bands.map((b) => b.centre), levelsDb: Array.from(m.speechBands.levelsDb) },
         lowEnd: m.lowEnd.reading(),
         sibilance: m.sibilance.reading(),

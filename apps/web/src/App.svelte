@@ -23,6 +23,7 @@
   import { clearWrong, loadWrong, recordWrong, shareWrong, type WrongEntry } from "./lib/wrong-log";
   import { capturePath, clearUsage, loadUsage, recordUsage, setUsageEnabled, shareUsage, usageEnabled, type CapturePath } from "./lib/usage-log";
   import { readBalanceAdvice, writeBalanceAdvice } from "./lib/balance-advice";
+  import { readBalanceMethod, writeBalanceMethod } from "./lib/balance-method";
   import { readDeveloperMode, writeDeveloperMode } from "./lib/developer-mode";
   import Recordings from "./Recordings.svelte";
   import Labelling from "./Labelling.svelte";
@@ -469,6 +470,7 @@
   }
   let developerMode = $state(readDeveloperMode(localStorage));
   let balanceAdvice = $state(readBalanceAdvice(localStorage));
+  let balanceMethod = $state(readBalanceMethod(localStorage));
 
   let capture = $state<LiveCapture | null>(null);
   let recordings: ReturnType<typeof Recordings> | undefined = $state();
@@ -974,6 +976,11 @@
         balanceAdvice = on;
         writeBalanceAdvice(localStorage, on);
       }}
+      {balanceMethod}
+      onBalanceMethod={(m) => {
+        balanceMethod = m;
+        writeBalanceMethod(localStorage, m);
+      }}
       onEnableDeveloper={() => void setDeveloperMode(true)}
       onDisableDeveloper={() => void setDeveloperMode(false)}
       onReview={() => go("review")}
@@ -1064,6 +1071,7 @@
         setupName={current?.name ?? "My church"}
         balance={current?.balance ?? null}
         {balanceAdvice}
+        {balanceMethod}
         onBalanceLearned={(templates) => current && commit({ ...current, balance: templates })}
         onWrong={(entry) => void keepWrong(entry)}
         microphone={microphoneLine(report)}

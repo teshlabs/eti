@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { BalanceMethod } from "@eti/engine";
   import { createTapCounter, tapHint } from "./lib/developer-mode";
   import { BUDGET, runSpeedTest } from "./lib/speed-test";
   import { drainPerHour, modelMemory, readBatteryMark, readMemory, SELF_TEST_BUDGET, writeBatteryMark } from "./lib/self-test";
@@ -11,6 +12,8 @@
     developerMode,
     balanceAdvice,
     onBalanceAdvice,
+    balanceMethod = "frames",
+    onBalanceMethod = () => {},
     onEnableDeveloper,
     onDisableDeveloper,
     onReview = () => {},
@@ -21,6 +24,8 @@
     developerMode: boolean;
     balanceAdvice: boolean;
     onBalanceAdvice: (on: boolean) => void;
+    balanceMethod?: BalanceMethod;
+    onBalanceMethod?: (method: BalanceMethod) => void;
     onEnableDeveloper: () => void;
     onDisableDeveloper: () => void;
     /** Developer: open the review of the 57 situations and 50 problems. */
@@ -147,6 +152,7 @@
       <p class="t-small dim">Shows tools for testing, such as recording a service. Ordinary users do not need it.</p>
       <ListGroup label="Developer">
         <Toggle label="Use balance for advice" detail="Lets the taught balance of the band drive advice. Off by default: it is not accurate enough yet, so Etí says Not sure about balance." checked={balanceAdvice} onchange={onBalanceAdvice} />
+        <Toggle label="Older balance listening" detail="Hears the balance from one shape per part over five seconds, as before. Off: Etí hears it a tenth of a second at a time with several shapes per part, which measured closer to the truth." checked={balanceMethod === "templates"} onchange={(on) => onBalanceMethod(on ? "templates" : "frames")} />
       </ListGroup>
       <p class="t-small dim">Self-test: times the measuring engine on 10 seconds of noise and both recognition ears on this phone, reads the memory the models take, and the battery. Close other apps first.</p>
       <Button onclick={selfTest} loading={testing}>{testing ? "Running" : "Run self-test"}</Button>

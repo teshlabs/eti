@@ -136,6 +136,16 @@ export function sanitiseBalance(value: unknown): BalanceTemplates | null {
   const finite = (a: unknown): a is number[] => Array.isArray(a) && a.length > 0 && a.every((n) => typeof n === "number" && Number.isFinite(n));
   if (!finite(v.noisePower)) return null;
   const bands = v.noisePower.length;
-  const inputs = v.inputs.filter((i) => i && typeof i.group === "string" && finite(i.template) && i.template.length === bands && typeof i.learnedAt === "number" && typeof i.refinedBy === "number");
-  return inputs.length === 0 ? null : { version: 1, noisePower: v.noisePower, inputs };
+  // Shapes are optional (templates taught before them have none); bad shapes are dropped, never the input.
+  const shapesOk = (s: unknown): s is number[][] => Array.isArray(s) && s.length > 0 && s.every((x) => finite(x) && x.length === bands && x.every((n) => n >= 0));
+  const inputs = v.inputs
+    .filter((i) => i && typeof i.group === "string" && finite(i.template) && i.template.length === bands && typeof i.learnedAt === "number" && typeof i.refinedBy === "number")
+    .map((i) => {
+      const { shapes, ...rest } = i;
+      return shapesOk(shapes) ? { ...rest, shapes } : rest;
+    });
+  if (inputs.length === 0) return null;
+  const out: BalanceTemplates = { version: 1, noisePower: v.noisePower, inputs };
+  if (shapesOk(v.backgroundShapes)) out.backgroundShapes = v.backgroundShapes;
+  return out;
 }

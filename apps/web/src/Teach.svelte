@@ -26,6 +26,9 @@
   let problem = $state("");
   let silence: number[][] = [];
   const taught: Array<{ group: BalanceGroup; frames: number[][] }> = [];
+  // The same recordings, lightly smoothed, for the shapes the frame-by-frame balance fit uses.
+  let fastSilence: number[][] = [];
+  const fastTaught: Array<{ group: BalanceGroup; frames: number[][] }> = [];
   let capture: LiveCapture | null = null;
   let stopFrames: (() => void) | null = null;
 
@@ -47,16 +50,23 @@
     running = true;
     fraction = 0;
     const frames: number[][] = [];
+    const fast: number[][] = [];
     const started = Date.now();
     stopFrames = capture.onFrame((f) => {
       frames.push([...f.bands.levelsDb]);
+      if (f.bands.fastLevelsDb) fast.push([...f.bands.fastLevelsDb]);
       fraction = Math.min(1, (Date.now() - started) / (current.seconds * 1000));
       if (fraction >= 1) {
         stopFrames?.();
         stopFrames = null;
         running = false;
-        if (current.id === "silence") silence = frames;
-        else taught.push({ group: current.id, frames });
+        if (current.id === "silence") {
+          silence = frames;
+          fastSilence = fast;
+        } else {
+          taught.push({ group: current.id, frames });
+          fastTaught.push({ group: current.id, frames: fast });
+        }
         at += 1;
       }
     });
@@ -67,7 +77,9 @@
   }
 
   function save(): void {
-    onDone(teachTemplates(silence, taught, Date.now()));
+    // Without fast frames (an older analyser) the templates simply carry no shapes and the old fit is used.
+    const fast = fastSilence.length > 0 ? { silenceFrames: fastSilence, taught: fastTaught.filter((t) => t.frames.length > 0) } : undefined;
+    onDone(teachTemplates(silence, taught, Date.now(), fast));
   }
 
   onDestroy(() => {

@@ -1,4 +1,4 @@
-import { BALANCE_GROUPS, createBalanceTracker, createDecider, createProgramGate, createSituationBuilder, dominantRole, heardGroups, voiceHeard, type AmbientFloor, type GuardIssue, type ProgramGateState, type BalanceGroup, type BalanceReading, type BalanceTemplates, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider } from "@eti/engine";
+import { BALANCE_GROUPS, createBalanceTracker, createDecider, createProgramGate, createSituationBuilder, dominantRole, heardGroups, voiceHeard, type AmbientFloor, type GuardIssue, type ProgramGateState, type BalanceGroup, type BalanceMethod, type BalanceReading, type BalanceTemplates, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider } from "@eti/engine";
 import { canonicalRole, ROLE_GROUPS, type MixContext } from "@eti/knowledge";
 import { profileFor, type MixerRecord } from "./mixer-setup";
 import type { RoomRecord } from "./room-store";
@@ -29,6 +29,8 @@ export interface AdvisorInput {
    * with this off every balance metric is null and no card or channel name comes from it.
    */
   balanceAdvice?: boolean;
+  /** How the balance is heard; see BalanceMethod. Missing: frame by frame, falling back to the old way when the templates predate it. */
+  balanceMethod?: BalanceMethod;
 }
 
 export interface AdvisorOptions {
@@ -98,7 +100,8 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
   const gate = createProgramGate();
   let extraIssues: GuardIssue[] = [];
   let lastMetrics: Readonly<Record<string, number | null | undefined>> = {};
-  const tracker = createBalanceTracker();
+  let method: BalanceMethod = "frames";
+  let tracker = createBalanceTracker(undefined, { method });
   let lastTime = -Infinity;
   let givenTemplates: BalanceTemplates | null = null;
   let reading: ReturnType<typeof tracker.update> = null;
@@ -118,12 +121,21 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
       const t = input.frame.timeSeconds;
       // The balance estimate wants every frame, not the one-a-second the decision layer takes.
       const templates = input.balance ?? null;
+      const wantMethod = input.balanceMethod ?? "frames";
+      if (wantMethod !== method) {
+        // A new tracker starts its window empty, so the two ways never mix frames in one reading.
+        method = wantMethod;
+        tracker = createBalanceTracker(templates ?? undefined, { method });
+        givenTemplates = templates;
+        reading = null;
+        pending = null;
+      }
       if (templates !== givenTemplates) {
         givenTemplates = templates;
         tracker.setTemplates(templates ?? { version: 1, noisePower: [], inputs: [] });
       }
       if (templates !== null) {
-        reading = tracker.update(t, input.frame.bands.levelsDb, input.moment?.moment ?? null, input.instruments) ?? reading;
+        reading = tracker.update(t, input.frame.bands.levelsDb, input.moment?.moment ?? null, input.instruments, input.frame.bands.fastLevelsDb) ?? reading;
         learnPending(t);
       } else {
         reading = null;

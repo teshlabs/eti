@@ -13,7 +13,7 @@ Anything else (GFDL only, non-commercial, unknown) is skipped and listed with th
 The API is asked politely: a descriptive User-Agent, one request at a time, a pause between
 requests, and the server's retry-after honoured on HTTP 429.
 
-    python training/scripts/fetch_commons.py OUT_DIR [--per-entry 30]
+    python training/scripts/fetch_commons.py OUT_DIR [--per-entry 30] [--entries a,b]
 
 OUT_DIR gets the audio (never committed) and commons.json, the per-file record that
 docs/data-sources/ keeps.
@@ -58,6 +58,9 @@ SEARCH = {
     "viola": ["viola solo"],
     "gong": ["gong"],
     "preaching": ["sermon", "preaching"],
+    # For measuring the balance (tools/replay balance-eval): FSD50K has almost no bass guitar clip long
+    # enough to teach from and then play.
+    "electric-bass": ["bass guitar solo", "electric bass", "bass guitar", "fretless bass", "slap bass"],
 }
 KEEP = {
     "talking-drum": ["talking drum", "dundun", "dùndún", "gangan", "tama", "kalangu", "donno"],
@@ -80,6 +83,8 @@ KEEP = {
     "viola": ["viola"],
     "gong": ["gong"],
     "preaching": ["sermon", "preach"],
+    # "bass" alone would also take bass drum, bass clarinet and bass singers.
+    "electric-bass": ["bass guitar", "electric bass", "e-bass", "basse électrique", "fretless", "slap bass", "bassgitarre", "bass solo"],
 }
 AUDIO_EXT = (".ogg", ".oga", ".wav", ".flac", ".opus", ".mp3")
 MAX_BYTES = 40_000_000
@@ -140,7 +145,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
     ap.add_argument("--per-entry", type=int, default=30)
+    ap.add_argument("--entries", default="", help="comma-separated entry ids; all when empty")
     args = ap.parse_args(argv)
+    only = {e for e in args.entries.split(",") if e}
     os.makedirs(args.out, exist_ok=True)
     record_path = os.path.join(args.out, "commons.json")
     records = json.load(open(record_path)) if os.path.exists(record_path) else []
@@ -148,6 +155,8 @@ def main(argv=None):
     have = {r["title"] for r in records}
     today = datetime.date.today().isoformat()
     for entry, phrases in SEARCH.items():
+        if only and entry not in only:
+            continue
         kept = sum(1 for r in records if r["entry"] == entry)
         seen = set()
         for phrase in phrases:

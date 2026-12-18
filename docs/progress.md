@@ -108,3 +108,17 @@ A short running log. Newest first.
   Balance advice stays off (developer switch, default false); balance says "Not sure".
   Not done in this PR: engine tracker v2 on the new shapes, template migration v1 to v2,
   balance-eval replay tool. They are in docs/later.md.
+- 2026-12-18: Round 4, balance heard frame by frame. The band analyser also gives 0.1 s levels; Teach
+  keeps them, so newly taught templates carry four shapes per part and two for the room; the tracker
+  fits each 0.1 s frame with those shapes and adds each part's power over 5 s (packages/dsp
+  balance/stream.ts, engine method "frames"). Old templates have no shapes and keep the old fit until the
+  band is taught again; saved rows load unchanged. The developer card in About switches back to the old
+  way. Measured with tools/replay balance-eval on real solo recordings (FSD50K CC0 and CC BY: 40 voice,
+  77 keys, 13 drums; Wikimedia Commons: 9 bass, CC BY-SA used for measuring only) mixed at known gains
+  through a simulated hall with crowd noise, 60 trials, 266 readings per part, the app's own code
+  (row app-frames) against the old tracker (row shipped). Error is each part's level against the voice.
+  Keys: median 4.3 to 2.8 dB, 90% within 24.5 to 12.6 dB, within 3 dB 42% to 51%, correlation 0.44 to 0.50.
+  Bass: median 2.5 to 1.8 dB, 90% within 14.9 to 7.2 dB, within 3 dB 54% to 70%, correlation 0.53 to 0.79.
+  Drums: median 2.2 to 2.0 dB, 90% within 27.1 to 7.4 dB, within 3 dB 57% to 70%, correlation 0.24 to 0.50.
+  Keys read 2.6 dB high on average. Not measured: a real band in a real room (the hall is simulated),
+  and the 8 s trust gate (clips too short). Balance advice stays off by default.
