@@ -446,14 +446,14 @@
       {@const amount = signedAmount(advice.fix, advice.amountDb)}
       <div class="move-row">
         {#if move}<MoveDiagram kind={move} size={alarm ? 80 : 72} />{/if}
-        <!-- Channel, name and amount share the first line, so the card stays short enough for the meters
+        <!-- The channel and the amount share the first line, so the card stays short enough for the meters
              below it to fit on one phone screen. -->
         <div class="move-words">
           <span class="chline">
-            {#if moveChannel}<span class="ch">{moveChannel}</span>{#if advice.channel}<span class="chname">{advice.channel.name}</span>{/if}
-            {:else if advice.channel}<span class="ch">{advice.channel.name}</span>{/if}
+            {#if moveChannel}<span class="ch">{moveChannel}</span>{:else if advice.channel}<span class="ch">{advice.channel.name}</span>{/if}
             {#if amount}<span class="amount mono">{amount}</span>{/if}
           </span>
+          {#if moveChannel && advice.channel}<span class="chname">{advice.channel.name}</span>{/if}
           {#if answer.where}<span class="where">{controlLine(answer.where, advice.channel)}</span>{/if}
         </div>
       </div>
@@ -902,6 +902,7 @@
   .chline .amount {
     margin: 0 0 0 auto;
     padding-left: var(--s2);
+    white-space: nowrap;
   }
   .ch {
     flex: none;
@@ -960,7 +961,11 @@
   }
   .whyrow :global(.btn) {
     flex: none;
+    width: auto;
     white-space: nowrap;
+  }
+  .whyrow .why {
+    flex: 1 1 auto;
   }
   .why {
     margin: 0;
@@ -978,12 +983,13 @@
   }
   .pair {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--s2);
   }
   /* Two buttons share a 328 px row at 360 px wide, so their side padding shrinks to keep each label on one line. */
   .pair :global(.btn) {
-    padding: 0 var(--s3);
+    padding: 0 var(--s2);
+    font-size: 17px;
     white-space: nowrap;
   }
   /* During feedback the one button is the inverse of the page, the size of a palm. */
