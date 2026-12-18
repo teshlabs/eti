@@ -20,6 +20,12 @@ afterEach(() => {
 });
 
 describe("Hearing", () => {
+  it("says room noise, and names no instrument, when the room check heard nothing musical", () => {
+    const text = show({ timeSeconds: 9, unknown: false, unsure: [], playing: [], heard: "room-noise" });
+    expect(text).toContain("Room noise");
+    expect(text).not.toContain("Keys");
+    expect(show({ timeSeconds: 9, unknown: false, unsure: [], playing: [], heard: "silence" })).toContain("Room noise");
+  });
   it("says it is still learning when the recogniser cannot judge", () => {
     expect(show(null)).toContain("Still learning the room");
   });

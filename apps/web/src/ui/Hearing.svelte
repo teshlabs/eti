@@ -6,12 +6,15 @@
    * is a row with how sure Etí is, as a bar and a number, so a volunteer can see a guess is a guess.
    * Entries are shown at the depth their confidence supports ("Drums", then "Drum kit", then "Hi-hat").
    * Families heard too faintly to name are one quiet "not sure" line, never promoted to a guess.
-   * When nothing is playing it is one calm line, not empty boxes.
+   * When nothing is playing it is one calm line, not empty boxes. When the room check heard no music
+   * and no speech, that line says so in a word: room noise, never an instrument.
    */
   let { frame, limit = 6 }: { frame: InstrumentFrame | null; limit?: number } = $props();
 
   const label = (id: string): string => instrumentNode(id)?.label ?? id;
   const unsure = (f: FamilyId): string => FAMILY_WORDS[f];
+  // The room check ran and found nothing musical: the frame is empty by design, and the line says why.
+  const roomOnly = $derived(frame !== null && !frame.unknown && (frame.heard === "room-noise" || frame.heard === "silence"));
   const empty = $derived(frame !== null && !frame.unknown && frame.playing.length === 0 && frame.unsure.length === 0);
   const rows = $derived(frame && !frame.unknown ? [...frame.playing].sort((a, b) => b.confidence - a.confidence).slice(0, limit) : []);
   const pct = (c: number): number => Math.round(Math.min(1, Math.max(0, c)) * 100);
@@ -24,6 +27,8 @@
   </div>
   {#if frame === null || frame.unknown}
     <p class="t-small dim calm">Still learning the room</p>
+  {:else if roomOnly}
+    <p class="room calm"><span class="t-body">Room noise</span><span class="t-small dim">{frame?.heard === "silence" ? "Very quiet. No music or speech." : "No music or speech, so nothing is named."}</span></p>
   {:else if empty}
     <p class="t-small dim calm">Nothing playing yet</p>
   {:else}
@@ -58,6 +63,16 @@
     display: flex;
     align-items: center;
     border-top: 1px solid var(--line);
+  }
+  .room {
+    justify-content: space-between;
+    gap: var(--s3);
+  }
+  .room .t-body {
+    color: var(--text);
+  }
+  .room .t-small {
+    text-align: right;
   }
   ul {
     list-style: none;

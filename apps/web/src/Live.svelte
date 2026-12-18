@@ -153,7 +153,7 @@
       shownDose = dose;
     }
     // The advisor goes first: its gate feeds the ambient floor that the words measure reads.
-    decision = advisor.update({ frame, moment, instruments, offsetDb, doseFraction: dose, room, mixer, mainWord, balance, balanceAdvice });
+    decision = advisor.update({ frame, moment, instruments, heard: heardFrame?.heard ?? null, offsetDb, doseFraction: dose, room, mixer, mainWord, balance, balanceAdvice });
     programPresent = advisor.program().programPresent;
     if (preview) {
       decision = preview.decision;

@@ -2,6 +2,7 @@ import { BALANCE_GROUPS, createBalanceTracker, createDecider, createProgramGate,
 import { canonicalRole, ROLE_GROUPS, type MixContext } from "@eti/knowledge";
 import { profileFor, type MixerRecord } from "./mixer-setup";
 import type { RoomRecord } from "./room-store";
+import type { Activity } from "@eti/ml";
 
 /**
  * Joins the engine's situation builder and decision layer to what the app knows about the church:
@@ -13,6 +14,8 @@ export interface AdvisorInput {
   frame: AnalysisFrame;
   moment: MomentState | null;
   instruments: readonly InstrumentState[] | null;
+  /** The recogniser's room check on its latest frame (music, speech, room noise or silence), or null without one. */
+  heard?: Activity | null;
   offsetDb: number | null;
   doseFraction: number;
   room: RoomRecord | null;
@@ -133,6 +136,7 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
         moment: input.moment?.moment ?? null,
         momentConfirmed: input.moment?.status === "confirmed" || input.moment?.status === "manual",
         instruments: input.instruments,
+        heard: input.heard ?? null,
       });
       // The decision layer counts in seconds; a faster feed would only make every wait shorter than it says.
       if (t - lastTime < 1) return decider.state();
