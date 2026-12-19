@@ -180,12 +180,21 @@ describe("low thumps", () => {
     expect(s.metrics["lowend.thump_count"]).toBe(0);
   });
 
-  it("with no voice and no kit are the phone being handled, for a few seconds after the last one", () => {
+  it("with no voice, no kit and nothing playing are the phone being handled, for a few seconds after the last one", () => {
     const b = createSituationBuilder();
-    b.update(input(kicks(1, 0), { instruments: nobody }));
-    expect(b.update(input(kicks(2, 1), { instruments: nobody })).flags["guard.handling_thumps"]).toBe(true);
-    expect(b.update(input(kicks(4, 1), { instruments: nobody })).flags["guard.handling_thumps"]).toBe(true);
-    expect(b.update(input(kicks(6, 1), { instruments: nobody })).flags["guard.handling_thumps"]).toBe(false);
+    const quiet = { instruments: nobody, programPresent: false };
+    b.update(input(kicks(1, 0), quiet));
+    expect(b.update(input(kicks(2, 1), quiet)).flags["guard.handling_thumps"]).toBe(true);
+    expect(b.update(input(kicks(4, 1), quiet)).flags["guard.handling_thumps"]).toBe(true);
+    expect(b.update(input(kicks(6, 1), quiet)).flags["guard.handling_thumps"]).toBe(false);
+  });
+
+  // Daniel, 19 Dec 2026: music from a phone speaker kept listening quality at 20%, because every bass note
+  // the recogniser could not place as a kit was called a hand on the phone.
+  it("are not handling while music is playing, even when the recogniser names no kit", () => {
+    const b = createSituationBuilder();
+    b.update(input(kicks(1, 0), { instruments: nobody, programPresent: true }));
+    expect(b.update(input(kicks(2, 3), { instruments: nobody, programPresent: true })).flags["guard.handling_thumps"]).toBe(false);
   });
 
   it("are not handling when a kit is heard, or when no recogniser is running to say", () => {

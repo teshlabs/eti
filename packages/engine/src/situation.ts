@@ -129,7 +129,11 @@ export function createSituationBuilder(): SituationBuilder {
       lastKickCount = frame.lowEnd.kickCount;
       if (newKicks > 0) {
         if (!voiceKnown || voiceHeard) thumpTotal += newKicks;
-        else if (!kitHeard) handlingThumpAt = t;
+        // While music or speech is playing, a low thump the recogniser cannot place is a bass note or a kick
+        // it missed (a phone speaker or a far seat hides the kit), not a hand. Calling it handling dropped
+        // listening quality to 20% through whole songs (Daniel, 19 Dec 2026). A knock is still caught when
+        // nothing is playing, and the listen guard catches a knock under music by its sub-25 Hz thump.
+        else if (!kitHeard && !open) handlingThumpAt = t;
       }
       flags["guard.handling_thumps"] = handlingThumpAt !== null && t - handlingThumpAt < HANDLING_THUMP_HOLD_SECONDS;
 
