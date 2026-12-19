@@ -2,7 +2,7 @@ import { convolveReal, measureRoom, testing, type Sweep } from "@eti/dsp";
 import { describe, expect, it } from "vitest";
 import { roomFindings } from "@eti/engine";
 import { measuredRoom, roomStatus, skippedRoom } from "./room-store";
-import { runListening, silenceLevelDbfs, runSelfPlayed, soundcheckSignal, type Measure, type SoundcheckIo, type SoundcheckProgress } from "./soundcheck-flow";
+import { runListening, silenceLevelDbfs, runSelfPlayed, soundcheckSignal, toneFile, type Measure, type SoundcheckIo, type SoundcheckProgress } from "./soundcheck-flow";
 
 // The real flow uses 48 kHz and a ten second sweep. A 16 kHz sample rate keeps the synthetic
 // service fast while exercising the same code.
@@ -21,8 +21,15 @@ function simulatedIo(options: {
   driftPpm?: number;
   /** Seconds into the recording at which a hand knocks the phone. */
   knocksAt?: number[];
+  /** Sample rate of both devices. The speech test needs at least 24 kHz. */
+  sampleRate?: number;
+  /** What the desk device plays: the whole tone file, or only the passes, as files saved before the speech test. */
+  file?: "tone" | "passes";
+  /** Room sound recorded after the file ends, if the phone keeps listening. */
+  tailSeconds?: number;
 }): SoundcheckIo {
-  const ir = testing.decayingImpulse({ sampleRate: FS, durationSeconds: 3, rt60Seconds: options.rt60, seed: 6 });
+  const fs = options.sampleRate ?? FS;
+  const ir = testing.decayingImpulse({ sampleRate: fs, durationSeconds: 3, rt60Seconds: options.rt60, seed: 6 });
   const rng = testing.createRng(12);
   const noise = options.noiseRms ?? 0.001;
   /** The signal as another device plays it: the same samples, at that device's slightly different rate. */
@@ -41,37 +48,37 @@ function simulatedIo(options: {
   function record(signal: Float32Array, leadSeconds: number, tailSeconds: number): Float32Array {
     const played = drifted(signal);
     const wet = options.deaf ? new Float32Array(played.length) : convolveReal(played, ir);
-    const lead = Math.round(leadSeconds * FS);
-    const delay = Math.round((options.delaySeconds ?? 0.2) * FS);
-    const out = new Float32Array(lead + delay + signal.length + Math.round(tailSeconds * FS));
+    const lead = Math.round(leadSeconds * fs);
+    const delay = Math.round((options.delaySeconds ?? 0.2) * fs);
+    const out = new Float32Array(lead + delay + signal.length + Math.round(tailSeconds * fs));
     for (let i = 0; i < out.length; i++) out[i] = noise * testing.gaussian(rng);
     for (let i = 0; i < wet.length && lead + delay + i < out.length; i++) out[lead + delay + i] = (out[lead + delay + i] as number) + (wet[i] as number);
     for (const at of options.knocksAt ?? []) {
       // A hand bumping the phone: a loud, low swing that dies away in a few tenths of a second.
-      for (let i = 0; i < FS * 0.4; i++) {
-        const k = Math.round(at * FS) + i;
-        if (k < out.length) out[k] = (out[k] as number) + 0.5 * Math.exp(-i / (FS * 0.1)) * Math.sin((2 * Math.PI * 9 * i) / FS);
+      for (let i = 0; i < fs * 0.4; i++) {
+        const k = Math.round(at * fs) + i;
+        if (k < out.length) out[k] = (out[k] as number) + 0.5 * Math.exp(-i / (fs * 0.1)) * Math.sin((2 * Math.PI * 9 * i) / fs);
       }
     }
     return out;
   }
   return {
-    sampleRate: FS,
+    sampleRate: fs,
     playAndRecord: (signal, tail, onSeconds) => {
-      for (let s = 0; s <= signal.length / FS; s += 5) onSeconds(s);
+      for (let s = 0; s <= signal.length / fs; s += 5) onSeconds(s);
       return Promise.resolve(record(signal, 0.1, tail));
     },
     listenUntil: (isEnough, maxSeconds, onSeconds) => {
-      const { signal } = soundcheckSignal(FS);
-      const full = record(signal, options.leadSilenceSeconds ?? 6.3, 6);
+      const { signal } = options.file === "tone" ? toneFile(fs) : soundcheckSignal(fs);
+      const full = record(signal, options.leadSilenceSeconds ?? 6.3, options.tailSeconds ?? 6);
       // The recording grows two seconds at a time until the flow says it has enough.
       for (let s = 2; s <= maxSeconds; s += 2) {
         onSeconds(s);
-        const part = full.subarray(0, Math.min(full.length, s * FS));
+        const part = full.subarray(0, Math.min(full.length, s * fs));
         if (isEnough(part)) return Promise.resolve(part.slice());
         if (part.length === full.length) break;
       }
-      return Promise.resolve(full.slice(0, Math.min(full.length, maxSeconds * FS)));
+      return Promise.resolve(full.slice(0, Math.min(full.length, maxSeconds * fs)));
     },
   };
 }
@@ -148,6 +155,39 @@ describe("soundcheck played by another device", () => {
     const outcome = await runListening(io, measure, () => {}, 20);
     expect(outcome.ok).toBe(false);
   }, 60000);
+});
+
+describe("speech test after the passes", () => {
+  // The desk plays the passes and then the speech test; the phone in the seats measures both.
+  it("measures speech clarity at the seat and leaves the room result as it was", async () => {
+    const outcome = await runListening(simulatedIo({ rt60: 1.0, leadSilenceSeconds: 5.1, sampleRate: 32000, file: "tone" }), measure, () => {});
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(Math.abs((outcome.summary.rt60Seconds as number) - 1.0) / 1.0).toBeLessThan(0.1);
+    expect(outcome.speechClarity).not.toBeNull();
+    // A decay of about a second with a direct path: fair to good speech.
+    expect(outcome.speechClarity as number).toBeGreaterThan(0.45);
+    expect(outcome.speechClarity as number).toBeLessThan(0.85);
+  }, 180000);
+
+  it("stops waiting soon after the passes when an older file without the test is played", async () => {
+    let heardSeconds = 0;
+    const io = simulatedIo({ rt60: 0.8, leadSilenceSeconds: 5.1, sampleRate: 32000, file: "passes", tailSeconds: 60 });
+    const outcome = await runListening(io, measure, (p) => {
+      if (p.stage === "listening") heardSeconds = Math.max(heardSeconds, p.fraction * 150);
+    }, 150);
+    expect(outcome.ok).toBe(true);
+    if (outcome.ok) expect(outcome.speechClarity).toBeNull();
+    // The passes end about 48 seconds in; the phone gives the test four seconds to start, then stops.
+    expect(heardSeconds).toBeLessThan(56);
+  }, 180000);
+
+  it("makes the tone file with the test after the passes, and none below 24 kHz", () => {
+    const at48 = toneFile(48000);
+    expect(at48.clarityStartSeconds).toBeCloseTo(0.5 + 3 * 14 + 1, 5);
+    expect(at48.signal.length / 48000).toBeCloseTo(0.5 + 3 * 14 + 1 + 18 + 4, 2);
+    expect(toneFile(16000).clarityStartSeconds).toBeNull();
+  });
 });
 
 describe("room record", () => {

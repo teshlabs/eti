@@ -20,8 +20,18 @@ describe("tone page", () => {
   });
 
   it("ends when the file ends", () => {
-    expect(toneProgress(layout.totalSeconds, layout)).toEqual({ pass: null, fraction: 1, done: true });
+    expect(toneProgress(layout.totalSeconds, layout)).toEqual({ pass: null, speechTest: false, fraction: 1, done: true });
     expect(toneProgress(layout.totalSeconds / 2, layout).fraction).toBeCloseTo(0.5, 5);
+  });
+});
+
+describe("tone page speech test", () => {
+  it("says when the speech test is playing, after the passes", () => {
+    const withTest = { ...layout, speechTestStartSeconds: 43.5, totalSeconds: 43.5 + 18 + 4 };
+    expect(toneProgress(30, withTest).speechTest).toBe(false);
+    expect(toneProgress(44, withTest).speechTest).toBe(true);
+    expect(toneProgress(44, withTest).pass).toBeNull();
+    expect(toneProgress(44, layout).speechTest).toBe(false);
   });
 });
 

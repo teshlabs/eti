@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
-  import { LEAD_SECONDS, soundcheckLength, soundcheckSignal } from "./lib/soundcheck-flow";
+  import { LEAD_SECONDS, soundcheckLength, soundcheckSignal, toneFile } from "./lib/soundcheck-flow";
   import { soundcheckWav } from "./lib/soundcheck-file";
   import { saveFile } from "./lib/share-file";
   import { toneProgress, type ToneProgress } from "./lib/tone-page";
@@ -12,7 +12,7 @@
    */
 
   let phase = $state<"idle" | "playing" | "done" | "failed">("idle");
-  let at = $state<ToneProgress>({ pass: null, fraction: 0, done: false });
+  let at = $state<ToneProgress>({ pass: null, speechTest: false, fraction: 0, done: false });
   let context: AudioContext | null = null;
   let source: AudioBufferSourceNode | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -36,9 +36,16 @@
       // Made at this device's own rate, so it is the same sound the listening phone expects whatever rate either runs at.
       context = new AudioContext();
       await context.resume();
-      const { sweep, signal } = soundcheckSignal(context.sampleRate);
+      const { sweep } = soundcheckSignal(context.sampleRate);
+      const { signal, clarityStartSeconds } = toneFile(context.sampleRate);
       const { periodSeconds } = soundcheckLength(sweep);
-      const layout = { leadSeconds: LEAD_SECONDS, sweepSeconds: sweep.spec.durationSeconds, periodSeconds, totalSeconds: signal.length / context.sampleRate };
+      const layout = {
+        leadSeconds: LEAD_SECONDS,
+        sweepSeconds: sweep.spec.durationSeconds,
+        periodSeconds,
+        totalSeconds: signal.length / context.sampleRate,
+        speechTestStartSeconds: clarityStartSeconds,
+      };
       const buffer = context.createBuffer(1, signal.length, context.sampleRate);
       buffer.copyToChannel(signal as Float32Array<ArrayBuffer>, 0);
       const node = context.createBufferSource();
@@ -49,7 +56,7 @@
       node.onended = () => {
         if (source !== node) return;
         stop();
-        at = { pass: null, fraction: 1, done: true };
+        at = { pass: null, speechTest: false, fraction: 1, done: true };
         phase = "done";
       };
       source = node;
@@ -67,7 +74,7 @@
   function halt(): void {
     stop();
     phase = "idle";
-    at = { pass: null, fraction: 0, done: false };
+    at = { pass: null, speechTest: false, fraction: 0, done: false };
   }
 
   function saveToneFile(): void {
@@ -78,7 +85,7 @@
   onDestroy(stop);
 
   const status = $derived(
-    phase === "playing" ? (at.pass ? `Pass ${at.pass} of 3` : at.fraction < 0.05 ? "Starting" : "Gap between passes") : phase === "done" ? "Done. The phone in the seats works out the room now." : "",
+    phase === "playing" ? (at.pass ? `Pass ${at.pass} of 3` : at.speechTest ? "Speech test" : at.fraction < 0.05 ? "Starting" : "Gap between passes") : phase === "done" ? "Done. The phone in the seats works out the room now." : "",
   );
 </script>
 
@@ -98,7 +105,7 @@
     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(at.fraction * 100)} aria-label="Tone progress">
       <div class="fill" style:width="{at.fraction * 100}%"></div>
     </div>
-    <span class="t-small dim" aria-live="polite">{status || "About 45 seconds, three rising tones."}</span>
+    <span class="t-small dim" aria-live="polite">{status || "About a minute: three rising tones, then a pulsing hiss that tests speech."}</span>
   </div>
 
   {#if phase === "failed"}<Banner tone="danger">This browser could not play sound. Try Chrome, or save the sound file below.</Banner>{/if}

@@ -8,6 +8,7 @@
   import { runListening, runSelfPlayed, type SoundcheckOutcome, type SoundcheckProgress } from "./lib/soundcheck-flow";
   import { soundcheckWav } from "./lib/soundcheck-file";
   import { saveFile } from "./lib/share-file";
+  import { clarityResult, clarityWords, savedClarity } from "./lib/speech-clarity";
   import { createSpeaker } from "./lib/speaker";
   import { TONE_PAGE_SHORT, TONE_PAGE_URL } from "./lib/tone-page";
   import { audioIoFor } from "./lib/tap-audio-io";
@@ -46,6 +47,8 @@
   void import("./lib/qr").then(({ qrPath }) => (toneQr = qrPath(TONE_PAGE_URL)));
 
   const findings = $derived(record?.summary ? roomFindings(record.summary) : []);
+  // Rooms saved before the speech test have no figure; nothing is shown for them.
+  const clarity = $derived(savedClarity(record));
   const note = $derived(record?.summary ? reliabilityNote(record.summary) : "");
   const fraction = $derived(roomRun === "running" ? (progress?.fraction ?? 0) : record?.summary?.reliable ? 1 : 0);
 
@@ -84,7 +87,7 @@
       roomRun = "failed";
       return;
     }
-    record = measuredRoom(outcome.summary, Date.now(), outcome.silenceDbfs);
+    record = measuredRoom(outcome.summary, Date.now(), outcome.silenceDbfs, outcome.speechClarity);
     roomRun = "idle";
     onResult(record);
   }
@@ -174,7 +177,7 @@
     {#if mode === "self"}
       <p class="dim">Plug the phone or a laptop into a spare channel. A rising tone plays through the speakers for 10 seconds, three times. It is loud: tell anyone in the hall first.</p>
     {:else}
-      <p class="dim">The tone plays from a laptop or a second phone at the mixer. This phone stays in the seats and listens, with no cable.</p>
+      <p class="dim">The tone plays from a laptop or a second phone at the mixer. This phone stays in the seats and listens, with no cable. It takes about a minute: three rising tones, then a pulsing hiss that tests how clearly speech carries.</p>
       <ol class="how t-body">
         <li>On the device at the mixer, open <span class="mono">{TONE_PAGE_SHORT}</span> or scan this code.</li>
         <li>Plug that device into a spare channel, fader down.</li>
@@ -214,6 +217,12 @@
             <span class="result" class:flag={f.flag}>{f.flag ? "Check: " : ""}{f.result}</span>
           </div>
         {/each}
+        {#if clarity !== null}
+          <div class="found">
+            <span>Speech clarity at this seat</span>
+            <span class="result" class:flag={clarityWords(clarity).flag}>{clarityWords(clarity).flag ? "Check: " : ""}{clarityResult(clarity)}</span>
+          </div>
+        {/if}
       </div>
     </section>
   {:else if record && roomStatus(record) === "Room check skipped"}
