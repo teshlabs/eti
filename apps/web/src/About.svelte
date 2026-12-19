@@ -12,7 +12,7 @@
     developerMode,
     balanceAdvice,
     onBalanceAdvice,
-    balanceMethod = "frames",
+    balanceMethod = "fine",
     onBalanceMethod = () => {},
     onEnableDeveloper,
     onDisableDeveloper,
@@ -152,7 +152,8 @@
       <p class="t-small dim">Shows tools for testing, such as recording a service. Ordinary users do not need it.</p>
       <ListGroup label="Developer">
         <Toggle label="Use balance for advice" detail="Lets the taught balance of the band drive advice. Off by default: it is not accurate enough yet, so Etí says Not sure about balance." checked={balanceAdvice} onchange={onBalanceAdvice} />
-        <Toggle label="Older balance listening" detail="Hears the balance from one shape per part over five seconds, as before. Off: Etí hears it a tenth of a second at a time with several shapes per part, which measured closer to the truth." checked={balanceMethod === "templates"} onchange={(on) => onBalanceMethod(on ? "templates" : "frames")} />
+        <Toggle label="Oldest balance listening" detail="Hears the balance from one shape per part over five seconds, as before 18 December." checked={balanceMethod === "templates"} onchange={(on) => onBalanceMethod(on ? "templates" : "fine")} />
+        <Toggle label="Wider-band balance listening" detail="Hears the balance a tenth of a second at a time on bands a third of an octave wide, as from 18 December. Off: bands a sixth of an octave wide, which measured closer to the truth. Bands taught before 19 December use this way until taught again." checked={balanceMethod === "frames"} onchange={(on) => onBalanceMethod(on ? "frames" : "fine")} />
       </ListGroup>
       <p class="t-small dim">Self-test: times the measuring engine on 10 seconds of noise and both recognition ears on this phone, reads the memory the models take, and the battery. Close other apps first.</p>
       <Button onclick={selfTest} loading={testing}>{testing ? "Running" : "Run self-test"}</Button>

@@ -29,6 +29,9 @@
   // The same recordings, lightly smoothed, for the shapes the frame-by-frame balance fit uses.
   let fastSilence: number[][] = [];
   const fastTaught: Array<{ group: BalanceGroup; frames: number[][] }> = [];
+  // And in sixth-octave bands, for the fine fit.
+  let fineSilence: number[][] = [];
+  const fineTaught: Array<{ group: BalanceGroup; frames: number[][] }> = [];
   let capture: LiveCapture | null = null;
   let stopFrames: (() => void) | null = null;
 
@@ -51,10 +54,12 @@
     fraction = 0;
     const frames: number[][] = [];
     const fast: number[][] = [];
+    const fine: number[][] = [];
     const started = Date.now();
     stopFrames = capture.onFrame((f) => {
       frames.push([...f.bands.levelsDb]);
       if (f.bands.fastLevelsDb) fast.push([...f.bands.fastLevelsDb]);
+      if (f.bands.fineLevelsDb && f.bands.fineLevelsDb.length > 0) fine.push([...f.bands.fineLevelsDb]);
       fraction = Math.min(1, (Date.now() - started) / (current.seconds * 1000));
       if (fraction >= 1) {
         stopFrames?.();
@@ -63,9 +68,11 @@
         if (current.id === "silence") {
           silence = frames;
           fastSilence = fast;
+          fineSilence = fine;
         } else {
           taught.push({ group: current.id, frames });
           fastTaught.push({ group: current.id, frames: fast });
+          fineTaught.push({ group: current.id, frames: fine });
         }
         at += 1;
       }
@@ -79,7 +86,8 @@
   function save(): void {
     // Without fast frames (an older analyser) the templates simply carry no shapes and the old fit is used.
     const fast = fastSilence.length > 0 ? { silenceFrames: fastSilence, taught: fastTaught.filter((t) => t.frames.length > 0) } : undefined;
-    onDone(teachTemplates(silence, taught, Date.now(), fast));
+    const fine = fineSilence.length > 0 ? { silenceFrames: fineSilence, taught: fineTaught.filter((t) => t.frames.length > 0) } : undefined;
+    onDone(teachTemplates(silence, taught, Date.now(), fast, fine));
   }
 
   onDestroy(() => {

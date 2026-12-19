@@ -2,6 +2,17 @@
 
 A short running log. Newest first.
 
+- 2026-12-19: Finer balance listening. The band analyser also gives the fast spectrum in sixth-octave
+  bands from the same FFT; Teach keeps shapes on them, and the tracker's new "fine" method fits them with
+  the beta divergence at 0.5 (default; bands taught before this use the third-octave frame fit until
+  taught again, and both older ways stay in the developer card). Measured with tools/replay balance-eval
+  on real recordings, 60 trials, 268 readings per part, the app's own code (app-fine against app-frames):
+  Keys: median 3.0 to 2.2 dB, 90% within 11.9 to 9.9 dB, within 3 dB 50% to 59%, correlation 0.51 to 0.67.
+  Bass: median 1.7 to 1.3 dB, 90% within 5.9 to 5.1 dB, within 3 dB 74% to 82%, correlation 0.85 to 0.90.
+  Drums: median 2.4 to 1.8 dB, 90% within 7.8 to 7.3 dB, within 3 dB 60% to 69%, correlation 0.53 to 0.65.
+  An earlier 60-trial draw gave the same order for the research copy of the fit (fast6-beta). Templates
+  learned from other recordings, for a church that never taught its band (app-generic), measured keys
+  median 6.2 dB and correlation 0.00, so they are not shipped. Not measured: a real band in a real room.
 - 2026-12-17: Round 4 done as far as this machine allows (branch round-4, 30 commits). What each item came to:
   1. Redesign: design v4 "Quiet room" (warm graphite and bone, colour only for state), chosen from three directions, applied to every screen; inventory in docs/design/v4/inventory.md. Contact sheets were rendered by a workflow, which stopped running when GitHub Actions stopped starting jobs (from 2d80dfa on), so the last screens were checked by tests and in the browser, not by new sheets.
   2. Fit the phone: memory measured (docs/fit-the-phone.md: about 91 MB of the 212 MB is the runtime itself); int8 trimmed mn10 from 24.0 to 13.9 MB but moved YAMNet's scores outside its reference test, so the float models stay. Developer self-test screen added. Not measured on a phone.
