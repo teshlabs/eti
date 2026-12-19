@@ -9,6 +9,7 @@
   import { soundcheckWav } from "./lib/soundcheck-file";
   import { saveFile } from "./lib/share-file";
   import { createSpeaker } from "./lib/speaker";
+  import { TONE_PAGE_SHORT, TONE_PAGE_URL } from "./lib/tone-page";
   import { audioIoFor } from "./lib/tap-audio-io";
   import { ActionBar, Banner, Button, SectionHeader, Steps, TopBar } from "./ui";
 
@@ -37,7 +38,12 @@
   // The saved result is only the starting value; after that this screen owns it.
   // svelte-ignore state_referenced_locally
   let record = $state<RoomRecord | null>(saved);
-  let mode = $state<"self" | "listen">("self");
+  // No cable reaches from the mixer to the seats, so the usual way is a device at the desk plays the tone
+  // and this phone only listens. Playing it from this phone stays as the other way, for a small room.
+  let mode = $state<"self" | "listen">("listen");
+  // The QR library is only needed on this screen, so it is fetched here and not with the first screen.
+  let toneQr = $state<{ size: number; path: string } | null>(null);
+  void import("./lib/qr").then(({ qrPath }) => (toneQr = qrPath(TONE_PAGE_URL)));
 
   const findings = $derived(record?.summary ? roomFindings(record.summary) : []);
   const note = $derived(record?.summary ? reliabilityNote(record.summary) : "");
@@ -98,7 +104,7 @@
   onDestroy(() => capture?.stop());
 
   const phoneWord = $derived(phone === null ? "Not checked" : phone.passed ? "Passed" : "Needs a look");
-  const stepText: Record<PhoneCheckStep, string> = { listening: "Listening for a few seconds. Hold the phone still.", playing: "Playing a quiet test sound from the phone.", done: "" };
+  const stepText: Record<PhoneCheckStep, string> = { listening: "Listening for a few seconds. Hold the phone as you normally would.", playing: "Playing a quiet test sound from the phone.", done: "" };
 </script>
 
 <div class="page soundcheck">
@@ -144,6 +150,16 @@
           </li>
         {/each}
       </ul>
+      {#if phone.numbers.length > 0}
+        <details class="numbers">
+          <summary class="t-small">Show numbers</summary>
+          <dl>
+            {#each phone.numbers as n (n.label)}
+              <div><dt class="t-small dim">{n.label}</dt><dd class="t-small mono">{n.value}</dd></div>
+            {/each}
+          </dl>
+        </details>
+      {/if}
     {:else if phoneStep !== "idle" && phoneStep !== "done"}
       <p class="dim" aria-live="polite">{stepText[phoneStep]}</p>
     {/if}
@@ -158,8 +174,20 @@
     {#if mode === "self"}
       <p class="dim">Plug the phone or a laptop into a spare channel. A rising tone plays through the speakers for 10 seconds, three times. It is loud: tell anyone in the hall first.</p>
     {:else}
-      <p class="dim">Save the tone file, then play it from a laptop or another phone plugged into a spare channel. This phone stays in the seats and listens. It is loud: tell anyone in the hall first.</p>
-      <Button variant="secondary" onclick={saveToneFile}>Save the tone file</Button>
+      <p class="dim">The tone plays from a laptop or a second phone at the mixer. This phone stays in the seats and listens, with no cable.</p>
+      <ol class="how t-body">
+        <li>On the device at the mixer, open <span class="mono">{TONE_PAGE_SHORT}</span> or scan this code.</li>
+        <li>Plug that device into a spare channel, fader down.</li>
+        <li>Tap Listen for the tone below, then press Play there and bring the fader up.</li>
+      </ol>
+      {#if toneQr}
+        <svg class="qr" viewBox="-2 -2 {toneQr.size + 4} {toneQr.size + 4}" role="img" aria-label="Code that opens {TONE_PAGE_SHORT}" shape-rendering="crispEdges">
+          <rect x="-2" y="-2" width={toneQr.size + 4} height={toneQr.size + 4} fill="#ffffff" />
+          <path d={toneQr.path} fill="#000000" />
+        </svg>
+      {/if}
+      <p class="t-small dim">No internet at the mixer? Send the tone to that device by WhatsApp or Bluetooth and play it like any song. It is loud: tell anyone in the hall first.</p>
+      <Button variant="secondary" onclick={saveToneFile}>Send the tone file</Button>
     {/if}
     <div class="progress">
       <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(fraction * 100)} aria-label="Room check progress">
@@ -224,6 +252,14 @@
   .tick.unknown { background: var(--raised); color: var(--dim); }
   .detail { display: block; font-size: 14px; }
   .progress { display: grid; gap: var(--s2); }
+  .how { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--s1); }
+  .mono { font-family: "Geist Mono", ui-monospace, monospace; }
+  /* A scanner needs dark on light whatever the theme, so the code keeps its own black and white. */
+  .qr { width: 152px; height: 152px; border-radius: 8px; justify-self: start; }
+  .numbers summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--dim); }
+  .numbers dl { margin: 0; display: grid; gap: var(--s1); }
+  .numbers dl div { display: flex; justify-content: space-between; gap: var(--s3); }
+  .numbers dd { margin: 0; }
   .bar { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
   .barfill { height: 100%; background: var(--text); transition: width 200ms linear; }
   .found-list { padding: 0 var(--s4); }

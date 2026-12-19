@@ -30,10 +30,12 @@ describe("failure states", () => {
     expect(n?.urgent).toBe(true);
   });
 
-  it("a phone that moved or is covered says hold still and pauses readings", () => {
+  // Daniel, 18 Dec 2026: holding the phone is normal; only a knock or a covered mic pauses readings.
+  it("a phone that was knocked or is covered says check the phone and pauses readings", () => {
     for (const issue of ["handling", "covered"] as const) {
       const list = liveNotices({ ...fine, guardIssues: [issue], guardConfidence: 0.2 });
-      expect(list[0]?.title).toBe("Hold still");
+      expect(list[0]?.title).toBe("Check the phone");
+      expect(list[0]?.body).toMatch(/Holding the phone is fine/);
       expect(advicePaused(list)).toBe(true);
     }
   });

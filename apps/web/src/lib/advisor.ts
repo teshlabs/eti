@@ -170,7 +170,7 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
         programPresent: program.programPresent,
       });
       lastMetrics = situation.metrics;
-      // Low thumps with no voice and no kit to explain them are a hand on the phone: the guard's call, "Hold the phone still".
+      // Low thumps with no voice and no kit to explain them are a hand on the phone: the guard's call, "Try not to knock the phone".
       const handling = situation.flags["guard.handling_thumps"] === true && !input.frame.guard.issues.includes("handling");
       extraIssues = handling ? ["handling"] : [];
       return decider.update({

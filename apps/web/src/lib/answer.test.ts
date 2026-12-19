@@ -67,7 +67,7 @@ describe("the one answer", () => {
 
   it("asks for a still phone when the phone is being handled", () => {
     const handled = frame({ guard: { confidence: 0.4, issues: ["handling"], levelDbfs: -30 } });
-    expect(answerFor({ frame: handled, decision: decision([]), level: 80, moment: null }).text).toBe("Hold the phone still.");
+    expect(answerFor({ frame: handled, decision: decision([]), level: 80, moment: null }).text).toBe("Try not to knock the phone.");
   });
 
   it("shows a quiet listening line while a change is checked, then the result in words", () => {
@@ -200,9 +200,9 @@ describe("while nothing is playing", () => {
     expect(answerFor({ frame: ringing, decision: decision([]), level: 40, moment: "silence-crowd", programPresent: false }).kind).toBe("feedback");
   });
 
-  it("says Hold the phone still for a handled phone, and not Waiting", () => {
+  it("says Try not to knock the phone for a handled phone, and not Waiting", () => {
     const handled = frame({ guard: { confidence: 0.2, issues: ["handling"], levelDbfs: -60 } });
-    expect(answerFor({ frame: handled, decision: decision([]), level: 40, moment: "silence-crowd", programPresent: false }).text).toBe("Hold the phone still.");
+    expect(answerFor({ frame: handled, decision: decision([]), level: 40, moment: "silence-crowd", programPresent: false }).text).toBe("Try not to knock the phone.");
   });
 
   it("puts Nothing playing on every tile and gives no bar or verdict", () => {

@@ -81,7 +81,7 @@ describe("room summary", () => {
 
 describe("phone check", () => {
   const test = createProcessingTest(48000);
-  const ok = { micWorking: true, captureProcessingOff: true, processingTest: null, guardIssues: [] as const, moved: false };
+  const ok = { micWorking: true, captureProcessingOff: true, processingTest: null, guardIssues: [] as const };
 
   it("passes when everything is fine", () => {
     const result = evaluatePhoneCheck(ok);
@@ -112,15 +112,32 @@ describe("phone check", () => {
     expect(result.confidencePenalty).toBeGreaterThan(0);
   });
 
-  it("fails covered and steady from the guard and the motion sensor", () => {
+  it("fails covered and knocked from what the guard heard", () => {
     expect(evaluatePhoneCheck({ ...ok, guardIssues: ["covered"] }).items[2]?.state).toBe("fail");
     expect(evaluatePhoneCheck({ ...ok, guardIssues: ["handling"] }).items[3]?.state).toBe("fail");
-    expect(evaluatePhoneCheck({ ...ok, moved: true }).items[3]?.state).toBe("fail");
-    expect(evaluatePhoneCheck({ ...ok, moved: null }).items[3]?.state).toBe("pass");
+  });
+
+  // Daniel, 18 Dec 2026: the phone's own speaker is dull in the treble, and the played test alone kept saying "covered".
+  it("does not call the mic covered from the played test alone", () => {
+    const verdict = { ...analyseProcessingTest(new Float32Array(0), test), heard: true, covered: true, midLossDb: 24, clean: false };
+    const result = evaluatePhoneCheck({ ...ok, captureProcessingOff: null, processingTest: verdict });
+    expect(result.items[2]?.state).toBe("pass");
+    // Nothing else is wrong with the phone's processing, so that still reads as off.
+    expect(result.items[1]?.state).toBe("pass");
+    expect(result.passed).toBe(true);
+    expect(result.numbers.find((n) => n.label.startsWith("5 kHz"))?.value).toMatch(/^24\.0 dB/);
+  });
+
+  it("says holding the phone is fine when it was knocked", () => {
+    expect(evaluatePhoneCheck({ ...ok, guardIssues: ["handling"] }).items[3]?.detail).toMatch(/Holding the phone in your hand is fine/);
+  });
+
+  it("shows no numbers when the played test did not run", () => {
+    expect(evaluatePhoneCheck(ok).numbers).toEqual([]);
   });
 
   it("caps the confidence penalty", () => {
-    const result = evaluatePhoneCheck({ micWorking: true, captureProcessingOff: false, processingTest: null, guardIssues: ["covered", "handling"], moved: true });
+    const result = evaluatePhoneCheck({ micWorking: true, captureProcessingOff: false, processingTest: null, guardIssues: ["covered", "handling"] });
     expect(result.confidencePenalty).toBeLessThanOrEqual(0.5);
   });
 });

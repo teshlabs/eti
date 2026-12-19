@@ -355,7 +355,7 @@
   const alarm = $derived(answer.kind === "feedback");
   // While the room rings, only the ringing matters; the rest would bury the one number that helps.
   const shownReadings = $derived(alarm ? readings.filter((g) => g.id === "feedback") : readings);
-  // The answer already says "Hold the phone still"; the notice saying "Hold still" above it would only repeat it.
+  // The answer already says "Try not to knock the phone"; the notice about the knock above it would only repeat it.
   // The ring that set the alarm off, for the big reading on the red screen: its pitch and how fast it grows.
   const ring = $derived(alarm && frame ? (frame.feedback.tones[0] ?? null) : null);
   const move = $derived(answer.card && (answer.kind === "fix" || alarm) ? moveKind(answer.card.advice.fix) : null);

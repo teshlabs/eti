@@ -51,7 +51,8 @@ export type SoundcheckOutcome =
 
 const NOT_HEARD = "Etí did not hear the tone. Turn the volume up a little, keep the room quiet and try again.";
 const TAIL_SECONDS = 4;
-const LEAD_SECONDS = 0.5;
+/** Quiet before the first pass, so the start of the tone is never cut off. */
+export const LEAD_SECONDS = 0.5;
 
 export function soundcheckLength(sweep: Sweep): { periodSeconds: number; totalSeconds: number } {
   const periodSeconds = sweep.spec.durationSeconds + SOUNDCHECK_GAP_SECONDS;
