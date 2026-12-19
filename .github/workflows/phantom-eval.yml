@@ -1,0 +1,51 @@
+name: Instruments named where absent
+
+# Measures how often Etí names an instrument that is not playing (tools/replay/src/phantom-eval-cli.ts),
+# on FSD50K recordings of one sound alone (CC0 and CC BY, each clip's licence in sources.json), heard as
+# recorded, from a small speaker and through a church. Reuses the clips the balance measurement fetched.
+# The audio never enters the repository; only the numbers go to the phantom-eval-results branch.
+on:
+  push:
+    branches: ["phantom-eval-run"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/balance-data
+          key: balance-data-v2-${{ github.run_id }}
+          restore-keys: balance-data-v2-
+      - name: Fetch long clips when the cache is empty
+        run: test -f ~/balance-data/sources.json || python3 training/scripts/fetch_sources.py ~/balance-data --entries lead-vocal,acoustic-piano,keys,electric-bass,kit,kick,crowd --per-entry 40 --min-seconds 16 --max-bytes 12000000
+      - name: Measure (mn10)
+        run: cd tools/replay && npx tsx src/phantom-eval-cli.ts ~/balance-data ../../phantom-out --ear mn10 --per-entry 15
+      - name: Measure (yamnet only)
+        run: cd tools/replay && npx tsx src/phantom-eval-cli.ts ~/balance-data ../../phantom-out --ear yamnet --per-entry 15
+      - name: Commit the results to the phantom-eval-results branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd phantom-out
+          echo "${GITHUB_SHA}" > commit.txt
+          git init -q
+          git checkout -q -b phantom-eval-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "Instruments named where absent for ${GITHUB_SHA::7}"
+          git push -q -f origin phantom-eval-results
