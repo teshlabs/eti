@@ -201,3 +201,4 @@ A service that starts in loud worship no longer leaves the gate shut: with no kn
 - Physics cues (talking drum, shekere) are not wired into the live reading; wire entry by entry once
   the bench has material for them.
 - Tablet layout is a centred 480 px column; a two-pane layout for tablets and desktops is not built.
+- Use the speech clarity measured at soundcheck (STIPA, Dec 19) in the live "Can people hear the words?" tile, as a check on the figure predicted from the room's echo and noise. Today it is shown on the room check only.

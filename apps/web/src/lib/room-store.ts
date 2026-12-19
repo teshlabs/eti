@@ -8,6 +8,8 @@ export interface RoomRecord {
   summary: RoomSummary | null;
   /** A-weighted level of the room before the first tone, dBFS. Seeds the ambient floor. Missing in rooms saved before this. */
   silenceDbfs?: number | null;
+  /** Speech transmission index measured at the seat by the speech test. Missing in rooms saved before the test, and null when it was not played. */
+  speechClarity?: number | null;
 }
 
 export const ROOM_KEY = "room";
@@ -16,8 +18,8 @@ export function skippedRoom(now = Date.now()): RoomRecord {
   return { measuredAt: now, skipped: true, summary: null };
 }
 
-export function measuredRoom(summary: RoomSummary, now = Date.now(), silenceDbfs: number | null = null): RoomRecord {
-  return { measuredAt: now, skipped: false, summary, silenceDbfs };
+export function measuredRoom(summary: RoomSummary, now = Date.now(), silenceDbfs: number | null = null, speechClarity: number | null = null): RoomRecord {
+  return { measuredAt: now, skipped: false, summary, silenceDbfs, speechClarity };
 }
 
 /** Plain words for the Home screen: "Room checked", "Room check skipped" or "No room check yet". */

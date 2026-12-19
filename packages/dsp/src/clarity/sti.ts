@@ -29,7 +29,7 @@ export function modulationDepth(rt60Seconds: number, snrDb: number, modulationHz
 }
 
 /** Transmission index for one depth: the apparent signal to noise ratio, limited to 15 dB either way, mapped to 0 to 1. */
-function transmissionIndex(m: number): number {
+export function transmissionIndex(m: number): number {
   const clamped = Math.min(1 - 1e-12, Math.max(1e-12, m));
   const apparent = 10 * Math.log10(clamped / (1 - clamped));
   return (Math.min(15, Math.max(-15, apparent)) + 15) / 30;
@@ -43,6 +43,12 @@ export function sti(input: StiInput): number {
     for (const f of MODULATION_HZ) sum += transmissionIndex(modulationDepth(input.rt60Seconds[k] as number, snr, f));
     return sum / MODULATION_HZ.length;
   });
+  return stiFromIndices(mti);
+}
+
+/** The index from the modulation transfer index of each of the seven bands, with the male weights and the redundancy correction. */
+export function stiFromIndices(mti: readonly number[]): number {
+  if (mti.length !== STI_BANDS.length) throw new Error("sti needs seven octave bands, 125 Hz to 8 kHz");
   let total = 0;
   for (let k = 0; k < 7; k++) total += (ALPHA[k] as number) * (mti[k] as number);
   for (let k = 0; k < 6; k++) total -= (BETA[k] as number) * Math.sqrt((mti[k] as number) * (mti[k + 1] as number));

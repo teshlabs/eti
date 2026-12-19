@@ -16,19 +16,25 @@ export const TONE_PAGE_SHORT = TONE_PAGE_URL.replace(/^https:\/\//, "");
 export interface ToneProgress {
   /** Which pass is sounding, 1 to 3, or null in the gaps and before the first. */
   pass: number | null;
+  /** True while the speech test plays, after the passes. */
+  speechTest: boolean;
   /** 0 to 1 across the whole file. */
   fraction: number;
   done: boolean;
 }
 
 /** Where the tone is, given how long it has been playing. Pure, so the page and its tests share it. */
-export function toneProgress(seconds: number, layout: { leadSeconds: number; sweepSeconds: number; periodSeconds: number; totalSeconds: number }): ToneProgress {
+export function toneProgress(
+  seconds: number,
+  layout: { leadSeconds: number; sweepSeconds: number; periodSeconds: number; totalSeconds: number; speechTestStartSeconds?: number | null },
+): ToneProgress {
   const { leadSeconds, sweepSeconds, periodSeconds, totalSeconds } = layout;
-  if (seconds >= totalSeconds) return { pass: null, fraction: 1, done: true };
+  if (seconds >= totalSeconds) return { pass: null, speechTest: false, fraction: 1, done: true };
   const fraction = Math.max(0, seconds / totalSeconds);
+  const speechTest = layout.speechTestStartSeconds != null && seconds >= layout.speechTestStartSeconds;
   const intoPasses = seconds - leadSeconds;
-  if (intoPasses < 0) return { pass: null, fraction, done: false };
+  if (intoPasses < 0) return { pass: null, speechTest, fraction, done: false };
   const index = Math.floor(intoPasses / periodSeconds);
   const inSweep = intoPasses - index * periodSeconds < sweepSeconds;
-  return { pass: index < SOUNDCHECK_PASSES && inSweep ? index + 1 : null, fraction, done: false };
+  return { pass: index < SOUNDCHECK_PASSES && inSweep ? index + 1 : null, speechTest, fraction, done: false };
 }
