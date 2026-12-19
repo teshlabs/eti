@@ -49,6 +49,20 @@ describe("moments from class scores", () => {
   it("still hears plain crowd noise as quiet or crowd", () => {
     expect(top(scores({ Crowd: 0.7, Chatter: 0.6 }), rhythm({ energy: -1 }))).toBe("silence-crowd");
   });
+  // Daniel's test, 19 Dec 2026: worship songs with the kit playing were heard as praise, and a choir
+  // singing alone (no band) was heard as praise too.
+  it("hears worship in slow singing even when the drums are playing", () => {
+    expect(top(scores({ Singing: 0.6, "Drum kit": 0.6, Piano: 0.3, Music: 0.8 }), rhythm({ tempoBpm: 72, tempoStrength: 0.5, lowOnsetsPerSecond: 1.2 }))).toBe("worship");
+  });
+  it("hears a choir singing alone as the choir, even through a phone speaker where the choir class is weak", () => {
+    expect(top(scores({ Singing: 0.65, Choir: 0.2, Music: 0.5 }), rhythm({ tempoBpm: 100, tempoStrength: 0.4 }))).toBe("choir");
+  });
+  it("hears a choir singing a quick song alone as the choir", () => {
+    expect(top(scores({ Choir: 0.7, Singing: 0.7, Music: 0.6 }), rhythm({ tempoBpm: 125, tempoStrength: 0.6 }))).toBe("choir");
+  });
+  it("still hears praise when the band drives a quick song under the singers", () => {
+    expect(top(scores({ Singing: 0.6, "Drum kit": 0.7, "Bass guitar": 0.4, Music: 0.8 }), rhythm({ tempoBpm: 124, tempoStrength: 0.6, lowOnsetsPerSecond: 2.4 }))).toBe("praise");
+  });
   it("hears instrumental music with no lead voice as offering", () => {
     expect(top(scores({ Piano: 0.5, Music: 0.8, Singing: 0.05 }), rhythm())).toBe("offering");
   });
