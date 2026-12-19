@@ -20,6 +20,8 @@
  *  - app-frames: the tracker in packages/engine with its frame-by-frame method switched on, taught and fed
  *    exactly as the app does it (one frame every 0.1 s, slow and lightly smoothed levels together), so
  *    this row is the code that ships, not a copy of it.
+ *  - app-fine: the same tracker with its fine method: the frame-by-frame fit on sixth-octave bands with
+ *    the beta divergence at 0.5, fed the fine levels the app's analyser gives from the same FFT.
  */
 
 import { createBandAnalyser, estimateMix, learnShapes, SHAPES_FOR_BACKGROUND, testing } from "@eti/dsp";
@@ -29,7 +31,7 @@ export const PARTS = ["voice", "keys", "bass", "drums"] as const;
 export type Part = (typeof PARTS)[number];
 const GROUP: Record<Part, BalanceGroup> = { voice: "main-voice", keys: "keys", bass: "bass", drums: "kit" };
 
-export const METHODS = ["shipped", "app-frames", "shapes", "shapes-fast", "shapes-fast-8", "fast-beta", "fast6", "fast6-beta"] as const;
+export const METHODS = ["shipped", "app-frames", "app-fine", "shapes", "shapes-fast", "shapes-fast-8", "fast-beta", "fast6", "fast6-beta"] as const;
 export type Method = (typeof METHODS)[number];
 
 export interface TrialInput {
@@ -88,7 +90,7 @@ export function runTrial(input: TrialInput, methods: readonly Method[] = METHODS
   // Teaching: each part alone at a usual level, with the room's hiss 30 dB under it, then the quiet room.
   const hiss = (n: number, s: number): Float32Array => testing.atLevel(testing.pinkNoise({ sampleRate: sr, durationSeconds: n / sr, rms: 1, seed: s }), VOICE_DB - 30);
   const teachFrames: Record<"slow" | "fast" | "fast6", Record<Part, number[][]>> = { slow: {} as Record<Part, number[][]>, fast: {} as Record<Part, number[][]>, fast6: {} as Record<Part, number[][]> };
-  const six = methods.some((m) => m.startsWith("fast6"));
+  const six = methods.some((m) => m.startsWith("fast6") || m === "app-fine");
   PARTS.forEach((part, i) => {
     const solo = testing.atLevel(heard(part, input.recordings[part].slice(0, teachN), i), VOICE_DB);
     testing.addInto(solo, hiss(solo.length, 900 + seed * 10 + i));
@@ -150,6 +152,19 @@ export function runTrial(input: TrialInput, methods: readonly Method[] = METHODS
       )
     : null;
   if (appFrames !== null && appFrames.method() !== "frames") throw new Error("The frame-by-frame method did not switch on: the taught templates lack shapes");
+  const appFine = methods.includes("app-fine")
+    ? createBalanceTracker(
+        teachTemplates(
+          everyOther(quietSlow),
+          PARTS.map((p) => ({ group: GROUP[p], frames: everyOther(teachFrames.slow[p]) })),
+          0,
+          { silenceFrames: everyOther(quietFast), taught: PARTS.map((p) => ({ group: GROUP[p], frames: everyOther(teachFrames.fast[p]) })) },
+          { silenceFrames: everyOther(quietFast6), taught: PARTS.map((p) => ({ group: GROUP[p], frames: everyOther(teachFrames.fast6[p]) })) },
+        ),
+        { method: "fine" },
+      )
+    : null;
+  if (appFine !== null && appFine.method() !== "fine") throw new Error("The fine method did not switch on: the taught templates lack fine shapes");
   const shapesSlow = methods.includes("shapes") ? { inputs: PARTS.map((p) => ({ shapes: learnShapes(teachFrames.slow[p]) })), background: learnShapes(quietSlow, { k: SHAPES_FOR_BACKGROUND }) } : null;
   const shapesFast = methods.includes("shapes-fast") ? { inputs: PARTS.map((p) => ({ shapes: learnShapes(teachFrames.fast[p]) })), background: learnShapes(quietFast, { k: SHAPES_FOR_BACKGROUND }) } : null;
   const shapesFast8 = methods.includes("shapes-fast-8") ? { inputs: PARTS.map((p) => ({ shapes: learnShapes(teachFrames.fast[p], { k: 8 }) })), background: learnShapes(quietFast, { k: SHAPES_FOR_BACKGROUND }) } : null;
@@ -163,11 +178,13 @@ export function runTrial(input: TrialInput, methods: readonly Method[] = METHODS
   for (let k = 0; k < frames; k++) {
     const shipped = tracker?.update(k * 0.05, slow[k] as number[], "worship", null) ?? null;
     const app = appFrames !== null && k % 2 === 1 ? appFrames.update(k * 0.05, slow[k] as number[], "worship", null, fast[k] as number[]) : null;
+    const appF = appFine !== null && k % 2 === 1 ? appFine.update(k * 0.05, slow[k] as number[], "worship", null, fast[k] as number[], fast6[k] as number[]) : null;
     // Scored once a second, from 6 seconds in, as the app updates.
     if (k < 6 * perSecond || (k + 1) % perSecond !== 0) continue;
     const truth = truthAt(k);
     if (shipped) record("shipped", Object.fromEntries(PARTS.map((p) => [p, shipped.relativeDb[GROUP[p]]])), truth);
     if (app) record("app-frames", Object.fromEntries(PARTS.map((p) => [p, app.relativeDb[GROUP[p]]])), truth);
+    if (appF) record("app-fine", Object.fromEntries(PARTS.map((p) => [p, appF.relativeDb[GROUP[p]]])), truth);
     if (shapesSlow) {
       const est = estimateMix(slow.slice(k - windowFrames + 1, k + 1), shapesSlow.inputs, shapesSlow.background, 0, { iterations: 100 });
       record("shapes", Object.fromEntries(PARTS.map((p, i) => [p, est.relativeDb[i]])), truth);

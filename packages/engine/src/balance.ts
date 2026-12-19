@@ -23,6 +23,8 @@ export interface TaughtInput {
    * frame-by-frame fit. Missing on templates taught before it existed: those keep the single-shape fit.
    */
   shapes?: number[][];
+  /** The same shapes on sixth-octave bands, for the fine fit. Missing on templates taught before it existed. */
+  fineShapes?: number[][];
 }
 
 export interface BalanceTemplates {
@@ -32,6 +34,8 @@ export interface BalanceTemplates {
   inputs: TaughtInput[];
   /** Shapes of the room's own noise from the same lightly smoothed frames, for the frame-by-frame fit. */
   backgroundShapes?: number[][];
+  /** The room's noise shapes on sixth-octave bands, for the fine fit. */
+  fineBackgroundShapes?: number[][];
 }
 
 /**
@@ -40,7 +44,13 @@ export interface BalanceTemplates {
  * which measured closer to the truth on real recordings (tools/replay balance-eval). The old way stays
  * so the switch can go back, and it is used whenever templates lack the shapes the new way needs.
  */
-export type BalanceMethod = "templates" | "frames";
+export type BalanceMethod = "templates" | "frames" | "fine";
+/**
+ * The fine fit: the frame-by-frame fit on sixth-octave bands with the beta divergence at 0.5, which
+ * gives a quiet part's own bands more say than Kullback-Leibler does. On the 60-trial real-recording
+ * balance-eval of 19 Dec 2026 this setting (row fast6-beta) beat the shipped frames fit on every part.
+ */
+export const FINE_BALANCE_BETA = 0.5;
 /** Frames a second the frame-by-frame fit is fed: the app emits one analysis frame every 0.1 s. */
 export const BALANCE_FRAME_RATE = 10;
 
@@ -83,6 +93,7 @@ export function teachTemplates(
   taught: ReadonlyArray<{ group: BalanceGroup; frames: ReadonlyArray<readonly number[]> }>,
   now: number,
   fast?: { silenceFrames: ReadonlyArray<readonly number[]>; taught: ReadonlyArray<{ group: BalanceGroup; frames: ReadonlyArray<readonly number[]> }> },
+  fine?: { silenceFrames: ReadonlyArray<readonly number[]>; taught: ReadonlyArray<{ group: BalanceGroup; frames: ReadonlyArray<readonly number[]> }> },
 ): BalanceTemplates {
   const bands = silenceFrames[0]?.length ?? taught[0]?.frames[0]?.length ?? 0;
   const noisePower = new Array<number>(bands).fill(0);
@@ -102,11 +113,15 @@ export function teachTemplates(
     const input: TaughtInput = { group: t.group, template, learnedAt: now, refinedBy: 0 };
     const shapes = shapesOf(fast?.taught.find((f) => f.group === t.group)?.frames);
     if (shapes) input.shapes = shapes;
+    const fineShapes = shapesOf(fine?.taught.find((f) => f.group === t.group)?.frames);
+    if (fineShapes) input.fineShapes = fineShapes;
     inputs.push(input);
   }
   const out: BalanceTemplates = { version: 1, noisePower, inputs };
   const background = shapesOf(fast?.silenceFrames, SHAPES_FOR_BACKGROUND);
   if (background) out.backgroundShapes = background;
+  const fineBackground = shapesOf(fine?.silenceFrames, SHAPES_FOR_BACKGROUND);
+  if (fineBackground) out.fineBackgroundShapes = fineBackground;
   return out;
 }
 
@@ -124,6 +139,13 @@ export function hasFrameShapes(t: BalanceTemplates): boolean {
   const bands = t.noisePower.length;
   const ok = (s: number[][] | undefined): boolean => Array.isArray(s) && s.length > 0 && s.every((x) => x.length === bands);
   return t.inputs.length > 0 && ok(t.backgroundShapes) && t.inputs.every((i) => ok(i.shapes));
+}
+
+/** True when every taught input and the room have sixth-octave shapes of one length, for the fine fit. */
+export function hasFineShapes(t: BalanceTemplates): boolean {
+  const bands = t.fineBackgroundShapes?.[0]?.length ?? 0;
+  const ok = (s: number[][] | undefined): boolean => Array.isArray(s) && s.length > 0 && s.every((x) => x.length === bands && bands > 0);
+  return t.inputs.length > 0 && ok(t.fineBackgroundShapes) && t.inputs.every((i) => ok(i.fineShapes));
 }
 
 export interface BalanceReading {
@@ -148,14 +170,21 @@ export interface BalanceTracker {
    * Feed a frame's band levels (dB) with the moment and what the recogniser hears, and the lightly
    * smoothed levels when the analyser gives them. Null until there is enough to judge.
    */
-  update(timeSeconds: number, levelsDb: readonly number[], moment: Moment | null, instruments: readonly InstrumentState[] | null, fastLevelsDb?: readonly number[]): BalanceReading | null;
+  update(
+    timeSeconds: number,
+    levelsDb: readonly number[],
+    moment: Moment | null,
+    instruments: readonly InstrumentState[] | null,
+    fastLevelsDb?: readonly number[],
+    fineLevelsDb?: readonly number[],
+  ): BalanceReading | null;
   /** The five-second average now, in band power: the "before" or "after" of a volunteer move. */
   recentPower(): number[] | null;
   /** One volunteer move changed `group` by `gainChangeDb` and nothing else. Returns true when a template changed. */
   learnFromMove(group: BalanceGroup, gainChangeDb: number, before: readonly number[], after: readonly number[]): boolean;
   templates(): BalanceTemplates;
   setTemplates(next: BalanceTemplates): void;
-  /** The method in use for the next frame: "frames" only when it was asked for and the templates allow it. */
+  /** The method in use for the next frame. "fine" falls back to "frames", and "frames" to "templates", when the templates lack the shapes. */
   method(): BalanceMethod;
   reset(): void;
 }
@@ -164,13 +193,26 @@ export function createBalanceTracker(initial: BalanceTemplates = emptyTemplates(
   let taught = initial;
   const wanted = options.method ?? "templates";
   let frameFit: FrameBalance | null = null;
+  // Which bands the frame fit reads: the third-octave fast frames or the sixth-octave fine ones.
+  let frameKind: "frames" | "fine" = "frames";
   let frameCount = 0;
   const buildFrameFit = (): void => {
     frameCount = 0;
-    frameFit =
-      wanted === "frames" && hasFrameShapes(taught)
-        ? createFrameBalance({ inputs: taught.inputs.map((i) => i.shapes as number[][]), background: taught.backgroundShapes as number[][], windowFrames: BALANCE_WINDOW_SECONDS * BALANCE_FRAME_RATE })
-        : null;
+    const windowFrames = BALANCE_WINDOW_SECONDS * BALANCE_FRAME_RATE;
+    if (wanted === "fine" && hasFineShapes(taught)) {
+      frameKind = "fine";
+      frameFit = createFrameBalance({
+        inputs: taught.inputs.map((i) => i.fineShapes as number[][]),
+        background: taught.fineBackgroundShapes as number[][],
+        windowFrames,
+        beta: FINE_BALANCE_BETA,
+      });
+    } else if ((wanted === "frames" || wanted === "fine") && hasFrameShapes(taught)) {
+      frameKind = "frames";
+      frameFit = createFrameBalance({ inputs: taught.inputs.map((i) => i.shapes as number[][]), background: taught.backgroundShapes as number[][], windowFrames });
+    } else {
+      frameFit = null;
+    }
   };
   buildFrameFit();
   const times: number[] = [];
@@ -239,8 +281,10 @@ export function createBalanceTracker(initial: BalanceTemplates = emptyTemplates(
   }
 
   return {
-    update(timeSeconds, levelsDb, moment, instruments, fastLevelsDb) {
-      if (frameFit !== null && fastLevelsDb !== undefined && fastLevelsDb.length === taught.noisePower.length) {
+    update(timeSeconds, levelsDb, moment, instruments, fastLevelsDb, fineLevelsDb) {
+      const frame = frameKind === "fine" ? fineLevelsDb : fastLevelsDb;
+      const frameBands = frameKind === "fine" ? (taught.fineBackgroundShapes?.[0]?.length ?? -1) : taught.noisePower.length;
+      if (frameFit !== null && frame !== undefined && frame.length === frameBands) {
         // The slow frames are still kept: a volunteer move is learned from their average either way.
         times.push(timeSeconds);
         frames.push(bandPower(levelsDb));
@@ -248,7 +292,7 @@ export function createBalanceTracker(initial: BalanceTemplates = emptyTemplates(
           times.shift();
           frames.shift();
         }
-        return updateFrames(frameFit, fastLevelsDb, moment, instruments);
+        return updateFrames(frameFit, frame, moment, instruments);
       }
       times.push(timeSeconds);
       frames.push(bandPower(levelsDb));
@@ -295,7 +339,7 @@ export function createBalanceTracker(initial: BalanceTemplates = emptyTemplates(
       warm = new Map();
       buildFrameFit();
     },
-    method: () => (frameFit === null ? "templates" : "frames"),
+    method: () => (frameFit === null ? "templates" : frameKind),
     reset() {
       times.length = 0;
       frames.length = 0;

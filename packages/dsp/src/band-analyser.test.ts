@@ -96,6 +96,28 @@ describe("band analyser", () => {
     expect(Math.max(...both.fastLevelsDb)).toBeGreaterThan(Math.max(...both.levelsDb) + 6);
   });
 
+  it("gives finer bands from the same spectrum, equal to a sixth-octave analyser with the fast smoothing", () => {
+    const x = sine({ sampleRate: SR, durationSeconds: 0.6, frequency: 1000, amplitude: 0.1 });
+    const both = createBandAnalyser({ ...baseOptions, smoothingSeconds: 2, fastSmoothingSeconds: 0.05, finePerOctave: 6 });
+    const sixth = createBandAnalyser({ ...baseOptions, perOctave: 6, smoothingSeconds: 0.05 });
+    both.push(x);
+    sixth.push(x);
+    expect(both.fineBands.map((b) => b.centre)).toEqual(sixth.bands.map((b) => b.centre));
+    expect(Array.from(both.fineLevelsDb)).toEqual(Array.from(sixth.levelsDb));
+    // Twice as many bands, and the loudest is the one holding 1 kHz.
+    expect(both.fineBands.length).toBeGreaterThan(1.8 * both.bands.length);
+    const loudest = both.fineLevelsDb.indexOf(Math.max(...both.fineLevelsDb));
+    const band = both.fineBands[loudest]!;
+    expect(band.low).toBeLessThan(1000);
+    expect(band.high).toBeGreaterThan(1000);
+  });
+
+  it("has no fine bands unless they are asked for", () => {
+    const a = createBandAnalyser({ ...baseOptions, smoothingSeconds: 1 });
+    expect(a.fineBands).toEqual([]);
+    expect(a.fineLevelsDb.length).toBe(0);
+  });
+
   it("reads the fast levels as the slow ones when no fast smoothing is asked for", () => {
     const a = createBandAnalyser({ ...baseOptions, smoothingSeconds: 1 });
     a.push(sine({ sampleRate: SR, durationSeconds: 0.5, frequency: 1000, amplitude: 0.1 }));

@@ -45,7 +45,7 @@
     setupName,
     balance = null,
     balanceAdvice = false,
-    balanceMethod = "frames",
+    balanceMethod = "fine",
     onBalanceLearned,
     showNumbers,
     onShowNumbers,

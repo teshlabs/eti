@@ -140,3 +140,72 @@ describe("balance tracker, frame by frame", () => {
     expect(a).toEqual(b);
   });
 });
+
+describe("balance tracker, fine bands", () => {
+  const groups = ["main-voice", "keys", "guitar", "kit"] as BalanceGroup[];
+  // Sixth-octave bands over the same range as the third-octave ones above.
+  const FINE = Array.from({ length: 49 }, (_, i) => 50 * Math.pow(2, i / 6));
+  function fineDb(gains: Record<string, number>, seed: number): number[] {
+    return FINE.map((hz, k) => {
+      let p = 1e-6 / 2;
+      for (const [n, g] of Object.entries(gains)) {
+        const raw = FINE.map((f) => SHAPE[n]!(f));
+        const sum = raw.reduce((a, b) => a + b, 0);
+        p += (SHAPE[n]!(hz) / sum) * Math.pow(10, g / 10);
+      }
+      return 10 * Math.log10(p) + 0.4 * Math.sin(seed * 1.3 + k * 1.9);
+    });
+  }
+  const fine = (gains: Record<string, number>, n: number): number[][] => Array.from({ length: n }, (_, i) => fineDb(gains, i));
+  const set = (make: (g: Record<string, number>, n: number) => number[][]) => ({
+    silenceFrames: make({}, 30),
+    taught: groups.map((group) => ({ group, frames: make({ [group]: -20 }, 80) })),
+  });
+  function taughtFine() {
+    return teachTemplates(frames({}, 30), groups.map((group) => ({ group, frames: frames({ [group]: -20 }, 80) })), 1, set(frames), set(fine));
+  }
+  function runFine(gains: Record<string, number>) {
+    const tracker = createBalanceTracker(taughtFine(), { method: "fine" });
+    expect(tracker.method()).toBe("fine");
+    let reading = null as ReturnType<typeof tracker.update>;
+    for (let i = 0; i < 120; i++) reading = tracker.update(i * 0.1, frameDb(gains, i), "worship", null, frameDb(gains, i), fineDb(gains, i));
+    return reading;
+  }
+
+  it("teaches fine shapes for every input and the room only when fine frames are given", () => {
+    const t = taughtFine();
+    expect(t.fineBackgroundShapes?.[0]?.length).toBe(49);
+    expect(t.inputs.every((i) => (i.fineShapes?.length ?? 0) > 0)).toBe(true);
+    const third = teachTemplates(frames({}, 30), groups.map((group) => ({ group, frames: frames({ [group]: -20 }, 80) })), 1, set(frames));
+    expect(third.inputs.some((i) => i.fineShapes !== undefined)).toBe(false);
+  });
+
+  it("reads each part against the voice within 1.5 dB", () => {
+    const want = { "main-voice": -20, keys: -27, guitar: -31, kit: -24 };
+    const r = runFine(want);
+    expect(r?.trusted).toBe(true);
+    for (const g of ["keys", "guitar", "kit"] as const) expect(Math.abs((r?.relativeDb[g] as number) - (want[g] + 20))).toBeLessThan(1.5);
+  });
+
+  it("names the keys when they cover the voice", () => {
+    expect(runFine({ "main-voice": -20, keys: -17, guitar: -28, kit: -27 })?.dominant?.group).toBe("keys");
+  });
+
+  it("falls back to frames, then templates, for bands taught before the fine shapes", () => {
+    const withShapes = teachTemplates(frames({}, 30), groups.map((group) => ({ group, frames: frames({ [group]: -20 }, 80) })), 1, set(frames));
+    expect(createBalanceTracker(withShapes, { method: "fine" }).method()).toBe("frames");
+    expect(createBalanceTracker(taught(), { method: "fine" }).method()).toBe("templates");
+    // Saved before this change: the stored JSON has no fine fields and loads as it did.
+    const stored = JSON.parse(JSON.stringify(withShapes)) as typeof withShapes;
+    expect(stored.fineBackgroundShapes).toBeUndefined();
+    expect(createBalanceTracker(stored, { method: "fine" }).method()).toBe("frames");
+  });
+
+  it("uses the slow fit for a frame that brings no fine levels", () => {
+    const tracker = createBalanceTracker(taughtFine(), { method: "fine" });
+    let r = null as ReturnType<typeof tracker.update>;
+    for (let i = 0; i < 120; i++) r = tracker.update(i * 0.1, frameDb({ "main-voice": -20 }, i), "worship", null, frameDb({ "main-voice": -20 }, i));
+    // Without fine levels the slow templates fit answers, as the old way did.
+    expect(r).not.toBeNull();
+  });
+});

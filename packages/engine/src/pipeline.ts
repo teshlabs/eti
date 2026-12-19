@@ -42,9 +42,10 @@ export interface AnalysisFrame {
   /**
    * One-third-octave levels. `centres` never changes, so a consumer can keep the first copy.
    * `fastLevelsDb` is the same spectrum smoothed over 0.1 s instead of 1 s, for the frame-by-frame
-   * balance fit; optional so recorded frames from before it existed still replay.
+   * balance fit; `fineLevelsDb` is that fast spectrum in sixth-octave bands, for the fine balance fit.
+   * Both optional so recorded frames from before they existed still replay.
    */
-  bands: { centres: number[]; levelsDb: number[]; fastLevelsDb?: number[] };
+  bands: { centres: number[]; levelsDb: number[]; fastLevelsDb?: number[]; fineLevelsDb?: number[] };
   /** Third-octave levels from a short 85 ms window with almost no smoothing, from 100 Hz: fast enough to see a pause between phrases. For the clarity measure only. */
   speechBands: { centres: number[]; levelsDb: number[] };
   lowEnd: LowEndReading;
@@ -107,6 +108,7 @@ export function createAnalysisPipeline(options: { sampleRate: number }): Analysi
         smoothingSeconds: 1,
         // One frame reaches the balance every 0.1 s, so 0.1 s of smoothing covers every bit of sound once.
         fastSmoothingSeconds: 0.1,
+        finePerOctave: 6,
       }),
       speechBands: createBandAnalyser({
         sampleRate,
@@ -188,7 +190,7 @@ export function createAnalysisPipeline(options: { sampleRate: number }): Analysi
         level: { zSlowDbfs: m.zSlow.levelDb(), aSlowDbfs: m.aSlow.levelDb(), cSlowDbfs: m.cSlow.levelDb() },
         leqFramesDbfs: pendingBlocks.splice(0),
         leqA: m.leq.levels(),
-        bands: { centres: m.bands.bands.map((b) => b.centre), levelsDb: Array.from(m.bands.levelsDb), fastLevelsDb: Array.from(m.bands.fastLevelsDb) },
+        bands: { centres: m.bands.bands.map((b) => b.centre), levelsDb: Array.from(m.bands.levelsDb), fastLevelsDb: Array.from(m.bands.fastLevelsDb), fineLevelsDb: Array.from(m.bands.fineLevelsDb) },
         speechBands: { centres: m.speechBands.bands.map((b) => b.centre), levelsDb: Array.from(m.speechBands.levelsDb) },
         lowEnd: m.lowEnd.reading(),
         sibilance: m.sibilance.reading(),

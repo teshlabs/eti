@@ -29,7 +29,7 @@ export interface AdvisorInput {
    * with this off every balance metric is null and no card or channel name comes from it.
    */
   balanceAdvice?: boolean;
-  /** How the balance is heard; see BalanceMethod. Missing: frame by frame, falling back to the old way when the templates predate it. */
+  /** How the balance is heard; see BalanceMethod. Missing: the fine fit, falling back to the older ways when the templates predate it. */
   balanceMethod?: BalanceMethod;
 }
 
@@ -100,7 +100,7 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
   const gate = createProgramGate();
   let extraIssues: GuardIssue[] = [];
   let lastMetrics: Readonly<Record<string, number | null | undefined>> = {};
-  let method: BalanceMethod = "frames";
+  let method: BalanceMethod = "fine";
   let tracker = createBalanceTracker(undefined, { method });
   let lastTime = -Infinity;
   let givenTemplates: BalanceTemplates | null = null;
@@ -121,7 +121,7 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
       const t = input.frame.timeSeconds;
       // The balance estimate wants every frame, not the one-a-second the decision layer takes.
       const templates = input.balance ?? null;
-      const wantMethod = input.balanceMethod ?? "frames";
+      const wantMethod = input.balanceMethod ?? "fine";
       if (wantMethod !== method) {
         // A new tracker starts its window empty, so the two ways never mix frames in one reading.
         method = wantMethod;
@@ -135,7 +135,7 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
         tracker.setTemplates(templates ?? { version: 1, noisePower: [], inputs: [] });
       }
       if (templates !== null) {
-        reading = tracker.update(t, input.frame.bands.levelsDb, input.moment?.moment ?? null, input.instruments, input.frame.bands.fastLevelsDb) ?? reading;
+        reading = tracker.update(t, input.frame.bands.levelsDb, input.moment?.moment ?? null, input.instruments, input.frame.bands.fastLevelsDb, input.frame.bands.fineLevelsDb) ?? reading;
         learnPending(t);
       } else {
         reading = null;
