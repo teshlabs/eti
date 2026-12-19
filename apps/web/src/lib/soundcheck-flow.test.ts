@@ -11,17 +11,48 @@ const FS = 16000;
 const measure: Measure = (recordings, sweep: Sweep) => Promise.resolve(measureRoom(recordings, sweep));
 
 /** A simulated room and phone: what the microphone records when a signal is played. */
-function simulatedIo(options: { rt60: number; noiseRms?: number; delaySeconds?: number; leadSilenceSeconds?: number; deaf?: boolean }): SoundcheckIo {
+function simulatedIo(options: {
+  rt60: number;
+  noiseRms?: number;
+  delaySeconds?: number;
+  leadSilenceSeconds?: number;
+  deaf?: boolean;
+  /** The playing device's clock against this phone's, in parts per million. Two devices never run at exactly the same rate. */
+  driftPpm?: number;
+  /** Seconds into the recording at which a hand knocks the phone. */
+  knocksAt?: number[];
+}): SoundcheckIo {
   const ir = testing.decayingImpulse({ sampleRate: FS, durationSeconds: 3, rt60Seconds: options.rt60, seed: 6 });
   const rng = testing.createRng(12);
   const noise = options.noiseRms ?? 0.001;
+  /** The signal as another device plays it: the same samples, at that device's slightly different rate. */
+  function drifted(signal: Float32Array): Float32Array {
+    const ratio = 1 + (options.driftPpm ?? 0) * 1e-6;
+    if (ratio === 1) return signal;
+    const out = new Float32Array(Math.floor(signal.length * ratio));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / ratio;
+      const k = Math.floor(t);
+      const f = t - k;
+      out[i] = (signal[k] ?? 0) * (1 - f) + (signal[k + 1] ?? 0) * f;
+    }
+    return out;
+  }
   function record(signal: Float32Array, leadSeconds: number, tailSeconds: number): Float32Array {
-    const wet = options.deaf ? new Float32Array(signal.length) : convolveReal(signal, ir);
+    const played = drifted(signal);
+    const wet = options.deaf ? new Float32Array(played.length) : convolveReal(played, ir);
     const lead = Math.round(leadSeconds * FS);
     const delay = Math.round((options.delaySeconds ?? 0.2) * FS);
     const out = new Float32Array(lead + delay + signal.length + Math.round(tailSeconds * FS));
     for (let i = 0; i < out.length; i++) out[i] = noise * testing.gaussian(rng);
     for (let i = 0; i < wet.length && lead + delay + i < out.length; i++) out[lead + delay + i] = (out[lead + delay + i] as number) + (wet[i] as number);
+    for (const at of options.knocksAt ?? []) {
+      // A hand bumping the phone: a loud, low swing that dies away in a few tenths of a second.
+      for (let i = 0; i < FS * 0.4; i++) {
+        const k = Math.round(at * FS) + i;
+        if (k < out.length) out[k] = (out[k] as number) + 0.5 * Math.exp(-i / (FS * 0.1)) * Math.sin((2 * Math.PI * 9 * i) / FS);
+      }
+    }
     return out;
   }
   return {
@@ -90,6 +121,26 @@ describe("soundcheck played by another device", () => {
     const outcome = await runListening(simulatedIo({ rt60: 0.7, leadSilenceSeconds: 9.1 }), measure, () => {});
     expect(outcome.ok).toBe(true);
     if (outcome.ok) expect(Math.abs((outcome.summary.rt60Seconds as number) - 0.7) / 0.7).toBeLessThan(0.1);
+  }, 60000);
+
+  // Daniel, 18 Dec 2026: no cable reaches the seats, so the tone plays from a laptop or phone at the desk.
+  // That device's clock never quite matches this phone's, and nobody presses Play at a known moment.
+  it("measures the room when the desk device's clock runs fast or slow and Play is pressed at any moment", async () => {
+    for (const driftPpm of [-200, 200]) {
+      const outcome = await runListening(simulatedIo({ rt60: 0.9, leadSilenceSeconds: 13.7, driftPpm }), measure, () => {});
+      expect(outcome.ok).toBe(true);
+      if (outcome.ok) {
+        expect(Math.abs((outcome.summary.rt60Seconds as number) - 0.9) / 0.9).toBeLessThan(0.1);
+        expect(outcome.summary.passesHeard).toBe(3);
+      }
+    }
+  }, 120000);
+
+  // Holding the phone is fine; a knock during one pass spoils that pass, so the other two decide.
+  it("still measures the room when the phone is knocked during one pass", async () => {
+    const outcome = await runListening(simulatedIo({ rt60: 0.9, leadSilenceSeconds: 6.3, knocksAt: [6.3 + 0.5 + 15 + 4] }), measure, () => {});
+    expect(outcome.ok).toBe(true);
+    if (outcome.ok) expect(Math.abs((outcome.summary.rt60Seconds as number) - 0.9) / 0.9).toBeLessThan(0.1);
   }, 60000);
 
   it("gives up with a plain message when no tone comes", async () => {
