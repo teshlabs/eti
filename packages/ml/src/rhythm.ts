@@ -20,6 +20,12 @@ export interface RhythmFeatures {
    * survives a small speaker that loses the kick entirely.
    */
   highOnsetsPerSecond: number;
+  /**
+   * Strikes that rise across most of the range at once, per second: a drum or a percussion hit. A sung
+   * or played note rises in a few bands only, so a melody, a pad or a choir changing chord does not
+   * count, which the low-pitch count above cannot tell apart from a kick through a phone microphone.
+   */
+  percussiveOnsetsPerSecond: number;
   /** Beats per minute, or null when no steady pulse is found. */
   tempoBpm: number | null;
   /** 0 to 1, how clear the pulse is. */
@@ -57,7 +63,8 @@ class Ring {
   last(n: number): Float64Array {
     const count = Math.min(n, this.length);
     const out = new Float64Array(count);
-    for (let i = 0; i < count; i++) out[i] = this.data[(this.writes - count + i) % this.size] as number;
+    for (let i = 0; i < count; i++)
+      out[i] = this.data[(this.writes - count + i) % this.size] as number;
     return out;
   }
 }
@@ -71,7 +78,9 @@ function median(values: Float64Array): number {
 function percentile(values: Float64Array, q: number): number {
   if (values.length === 0) return 0;
   const sorted = Float64Array.from(values).sort();
-  return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] as number;
+  return sorted[
+    Math.min(sorted.length - 1, Math.floor(q * sorted.length))
+  ] as number;
 }
 
 /** Count peaks above `threshold`, at least `gap` apart. */
@@ -80,7 +89,12 @@ function countPeaks(x: Float64Array, threshold: number, gap: number): number {
   let last = -gap;
   for (let i = 1; i < x.length - 1; i++) {
     const v = x[i] as number;
-    if (v > threshold && v >= (x[i - 1] as number) && v > (x[i + 1] as number) && i - last >= gap) {
+    if (
+      v > threshold &&
+      v >= (x[i - 1] as number) &&
+      v > (x[i + 1] as number) &&
+      i - last >= gap
+    ) {
       count++;
       last = i;
     }
@@ -111,6 +125,7 @@ export function createRhythmTracker(): RhythmTracker {
   let flux = new Ring(WINDOW);
   let lowFlux = new Ring(WINDOW);
   let highFlux = new Ring(WINDOW);
+  let spreadRing = new Ring(WINDOW);
   let recentPeak = -Infinity;
   let mid = new Ring(ENVELOPE_WINDOW);
   let level = new Ring(FPS);
@@ -118,7 +133,8 @@ export function createRhythmTracker(): RhythmTracker {
 
   return {
     push(frame) {
-      if (frame.length !== MEL_BANDS) throw new RangeError("A frame has 64 mel bands");
+      if (frame.length !== MEL_BANDS)
+        throw new RangeError("A frame has 64 mel bands");
       let sum = 0;
       let midSum = 0;
       for (let b = 0; b < MEL_BANDS; b++) {
@@ -128,26 +144,32 @@ export function createRhythmTracker(): RhythmTracker {
       let all = 0;
       let low = 0;
       let high = 0;
+      let rising = 0;
       // Log levels wobble as much in a faint hiss as in a loud hat, so a bright band only counts when
       // it is within 40 dB (9.2 in natural-log power) of the loudest the sound has been lately. The
       // reference falls 20 dB a second, so a song that goes quiet is still heard within a few seconds.
       let loudest = -Infinity;
-      for (let b = 0; b < MEL_BANDS; b++) loudest = Math.max(loudest, frame[b] as number);
+      for (let b = 0; b < MEL_BANDS; b++)
+        loudest = Math.max(loudest, frame[b] as number);
       recentPeak = Math.max(loudest, recentPeak - 0.046);
       if (previous) {
         for (let b = 0; b < MEL_BANDS; b++) {
           // Only rises count, and tiny ones are the ordinary flutter of noise.
           const rise = (frame[b] as number) - (previous[b] as number) - 0.3;
+          // A clear rise, about 3 dB in 10 ms, in a band within 20 dB of the loudest: a sine's faint skirt rises with each note too.
+          if (rise > 0.4 && (frame[b] as number) > recentPeak - 4.6) rising++;
           if (rise > 0) {
             all += rise;
             if (b < LOW_BANDS) low += rise;
-            if (b >= HIGH_FROM && (frame[b] as number) > recentPeak - 9.2) high += rise;
+            if (b >= HIGH_FROM && (frame[b] as number) > recentPeak - 9.2)
+              high += rise;
           }
         }
       }
       flux.push(all);
       lowFlux.push(low);
       highFlux.push(high);
+      spreadRing.push(rising / MEL_BANDS);
       mid.push(midSum / (MID_TO - MID_FROM));
       level.push(sum / MEL_BANDS);
       previous = Float32Array.from(frame);
@@ -164,7 +186,13 @@ export function createRhythmTracker(): RhythmTracker {
       // Hats are quick: 60 ms apart is a sixteenth note at 250 BPM, so nothing real is merged. A strike
       // must also reach a fifth of the strong ones (the 95th percentile), so the shimmer of a bright
       // bed between hits is not counted as hits.
-      const peakHigh = countPeaks(hf, Math.max(3 * median(hf), 0.8, 0.2 * percentile(hf, 0.95)), 6);
+      const peakHigh = countPeaks(
+        hf,
+        Math.max(3 * median(hf), 0.8, 0.2 * percentile(hf, 0.95)),
+        6,
+      );
+      // A hit lifts at least a third of the bands in one frame; 80 ms apart allows sixteenths at 180 BPM.
+      const peakSpread = countPeaks(spreadRing.last(WINDOW), 0.33, 8);
 
       // Pulse: how well the onset envelope repeats at lags from 0.33 to 1 s.
       let tempoBpm: number | null = null;
@@ -177,9 +205,14 @@ export function createRhythmTracker(): RhythmTracker {
         if (zero > 0) {
           let best = -1;
           let bestLag = 0;
-          for (let lag = MIN_LAG; lag <= Math.min(MAX_LAG, c.length - 1); lag++) {
+          for (
+            let lag = MIN_LAG;
+            lag <= Math.min(MAX_LAG, c.length - 1);
+            lag++
+          ) {
             let sum = 0;
-            for (let i = lag; i < c.length; i++) sum += (c[i] as number) * (c[i - lag] as number);
+            for (let i = lag; i < c.length; i++)
+              sum += (c[i] as number) * (c[i - lag] as number);
             const value = sum / zero;
             if (value > best) {
               best = value;
@@ -187,7 +220,8 @@ export function createRhythmTracker(): RhythmTracker {
             }
           }
           tempoStrength = Math.max(0, Math.min(1, best));
-          if (tempoStrength >= 0.2 && peakAll / seconds >= 0.8) tempoBpm = Math.round((60 * FPS) / bestLag);
+          if (tempoStrength >= 0.2 && peakAll / seconds >= 0.8)
+            tempoBpm = Math.round((60 * FPS) / bestLag);
         }
       }
 
@@ -198,7 +232,9 @@ export function createRhythmTracker(): RhythmTracker {
       if (env.length >= 2 * FPS) {
         const mean = env.reduce((a, b) => a + b, 0) / env.length;
         const centred = env.map((v) => v - mean);
-        variability = Math.sqrt(centred.reduce((s, v) => s + v * v, 0) / centred.length);
+        variability = Math.sqrt(
+          centred.reduce((s, v) => s + v * v, 0) / centred.length,
+        );
         let syllable = 0;
         let total = 0;
         // Every quarter hertz from 0.5 to 25 Hz, so a wobble that falls between whole numbers is still counted.
@@ -211,14 +247,26 @@ export function createRhythmTracker(): RhythmTracker {
       }
 
       const lvl = level.last(FPS);
-      const energy = lvl.length === 0 ? -9 : lvl.reduce((a, b) => a + b, 0) / lvl.length;
-      return { energy, onsetsPerSecond: peakAll / seconds, lowOnsetsPerSecond: peakLow / seconds, highOnsetsPerSecond: peakHigh / seconds, tempoBpm, tempoStrength, speechModulation, variability };
+      const energy =
+        lvl.length === 0 ? -9 : lvl.reduce((a, b) => a + b, 0) / lvl.length;
+      return {
+        energy,
+        onsetsPerSecond: peakAll / seconds,
+        lowOnsetsPerSecond: peakLow / seconds,
+        highOnsetsPerSecond: peakHigh / seconds,
+        percussiveOnsetsPerSecond: peakSpread / seconds,
+        tempoBpm,
+        tempoStrength,
+        speechModulation,
+        variability,
+      };
     },
 
     reset() {
       flux = new Ring(WINDOW);
       lowFlux = new Ring(WINDOW);
       highFlux = new Ring(WINDOW);
+      spreadRing = new Ring(WINDOW);
       recentPeak = -Infinity;
       mid = new Ring(ENVELOPE_WINDOW);
       level = new Ring(FPS);

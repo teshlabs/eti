@@ -13,6 +13,7 @@ const rhythm = (over: Partial<RhythmFeatures> = {}): RhythmFeatures => ({
   onsetsPerSecond: 0.5,
   lowOnsetsPerSecond: 0.2,
   highOnsetsPerSecond: 0.3,
+  percussiveOnsetsPerSecond: 0.2,
   tempoBpm: null,
   tempoStrength: 0,
   speechModulation: 0.4,
