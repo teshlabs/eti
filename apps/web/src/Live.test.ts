@@ -161,10 +161,10 @@ describe("the colour rule on the Live screen", () => {
     expect(body.querySelector(".hearing")).not.toBeNull();
   });
 
-  it("says Hold the phone still once, not as a notice and again as the answer", () => {
+  it("says Try not to knock the phone once, not as a notice and again as the answer", () => {
     const f = frame({ timeSeconds: 40, status: "clear", tones: [] });
     const body = show({ ...f, guard: { ...f.guard, issues: ["handling"] } });
-    expect(body.textContent).toContain("Hold the phone still.");
+    expect(body.textContent).toContain("Try not to knock the phone.");
     expect(body.querySelector(".notice")).toBeNull();
     expect(body.textContent!.match(/Hold/g)).toHaveLength(1);
   });

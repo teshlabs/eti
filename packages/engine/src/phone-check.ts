@@ -27,8 +27,12 @@ export interface PhoneCheckInput {
   processingTest: ProcessingVerdict | null;
   /** Guard issues seen during the check. */
   guardIssues: ReadonlySet<GuardIssue> | readonly GuardIssue[];
-  /** True if the phone's motion sensor saw it being moved. Null when there is no sensor. */
-  moved: boolean | null;
+}
+
+/** One measured value behind the check, for "Show numbers". */
+export interface PhoneCheckNumber {
+  label: string;
+  value: string;
 }
 
 export interface PhoneCheckResult {
@@ -37,6 +41,8 @@ export interface PhoneCheckResult {
   passed: boolean;
   /** How much to lower confidence in everything measured with this phone, 0 to 0.5. */
   confidencePenalty: number;
+  /** What the played test measured, so a volunteer (or Daniel, from a screenshot) can see why. Empty when it did not run. */
+  numbers: PhoneCheckNumber[];
 }
 
 export function evaluatePhoneCheck(input: PhoneCheckInput): PhoneCheckResult {
@@ -48,30 +54,44 @@ export function evaluatePhoneCheck(input: PhoneCheckInput): PhoneCheckResult {
     : { id: "mic", label: "Microphone is not working", state: "fail", detail: "Etí hears nothing. Check the phone is not muted and nothing is blocking the microphone." };
 
   // The browser's report and the played test can disagree; either one finding processing is enough to warn.
+  // The played test's own "covered" is left out of "clean" here: it hears the phone's own small speaker,
+  // which is weak in the treble by itself, so it is not enough to say the mic is covered.
+  const testClean = test !== null && test.heard && !test.gainRiding && !test.noiseSuppression && !test.bandLimited;
   let processing: PhoneCheckItem;
   if (test && test.heard && !test.clean && (test.gainRiding || test.noiseSuppression || test.bandLimited)) {
     const what = test.gainRiding ? "is evening out the volume" : test.noiseSuppression ? "is hiding steady sounds as noise" : "is cutting the high pitches";
     processing = { id: "processing", label: "Phone is still changing the sound", state: "fail", detail: `The phone ${what}, so Etí will be less sure. On the Android app this is fixed.` };
   } else if (input.captureProcessingOff === false) {
     processing = { id: "processing", label: "Phone is still changing the sound", state: "fail", detail: "The phone is still cleaning up the sound, so Etí will be less sure. On the Android app this is fixed." };
-  } else if (input.captureProcessingOff === true || (test && test.heard && test.clean)) {
+  } else if (input.captureProcessingOff === true || testClean) {
     processing = { id: "processing", label: "Phone noise cleaning is off", state: "pass", detail: "" };
   } else {
     processing = { id: "processing", label: "Not sure if the phone is changing the sound", state: "unknown", detail: "This browser does not say. Etí will treat the results with care." };
   }
 
-  const covered: PhoneCheckItem =
-    issues.has("covered") || test?.covered === true
-      ? { id: "covered", label: "Mic may be covered", state: "fail", detail: "Something may be covering the microphone. Take the phone out of a pocket or from under your hand, and face the mic to the stage." }
-      : { id: "covered", label: "Mic is not covered", state: "pass", detail: "" };
+  // Only the listen guard decides this. It needs the treble share, the 2 to 4 kHz share and the treble's
+  // own level all to fall, which a hand or a pocket does and talking or a fan does not.
+  const covered: PhoneCheckItem = issues.has("covered")
+    ? { id: "covered", label: "Mic may be covered", state: "fail", detail: "The sound went dull, as if something is over the microphone. Check your finger or a case is not over it, and face the mic to the stage." }
+    : { id: "covered", label: "Mic is not covered", state: "pass", detail: "" };
 
-  const steady: PhoneCheckItem =
-    issues.has("handling") || input.moved === true
-      ? { id: "steady", label: "Phone is being moved", state: "fail", detail: "The phone is being moved or touched. Hold it still or rest it on a seat back." }
-      : { id: "steady", label: "Phone is steady", state: "pass", detail: "" };
+  // Holding the phone is normal and does not change what it hears. Only a knock or a rub does, and
+  // that shows in the sound itself, so no motion sensor is used.
+  const steady: PhoneCheckItem = issues.has("handling")
+    ? { id: "steady", label: "The phone was knocked", state: "fail", detail: "A knock or a rub spoils a reading. Holding the phone in your hand is fine." }
+    : { id: "steady", label: "No knocks on the phone", state: "pass", detail: "" };
 
   const items = [mic, processing, covered, steady];
   const failed = items.filter((i) => i.state === "fail");
   const confidencePenalty = Math.min(0.5, (processing.state === "fail" ? 0.3 : processing.state === "unknown" ? 0.1 : 0) + (covered.state === "fail" ? 0.2 : 0) + (steady.state === "fail" ? 0.1 : 0));
-  return { items, passed: failed.length === 0, confidencePenalty };
+  const numbers: PhoneCheckNumber[] =
+    test && test.heard
+      ? [
+          { label: "Loud and quiet steps apart", value: `${test.stepRangeDb.toFixed(1)} dB (12 is right)` },
+          { label: "Steady tone faded by", value: `${test.steadyFadeDb.toFixed(1)} dB (0 is right)` },
+          { label: "5 kHz below 1 kHz by", value: `${test.midLossDb.toFixed(1)} dB (phone speaker)` },
+          { label: "10 kHz below 5 kHz by", value: `${test.highLossDb.toFixed(1)} dB` },
+        ]
+      : [];
+  return { items, passed: failed.length === 0, confidencePenalty, numbers };
 }

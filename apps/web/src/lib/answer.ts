@@ -76,7 +76,7 @@ export function answerFor(input: AnswerInput): Answer {
   }
 
   const guard = frame.guard.issues[0];
-  if (guard === "handling") return { ...base, kind: "hold", text: "Hold the phone still." };
+  if (guard === "handling") return { ...base, kind: "hold", text: "Try not to knock the phone." };
   if (guard !== undefined) return { ...base, kind: "unsure", text: guardNote(frame.guard) ?? "Etí is not sure right now." };
 
   if (front) {

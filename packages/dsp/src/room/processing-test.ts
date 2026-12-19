@@ -64,6 +64,8 @@ export interface ProcessingVerdict {
   steadyFadeDb: number;
   /** How far a 10 kHz tone fell short of where a 5 kHz tone put it, dB. */
   highLossDb: number;
+  /** How far a 5 kHz tone fell short of where a 1 kHz tone put it, dB. The phone's own small speaker accounts for some of it. */
+  midLossDb: number;
   /** True when nothing is wrong. */
   clean: boolean;
 }
@@ -93,7 +95,7 @@ function toneDb(x: Float32Array, from: number, to: number, hz: number, sampleRat
  */
 export function analyseProcessingTest(recording: Float32Array, test: ProcessingTest): ProcessingVerdict {
   const fs = test.sampleRate;
-  const none: ProcessingVerdict = { heard: false, gainRiding: false, noiseSuppression: false, bandLimited: false, covered: false, stepRangeDb: 0, steadyFadeDb: 0, highLossDb: 0, clean: false };
+  const none: ProcessingVerdict = { heard: false, gainRiding: false, noiseSuppression: false, bandLimited: false, covered: false, stepRangeDb: 0, steadyFadeDb: 0, highLossDb: 0, midLossDb: 0, clean: false };
   if (recording.length < test.signal.length * 0.9) return none;
 
   // Find the steady tone's start: the first window whose 1 kHz level jumps well above the quiet before.
@@ -141,8 +143,9 @@ export function analyseProcessingTest(recording: Float32Array, test: ProcessingT
   // A covered mic is dull from the middle of the range up, not just above 8 kHz. Speakers roll off a little, hence the margin.
   const midSent = toneDb(test.signal, toneStart + 0.1 * fs, toneStart + 0.4 * fs, LOW_HZ, fs) - toneDb(test.signal, Math.round((LEAD + 0.3) * fs), Math.round((LEAD + 0.9) * fs), TONE_HZ, fs);
   const midReceived = toneDb(recording, at(tonesAt + 0.1), at(tonesAt + 0.4), LOW_HZ, fs) - toneDb(recording, at(0.3), at(0.9), TONE_HZ, fs);
-  const covered = midSent - midReceived > 20;
+  const midLossDb = midSent - midReceived;
+  const covered = midLossDb > 20;
   const bandLimited = fs >= 24000 && highLossDb > 30 && !covered;
 
-  return { heard: true, gainRiding, noiseSuppression, bandLimited, covered, stepRangeDb, steadyFadeDb, highLossDb, clean: !gainRiding && !noiseSuppression && !bandLimited && !covered };
+  return { heard: true, gainRiding, noiseSuppression, bandLimited, covered, stepRangeDb, steadyFadeDb, highLossDb, midLossDb, clean: !gainRiding && !noiseSuppression && !bandLimited && !covered };
 }

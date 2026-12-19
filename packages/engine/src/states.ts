@@ -78,7 +78,7 @@ export function liveNotices(input: StateInput): Notice[] {
     out.push({ id: "silent", when: "The microphone gives no sound", title: "Can't hear anything", body: "The microphone is giving no sound. Check it is not covered, and not muted in the phone's settings.", urgent: true });
   }
   if (input.guardIssues.includes("handling") || input.guardIssues.includes("covered")) {
-    out.push({ id: "hold-still", when: "Phone moved, covered or in a pocket", title: "Hold still", body: "Readings are paused. Set the phone down facing the stage, or hold it steady.", urgent: true });
+    out.push({ id: "hold-still", when: "Phone knocked, covered or in a pocket", title: "Check the phone", body: "Readings pause for a moment. A knock or something over the mic changes the sound. Holding the phone is fine.", urgent: true });
   }
   if (input.guardIssues.includes("clipping")) {
     out.push({ id: "too-loud-to-measure", when: "Room louder than the phone can measure", title: "Too loud to measure exactly", body: 'Levels show as "over 100 dB". Tips about balance are paused until it comes down.', urgent: true });
