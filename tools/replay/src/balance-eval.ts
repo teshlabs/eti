@@ -20,6 +20,9 @@
  *  - app-frames: the tracker in packages/engine with its frame-by-frame method switched on, taught and fed
  *    exactly as the app does it (one frame every 0.1 s, slow and lightly smoothed levels together), so
  *    this row is the code that ships, not a copy of it.
+ *  - app-generic: the same tracker taught from other recordings of each part (other players, other
+ *    instruments, other rooms), never from the ones playing. This is what a church gets with no "Teach
+ *    Etí your band": templates learned once from a library and shipped with the app.
  */
 
 import { createBandAnalyser, estimateMix, learnShapes, SHAPES_FOR_BACKGROUND, testing } from "@eti/dsp";
@@ -29,7 +32,7 @@ export const PARTS = ["voice", "keys", "bass", "drums"] as const;
 export type Part = (typeof PARTS)[number];
 const GROUP: Record<Part, BalanceGroup> = { voice: "main-voice", keys: "keys", bass: "bass", drums: "kit" };
 
-export const METHODS = ["shipped", "app-frames", "shapes", "shapes-fast", "shapes-fast-8", "fast-beta", "fast6", "fast6-beta"] as const;
+export const METHODS = ["shipped", "app-frames", "app-generic", "shapes", "shapes-fast", "shapes-fast-8", "fast-beta", "fast6", "fast6-beta"] as const;
 export type Method = (typeof METHODS)[number];
 
 export interface TrialInput {
@@ -47,6 +50,11 @@ export interface TrialInput {
   rt60: number;
   /** The noise level against the voice, in dB. */
   noiseDb: number;
+  /**
+   * For app-generic: other recordings of each part, never the ones playing, to teach from. Each is
+   * heard in its own seat; their frames are pooled, as a library of templates would be.
+   */
+  libraryRecordings?: Record<Part, Float32Array[]>;
 }
 
 export interface Score {
@@ -97,6 +105,24 @@ export function runTrial(input: TrialInput, methods: readonly Method[] = METHODS
     teachFrames.fast[part] = analyse(solo, sr, 0.1).slice(20);
     teachFrames.fast6[part] = six ? analyse(solo, sr, 0.1, 6).slice(20) : [];
   });
+  // The library: each part's other recordings, each heard in a different seat of a different room, the
+  // first `teachSeconds` of each, pooled.
+  const library: Record<"slow" | "fast", Record<Part, number[][]>> | null =
+    methods.includes("app-generic") && input.libraryRecordings
+      ? { slow: {} as Record<Part, number[][]>, fast: {} as Record<Part, number[][]> }
+      : null;
+  if (library && input.libraryRecordings) {
+    PARTS.forEach((part, i) => {
+      library.slow[part] = [];
+      library.fast[part] = [];
+      (input.libraryRecordings as Record<Part, Float32Array[]>)[part].forEach((rec, j) => {
+        const solo = testing.atLevel(testing.inRoom(rec.slice(0, teachN), sr, 0.8 + 0.4 * j, 5000 + 100 * seed + 10 * i + j), VOICE_DB);
+        testing.addInto(solo, hiss(solo.length, 600 + seed * 10 + i + j));
+        library.slow[part].push(...analyse(solo, sr, 1).slice(20));
+        library.fast[part].push(...analyse(solo, sr, 0.1).slice(20));
+      });
+    });
+  }
   const quiet = hiss(Math.round(4 * sr), 1900 + seed);
   const quietSlow = analyse(quiet, sr, 1).slice(20);
   const quietFast = analyse(quiet, sr, 0.1).slice(20);
@@ -150,6 +176,16 @@ export function runTrial(input: TrialInput, methods: readonly Method[] = METHODS
       )
     : null;
   if (appFrames !== null && appFrames.method() !== "frames") throw new Error("The frame-by-frame method did not switch on: the taught templates lack shapes");
+  const appGeneric =
+    library !== null
+      ? createBalanceTracker(
+          teachTemplates(everyOther(quietSlow), PARTS.map((p) => ({ group: GROUP[p], frames: everyOther(library.slow[p]) })), 0, {
+            silenceFrames: everyOther(quietFast),
+            taught: PARTS.map((p) => ({ group: GROUP[p], frames: everyOther(library.fast[p]) })),
+          }),
+          { method: "frames" },
+        )
+      : null;
   const shapesSlow = methods.includes("shapes") ? { inputs: PARTS.map((p) => ({ shapes: learnShapes(teachFrames.slow[p]) })), background: learnShapes(quietSlow, { k: SHAPES_FOR_BACKGROUND }) } : null;
   const shapesFast = methods.includes("shapes-fast") ? { inputs: PARTS.map((p) => ({ shapes: learnShapes(teachFrames.fast[p]) })), background: learnShapes(quietFast, { k: SHAPES_FOR_BACKGROUND }) } : null;
   const shapesFast8 = methods.includes("shapes-fast-8") ? { inputs: PARTS.map((p) => ({ shapes: learnShapes(teachFrames.fast[p], { k: 8 }) })), background: learnShapes(quietFast, { k: SHAPES_FOR_BACKGROUND }) } : null;
@@ -163,11 +199,13 @@ export function runTrial(input: TrialInput, methods: readonly Method[] = METHODS
   for (let k = 0; k < frames; k++) {
     const shipped = tracker?.update(k * 0.05, slow[k] as number[], "worship", null) ?? null;
     const app = appFrames !== null && k % 2 === 1 ? appFrames.update(k * 0.05, slow[k] as number[], "worship", null, fast[k] as number[]) : null;
+    const generic = appGeneric !== null && k % 2 === 1 ? appGeneric.update(k * 0.05, slow[k] as number[], "worship", null, fast[k] as number[]) : null;
     // Scored once a second, from 6 seconds in, as the app updates.
     if (k < 6 * perSecond || (k + 1) % perSecond !== 0) continue;
     const truth = truthAt(k);
     if (shipped) record("shipped", Object.fromEntries(PARTS.map((p) => [p, shipped.relativeDb[GROUP[p]]])), truth);
     if (app) record("app-frames", Object.fromEntries(PARTS.map((p) => [p, app.relativeDb[GROUP[p]]])), truth);
+    if (generic) record("app-generic", Object.fromEntries(PARTS.map((p) => [p, generic.relativeDb[GROUP[p]]])), truth);
     if (shapesSlow) {
       const est = estimateMix(slow.slice(k - windowFrames + 1, k + 1), shapesSlow.inputs, shapesSlow.background, 0, { iterations: 100 });
       record("shapes", Object.fromEntries(PARTS.map((p, i) => [p, est.relativeDb[i]])), truth);
@@ -312,5 +350,12 @@ export function syntheticTrial(seed: number, sampleRate = 32000, seconds = 30): 
     playSeconds: seconds - 10,
     rt60: 1.2,
     noiseDb: -25,
+    // Other takes of each part, with other seeds, for app-generic.
+    libraryRecordings: {
+      voice: [testing.voice(take(100 * seed + 50)), testing.voice(take(100 * seed + 51))],
+      keys: [testing.keys(take(100 * seed + 52), "piano"), testing.keys(take(100 * seed + 53), "piano")],
+      bass: [testing.bass(take(100 * seed + 54)), testing.bass(take(100 * seed + 55))],
+      drums: [testing.kick(take(100 * seed + 56)), testing.kick(take(100 * seed + 57))],
+    },
   };
 }

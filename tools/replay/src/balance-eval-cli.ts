@@ -106,9 +106,20 @@ if (args.includes("--synthetic")) {
       pick[p] = from[Math.floor(rng() * from.length)] as Clip;
     }
     const recordings = Object.fromEntries(PARTS.map((p) => [p, load(pick[p]) as Float32Array])) as Record<Part, Float32Array>;
+    // The library for app-generic: up to four other recordings of each part by other uploaders than any
+    // playing in this trial, so nothing taught is anything heard.
+    const playing = new Set(Object.values(pick).map((c) => c.uploader));
+    const libraryRecordings = Object.fromEntries(
+      PARTS.map((p) => {
+        const others = pool[p].filter((c) => !playing.has(c.uploader) && c !== pick[p]);
+        const chosen: Clip[] = [];
+        for (let k = 0; k < 4 && others.length > 0; k++) chosen.push(others.splice(Math.floor(rng() * others.length), 1)[0] as Clip);
+        return [p, chosen.map((c) => load(c) as Float32Array)];
+      }),
+    ) as Record<Part, Float32Array[]>;
     const shortest = Math.min(...PARTS.map((p) => recordings[p].length)) / 32000;
     const gainsDb = randomGains(rng);
-    const input: TrialInput = { recordings, noise, sampleRate: 32000, gainsDb, seed: t, teachSeconds: TEACH_SECONDS, playSeconds: Math.min(MAX_PLAY, shortest - TEACH_SECONDS), rt60: 0.8 + 1.2 * rng(), noiseDb: -30 + 10 * rng() };
+    const input: TrialInput = { recordings, noise, sampleRate: 32000, gainsDb, seed: t, teachSeconds: TEACH_SECONDS, playSeconds: Math.min(MAX_PLAY, shortest - TEACH_SECONDS), rt60: 0.8 + 1.2 * rng(), noiseDb: -30 + 10 * rng(), libraryRecordings };
     scores.push(...runTrial(input));
     for (const p of PARTS) used.push({ trial: t, part: p, clip: pick[p], gainDb: gainsDb[p] });
     if ((t + 1) % 10 === 0) console.log(`${t + 1} of ${trials} trials`);
