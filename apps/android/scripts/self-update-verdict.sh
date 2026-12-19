@@ -12,16 +12,19 @@ set -u
 log="$1"
 floor="$2"
 
-# Bundle versions are a 12-digit UTC stamp, a dash and the commit (202612181228-b5dab4f), so the
-# stamp orders them by time.
-stamp_re='^[0-9]{12}-[0-9a-z]+$'
+# Bundle versions are a UTC stamp, a dash and the commit: twelve digits to the minute until
+# 19 Dec 2026 (202612181228-b5dab4f), fourteen to the second since (20261219114203-abc1234). The
+# stamp orders them by time; the two lengths are compared as numbers, the minute stamp padded with
+# 00 seconds. Two versions with the same stamp cannot be ordered, so neither counts as older.
+stamp_re='^[0-9]{12,14}-[0-9a-z]+$'
 if ! [[ "$floor" =~ $stamp_re ]]; then
   echo "FAIL: production's version '$floor' is not a bundle version"
   exit 1
 fi
-not_older() { [[ "${1:0:12}" > "${2:0:12}" ]] || [ "$1" = "$2" ]; }
+to_seconds() { local d="${1%%-*}"; [ ${#d} -eq 12 ] && d="${d}00"; echo "$d"; }
+not_older() { [ "$(to_seconds "$1")" -ge "$(to_seconds "$2")" ]; }
 
-got=$(grep -oE "Updated to bundle: [0-9]{12}-[0-9a-z]+" "$log" | tail -1 | sed 's/^Updated to bundle: //')
+got=$(grep -oE "Updated to bundle: [0-9]{12,14}-[0-9a-z]+" "$log" | tail -1 | sed 's/^Updated to bundle: //')
 
 ok=1
 if [ -z "$got" ]; then

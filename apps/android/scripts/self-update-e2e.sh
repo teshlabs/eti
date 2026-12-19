@@ -19,8 +19,10 @@ launch() { adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 >/de
 refresh() { adb logcat -d -s CapgoUpdater:* Capacitor-updater:* Capacitor/Console:* Capacitor:* chromium:* > "$log"; }
 # A merge while this job builds deploys a newer bundle than the floor, and the app takes that one,
 # so the waits below look for the floor or anything newer rather than the floor by name.
-newest() { grep -oE "$1[0-9]{12}-[0-9a-z]+" "$log" | sed "s/^$1//" | sort | tail -1; }
-reached() { local v; v=$(newest "$1"); [ -n "$v" ] && { [[ "${v:0:12}" > "${floor:0:12}" ]] || [ "$v" = "$floor" ]; }; }
+newest() { grep -oE "$1[0-9]{12,14}-[0-9a-z]+" "$log" | sed "s/^$1//" | sort | tail -1; }
+# Stamps are twelve digits (to the minute) or fourteen (to the second); compare them as seconds.
+to_seconds() { local d="${1%%-*}"; [ ${#d} -eq 12 ] && d="${d}00"; echo "$d"; }
+reached() { local v; v=$(newest "$1"); [ -n "$v" ] && [ "$(to_seconds "$v")" -ge "$(to_seconds "$floor")" ]; }
 
 launch
 # The check runs as the app opens; the download reuses unchanged files, so it is short.

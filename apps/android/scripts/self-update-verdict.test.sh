@@ -41,5 +41,17 @@ expect fail "rolled back after switching" "$tmp/rollback.txt" 202612181203-f20c8
 
 expect fail "production version unreadable" "$real" null
 
+# 19 Dec 2026, run of commit dd84e8b: five merges in one minute all read 202612191120, the app took
+# the newest and the verdict called it older because it compared the commits. Same stamp: a pass.
+sed 's/202612181228-b5dab4f/202612191120-dd84e8b/g' "$real" > "$tmp/same-minute.txt"
+expect pass "same minute as the floor, other commit" "$tmp/same-minute.txt" 202612191120-fb9165a
+
+# Second-precision stamps from then on, against minute stamps either way round.
+sed 's/202612181228-b5dab4f/20261219114203-abc1234/g' "$real" > "$tmp/seconds.txt"
+expect pass "seconds stamp newer than a minute floor" "$tmp/seconds.txt" 202612191120-dd84e8b
+expect fail "seconds stamp older than a minute floor" "$tmp/seconds.txt" 202612191200-0000000
+expect pass "seconds stamp newer than a seconds floor" "$tmp/seconds.txt" 20261219114130-fff0000
+expect fail "seconds stamp older than a seconds floor" "$tmp/seconds.txt" 20261219114204-0000000
+
 [ $failures = 0 ] && echo "all verdict cases right"
 [ $failures = 0 ]
