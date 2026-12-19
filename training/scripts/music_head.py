@@ -154,9 +154,15 @@ def rows(path, start=0, stop=None):
             yield i, r, x16
 
 
+# Round 6: a quarter of the church copies come out of a small speaker (a phone, a Bluetooth box, a
+# portable PA) instead of a PA box. Daniel tests by playing songs from a phone, and from that thin
+# sound the round 5 head named instruments that were not playing (19 Dec 2026).
+SMALL_SPEAKER_CHANCE = 0.25
+
+
 def heard_in_church(x16, seed, rirs):
     """One clip as a phone in a church hears it: the same clip, through one drawn church."""
-    return church_path.through_church(x16, 16000, np.random.default_rng(seed), rirs=rirs).astype(np.float32)
+    return church_path.through_church(x16, 16000, np.random.default_rng(seed), rirs=rirs, small_chance=SMALL_SPEAKER_CHANCE).astype(np.float32)
 
 
 def load_rirs(folder, rate=16000, max_seconds=4.0):
@@ -337,6 +343,19 @@ def clip_rows(z, preds):
     return rows
 
 
+# Round 6: a church may never have a violin, so precision on OpenMIC, where each instrument plays in
+# one clip in ten, flatters a head that sometimes names one anyway. An entry is taken only if, on the
+# selection clips heard through a church, it is also rarely named where it is not playing.
+TAKE_MIN_PRECISION = 0.85
+TAKE_MAX_FALSE_RATE = 0.03
+
+
+def false_rate(stats):
+    """Share of the clips without the entry where it was named anyway."""
+    neg = stats.get("neg", 0)
+    return stats.get("fp", 0) / neg if neg else None
+
+
 def choose_takes(sel_rows, h):
     r3 = rm.tally(sel_rows, "r3")
     mu = rm.tally(sel_rows, "music")
@@ -344,7 +363,15 @@ def choose_takes(sel_rows, h):
     for n in NODES:
         if h["thresholds"].get(n) is None or n not in mu:
             continue
-        if mu[n]["pos"] >= rm.MIN_SELECT_CLIPS and rm.value(mu[n]) > rm.value(r3.get(n, {})):
+        m = mu[n]
+        rate = false_rate(m)
+        if (
+            m["pos"] >= rm.MIN_SELECT_CLIPS
+            and rm.value(m) > rm.value(r3.get(n, {}))
+            and (m.get("precision") or 0) >= TAKE_MIN_PRECISION
+            and rate is not None
+            and rate <= TAKE_MAX_FALSE_RATE
+        ):
             takes.append(n)
     return sorted(takes), r3, mu
 
@@ -413,10 +440,20 @@ def named(stats):
 
 
 def table(title, before, after):
-    lines = [f"### {title}", "", "| Entry | Clips with it | Shipped: precision | Shipped: recall | New: precision | New: recall |", "| --- | --- | --- | --- | --- | --- |"]
+    # "Named where absent" is the share of clips without the entry where it was named anyway: what a
+    # church that never has the instrument sees.
+    lines = [
+        f"### {title}",
+        "",
+        "| Entry | Clips with it | Shipped: precision | Shipped: recall | Shipped: named where absent | New: precision | New: recall | New: named where absent |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
     for n in sorted(after, key=lambda n: ev.HIER[n].get("label", n)):
         a, b = after[n], before.get(n, {})
-        lines.append(f"| {ev.HIER[n].get('label', n)} | {a['pos']} | {ev.pct(b.get('precision'))} | {ev.pct(b.get('recall'))} | {ev.pct(a['precision'])} | {ev.pct(a['recall'])} |")
+        lines.append(
+            f"| {ev.HIER[n].get('label', n)} | {a['pos']} | {ev.pct(b.get('precision'))} | {ev.pct(b.get('recall'))} | {ev.pct(false_rate(b))} | "
+            f"{ev.pct(a['precision'])} | {ev.pct(a['recall'])} | {ev.pct(false_rate(a))} |"
+        )
     return lines + [""]
 
 

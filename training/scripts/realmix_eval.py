@@ -175,9 +175,10 @@ def tally(rows, which):
     stats = {}
     for labels, claims in rows:
         for node, truth in labels.items():
-            s = stats.setdefault(node, {"tp": 0, "fp": 0, "fn": 0, "pos": 0})
+            s = stats.setdefault(node, {"tp": 0, "fp": 0, "fn": 0, "pos": 0, "neg": 0})
             c = bool(claims[which][ev.COL[node]])
             s["pos"] += truth
+            s["neg"] += not truth
             s["tp"] += c and truth
             s["fp"] += c and not truth
             s["fn"] += (not c) and truth

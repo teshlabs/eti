@@ -12,6 +12,8 @@ every stage can be tested with a signal whose answer is known.
 
 What is here, in path order:
   pa_speaker      a PA box: band limits that vary by speaker, peaks and dips of a few dB, a tilt.
+  small_speaker   instead of the PA, now and then: a phone, a Bluetooth box or a small portable PA,
+                  with no low end, a narrow top, strong resonances and an amplifier pushed hard.
   pa_limiter      the limiter or a slightly hot amplifier: soft clipping with a drive.
   room            a measured impulse response when a bank is given (ChurchIR, Aachen: CC BY or MIT,
                   fetched by the workflow), otherwise the synthetic room in augment.py.
@@ -57,6 +59,28 @@ def pa_speaker(x, rate, rng):
             g = g * _bell(f, c, db, q)
         # The tilt is a voicing of the box's working range; outside it the band limits rule.
         return g * 10 ** (tilt_db_per_octave * np.log2(np.clip(f, 100.0, 10000.0) / 1000.0) / 20)
+
+    return _filter(x, rate, gain)
+
+
+def small_speaker(x, rate, rng):
+    """A small speaker: a phone or Bluetooth box played into the room, or a small portable PA.
+
+    Daniel tests Etí by playing songs from a phone, and many small churches run a portable PA; both
+    lose everything under a few hundred hertz and colour the middle strongly. A model that only ever
+    heard full-range boxes names instruments from that thin sound that are not playing (19 Dec 2026).
+    """
+    low = float(rng.uniform(180.0, 450.0))
+    high = float(rng.uniform(6000.0, 12000.0))
+    bells = [(float(np.exp(rng.uniform(np.log(400.0), np.log(6000.0)))), float(rng.uniform(-9.0, 9.0)), float(rng.uniform(1.0, 3.0))) for _ in range(int(rng.integers(3, 6)))]
+
+    def gain(freqs):
+        f = np.maximum(freqs, 1e-3)
+        # Steeper than a PA box: a small driver's output falls away fast under its resonance.
+        g = 1.0 / np.sqrt(1.0 + (low / f) ** 8) / np.sqrt(1.0 + (f / high) ** 6)
+        for c, db, q in bells:
+            g = g * _bell(f, c, db, q)
+        return g
 
     return _filter(x, rate, gain)
 
@@ -139,12 +163,17 @@ def phone_mic(x, rate, rng):
     return church.phone_microphone(y, rate, rng) if rng.random() < 0.7 else y
 
 
-def through_church(x, rate, rng, rirs=None, noises=None):
-    """The whole path, in order, at the clip's own peak level."""
+def through_church(x, rate, rng, rirs=None, noises=None, small_chance=0.0):
+    """The whole path, in order, at the clip's own peak level. With `small_chance` the speaker is a
+    small one (phone, Bluetooth box, portable PA) instead of a PA box, pushed harder."""
     x = np.asarray(x, dtype=np.float64)
     level = max(float(np.max(np.abs(x))), 1e-9)
-    y = pa_speaker(x, rate, rng)
-    y = pa_limiter(y, rng)
+    if rng.random() < small_chance:
+        y = small_speaker(x, rate, rng)
+        y = pa_limiter(y, rng, drive_db=float(rng.uniform(0.0, 12.0)))
+    else:
+        y = pa_speaker(x, rate, rng)
+        y = pa_limiter(y, rng)
     y = room(y, rate, rng, rirs)
     y = congregation(y, rate, rng, noises=noises)
     y = phone_mic(y, rate, rng)

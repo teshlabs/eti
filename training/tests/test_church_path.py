@@ -118,5 +118,30 @@ class WholePathTest(unittest.TestCase):
         self.assertGreater(float(np.max(np.abs(a - b))), 0.01)
 
 
+
+
+class SmallSpeakerTest(unittest.TestCase):
+    def test_loses_the_low_end_and_keeps_the_middle(self):
+        rate = 16000
+        t = np.arange(rate) / rate
+        rng = np.random.default_rng(3)
+        low = church_path.small_speaker(np.sin(2 * np.pi * 80 * t), rate, rng)
+        rng = np.random.default_rng(3)
+        mid = church_path.small_speaker(np.sin(2 * np.pi * 1500 * t), rate, rng)
+        # 80 Hz is more than an octave under the lowest cutoff drawn (180 Hz), about 28 dB down on the
+        # 24 dB per octave slope; a resonance can lift it some, so the bound is 25 dB for this seed.
+        self.assertLess(np.std(low[2000:-2000]) / np.std(np.sin(2 * np.pi * 80 * t)), 0.056)
+        self.assertGreater(np.std(mid[2000:-2000]), 0.1)
+
+    def test_the_path_uses_it_only_when_asked(self):
+        rate = 16000
+        x = np.random.default_rng(0).standard_normal(rate)
+        a = church_path.through_church(x, rate, np.random.default_rng(5))
+        b = church_path.through_church(x, rate, np.random.default_rng(5), small_chance=0.0)
+        np.testing.assert_allclose(a, b)
+        c = church_path.through_church(x, rate, np.random.default_rng(5), small_chance=1.0)
+        self.assertFalse(np.allclose(a, c))
+
+
 if __name__ == "__main__":
     unittest.main()
