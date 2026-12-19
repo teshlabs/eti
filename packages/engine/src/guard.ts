@@ -2,7 +2,7 @@ import { createCascade, highpassSection, lowpassSection, type Biquad } from "@et
 
 /**
  * Layer 1, the listen guard. It decides how far to trust what the phone is hearing and
- * says why not, so every later layer can refuse to advise on bad input ("Hold still",
+ * says why not, so every later layer can refuse to advise on bad input ("Check the phone",
  * "Over 100 dB") instead of guessing. It runs on every block, about every 10 ms.
  *
  * What it can and cannot see:
@@ -43,15 +43,36 @@ const SILENCE_SECONDS = 1;
 
 // Handling thumps are mostly below 25 Hz, where music and speech put almost nothing.
 const HANDLING_SUB_HZ = 25;
+const HANDLING_DC_HZ = 3;
 // Pink room noise sits near +1 dB and a kick drum near +4 dB on this measure; a hand on the phone is far above 10.
 const HANDLING_RATIO_DB = 10;
 // Long enough to span several cycles of a 25 Hz tone; a shorter average of such low frequencies is mostly noise.
 const HANDLING_SMOOTH_SECONDS = 0.3;
 const HANDLING_MIN_SUB_DBFS = -45;
 const HANDLING_HOLD_SECONDS = 1;
+// A hand is a knock or a rub, a generator or an air conditioner is a steady rumble in the same
+// band. So the low band must also jump above its own recent floor. The floor is read from a
+// 0.1 s average (long enough to span a 25 Hz cycle), falls within a fraction of a second between
+// knocks and rises over a second or two, so a rumble that stays becomes the floor.
+const HANDLING_FLOOR_INPUT_SECONDS = 0.1;
+const HANDLING_FLOOR_FALL_SECONDS = 0.2;
+const HANDLING_FLOOR_RISE_SECONDS = 1.5;
+const HANDLING_JUMP_DB = 6;
+// The low-pass filters take a moment to settle after the mic opens; in that time the floor is
+// still finding its level, so it follows quickly and nothing is called handling yet.
+const HANDLING_SETTLE_SECONDS = 1;
 
 // Covered: the high band falls well below its usual share of the room's sound.
+// A change of content (someone talking after a fan's hiss, a sermon after the music) also lowers
+// that share, so three things must agree before calling it covered: the top band's share fell,
+// the 2 to 4 kHz presence band's share fell too (speech is strong there, a hand or pocket kills
+// it), and the top band itself got quieter than it usually is (new content adds sound, it does
+// not take the room's own hiss away).
 const COVER_HF_HZ = 4000;
+const COVER_PRESENCE_LOW_HZ = 2000;
+const COVER_PRESENCE_HIGH_HZ = 4000;
+const COVER_PRESENCE_DROP_DB = 12;
+const COVER_HF_LEVEL_DROP_DB = 6;
 const COVER_MID_LOW_HZ = 200;
 const COVER_MID_HIGH_HZ = 1000;
 const COVER_MIN_MID_DBFS = -55;
@@ -67,14 +88,19 @@ const toDb = (power: number): number => (power > 0 ? 10 * Math.log10(power) : Nu
 export function createListenGuard(sampleRate: number): ListenGuard {
   if (!(sampleRate > 0)) throw new RangeError("sampleRate must be positive");
 
-  const makeFilters = (): { sub: Biquad; mid: Biquad; hf: Biquad } => ({
+  const makeFilters = (): { sub: Biquad; mid: Biquad; hf: Biquad; presence: Biquad } => ({
     // Two second-order stages each, so the stop bands are steep enough to separate the regions.
-    sub: createCascade([lowpassSection(HANDLING_SUB_HZ, sampleRate), lowpassSection(HANDLING_SUB_HZ, sampleRate)]),
+    // The DC block keeps a phone's steady offset out of the floor, so a knock still stands out above it.
+    sub: createCascade([highpassSection(HANDLING_DC_HZ, sampleRate), lowpassSection(HANDLING_SUB_HZ, sampleRate), lowpassSection(HANDLING_SUB_HZ, sampleRate)]),
     mid: createCascade([
       highpassSection(COVER_MID_LOW_HZ, sampleRate),
       lowpassSection(COVER_MID_HIGH_HZ, sampleRate),
     ]),
     hf: createCascade([highpassSection(COVER_HF_HZ, sampleRate), highpassSection(COVER_HF_HZ, sampleRate)]),
+    presence: createCascade([
+      highpassSection(COVER_PRESENCE_LOW_HZ, sampleRate),
+      lowpassSection(COVER_PRESENCE_HIGH_HZ, sampleRate),
+    ]),
   });
   let filters = makeFilters();
 
@@ -87,9 +113,15 @@ export function createListenGuard(sampleRate: number): ListenGuard {
   // Smoothed powers, updated per block with a time constant.
   let fastHf = 0;
   let fastMid = 0;
+  let fastPresence = 0;
   let baselineDb = Number.NaN;
+  let presenceBaselineDb = Number.NaN;
+  let hfBaselineDb = Number.NaN;
   let baselineAge = 0;
   let subSmooth = 0;
+  let subShort = 0;
+  let subFloorDb = Number.NaN;
+  let elapsed = 0;
   let midSmooth = 0;
 
   const smooth = (previous: number, value: number, seconds: number, blockSeconds: number): number =>
@@ -105,6 +137,7 @@ export function createListenGuard(sampleRate: number): ListenGuard {
       let subSum = 0;
       let midSum = 0;
       let hfSum = 0;
+      let presenceSum = 0;
       let clippedInBlock = false;
       for (let i = 0; i < n; i++) {
         const x = block[i] as number;
@@ -118,9 +151,11 @@ export function createListenGuard(sampleRate: number): ListenGuard {
         const s = filters.sub.step(x);
         const m = filters.mid.step(x);
         const h = filters.hf.step(x);
+        const p = filters.presence.step(x);
         subSum += s * s;
         midSum += m * m;
         hfSum += h * h;
+        presenceSum += p * p;
       }
       const power = sum / n;
       const levelDbfs = toDb(power);
@@ -133,10 +168,22 @@ export function createListenGuard(sampleRate: number): ListenGuard {
       if (levelDbfs < SILENCE_DBFS) silentFor += blockSeconds;
       else silentFor = 0;
 
-      // Handling: a thump below the music's range, loud enough to matter.
+      // Handling: a thump below the music's range, loud enough to matter, that stands out from
+      // the low band's own recent floor.
+      elapsed += blockSeconds;
+      const settling = elapsed < HANDLING_SETTLE_SECONDS;
       subSmooth = smooth(subSmooth, subSum / n, HANDLING_SMOOTH_SECONDS, blockSeconds);
+      subShort = smooth(subShort, subSum / n, HANDLING_FLOOR_INPUT_SECONDS, blockSeconds);
       midSmooth = smooth(midSmooth, midSum / n, HANDLING_SMOOTH_SECONDS, blockSeconds);
-      if (toDb(subSmooth) > HANDLING_MIN_SUB_DBFS && toDb(subSmooth) - toDb(midSmooth) > HANDLING_RATIO_DB) {
+      const subShortDb = Math.max(toDb(subShort), -200);
+      if (Number.isNaN(subFloorDb)) subFloorDb = subShortDb;
+      subFloorDb = smooth(subFloorDb, subShortDb, subShortDb < subFloorDb || settling ? HANDLING_FLOOR_FALL_SECONDS : HANDLING_FLOOR_RISE_SECONDS, blockSeconds);
+      if (
+        !settling &&
+        toDb(subSmooth) > HANDLING_MIN_SUB_DBFS &&
+        toDb(subSmooth) - toDb(midSmooth) > HANDLING_RATIO_DB &&
+        toDb(subSmooth) - subFloorDb > HANDLING_JUMP_DB
+      ) {
         handlingHoldLeft = HANDLING_HOLD_SECONDS;
       } else {
         handlingHoldLeft = Math.max(0, handlingHoldLeft - blockSeconds);
@@ -145,16 +192,27 @@ export function createListenGuard(sampleRate: number): ListenGuard {
       // Covered: compare the high band's share against the room's own slow average.
       fastHf = smooth(fastHf, hfSum / n, COVER_FAST_SECONDS, blockSeconds);
       fastMid = smooth(fastMid, midSum / n, COVER_FAST_SECONDS, blockSeconds);
+      fastPresence = smooth(fastPresence, presenceSum / n, COVER_FAST_SECONDS, blockSeconds);
       const midActive = toDb(fastMid) > COVER_MIN_MID_DBFS;
       const ratioDb = toDb(fastHf) - toDb(fastMid);
-      if (midActive && Number.isFinite(ratioDb)) {
+      const presenceRatioDb = toDb(fastPresence) - toDb(fastMid);
+      const hfDb = toDb(fastHf);
+      if (midActive && Number.isFinite(ratioDb) && Number.isFinite(presenceRatioDb) && Number.isFinite(hfDb)) {
         if (Number.isNaN(baselineDb)) baselineDb = ratioDb;
+        if (Number.isNaN(presenceBaselineDb)) presenceBaselineDb = presenceRatioDb;
+        if (Number.isNaN(hfBaselineDb)) hfBaselineDb = hfDb;
         if (!covered) {
           baselineDb = smooth(baselineDb, ratioDb, COVER_BASELINE_SECONDS, blockSeconds);
+          presenceBaselineDb = smooth(presenceBaselineDb, presenceRatioDb, COVER_BASELINE_SECONDS, blockSeconds);
+          hfBaselineDb = smooth(hfBaselineDb, hfDb, COVER_BASELINE_SECONDS, blockSeconds);
           baselineAge += blockSeconds;
         }
         const judged = baselineAge >= COVER_BASELINE_WARMUP_SECONDS;
-        if (judged && ratioDb < baselineDb - COVER_DROP_DB) coverHoldLeft = COVER_HOLD_SECONDS;
+        const muffled =
+          ratioDb < baselineDb - COVER_DROP_DB &&
+          presenceRatioDb < presenceBaselineDb - COVER_PRESENCE_DROP_DB &&
+          hfDb < hfBaselineDb - COVER_HF_LEVEL_DROP_DB;
+        if (judged && muffled) coverHoldLeft = COVER_HOLD_SECONDS;
         else if (ratioDb > baselineDb - COVER_RECOVER_DB) coverHoldLeft = 0;
         else coverHoldLeft = Math.max(0, coverHoldLeft - blockSeconds);
         covered = coverHoldLeft > 0;
@@ -182,9 +240,15 @@ export function createListenGuard(sampleRate: number): ListenGuard {
       covered = false;
       fastHf = 0;
       fastMid = 0;
+      fastPresence = 0;
       baselineDb = Number.NaN;
+      presenceBaselineDb = Number.NaN;
+      hfBaselineDb = Number.NaN;
       baselineAge = 0;
       subSmooth = 0;
+      subShort = 0;
+      subFloorDb = Number.NaN;
+      elapsed = 0;
       midSmooth = 0;
     },
   };

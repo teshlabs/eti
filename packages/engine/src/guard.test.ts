@@ -125,6 +125,27 @@ describe("listen guard: handling noise", () => {
     const reports = run(x);
     expect(issuesAt(reports, 7)).not.toContain("handling");
   });
+
+  // Daniel, 18 Dec 2026: a quiet room with a generator or air conditioner outside read as "being moved".
+  it("does not flag a steady low rumble such as a generator or air conditioner", () => {
+    const rng = createRng(9);
+    const x = new Float32Array(SR * 10);
+    for (let i = 0; i < x.length; i++) {
+      // A small generator's engine fires about 25 times a second; quiet hiss over it.
+      x[i] = 0.05 * Math.sin((2 * Math.PI * 12.5 * i) / SR) + 0.03 * Math.sin((2 * Math.PI * 25 * i) / SR) + 0.001 * (rng() * 2 - 1);
+    }
+    expect(run(x).some((r) => r.issues.includes("handling"))).toBe(false);
+  });
+
+  it("still flags a knock on a phone sitting in a rumbling room", () => {
+    const x = new Float32Array(SR * 10);
+    for (let i = 0; i < x.length; i++) x[i] = 0.05 * Math.sin((2 * Math.PI * 12.5 * i) / SR);
+    const start = 6 * SR;
+    for (let i = 0; i < SR * 0.3; i++) x[start + i] = (x[start + i] as number) + 0.6 * Math.sin((2 * Math.PI * 8 * i) / SR) * Math.exp(-i / (SR * 0.1));
+    const reports = run(x);
+    expect(reports.filter((r) => r.t < 5.5).some((r) => r.issues.includes("handling"))).toBe(false);
+    expect(reports.filter((r) => r.t >= 6 && r.t < 7.5).some((r) => r.issues.includes("handling"))).toBe(true);
+  });
 });
 
 describe("listen guard: covered microphone", () => {
@@ -163,6 +184,42 @@ describe("listen guard: covered microphone", () => {
     const dark = bed(10).map((v, i) => 0.7 * v + 0.3 * Math.sin((2 * Math.PI * 80 * i) / SR));
     const reports = run(concat(bed(15), Float32Array.from(dark)));
     expect(reports.some((r) => r.issues.includes("covered"))).toBe(false);
+  });
+
+  /** Voiced speech: harmonics of 140 Hz falling away up to 5 kHz, little above it. */
+  function voice(seconds: number, amplitude = 0.05): Float32Array {
+    const out = new Float32Array(SR * seconds);
+    for (let k = 1; 140 * k < 5000; k++) {
+      const a = amplitude / k;
+      for (let i = 0; i < out.length; i++) out[i] = (out[i] as number) + a * Math.sin((2 * Math.PI * 140 * k * i) / SR + k);
+    }
+    return out;
+  }
+
+  /** A fan or a phone's own hiss: flat noise, bright compared with music. */
+  function hiss(seconds: number, amplitude: number): Float32Array {
+    const rng = createRng(21);
+    return Float32Array.from({ length: SR * seconds }, () => amplitude * (rng() * 2 - 1));
+  }
+
+  // Daniel, 18 Dec 2026: in a quiet room, talking near the phone read as "mic may be covered".
+  it("does not call the mic covered when someone starts talking in a quiet room with a fan", () => {
+    const quiet = hiss(20, 0.02);
+    const talking = concat(hiss(8, 0.02));
+    const v = voice(8);
+    for (let i = 0; i < talking.length; i++) talking[i] = (talking[i] as number) + (v[i] as number);
+    const reports = run(concat(quiet, talking));
+    expect(reports.some((r) => r.issues.includes("covered"))).toBe(false);
+  });
+
+  it("does not call the mic covered when the music stops and someone speaks", () => {
+    const reports = run(concat(bed(20), voice(8)));
+    expect(reports.some((r) => r.issues.includes("covered"))).toBe(false);
+  });
+
+  it("still flags a mic covered in a quiet room with a fan", () => {
+    const reports = run(concat(hiss(20, 0.02), muffle(hiss(8, 0.02))));
+    expect(reports.some((r) => r.issues.includes("covered"))).toBe(true);
   });
 
   it("does not judge during the first seconds, when it has no baseline yet", () => {
