@@ -33,6 +33,8 @@ export interface HearingModels {
   calibration: LiveCalibration;
   head: MlpHead;
   secondEar: SecondEar | null;
+  /** Round 4's music head, as the app loads it by default. Null when the file is absent or not asked for. */
+  music: MlpHead | null;
 }
 
 function head(file: string): MlpHead {
@@ -41,8 +43,9 @@ function head(file: string): MlpHead {
   return parseMlpHead(meta, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
 }
 
-/** Loads what the worker loads. `mn10` is the phone with memory and speed to spare; `yamnet` is the fallback. */
-export async function loadHearing(ear: Ear): Promise<HearingModels> {
+/** Loads what the worker loads. `mn10` is the phone with memory and speed to spare; `yamnet` is the fallback.
+ * `music` adds round 4's music head, which the app runs by default; off keeps the round 3 reading. */
+export async function loadHearing(ear: Ear, options: { music?: boolean } = {}): Promise<HearingModels> {
   const require = createRequire(import.meta.url);
   const ort = require("onnxruntime-web/wasm") as OrtLike & { env: { wasm: { numThreads: number } } };
   ort.env.wasm.numThreads = 1;
@@ -50,14 +53,16 @@ export async function loadHearing(ear: Ear): Promise<HearingModels> {
   const calibration = JSON.parse(readFileSync(join(MODELS, "church-calibration.json"), "utf8")) as LiveCalibration;
   if (ear === "mn10") {
     const second = await createEfficientAtEar(ort, new Uint8Array(readFileSync(join(MODELS, "mn10.onnx"))));
-    return { ear, infer: runner.infer, calibration, head: head("church-head.json"), secondEar: second };
+    return { ear, infer: runner.infer, calibration, head: head("church-head.json"), secondEar: second, music: options.music ? head("music-head.json") : null };
   }
-  return { ear, infer: runner.infer, calibration, head: head("church-head-yamnet.json"), secondEar: null };
+  return { ear, infer: runner.infer, calibration, head: head("church-head-yamnet.json"), secondEar: null, music: options.music ? head("music-head-yamnet.json") : null };
 }
 
 export interface HeardFrame {
   timeSeconds: number;
   frame: InstrumentFrame;
+  /** The recogniser's whole result, for measures beyond the instrument frame (moments, rhythm). */
+  recog: RecogFrame;
   /** Plain words for what is claimed, most confident first, with the confidence in percent. */
   claims: string[];
 }
@@ -72,11 +77,13 @@ export async function hear(models: HearingModels, samples: Float32Array, rate: n
     head: models.head,
     physicsCutoff: models.head.meta.physicsCutoff ?? null,
     ...(models.secondEar ? { secondEar: models.secondEar } : {}),
+    ...(models.music ? { music: models.music } : {}),
     ...extra,
     onFrame: (f: RecogFrame) =>
       out.push({
         timeSeconds: f.timeSeconds,
         frame: f.instrumentFrame,
+        recog: f,
         claims: f.instrumentFrame.playing.map((d) => `${instrumentNode(d.id)?.label ?? d.id} ${Math.round(d.confidence * 100)}%`),
       }),
     onError: (e) => {

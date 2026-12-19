@@ -69,6 +69,19 @@ describe("rhythm features", () => {
     expect(f.lowOnsetsPerSecond).toBeGreaterThan(1.2);
   });
 
+  it("counts bright strikes, a hi-hat, apart from low ones, and not a held chord", () => {
+    // Eighth notes at 120 BPM: four bright ticks a second. A first difference makes them bright:
+    // it keeps the top of the noise burst and loses the low end, as a hi-hat sounds.
+    const ticks = clicks(240, 10, 0.02);
+    const hat = new Float32Array(ticks.length);
+    for (let i = 1; i < ticks.length; i++) hat[i] = 3 * ((ticks[i] as number) - (ticks[i - 1] as number));
+    const f = analyse(hat);
+    expect(f.highOnsetsPerSecond).toBeGreaterThan(4 * 0.75);
+    expect(f.highOnsetsPerSecond).toBeLessThan(4 * 1.25);
+    const pad = analyse(testing.sine({ sampleRate: FS, durationSeconds: 10, frequency: 330, amplitude: 0.3 }));
+    expect(pad.highOnsetsPerSecond).toBeLessThan(0.3);
+  });
+
   it("reports the loudness in the energy figure", () => {
     const quiet = analyse(testing.pinkNoise({ sampleRate: FS, durationSeconds: 4, rms: 0.001 }));
     const loud = analyse(testing.pinkNoise({ sampleRate: FS, durationSeconds: 4, rms: 0.2 }));

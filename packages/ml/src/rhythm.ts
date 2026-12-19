@@ -14,6 +14,12 @@ export interface RhythmFeatures {
   onsetsPerSecond: number;
   /** The same for the low pitches only (125 to 500 Hz): kick drum and bass attacks. */
   lowOnsetsPerSecond: number;
+  /**
+   * The same for the top of the range (about 3.5 to 7.5 kHz): hi-hat, shaker, tambourine, the bright
+   * edge of a snare. A busy top is what a full praise band adds over a mellow worship one, and it
+   * survives a small speaker that loses the kick entirely.
+   */
+  highOnsetsPerSecond: number;
   /** Beats per minute, or null when no steady pulse is found. */
   tempoBpm: number | null;
   /** 0 to 1, how clear the pulse is. */
@@ -28,6 +34,7 @@ const FPS = 100;
 const WINDOW = 8 * FPS;
 const ENVELOPE_WINDOW = 4 * FPS;
 const LOW_BANDS = 12; // 125 Hz to about 500 Hz on the 64-band mel scale
+const HIGH_FROM = 48; // about 3.5 kHz up to the top band, 7.5 kHz
 const MID_FROM = 14;
 const MID_TO = 46;
 const MIN_LAG = 33;
@@ -59,6 +66,12 @@ function median(values: Float64Array): number {
   if (values.length === 0) return 0;
   const sorted = Float64Array.from(values).sort();
   return sorted[Math.floor(sorted.length / 2)] as number;
+}
+
+function percentile(values: Float64Array, q: number): number {
+  if (values.length === 0) return 0;
+  const sorted = Float64Array.from(values).sort();
+  return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] as number;
 }
 
 /** Count peaks above `threshold`, at least `gap` apart. */
@@ -97,6 +110,8 @@ export interface RhythmTracker {
 export function createRhythmTracker(): RhythmTracker {
   let flux = new Ring(WINDOW);
   let lowFlux = new Ring(WINDOW);
+  let highFlux = new Ring(WINDOW);
+  let recentPeak = -Infinity;
   let mid = new Ring(ENVELOPE_WINDOW);
   let level = new Ring(FPS);
   let previous: Float32Array | null = null;
@@ -112,6 +127,13 @@ export function createRhythmTracker(): RhythmTracker {
       }
       let all = 0;
       let low = 0;
+      let high = 0;
+      // Log levels wobble as much in a faint hiss as in a loud hat, so a bright band only counts when
+      // it is within 40 dB (9.2 in natural-log power) of the loudest the sound has been lately. The
+      // reference falls 20 dB a second, so a song that goes quiet is still heard within a few seconds.
+      let loudest = -Infinity;
+      for (let b = 0; b < MEL_BANDS; b++) loudest = Math.max(loudest, frame[b] as number);
+      recentPeak = Math.max(loudest, recentPeak - 0.046);
       if (previous) {
         for (let b = 0; b < MEL_BANDS; b++) {
           // Only rises count, and tiny ones are the ordinary flutter of noise.
@@ -119,11 +141,13 @@ export function createRhythmTracker(): RhythmTracker {
           if (rise > 0) {
             all += rise;
             if (b < LOW_BANDS) low += rise;
+            if (b >= HIGH_FROM && (frame[b] as number) > recentPeak - 9.2) high += rise;
           }
         }
       }
       flux.push(all);
       lowFlux.push(low);
+      highFlux.push(high);
       mid.push(midSum / (MID_TO - MID_FROM));
       level.push(sum / MEL_BANDS);
       previous = Float32Array.from(frame);
@@ -136,6 +160,11 @@ export function createRhythmTracker(): RhythmTracker {
       // A strike must stand well above the typical flutter, which is what the median measures.
       const peakAll = countPeaks(f, Math.max(3 * median(f), 1.5), 8);
       const peakLow = countPeaks(lf, Math.max(3 * median(lf), 0.8), 8);
+      const hf = highFlux.last(WINDOW);
+      // Hats are quick: 60 ms apart is a sixteenth note at 250 BPM, so nothing real is merged. A strike
+      // must also reach a fifth of the strong ones (the 95th percentile), so the shimmer of a bright
+      // bed between hits is not counted as hits.
+      const peakHigh = countPeaks(hf, Math.max(3 * median(hf), 0.8, 0.2 * percentile(hf, 0.95)), 6);
 
       // Pulse: how well the onset envelope repeats at lags from 0.33 to 1 s.
       let tempoBpm: number | null = null;
@@ -183,12 +212,14 @@ export function createRhythmTracker(): RhythmTracker {
 
       const lvl = level.last(FPS);
       const energy = lvl.length === 0 ? -9 : lvl.reduce((a, b) => a + b, 0) / lvl.length;
-      return { energy, onsetsPerSecond: peakAll / seconds, lowOnsetsPerSecond: peakLow / seconds, tempoBpm, tempoStrength, speechModulation, variability };
+      return { energy, onsetsPerSecond: peakAll / seconds, lowOnsetsPerSecond: peakLow / seconds, highOnsetsPerSecond: peakHigh / seconds, tempoBpm, tempoStrength, speechModulation, variability };
     },
 
     reset() {
       flux = new Ring(WINDOW);
       lowFlux = new Ring(WINDOW);
+      highFlux = new Ring(WINDOW);
+      recentPeak = -Infinity;
       mid = new Ring(ENVELOPE_WINDOW);
       level = new Ring(FPS);
       previous = null;

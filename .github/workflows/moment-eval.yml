@@ -1,0 +1,80 @@
+name: Moment accuracy
+
+# Measures whether Etí tells a driving song (praise) from a calm one (worship) on real songs, heard as
+# recorded, from a small speaker into a small room, and through a church PA into a big room
+# (tools/replay/src/moment-eval.ts). The songs are FMA's fma_small set (each track under its own
+# Creative Commons licence, recorded in sources.json), labelled by the Echo Nest energy and
+# danceability that ship with FMA's metadata. Measuring only: the audio never enters the repository,
+# and only the numbers and the list of songs with their licences go to the moment-eval-results branch.
+# Runs on a push to the moment-eval-run branch, or by hand.
+on:
+  push:
+    branches: ["moment-eval-run"]
+  workflow_dispatch:
+    inputs:
+      per_class:
+        description: "Songs at each end of the scale"
+        required: false
+        default: "100"
+      ear:
+        description: "mn10 or yamnet"
+        required: false
+        default: "mn10"
+
+permissions:
+  contents: write
+
+env:
+  PER_CLASS: ${{ inputs.per_class || '100' }}
+  EAR: ${{ inputs.ear || 'mn10' }}
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache/restore@v4
+        id: songs
+        with:
+          path: ~/fma-songs
+          key: fma-songs-v1-${{ env.PER_CLASS }}
+      - name: Fetch and pick songs from FMA
+        if: steps.songs.outputs.cache-hit != 'true'
+        run: |
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null)
+          mkdir -p ~/fma && cd ~/fma
+          curl -sSfL -o fma_metadata.zip https://os.unil.cloud.switch.ch/fma/fma_metadata.zip
+          unzip -q -j fma_metadata.zip fma_metadata/tracks.csv fma_metadata/echonest.csv -d meta
+          rm fma_metadata.zip
+          curl -sSfL -o fma_small.zip https://os.unil.cloud.switch.ch/fma/fma_small.zip
+          python3 "$GITHUB_WORKSPACE/training/scripts/fma_select.py" meta fma_small.zip ~/fma-songs --per-class "$PER_CLASS"
+          rm -f fma_small.zip
+      - uses: actions/cache/save@v4
+        if: steps.songs.outputs.cache-hit != 'true'
+        with:
+          path: ~/fma-songs
+          key: fma-songs-v1-${{ env.PER_CLASS }}
+      - name: Measure
+        run: cd tools/replay && npx tsx src/moment-eval-cli.ts ~/fma-songs ~/fma-songs/labels.json ../../moment-out --ear "$EAR"
+      - name: Commit the results to the moment-eval-results branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p moment-out && cd moment-out
+          cp ~/fma-songs/sources.json . 2>/dev/null || true
+          echo "${GITHUB_SHA}" > commit.txt
+          git init -q
+          git checkout -q -b moment-eval-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "Moment accuracy for ${GITHUB_SHA::7}, ${EAR}"
+          git push -q -f origin moment-eval-results
