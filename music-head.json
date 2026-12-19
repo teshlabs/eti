@@ -1,0 +1,136 @@
+{
+ "format": "eti-mlp-head",
+ "version": 1,
+ "ear": "mn10",
+ "ids": [
+  "accordion",
+  "acoustic-piano",
+  "bass",
+  "cello",
+  "clarinet",
+  "cymbals",
+  "drums",
+  "flute",
+  "guitars",
+  "horns",
+  "keys",
+  "organ",
+  "saxophone",
+  "strings",
+  "trombone",
+  "trumpet",
+  "violin",
+  "voices",
+  "woodwind",
+  "openmic:banjo",
+  "openmic:mandolin",
+  "openmic:ukulele",
+  "openmic:mallet_percussion",
+  "openmic:synthesizer"
+ ],
+ "embedding": 960,
+ "hidden": 256,
+ "context": 4,
+ "platt": {
+  "accordion": {
+   "a": 0.6715,
+   "b": -1.3833
+  },
+  "acoustic-piano": {
+   "a": 1.01749,
+   "b": -1.18795
+  },
+  "bass": {
+   "a": 1.26975,
+   "b": -2.24531
+  },
+  "cello": {
+   "a": 0.8627,
+   "b": -1.45983
+  },
+  "clarinet": {
+   "a": 0.65395,
+   "b": -1.19041
+  },
+  "cymbals": {
+   "a": 0.53545,
+   "b": -0.34977
+  },
+  "drums": {
+   "a": 0.78839,
+   "b": -0.82893
+  },
+  "flute": {
+   "a": 0.75467,
+   "b": -1.25385
+  },
+  "guitars": {
+   "a": 1.09395,
+   "b": -1.11869
+  },
+  "horns": {
+   "a": 1.05602,
+   "b": -1.32506
+  },
+  "keys": {
+   "a": 1.66123,
+   "b": -2.84388
+  },
+  "organ": {
+   "a": 0.81342,
+   "b": -1.05774
+  },
+  "saxophone": {
+   "a": 0.62759,
+   "b": -1.07178
+  },
+  "strings": {
+   "a": 832881.28279,
+   "b": -1392779.46169
+  },
+  "trombone": {
+   "a": 0.81835,
+   "b": -1.46912
+  },
+  "trumpet": {
+   "a": 1.10567,
+   "b": -1.43099
+  },
+  "violin": {
+   "a": 0.81772,
+   "b": -1.58163
+  },
+  "voices": {
+   "a": 127064.30295,
+   "b": -890841.83425
+  },
+  "woodwind": {
+   "a": 0.65835,
+   "b": -0.35156
+  }
+ },
+ "thresholds": {
+  "accordion": null,
+  "acoustic-piano": 0.1473,
+  "bass": 0.5777,
+  "cello": 0.6541,
+  "clarinet": null,
+  "cymbals": 0.5966,
+  "drums": 0.1636,
+  "flute": null,
+  "guitars": 0.2744,
+  "horns": 0.9213,
+  "keys": 0.9334,
+  "organ": 0.6245,
+  "saxophone": null,
+  "strings": 1.0,
+  "trombone": null,
+  "trumpet": 0.6803,
+  "violin": 0.7528,
+  "voices": 0.05,
+  "woodwind": 0.3251
+ },
+ "weights": "music-head.bin",
+ "bench": "OpenMIC-2018 train (CC BY 4.0), heard through the church path (180 measured rooms)",
+ "takes": []
+}

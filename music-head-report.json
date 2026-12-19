@@ -1,0 +1,3053 @@
+{
+ "definitions": {
+  "hold": 0.3333333333333333,
+  "threshold_floor": 0.85,
+  "named_precision": 0.8,
+  "named_min_correct": 10
+ },
+ "church_copies": 1,
+ "rooms": "180 measured rooms",
+ "clips": {
+  "train_versions": 24166,
+  "validation": 1332,
+  "selection": 1500,
+  "test": 1500
+ },
+ "mn10": {
+  "takes": [],
+  "val_loss": 0.8349619507789612,
+  "thresholds": {
+   "accordion": null,
+   "acoustic-piano": 0.14732958376407623,
+   "bass": 0.5776809453964233,
+   "cello": 0.6540914177894592,
+   "clarinet": null,
+   "cymbals": 0.5965838432312012,
+   "drums": 0.16360408067703247,
+   "flute": null,
+   "guitars": 0.27443206310272217,
+   "horns": 0.9213443398475647,
+   "keys": 0.9334089756011963,
+   "organ": 0.624541699886322,
+   "saxophone": null,
+   "strings": 1.0,
+   "trombone": null,
+   "trumpet": 0.680294930934906,
+   "violin": 0.7528252005577087,
+   "voices": 0.05,
+   "woodwind": 0.3251349925994873
+  },
+  "selection": {
+   "shipped": {
+    "bass": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 43,
+     "pos": 43,
+     "neg": 104,
+     "precision": null,
+     "recall": 0.0
+    },
+    "keys": {
+     "tp": 201,
+     "fp": 0,
+     "fn": 0,
+     "pos": 201,
+     "neg": 0,
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    "organ": {
+     "tp": 0,
+     "fp": 1,
+     "fn": 16,
+     "pos": 16,
+     "neg": 97,
+     "precision": 0.0,
+     "recall": 0.0
+    },
+    "accordion": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 45,
+     "pos": 45,
+     "neg": 100,
+     "precision": null,
+     "recall": 0.0
+    },
+    "clarinet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 51,
+     "pos": 51,
+     "neg": 149,
+     "precision": null,
+     "recall": 0.0
+    },
+    "trombone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 81,
+     "pos": 81,
+     "neg": 109,
+     "precision": null,
+     "recall": 0.0
+    },
+    "trumpet": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 106,
+     "pos": 107,
+     "neg": 105,
+     "precision": 1.0,
+     "recall": 0.009345794392523364
+    },
+    "cello": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 62,
+     "pos": 62,
+     "neg": 69,
+     "precision": null,
+     "recall": 0.0
+    },
+    "strings": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 139,
+     "pos": 139,
+     "neg": 3,
+     "precision": null,
+     "recall": 0.0
+    },
+    "horns": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 191,
+     "pos": 191,
+     "neg": 3,
+     "precision": null,
+     "recall": 0.0
+    },
+    "saxophone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 111,
+     "pos": 111,
+     "neg": 91,
+     "precision": null,
+     "recall": 0.0
+    },
+    "violin": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 94,
+     "pos": 94,
+     "neg": 60,
+     "precision": null,
+     "recall": 0.0
+    },
+    "woodwind": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 89,
+     "pos": 89,
+     "neg": 23,
+     "precision": null,
+     "recall": 0.0
+    },
+    "acoustic-piano": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 103,
+     "pos": 103,
+     "neg": 42,
+     "precision": null,
+     "recall": 0.0
+    },
+    "cymbals": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 107,
+     "pos": 107,
+     "neg": 47,
+     "precision": null,
+     "recall": 0.0
+    },
+    "drums": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 105,
+     "pos": 105,
+     "neg": 65,
+     "precision": null,
+     "recall": 0.0
+    },
+    "flute": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 43,
+     "pos": 44,
+     "neg": 91,
+     "precision": 1.0,
+     "recall": 0.022727272727272728
+    },
+    "voices": {
+     "tp": 18,
+     "fp": 2,
+     "fn": 49,
+     "pos": 67,
+     "neg": 37,
+     "precision": 0.9,
+     "recall": 0.26865671641791045
+    },
+    "guitars": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 91,
+     "pos": 91,
+     "neg": 43,
+     "precision": null,
+     "recall": 0.0
+    }
+   },
+   "new": {
+    "bass": {
+     "tp": 14,
+     "fp": 8,
+     "fn": 29,
+     "pos": 43,
+     "neg": 104,
+     "precision": 0.6363636363636364,
+     "recall": 0.32558139534883723
+    },
+    "keys": {
+     "tp": 200,
+     "fp": 0,
+     "fn": 1,
+     "pos": 201,
+     "neg": 0,
+     "precision": 1.0,
+     "recall": 0.9950248756218906
+    },
+    "organ": {
+     "tp": 4,
+     "fp": 6,
+     "fn": 12,
+     "pos": 16,
+     "neg": 97,
+     "precision": 0.4,
+     "recall": 0.25
+    },
+    "accordion": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 45,
+     "pos": 45,
+     "neg": 100,
+     "precision": null,
+     "recall": 0.0
+    },
+    "clarinet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 51,
+     "pos": 51,
+     "neg": 149,
+     "precision": null,
+     "recall": 0.0
+    },
+    "trombone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 81,
+     "pos": 81,
+     "neg": 109,
+     "precision": null,
+     "recall": 0.0
+    },
+    "trumpet": {
+     "tp": 63,
+     "fp": 9,
+     "fn": 44,
+     "pos": 107,
+     "neg": 105,
+     "precision": 0.875,
+     "recall": 0.5887850467289719
+    },
+    "cello": {
+     "tp": 24,
+     "fp": 6,
+     "fn": 38,
+     "pos": 62,
+     "neg": 69,
+     "precision": 0.8,
+     "recall": 0.3870967741935484
+    },
+    "strings": {
+     "tp": 139,
+     "fp": 3,
+     "fn": 0,
+     "pos": 139,
+     "neg": 3,
+     "precision": 0.9788732394366197,
+     "recall": 1.0
+    },
+    "horns": {
+     "tp": 190,
+     "fp": 3,
+     "fn": 1,
+     "pos": 191,
+     "neg": 3,
+     "precision": 0.9844559585492227,
+     "recall": 0.9947643979057592
+    },
+    "saxophone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 111,
+     "pos": 111,
+     "neg": 91,
+     "precision": null,
+     "recall": 0.0
+    },
+    "violin": {
+     "tp": 51,
+     "fp": 7,
+     "fn": 43,
+     "pos": 94,
+     "neg": 60,
+     "precision": 0.8793103448275862,
+     "recall": 0.5425531914893617
+    },
+    "woodwind": {
+     "tp": 89,
+     "fp": 23,
+     "fn": 0,
+     "pos": 89,
+     "neg": 23,
+     "precision": 0.7946428571428571,
+     "recall": 1.0
+    },
+    "acoustic-piano": {
+     "tp": 103,
+     "fp": 13,
+     "fn": 0,
+     "pos": 103,
+     "neg": 42,
+     "precision": 0.8879310344827587,
+     "recall": 1.0
+    },
+    "cymbals": {
+     "tp": 106,
+     "fp": 10,
+     "fn": 1,
+     "pos": 107,
+     "neg": 47,
+     "precision": 0.9137931034482759,
+     "recall": 0.9906542056074766
+    },
+    "drums": {
+     "tp": 105,
+     "fp": 26,
+     "fn": 0,
+     "pos": 105,
+     "neg": 65,
+     "precision": 0.8015267175572519,
+     "recall": 1.0
+    },
+    "flute": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 44,
+     "pos": 44,
+     "neg": 91,
+     "precision": null,
+     "recall": 0.0
+    },
+    "voices": {
+     "tp": 8,
+     "fp": 0,
+     "fn": 59,
+     "pos": 67,
+     "neg": 37,
+     "precision": 1.0,
+     "recall": 0.11940298507462686
+    },
+    "guitars": {
+     "tp": 91,
+     "fp": 27,
+     "fn": 0,
+     "pos": 91,
+     "neg": 43,
+     "precision": 0.7711864406779662,
+     "recall": 1.0
+    }
+   }
+  },
+  "test": {
+   "shipped": {
+    "voices": {
+     "tp": 32,
+     "fp": 1,
+     "fn": 42,
+     "pos": 74,
+     "neg": 48,
+     "precision": 0.9696969696969697,
+     "recall": 0.43243243243243246
+    },
+    "bass": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 51,
+     "pos": 52,
+     "neg": 81,
+     "precision": 1.0,
+     "recall": 0.019230769230769232
+    },
+    "organ": {
+     "tp": 8,
+     "fp": 1,
+     "fn": 20,
+     "pos": 28,
+     "neg": 88,
+     "precision": 0.8888888888888888,
+     "recall": 0.2857142857142857
+    },
+    "trombone": {
+     "tp": 9,
+     "fp": 0,
+     "fn": 83,
+     "pos": 92,
+     "neg": 143,
+     "precision": 1.0,
+     "recall": 0.09782608695652174
+    },
+    "keys": {
+     "tp": 172,
+     "fp": 1,
+     "fn": 0,
+     "pos": 172,
+     "neg": 1,
+     "precision": 0.9942196531791907,
+     "recall": 1.0
+    },
+    "trumpet": {
+     "tp": 6,
+     "fp": 1,
+     "fn": 115,
+     "pos": 121,
+     "neg": 133,
+     "precision": 0.8571428571428571,
+     "recall": 0.049586776859504134
+    },
+    "drums": {
+     "tp": 52,
+     "fp": 5,
+     "fn": 29,
+     "pos": 81,
+     "neg": 34,
+     "precision": 0.9122807017543859,
+     "recall": 0.6419753086419753
+    },
+    "clarinet": {
+     "tp": 1,
+     "fp": 2,
+     "fn": 37,
+     "pos": 38,
+     "neg": 144,
+     "precision": 0.3333333333333333,
+     "recall": 0.02631578947368421
+    },
+    "flute": {
+     "tp": 6,
+     "fp": 0,
+     "fn": 43,
+     "pos": 49,
+     "neg": 111,
+     "precision": 1.0,
+     "recall": 0.12244897959183673
+    },
+    "guitars": {
+     "tp": 30,
+     "fp": 0,
+     "fn": 60,
+     "pos": 90,
+     "neg": 36,
+     "precision": 1.0,
+     "recall": 0.3333333333333333
+    },
+    "violin": {
+     "tp": 13,
+     "fp": 0,
+     "fn": 60,
+     "pos": 73,
+     "neg": 75,
+     "precision": 1.0,
+     "recall": 0.1780821917808219
+    },
+    "woodwind": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 82,
+     "pos": 82,
+     "neg": 19,
+     "precision": null,
+     "recall": 0.0
+    },
+    "accordion": {
+     "tp": 2,
+     "fp": 1,
+     "fn": 29,
+     "pos": 31,
+     "neg": 133,
+     "precision": 0.6666666666666666,
+     "recall": 0.06451612903225806
+    },
+    "saxophone": {
+     "tp": 6,
+     "fp": 0,
+     "fn": 92,
+     "pos": 98,
+     "neg": 93,
+     "precision": 1.0,
+     "recall": 0.061224489795918366
+    },
+    "strings": {
+     "tp": 59,
+     "fp": 0,
+     "fn": 51,
+     "pos": 110,
+     "neg": 8,
+     "precision": 1.0,
+     "recall": 0.5363636363636364
+    },
+    "horns": {
+     "tp": 9,
+     "fp": 0,
+     "fn": 186,
+     "pos": 195,
+     "neg": 3,
+     "precision": 1.0,
+     "recall": 0.046153846153846156
+    },
+    "acoustic-piano": {
+     "tp": 10,
+     "fp": 0,
+     "fn": 49,
+     "pos": 59,
+     "neg": 46,
+     "precision": 1.0,
+     "recall": 0.1694915254237288
+    },
+    "cello": {
+     "tp": 3,
+     "fp": 0,
+     "fn": 45,
+     "pos": 48,
+     "neg": 78,
+     "precision": 1.0,
+     "recall": 0.0625
+    },
+    "cymbals": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 84,
+     "pos": 84,
+     "neg": 38,
+     "precision": null,
+     "recall": 0.0
+    }
+   },
+   "new": {
+    "voices": {
+     "tp": 32,
+     "fp": 1,
+     "fn": 42,
+     "pos": 74,
+     "neg": 48,
+     "precision": 0.9696969696969697,
+     "recall": 0.43243243243243246
+    },
+    "bass": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 51,
+     "pos": 52,
+     "neg": 81,
+     "precision": 1.0,
+     "recall": 0.019230769230769232
+    },
+    "organ": {
+     "tp": 8,
+     "fp": 1,
+     "fn": 20,
+     "pos": 28,
+     "neg": 88,
+     "precision": 0.8888888888888888,
+     "recall": 0.2857142857142857
+    },
+    "trombone": {
+     "tp": 9,
+     "fp": 0,
+     "fn": 83,
+     "pos": 92,
+     "neg": 143,
+     "precision": 1.0,
+     "recall": 0.09782608695652174
+    },
+    "keys": {
+     "tp": 172,
+     "fp": 1,
+     "fn": 0,
+     "pos": 172,
+     "neg": 1,
+     "precision": 0.9942196531791907,
+     "recall": 1.0
+    },
+    "trumpet": {
+     "tp": 6,
+     "fp": 1,
+     "fn": 115,
+     "pos": 121,
+     "neg": 133,
+     "precision": 0.8571428571428571,
+     "recall": 0.049586776859504134
+    },
+    "drums": {
+     "tp": 52,
+     "fp": 5,
+     "fn": 29,
+     "pos": 81,
+     "neg": 34,
+     "precision": 0.9122807017543859,
+     "recall": 0.6419753086419753
+    },
+    "clarinet": {
+     "tp": 1,
+     "fp": 2,
+     "fn": 37,
+     "pos": 38,
+     "neg": 144,
+     "precision": 0.3333333333333333,
+     "recall": 0.02631578947368421
+    },
+    "flute": {
+     "tp": 6,
+     "fp": 0,
+     "fn": 43,
+     "pos": 49,
+     "neg": 111,
+     "precision": 1.0,
+     "recall": 0.12244897959183673
+    },
+    "guitars": {
+     "tp": 30,
+     "fp": 0,
+     "fn": 60,
+     "pos": 90,
+     "neg": 36,
+     "precision": 1.0,
+     "recall": 0.3333333333333333
+    },
+    "violin": {
+     "tp": 13,
+     "fp": 0,
+     "fn": 60,
+     "pos": 73,
+     "neg": 75,
+     "precision": 1.0,
+     "recall": 0.1780821917808219
+    },
+    "woodwind": {
+     "tp": 7,
+     "fp": 1,
+     "fn": 75,
+     "pos": 82,
+     "neg": 19,
+     "precision": 0.875,
+     "recall": 0.08536585365853659
+    },
+    "accordion": {
+     "tp": 2,
+     "fp": 1,
+     "fn": 29,
+     "pos": 31,
+     "neg": 133,
+     "precision": 0.6666666666666666,
+     "recall": 0.06451612903225806
+    },
+    "saxophone": {
+     "tp": 6,
+     "fp": 0,
+     "fn": 92,
+     "pos": 98,
+     "neg": 93,
+     "precision": 1.0,
+     "recall": 0.061224489795918366
+    },
+    "strings": {
+     "tp": 65,
+     "fp": 0,
+     "fn": 45,
+     "pos": 110,
+     "neg": 8,
+     "precision": 1.0,
+     "recall": 0.5909090909090909
+    },
+    "horns": {
+     "tp": 35,
+     "fp": 0,
+     "fn": 160,
+     "pos": 195,
+     "neg": 3,
+     "precision": 1.0,
+     "recall": 0.1794871794871795
+    },
+    "acoustic-piano": {
+     "tp": 10,
+     "fp": 0,
+     "fn": 49,
+     "pos": 59,
+     "neg": 46,
+     "precision": 1.0,
+     "recall": 0.1694915254237288
+    },
+    "cello": {
+     "tp": 3,
+     "fp": 0,
+     "fn": 45,
+     "pos": 48,
+     "neg": 78,
+     "precision": 1.0,
+     "recall": 0.0625
+    },
+    "cymbals": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 84,
+     "pos": 84,
+     "neg": 38,
+     "precision": null,
+     "recall": 0.0
+    }
+   },
+   "named_shipped": [
+    "acoustic-piano",
+    "drums",
+    "guitars",
+    "keys",
+    "strings",
+    "violin",
+    "voices"
+   ],
+   "named_new": [
+    "acoustic-piano",
+    "drums",
+    "guitars",
+    "horns",
+    "keys",
+    "strings",
+    "violin",
+    "voices"
+   ]
+  },
+  "test-church": {
+   "shipped": {
+    "voices": {
+     "tp": 14,
+     "fp": 0,
+     "fn": 60,
+     "pos": 74,
+     "neg": 48,
+     "precision": 1.0,
+     "recall": 0.1891891891891892
+    },
+    "bass": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 52,
+     "pos": 52,
+     "neg": 81,
+     "precision": null,
+     "recall": 0.0
+    },
+    "organ": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 28,
+     "pos": 28,
+     "neg": 88,
+     "precision": null,
+     "recall": 0.0
+    },
+    "trombone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 92,
+     "pos": 92,
+     "neg": 143,
+     "precision": null,
+     "recall": 0.0
+    },
+    "keys": {
+     "tp": 172,
+     "fp": 1,
+     "fn": 0,
+     "pos": 172,
+     "neg": 1,
+     "precision": 0.9942196531791907,
+     "recall": 1.0
+    },
+    "trumpet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 121,
+     "pos": 121,
+     "neg": 133,
+     "precision": null,
+     "recall": 0.0
+    },
+    "drums": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 81,
+     "pos": 81,
+     "neg": 34,
+     "precision": null,
+     "recall": 0.0
+    },
+    "clarinet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 38,
+     "pos": 38,
+     "neg": 144,
+     "precision": null,
+     "recall": 0.0
+    },
+    "flute": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 49,
+     "pos": 49,
+     "neg": 111,
+     "precision": null,
+     "recall": 0.0
+    },
+    "guitars": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 90,
+     "pos": 90,
+     "neg": 36,
+     "precision": null,
+     "recall": 0.0
+    },
+    "violin": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 73,
+     "pos": 73,
+     "neg": 75,
+     "precision": null,
+     "recall": 0.0
+    },
+    "woodwind": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 82,
+     "pos": 82,
+     "neg": 19,
+     "precision": null,
+     "recall": 0.0
+    },
+    "accordion": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 31,
+     "pos": 31,
+     "neg": 133,
+     "precision": null,
+     "recall": 0.0
+    },
+    "saxophone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 98,
+     "pos": 98,
+     "neg": 93,
+     "precision": null,
+     "recall": 0.0
+    },
+    "strings": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 109,
+     "pos": 110,
+     "neg": 8,
+     "precision": 1.0,
+     "recall": 0.00909090909090909
+    },
+    "horns": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 195,
+     "pos": 195,
+     "neg": 3,
+     "precision": null,
+     "recall": 0.0
+    },
+    "acoustic-piano": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 59,
+     "pos": 59,
+     "neg": 46,
+     "precision": null,
+     "recall": 0.0
+    },
+    "cello": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 48,
+     "pos": 48,
+     "neg": 78,
+     "precision": null,
+     "recall": 0.0
+    },
+    "cymbals": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 84,
+     "pos": 84,
+     "neg": 38,
+     "precision": null,
+     "recall": 0.0
+    }
+   },
+   "new": {
+    "voices": {
+     "tp": 14,
+     "fp": 0,
+     "fn": 60,
+     "pos": 74,
+     "neg": 48,
+     "precision": 1.0,
+     "recall": 0.1891891891891892
+    },
+    "bass": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 52,
+     "pos": 52,
+     "neg": 81,
+     "precision": null,
+     "recall": 0.0
+    },
+    "organ": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 28,
+     "pos": 28,
+     "neg": 88,
+     "precision": null,
+     "recall": 0.0
+    },
+    "trombone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 92,
+     "pos": 92,
+     "neg": 143,
+     "precision": null,
+     "recall": 0.0
+    },
+    "keys": {
+     "tp": 172,
+     "fp": 1,
+     "fn": 0,
+     "pos": 172,
+     "neg": 1,
+     "precision": 0.9942196531791907,
+     "recall": 1.0
+    },
+    "trumpet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 121,
+     "pos": 121,
+     "neg": 133,
+     "precision": null,
+     "recall": 0.0
+    },
+    "drums": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 81,
+     "pos": 81,
+     "neg": 34,
+     "precision": null,
+     "recall": 0.0
+    },
+    "clarinet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 38,
+     "pos": 38,
+     "neg": 144,
+     "precision": null,
+     "recall": 0.0
+    },
+    "flute": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 49,
+     "pos": 49,
+     "neg": 111,
+     "precision": null,
+     "recall": 0.0
+    },
+    "guitars": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 90,
+     "pos": 90,
+     "neg": 36,
+     "precision": null,
+     "recall": 0.0
+    },
+    "violin": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 73,
+     "pos": 73,
+     "neg": 75,
+     "precision": null,
+     "recall": 0.0
+    },
+    "woodwind": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 82,
+     "pos": 82,
+     "neg": 19,
+     "precision": null,
+     "recall": 0.0
+    },
+    "accordion": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 31,
+     "pos": 31,
+     "neg": 133,
+     "precision": null,
+     "recall": 0.0
+    },
+    "saxophone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 98,
+     "pos": 98,
+     "neg": 93,
+     "precision": null,
+     "recall": 0.0
+    },
+    "strings": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 109,
+     "pos": 110,
+     "neg": 8,
+     "precision": 1.0,
+     "recall": 0.00909090909090909
+    },
+    "horns": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 195,
+     "pos": 195,
+     "neg": 3,
+     "precision": null,
+     "recall": 0.0
+    },
+    "acoustic-piano": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 59,
+     "pos": 59,
+     "neg": 46,
+     "precision": null,
+     "recall": 0.0
+    },
+    "cello": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 48,
+     "pos": 48,
+     "neg": 78,
+     "precision": null,
+     "recall": 0.0
+    },
+    "cymbals": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 84,
+     "pos": 84,
+     "neg": 38,
+     "precision": null,
+     "recall": 0.0
+    }
+   },
+   "named_shipped": [
+    "keys",
+    "voices"
+   ],
+   "named_new": [
+    "keys",
+    "voices"
+   ]
+  },
+  "irmas": {
+   "shipped": {
+    "cello": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 26,
+     "pos": 26,
+     "neg": 781,
+     "precision": null,
+     "recall": 0.0
+    },
+    "clarinet": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 7,
+     "pos": 8,
+     "neg": 799,
+     "precision": 1.0,
+     "recall": 0.125
+    },
+    "flute": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 28,
+     "pos": 28,
+     "neg": 779,
+     "precision": null,
+     "recall": 0.0
+    },
+    "acoustic-guitar": {
+     "tp": 58,
+     "fp": 8,
+     "fn": 87,
+     "pos": 145,
+     "neg": 662,
+     "precision": 0.8787878787878788,
+     "recall": 0.4
+    },
+    "electric-guitar": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 241,
+     "pos": 241,
+     "neg": 566,
+     "precision": null,
+     "recall": 0.0
+    },
+    "organ": {
+     "tp": 8,
+     "fp": 0,
+     "fn": 83,
+     "pos": 91,
+     "neg": 716,
+     "precision": 1.0,
+     "recall": 0.08791208791208792
+    },
+    "acoustic-piano": {
+     "tp": 3,
+     "fp": 0,
+     "fn": 364,
+     "pos": 367,
+     "neg": 440,
+     "precision": 1.0,
+     "recall": 0.008174386920980926
+    },
+    "saxophone": {
+     "tp": 25,
+     "fp": 0,
+     "fn": 142,
+     "pos": 167,
+     "neg": 640,
+     "precision": 1.0,
+     "recall": 0.1497005988023952
+    },
+    "trumpet": {
+     "tp": 10,
+     "fp": 0,
+     "fn": 69,
+     "pos": 79,
+     "neg": 728,
+     "precision": 1.0,
+     "recall": 0.12658227848101267
+    },
+    "violin": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 51,
+     "pos": 51,
+     "neg": 756,
+     "precision": null,
+     "recall": 0.0
+    },
+    "voices": {
+     "tp": 8,
+     "fp": 0,
+     "fn": 221,
+     "pos": 229,
+     "neg": 578,
+     "precision": 1.0,
+     "recall": 0.034934497816593885
+    }
+   },
+   "new": {
+    "cello": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 26,
+     "pos": 26,
+     "neg": 781,
+     "precision": null,
+     "recall": 0.0
+    },
+    "clarinet": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 7,
+     "pos": 8,
+     "neg": 799,
+     "precision": 1.0,
+     "recall": 0.125
+    },
+    "flute": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 28,
+     "pos": 28,
+     "neg": 779,
+     "precision": null,
+     "recall": 0.0
+    },
+    "acoustic-guitar": {
+     "tp": 58,
+     "fp": 8,
+     "fn": 87,
+     "pos": 145,
+     "neg": 662,
+     "precision": 0.8787878787878788,
+     "recall": 0.4
+    },
+    "electric-guitar": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 241,
+     "pos": 241,
+     "neg": 566,
+     "precision": null,
+     "recall": 0.0
+    },
+    "organ": {
+     "tp": 8,
+     "fp": 0,
+     "fn": 83,
+     "pos": 91,
+     "neg": 716,
+     "precision": 1.0,
+     "recall": 0.08791208791208792
+    },
+    "acoustic-piano": {
+     "tp": 3,
+     "fp": 0,
+     "fn": 364,
+     "pos": 367,
+     "neg": 440,
+     "precision": 1.0,
+     "recall": 0.008174386920980926
+    },
+    "saxophone": {
+     "tp": 25,
+     "fp": 0,
+     "fn": 142,
+     "pos": 167,
+     "neg": 640,
+     "precision": 1.0,
+     "recall": 0.1497005988023952
+    },
+    "trumpet": {
+     "tp": 10,
+     "fp": 0,
+     "fn": 69,
+     "pos": 79,
+     "neg": 728,
+     "precision": 1.0,
+     "recall": 0.12658227848101267
+    },
+    "violin": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 51,
+     "pos": 51,
+     "neg": 756,
+     "precision": null,
+     "recall": 0.0
+    },
+    "voices": {
+     "tp": 8,
+     "fp": 0,
+     "fn": 221,
+     "pos": 229,
+     "neg": 578,
+     "precision": 1.0,
+     "recall": 0.034934497816593885
+    }
+   },
+   "named_shipped": [
+    "acoustic-guitar",
+    "saxophone",
+    "trumpet"
+   ],
+   "named_new": [
+    "acoustic-guitar",
+    "saxophone",
+    "trumpet"
+   ]
+  },
+  "irmas-church": {
+   "shipped": {
+    "cello": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 26,
+     "pos": 26,
+     "neg": 781,
+     "precision": null,
+     "recall": 0.0
+    },
+    "clarinet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 8,
+     "pos": 8,
+     "neg": 799,
+     "precision": null,
+     "recall": 0.0
+    },
+    "flute": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 28,
+     "pos": 28,
+     "neg": 779,
+     "precision": null,
+     "recall": 0.0
+    },
+    "acoustic-guitar": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 145,
+     "pos": 145,
+     "neg": 662,
+     "precision": null,
+     "recall": 0.0
+    },
+    "electric-guitar": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 241,
+     "pos": 241,
+     "neg": 566,
+     "precision": null,
+     "recall": 0.0
+    },
+    "organ": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 91,
+     "pos": 91,
+     "neg": 716,
+     "precision": null,
+     "recall": 0.0
+    },
+    "acoustic-piano": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 367,
+     "pos": 367,
+     "neg": 440,
+     "precision": null,
+     "recall": 0.0
+    },
+    "saxophone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 167,
+     "pos": 167,
+     "neg": 640,
+     "precision": null,
+     "recall": 0.0
+    },
+    "trumpet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 79,
+     "pos": 79,
+     "neg": 728,
+     "precision": null,
+     "recall": 0.0
+    },
+    "violin": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 51,
+     "pos": 51,
+     "neg": 756,
+     "precision": null,
+     "recall": 0.0
+    },
+    "voices": {
+     "tp": 65,
+     "fp": 26,
+     "fn": 164,
+     "pos": 229,
+     "neg": 578,
+     "precision": 0.7142857142857143,
+     "recall": 0.2838427947598253
+    }
+   },
+   "new": {
+    "cello": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 26,
+     "pos": 26,
+     "neg": 781,
+     "precision": null,
+     "recall": 0.0
+    },
+    "clarinet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 8,
+     "pos": 8,
+     "neg": 799,
+     "precision": null,
+     "recall": 0.0
+    },
+    "flute": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 28,
+     "pos": 28,
+     "neg": 779,
+     "precision": null,
+     "recall": 0.0
+    },
+    "acoustic-guitar": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 145,
+     "pos": 145,
+     "neg": 662,
+     "precision": null,
+     "recall": 0.0
+    },
+    "electric-guitar": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 241,
+     "pos": 241,
+     "neg": 566,
+     "precision": null,
+     "recall": 0.0
+    },
+    "organ": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 91,
+     "pos": 91,
+     "neg": 716,
+     "precision": null,
+     "recall": 0.0
+    },
+    "acoustic-piano": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 367,
+     "pos": 367,
+     "neg": 440,
+     "precision": null,
+     "recall": 0.0
+    },
+    "saxophone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 167,
+     "pos": 167,
+     "neg": 640,
+     "precision": null,
+     "recall": 0.0
+    },
+    "trumpet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 79,
+     "pos": 79,
+     "neg": 728,
+     "precision": null,
+     "recall": 0.0
+    },
+    "violin": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 51,
+     "pos": 51,
+     "neg": 756,
+     "precision": null,
+     "recall": 0.0
+    },
+    "voices": {
+     "tp": 65,
+     "fp": 26,
+     "fn": 164,
+     "pos": 229,
+     "neg": 578,
+     "precision": 0.7142857142857143,
+     "recall": 0.2838427947598253
+    }
+   },
+   "named_shipped": [],
+   "named_new": []
+  }
+ },
+ "yamnet": {
+  "takes": [],
+  "val_loss": 0.8602371215820312,
+  "thresholds": {
+   "accordion": null,
+   "acoustic-piano": 0.15172937512397766,
+   "bass": null,
+   "cello": 0.6745158433914185,
+   "clarinet": null,
+   "cymbals": 0.6219913959503174,
+   "drums": 0.2017059028148651,
+   "flute": null,
+   "guitars": 0.40190285444259644,
+   "horns": 0.9210577607154846,
+   "keys": 0.9618772864341736,
+   "organ": null,
+   "saxophone": null,
+   "strings": 1.0,
+   "trombone": null,
+   "trumpet": 0.6792601346969604,
+   "violin": 0.7657927870750427,
+   "voices": 0.647933840751648,
+   "woodwind": 0.3895672559738159
+  },
+  "selection": {
+   "shipped": {
+    "bass": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 43,
+     "pos": 43,
+     "neg": 104,
+     "precision": null,
+     "recall": 0.0
+    },
+    "keys": {
+     "tp": 201,
+     "fp": 0,
+     "fn": 0,
+     "pos": 201,
+     "neg": 0,
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    "organ": {
+     "tp": 0,
+     "fp": 1,
+     "fn": 16,
+     "pos": 16,
+     "neg": 97,
+     "precision": 0.0,
+     "recall": 0.0
+    },
+    "accordion": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 45,
+     "pos": 45,
+     "neg": 100,
+     "precision": null,
+     "recall": 0.0
+    },
+    "clarinet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 51,
+     "pos": 51,
+     "neg": 149,
+     "precision": null,
+     "recall": 0.0
+    },
+    "trombone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 81,
+     "pos": 81,
+     "neg": 109,
+     "precision": null,
+     "recall": 0.0
+    },
+    "trumpet": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 106,
+     "pos": 107,
+     "neg": 105,
+     "precision": 1.0,
+     "recall": 0.009345794392523364
+    },
+    "cello": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 62,
+     "pos": 62,
+     "neg": 69,
+     "precision": null,
+     "recall": 0.0
+    },
+    "strings": {
+     "tp": 21,
+     "fp": 0,
+     "fn": 118,
+     "pos": 139,
+     "neg": 3,
+     "precision": 1.0,
+     "recall": 0.1510791366906475
+    },
+    "horns": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 190,
+     "pos": 191,
+     "neg": 3,
+     "precision": 1.0,
+     "recall": 0.005235602094240838
+    },
+    "saxophone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 111,
+     "pos": 111,
+     "neg": 91,
+     "precision": null,
+     "recall": 0.0
+    },
+    "violin": {
+     "tp": 0,
+     "fp": 1,
+     "fn": 94,
+     "pos": 94,
+     "neg": 60,
+     "precision": 0.0,
+     "recall": 0.0
+    },
+    "woodwind": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 88,
+     "pos": 89,
+     "neg": 23,
+     "precision": 1.0,
+     "recall": 0.011235955056179775
+    },
+    "acoustic-piano": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 103,
+     "pos": 103,
+     "neg": 42,
+     "precision": null,
+     "recall": 0.0
+    },
+    "cymbals": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 107,
+     "pos": 107,
+     "neg": 47,
+     "precision": null,
+     "recall": 0.0
+    },
+    "drums": {
+     "tp": 17,
+     "fp": 1,
+     "fn": 88,
+     "pos": 105,
+     "neg": 65,
+     "precision": 0.9444444444444444,
+     "recall": 0.1619047619047619
+    },
+    "flute": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 43,
+     "pos": 44,
+     "neg": 91,
+     "precision": 1.0,
+     "recall": 0.022727272727272728
+    },
+    "voices": {
+     "tp": 18,
+     "fp": 2,
+     "fn": 49,
+     "pos": 67,
+     "neg": 37,
+     "precision": 0.9,
+     "recall": 0.26865671641791045
+    },
+    "guitars": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 91,
+     "pos": 91,
+     "neg": 43,
+     "precision": null,
+     "recall": 0.0
+    }
+   },
+   "new": {
+    "bass": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 43,
+     "pos": 43,
+     "neg": 104,
+     "precision": null,
+     "recall": 0.0
+    },
+    "keys": {
+     "tp": 198,
+     "fp": 0,
+     "fn": 3,
+     "pos": 201,
+     "neg": 0,
+     "precision": 1.0,
+     "recall": 0.9850746268656716
+    },
+    "organ": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 16,
+     "pos": 16,
+     "neg": 97,
+     "precision": null,
+     "recall": 0.0
+    },
+    "accordion": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 45,
+     "pos": 45,
+     "neg": 100,
+     "precision": null,
+     "recall": 0.0
+    },
+    "clarinet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 51,
+     "pos": 51,
+     "neg": 149,
+     "precision": null,
+     "recall": 0.0
+    },
+    "trombone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 81,
+     "pos": 81,
+     "neg": 109,
+     "precision": null,
+     "recall": 0.0
+    },
+    "trumpet": {
+     "tp": 41,
+     "fp": 11,
+     "fn": 66,
+     "pos": 107,
+     "neg": 105,
+     "precision": 0.7884615384615384,
+     "recall": 0.38317757009345793
+    },
+    "cello": {
+     "tp": 13,
+     "fp": 3,
+     "fn": 49,
+     "pos": 62,
+     "neg": 69,
+     "precision": 0.8125,
+     "recall": 0.20967741935483872
+    },
+    "strings": {
+     "tp": 139,
+     "fp": 3,
+     "fn": 0,
+     "pos": 139,
+     "neg": 3,
+     "precision": 0.9788732394366197,
+     "recall": 1.0
+    },
+    "horns": {
+     "tp": 191,
+     "fp": 3,
+     "fn": 0,
+     "pos": 191,
+     "neg": 3,
+     "precision": 0.9845360824742269,
+     "recall": 1.0
+    },
+    "saxophone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 111,
+     "pos": 111,
+     "neg": 91,
+     "precision": null,
+     "recall": 0.0
+    },
+    "violin": {
+     "tp": 31,
+     "fp": 5,
+     "fn": 63,
+     "pos": 94,
+     "neg": 60,
+     "precision": 0.8611111111111112,
+     "recall": 0.32978723404255317
+    },
+    "woodwind": {
+     "tp": 89,
+     "fp": 21,
+     "fn": 0,
+     "pos": 89,
+     "neg": 23,
+     "precision": 0.8090909090909091,
+     "recall": 1.0
+    },
+    "acoustic-piano": {
+     "tp": 103,
+     "fp": 20,
+     "fn": 0,
+     "pos": 103,
+     "neg": 42,
+     "precision": 0.8373983739837398,
+     "recall": 1.0
+    },
+    "cymbals": {
+     "tp": 102,
+     "fp": 8,
+     "fn": 5,
+     "pos": 107,
+     "neg": 47,
+     "precision": 0.9272727272727272,
+     "recall": 0.9532710280373832
+    },
+    "drums": {
+     "tp": 105,
+     "fp": 24,
+     "fn": 0,
+     "pos": 105,
+     "neg": 65,
+     "precision": 0.813953488372093,
+     "recall": 1.0
+    },
+    "flute": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 44,
+     "pos": 44,
+     "neg": 91,
+     "precision": null,
+     "recall": 0.0
+    },
+    "voices": {
+     "tp": 63,
+     "fp": 9,
+     "fn": 4,
+     "pos": 67,
+     "neg": 37,
+     "precision": 0.875,
+     "recall": 0.9402985074626866
+    },
+    "guitars": {
+     "tp": 87,
+     "fp": 31,
+     "fn": 4,
+     "pos": 91,
+     "neg": 43,
+     "precision": 0.7372881355932204,
+     "recall": 0.9560439560439561
+    }
+   }
+  },
+  "test": {
+   "shipped": {
+    "voices": {
+     "tp": 32,
+     "fp": 1,
+     "fn": 42,
+     "pos": 74,
+     "neg": 48,
+     "precision": 0.9696969696969697,
+     "recall": 0.43243243243243246
+    },
+    "bass": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 51,
+     "pos": 52,
+     "neg": 81,
+     "precision": 1.0,
+     "recall": 0.019230769230769232
+    },
+    "organ": {
+     "tp": 8,
+     "fp": 1,
+     "fn": 20,
+     "pos": 28,
+     "neg": 88,
+     "precision": 0.8888888888888888,
+     "recall": 0.2857142857142857
+    },
+    "trombone": {
+     "tp": 9,
+     "fp": 0,
+     "fn": 83,
+     "pos": 92,
+     "neg": 143,
+     "precision": 1.0,
+     "recall": 0.09782608695652174
+    },
+    "keys": {
+     "tp": 172,
+     "fp": 1,
+     "fn": 0,
+     "pos": 172,
+     "neg": 1,
+     "precision": 0.9942196531791907,
+     "recall": 1.0
+    },
+    "trumpet": {
+     "tp": 6,
+     "fp": 1,
+     "fn": 115,
+     "pos": 121,
+     "neg": 133,
+     "precision": 0.8571428571428571,
+     "recall": 0.049586776859504134
+    },
+    "drums": {
+     "tp": 75,
+     "fp": 10,
+     "fn": 6,
+     "pos": 81,
+     "neg": 34,
+     "precision": 0.8823529411764706,
+     "recall": 0.9259259259259259
+    },
+    "clarinet": {
+     "tp": 1,
+     "fp": 2,
+     "fn": 37,
+     "pos": 38,
+     "neg": 144,
+     "precision": 0.3333333333333333,
+     "recall": 0.02631578947368421
+    },
+    "flute": {
+     "tp": 6,
+     "fp": 0,
+     "fn": 43,
+     "pos": 49,
+     "neg": 111,
+     "precision": 1.0,
+     "recall": 0.12244897959183673
+    },
+    "guitars": {
+     "tp": 30,
+     "fp": 0,
+     "fn": 60,
+     "pos": 90,
+     "neg": 36,
+     "precision": 1.0,
+     "recall": 0.3333333333333333
+    },
+    "violin": {
+     "tp": 34,
+     "fp": 0,
+     "fn": 39,
+     "pos": 73,
+     "neg": 75,
+     "precision": 1.0,
+     "recall": 0.4657534246575342
+    },
+    "woodwind": {
+     "tp": 13,
+     "fp": 2,
+     "fn": 69,
+     "pos": 82,
+     "neg": 19,
+     "precision": 0.8666666666666667,
+     "recall": 0.15853658536585366
+    },
+    "accordion": {
+     "tp": 2,
+     "fp": 1,
+     "fn": 29,
+     "pos": 31,
+     "neg": 133,
+     "precision": 0.6666666666666666,
+     "recall": 0.06451612903225806
+    },
+    "saxophone": {
+     "tp": 6,
+     "fp": 0,
+     "fn": 92,
+     "pos": 98,
+     "neg": 93,
+     "precision": 1.0,
+     "recall": 0.061224489795918366
+    },
+    "strings": {
+     "tp": 82,
+     "fp": 1,
+     "fn": 28,
+     "pos": 110,
+     "neg": 8,
+     "precision": 0.9879518072289156,
+     "recall": 0.7454545454545455
+    },
+    "horns": {
+     "tp": 67,
+     "fp": 0,
+     "fn": 128,
+     "pos": 195,
+     "neg": 3,
+     "precision": 1.0,
+     "recall": 0.3435897435897436
+    },
+    "acoustic-piano": {
+     "tp": 10,
+     "fp": 0,
+     "fn": 49,
+     "pos": 59,
+     "neg": 46,
+     "precision": 1.0,
+     "recall": 0.1694915254237288
+    },
+    "cello": {
+     "tp": 5,
+     "fp": 1,
+     "fn": 43,
+     "pos": 48,
+     "neg": 78,
+     "precision": 0.8333333333333334,
+     "recall": 0.10416666666666667
+    },
+    "cymbals": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 84,
+     "pos": 84,
+     "neg": 38,
+     "precision": null,
+     "recall": 0.0
+    }
+   },
+   "new": {
+    "voices": {
+     "tp": 32,
+     "fp": 1,
+     "fn": 42,
+     "pos": 74,
+     "neg": 48,
+     "precision": 0.9696969696969697,
+     "recall": 0.43243243243243246
+    },
+    "bass": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 51,
+     "pos": 52,
+     "neg": 81,
+     "precision": 1.0,
+     "recall": 0.019230769230769232
+    },
+    "organ": {
+     "tp": 8,
+     "fp": 1,
+     "fn": 20,
+     "pos": 28,
+     "neg": 88,
+     "precision": 0.8888888888888888,
+     "recall": 0.2857142857142857
+    },
+    "trombone": {
+     "tp": 9,
+     "fp": 0,
+     "fn": 83,
+     "pos": 92,
+     "neg": 143,
+     "precision": 1.0,
+     "recall": 0.09782608695652174
+    },
+    "keys": {
+     "tp": 172,
+     "fp": 1,
+     "fn": 0,
+     "pos": 172,
+     "neg": 1,
+     "precision": 0.9942196531791907,
+     "recall": 1.0
+    },
+    "trumpet": {
+     "tp": 6,
+     "fp": 1,
+     "fn": 115,
+     "pos": 121,
+     "neg": 133,
+     "precision": 0.8571428571428571,
+     "recall": 0.049586776859504134
+    },
+    "drums": {
+     "tp": 75,
+     "fp": 10,
+     "fn": 6,
+     "pos": 81,
+     "neg": 34,
+     "precision": 0.8823529411764706,
+     "recall": 0.9259259259259259
+    },
+    "clarinet": {
+     "tp": 1,
+     "fp": 2,
+     "fn": 37,
+     "pos": 38,
+     "neg": 144,
+     "precision": 0.3333333333333333,
+     "recall": 0.02631578947368421
+    },
+    "flute": {
+     "tp": 6,
+     "fp": 0,
+     "fn": 43,
+     "pos": 49,
+     "neg": 111,
+     "precision": 1.0,
+     "recall": 0.12244897959183673
+    },
+    "guitars": {
+     "tp": 30,
+     "fp": 0,
+     "fn": 60,
+     "pos": 90,
+     "neg": 36,
+     "precision": 1.0,
+     "recall": 0.3333333333333333
+    },
+    "violin": {
+     "tp": 34,
+     "fp": 0,
+     "fn": 39,
+     "pos": 73,
+     "neg": 75,
+     "precision": 1.0,
+     "recall": 0.4657534246575342
+    },
+    "woodwind": {
+     "tp": 13,
+     "fp": 2,
+     "fn": 69,
+     "pos": 82,
+     "neg": 19,
+     "precision": 0.8666666666666667,
+     "recall": 0.15853658536585366
+    },
+    "accordion": {
+     "tp": 2,
+     "fp": 1,
+     "fn": 29,
+     "pos": 31,
+     "neg": 133,
+     "precision": 0.6666666666666666,
+     "recall": 0.06451612903225806
+    },
+    "saxophone": {
+     "tp": 6,
+     "fp": 0,
+     "fn": 92,
+     "pos": 98,
+     "neg": 93,
+     "precision": 1.0,
+     "recall": 0.061224489795918366
+    },
+    "strings": {
+     "tp": 82,
+     "fp": 1,
+     "fn": 28,
+     "pos": 110,
+     "neg": 8,
+     "precision": 0.9879518072289156,
+     "recall": 0.7454545454545455
+    },
+    "horns": {
+     "tp": 67,
+     "fp": 0,
+     "fn": 128,
+     "pos": 195,
+     "neg": 3,
+     "precision": 1.0,
+     "recall": 0.3435897435897436
+    },
+    "acoustic-piano": {
+     "tp": 10,
+     "fp": 0,
+     "fn": 49,
+     "pos": 59,
+     "neg": 46,
+     "precision": 1.0,
+     "recall": 0.1694915254237288
+    },
+    "cello": {
+     "tp": 5,
+     "fp": 1,
+     "fn": 43,
+     "pos": 48,
+     "neg": 78,
+     "precision": 0.8333333333333334,
+     "recall": 0.10416666666666667
+    },
+    "cymbals": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 84,
+     "pos": 84,
+     "neg": 38,
+     "precision": null,
+     "recall": 0.0
+    }
+   },
+   "named_shipped": [
+    "acoustic-piano",
+    "drums",
+    "guitars",
+    "horns",
+    "keys",
+    "strings",
+    "violin",
+    "voices",
+    "woodwind"
+   ],
+   "named_new": [
+    "acoustic-piano",
+    "drums",
+    "guitars",
+    "horns",
+    "keys",
+    "strings",
+    "violin",
+    "voices",
+    "woodwind"
+   ]
+  },
+  "test-church": {
+   "shipped": {
+    "voices": {
+     "tp": 14,
+     "fp": 0,
+     "fn": 60,
+     "pos": 74,
+     "neg": 48,
+     "precision": 1.0,
+     "recall": 0.1891891891891892
+    },
+    "bass": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 52,
+     "pos": 52,
+     "neg": 81,
+     "precision": null,
+     "recall": 0.0
+    },
+    "organ": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 28,
+     "pos": 28,
+     "neg": 88,
+     "precision": null,
+     "recall": 0.0
+    },
+    "trombone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 92,
+     "pos": 92,
+     "neg": 143,
+     "precision": null,
+     "recall": 0.0
+    },
+    "keys": {
+     "tp": 172,
+     "fp": 1,
+     "fn": 0,
+     "pos": 172,
+     "neg": 1,
+     "precision": 0.9942196531791907,
+     "recall": 1.0
+    },
+    "trumpet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 121,
+     "pos": 121,
+     "neg": 133,
+     "precision": null,
+     "recall": 0.0
+    },
+    "drums": {
+     "tp": 10,
+     "fp": 1,
+     "fn": 71,
+     "pos": 81,
+     "neg": 34,
+     "precision": 0.9090909090909091,
+     "recall": 0.12345679012345678
+    },
+    "clarinet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 38,
+     "pos": 38,
+     "neg": 144,
+     "precision": null,
+     "recall": 0.0
+    },
+    "flute": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 49,
+     "pos": 49,
+     "neg": 111,
+     "precision": null,
+     "recall": 0.0
+    },
+    "guitars": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 90,
+     "pos": 90,
+     "neg": 36,
+     "precision": null,
+     "recall": 0.0
+    },
+    "violin": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 73,
+     "pos": 73,
+     "neg": 75,
+     "precision": null,
+     "recall": 0.0
+    },
+    "woodwind": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 81,
+     "pos": 82,
+     "neg": 19,
+     "precision": 1.0,
+     "recall": 0.012195121951219513
+    },
+    "accordion": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 31,
+     "pos": 31,
+     "neg": 133,
+     "precision": null,
+     "recall": 0.0
+    },
+    "saxophone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 98,
+     "pos": 98,
+     "neg": 93,
+     "precision": null,
+     "recall": 0.0
+    },
+    "strings": {
+     "tp": 7,
+     "fp": 0,
+     "fn": 103,
+     "pos": 110,
+     "neg": 8,
+     "precision": 1.0,
+     "recall": 0.06363636363636363
+    },
+    "horns": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 194,
+     "pos": 195,
+     "neg": 3,
+     "precision": 1.0,
+     "recall": 0.005128205128205128
+    },
+    "acoustic-piano": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 59,
+     "pos": 59,
+     "neg": 46,
+     "precision": null,
+     "recall": 0.0
+    },
+    "cello": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 48,
+     "pos": 48,
+     "neg": 78,
+     "precision": null,
+     "recall": 0.0
+    },
+    "cymbals": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 84,
+     "pos": 84,
+     "neg": 38,
+     "precision": null,
+     "recall": 0.0
+    }
+   },
+   "new": {
+    "voices": {
+     "tp": 14,
+     "fp": 0,
+     "fn": 60,
+     "pos": 74,
+     "neg": 48,
+     "precision": 1.0,
+     "recall": 0.1891891891891892
+    },
+    "bass": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 52,
+     "pos": 52,
+     "neg": 81,
+     "precision": null,
+     "recall": 0.0
+    },
+    "organ": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 28,
+     "pos": 28,
+     "neg": 88,
+     "precision": null,
+     "recall": 0.0
+    },
+    "trombone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 92,
+     "pos": 92,
+     "neg": 143,
+     "precision": null,
+     "recall": 0.0
+    },
+    "keys": {
+     "tp": 172,
+     "fp": 1,
+     "fn": 0,
+     "pos": 172,
+     "neg": 1,
+     "precision": 0.9942196531791907,
+     "recall": 1.0
+    },
+    "trumpet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 121,
+     "pos": 121,
+     "neg": 133,
+     "precision": null,
+     "recall": 0.0
+    },
+    "drums": {
+     "tp": 10,
+     "fp": 1,
+     "fn": 71,
+     "pos": 81,
+     "neg": 34,
+     "precision": 0.9090909090909091,
+     "recall": 0.12345679012345678
+    },
+    "clarinet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 38,
+     "pos": 38,
+     "neg": 144,
+     "precision": null,
+     "recall": 0.0
+    },
+    "flute": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 49,
+     "pos": 49,
+     "neg": 111,
+     "precision": null,
+     "recall": 0.0
+    },
+    "guitars": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 90,
+     "pos": 90,
+     "neg": 36,
+     "precision": null,
+     "recall": 0.0
+    },
+    "violin": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 73,
+     "pos": 73,
+     "neg": 75,
+     "precision": null,
+     "recall": 0.0
+    },
+    "woodwind": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 81,
+     "pos": 82,
+     "neg": 19,
+     "precision": 1.0,
+     "recall": 0.012195121951219513
+    },
+    "accordion": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 31,
+     "pos": 31,
+     "neg": 133,
+     "precision": null,
+     "recall": 0.0
+    },
+    "saxophone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 98,
+     "pos": 98,
+     "neg": 93,
+     "precision": null,
+     "recall": 0.0
+    },
+    "strings": {
+     "tp": 7,
+     "fp": 0,
+     "fn": 103,
+     "pos": 110,
+     "neg": 8,
+     "precision": 1.0,
+     "recall": 0.06363636363636363
+    },
+    "horns": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 194,
+     "pos": 195,
+     "neg": 3,
+     "precision": 1.0,
+     "recall": 0.005128205128205128
+    },
+    "acoustic-piano": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 59,
+     "pos": 59,
+     "neg": 46,
+     "precision": null,
+     "recall": 0.0
+    },
+    "cello": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 48,
+     "pos": 48,
+     "neg": 78,
+     "precision": null,
+     "recall": 0.0
+    },
+    "cymbals": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 84,
+     "pos": 84,
+     "neg": 38,
+     "precision": null,
+     "recall": 0.0
+    }
+   },
+   "named_shipped": [
+    "drums",
+    "keys",
+    "voices"
+   ],
+   "named_new": [
+    "drums",
+    "keys",
+    "voices"
+   ]
+  },
+  "irmas": {
+   "shipped": {
+    "cello": {
+     "tp": 0,
+     "fp": 2,
+     "fn": 26,
+     "pos": 26,
+     "neg": 781,
+     "precision": 0.0,
+     "recall": 0.0
+    },
+    "clarinet": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 7,
+     "pos": 8,
+     "neg": 799,
+     "precision": 1.0,
+     "recall": 0.125
+    },
+    "flute": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 28,
+     "pos": 28,
+     "neg": 779,
+     "precision": null,
+     "recall": 0.0
+    },
+    "acoustic-guitar": {
+     "tp": 58,
+     "fp": 8,
+     "fn": 87,
+     "pos": 145,
+     "neg": 662,
+     "precision": 0.8787878787878788,
+     "recall": 0.4
+    },
+    "electric-guitar": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 241,
+     "pos": 241,
+     "neg": 566,
+     "precision": null,
+     "recall": 0.0
+    },
+    "organ": {
+     "tp": 8,
+     "fp": 0,
+     "fn": 83,
+     "pos": 91,
+     "neg": 716,
+     "precision": 1.0,
+     "recall": 0.08791208791208792
+    },
+    "acoustic-piano": {
+     "tp": 3,
+     "fp": 0,
+     "fn": 364,
+     "pos": 367,
+     "neg": 440,
+     "precision": 1.0,
+     "recall": 0.008174386920980926
+    },
+    "saxophone": {
+     "tp": 25,
+     "fp": 0,
+     "fn": 142,
+     "pos": 167,
+     "neg": 640,
+     "precision": 1.0,
+     "recall": 0.1497005988023952
+    },
+    "trumpet": {
+     "tp": 10,
+     "fp": 0,
+     "fn": 69,
+     "pos": 79,
+     "neg": 728,
+     "precision": 1.0,
+     "recall": 0.12658227848101267
+    },
+    "violin": {
+     "tp": 1,
+     "fp": 2,
+     "fn": 50,
+     "pos": 51,
+     "neg": 756,
+     "precision": 0.3333333333333333,
+     "recall": 0.0196078431372549
+    },
+    "voices": {
+     "tp": 8,
+     "fp": 0,
+     "fn": 221,
+     "pos": 229,
+     "neg": 578,
+     "precision": 1.0,
+     "recall": 0.034934497816593885
+    }
+   },
+   "new": {
+    "cello": {
+     "tp": 0,
+     "fp": 2,
+     "fn": 26,
+     "pos": 26,
+     "neg": 781,
+     "precision": 0.0,
+     "recall": 0.0
+    },
+    "clarinet": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 7,
+     "pos": 8,
+     "neg": 799,
+     "precision": 1.0,
+     "recall": 0.125
+    },
+    "flute": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 28,
+     "pos": 28,
+     "neg": 779,
+     "precision": null,
+     "recall": 0.0
+    },
+    "acoustic-guitar": {
+     "tp": 58,
+     "fp": 8,
+     "fn": 87,
+     "pos": 145,
+     "neg": 662,
+     "precision": 0.8787878787878788,
+     "recall": 0.4
+    },
+    "electric-guitar": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 241,
+     "pos": 241,
+     "neg": 566,
+     "precision": null,
+     "recall": 0.0
+    },
+    "organ": {
+     "tp": 8,
+     "fp": 0,
+     "fn": 83,
+     "pos": 91,
+     "neg": 716,
+     "precision": 1.0,
+     "recall": 0.08791208791208792
+    },
+    "acoustic-piano": {
+     "tp": 3,
+     "fp": 0,
+     "fn": 364,
+     "pos": 367,
+     "neg": 440,
+     "precision": 1.0,
+     "recall": 0.008174386920980926
+    },
+    "saxophone": {
+     "tp": 25,
+     "fp": 0,
+     "fn": 142,
+     "pos": 167,
+     "neg": 640,
+     "precision": 1.0,
+     "recall": 0.1497005988023952
+    },
+    "trumpet": {
+     "tp": 10,
+     "fp": 0,
+     "fn": 69,
+     "pos": 79,
+     "neg": 728,
+     "precision": 1.0,
+     "recall": 0.12658227848101267
+    },
+    "violin": {
+     "tp": 1,
+     "fp": 2,
+     "fn": 50,
+     "pos": 51,
+     "neg": 756,
+     "precision": 0.3333333333333333,
+     "recall": 0.0196078431372549
+    },
+    "voices": {
+     "tp": 8,
+     "fp": 0,
+     "fn": 221,
+     "pos": 229,
+     "neg": 578,
+     "precision": 1.0,
+     "recall": 0.034934497816593885
+    }
+   },
+   "named_shipped": [
+    "acoustic-guitar",
+    "saxophone",
+    "trumpet"
+   ],
+   "named_new": [
+    "acoustic-guitar",
+    "saxophone",
+    "trumpet"
+   ]
+  },
+  "irmas-church": {
+   "shipped": {
+    "cello": {
+     "tp": 0,
+     "fp": 1,
+     "fn": 26,
+     "pos": 26,
+     "neg": 781,
+     "precision": 0.0,
+     "recall": 0.0
+    },
+    "clarinet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 8,
+     "pos": 8,
+     "neg": 799,
+     "precision": null,
+     "recall": 0.0
+    },
+    "flute": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 28,
+     "pos": 28,
+     "neg": 779,
+     "precision": null,
+     "recall": 0.0
+    },
+    "acoustic-guitar": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 145,
+     "pos": 145,
+     "neg": 662,
+     "precision": null,
+     "recall": 0.0
+    },
+    "electric-guitar": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 241,
+     "pos": 241,
+     "neg": 566,
+     "precision": null,
+     "recall": 0.0
+    },
+    "organ": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 91,
+     "pos": 91,
+     "neg": 716,
+     "precision": null,
+     "recall": 0.0
+    },
+    "acoustic-piano": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 367,
+     "pos": 367,
+     "neg": 440,
+     "precision": null,
+     "recall": 0.0
+    },
+    "saxophone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 167,
+     "pos": 167,
+     "neg": 640,
+     "precision": null,
+     "recall": 0.0
+    },
+    "trumpet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 79,
+     "pos": 79,
+     "neg": 728,
+     "precision": null,
+     "recall": 0.0
+    },
+    "violin": {
+     "tp": 0,
+     "fp": 3,
+     "fn": 51,
+     "pos": 51,
+     "neg": 756,
+     "precision": 0.0,
+     "recall": 0.0
+    },
+    "voices": {
+     "tp": 65,
+     "fp": 26,
+     "fn": 164,
+     "pos": 229,
+     "neg": 578,
+     "precision": 0.7142857142857143,
+     "recall": 0.2838427947598253
+    }
+   },
+   "new": {
+    "cello": {
+     "tp": 0,
+     "fp": 1,
+     "fn": 26,
+     "pos": 26,
+     "neg": 781,
+     "precision": 0.0,
+     "recall": 0.0
+    },
+    "clarinet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 8,
+     "pos": 8,
+     "neg": 799,
+     "precision": null,
+     "recall": 0.0
+    },
+    "flute": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 28,
+     "pos": 28,
+     "neg": 779,
+     "precision": null,
+     "recall": 0.0
+    },
+    "acoustic-guitar": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 145,
+     "pos": 145,
+     "neg": 662,
+     "precision": null,
+     "recall": 0.0
+    },
+    "electric-guitar": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 241,
+     "pos": 241,
+     "neg": 566,
+     "precision": null,
+     "recall": 0.0
+    },
+    "organ": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 91,
+     "pos": 91,
+     "neg": 716,
+     "precision": null,
+     "recall": 0.0
+    },
+    "acoustic-piano": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 367,
+     "pos": 367,
+     "neg": 440,
+     "precision": null,
+     "recall": 0.0
+    },
+    "saxophone": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 167,
+     "pos": 167,
+     "neg": 640,
+     "precision": null,
+     "recall": 0.0
+    },
+    "trumpet": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 79,
+     "pos": 79,
+     "neg": 728,
+     "precision": null,
+     "recall": 0.0
+    },
+    "violin": {
+     "tp": 0,
+     "fp": 3,
+     "fn": 51,
+     "pos": 51,
+     "neg": 756,
+     "precision": 0.0,
+     "recall": 0.0
+    },
+    "voices": {
+     "tp": 65,
+     "fp": 26,
+     "fn": 164,
+     "pos": 229,
+     "neg": 578,
+     "precision": 0.7142857142857143,
+     "recall": 0.2838427947598253
+    }
+   },
+   "named_shipped": [],
+   "named_new": []
+  }
+ }
+}
