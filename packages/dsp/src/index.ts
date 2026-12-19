@@ -67,7 +67,9 @@ export type { FrameBalance, FrameBalanceEstimate, FrameBalanceOptions } from "./
 export type { InputTrust } from "./balance/trust";
 export type { BalanceEstimate, SolveOptions, SolveResult, TemplateOptions } from "./balance/nmf";
 
-export { MODULATION_HZ, STI_BANDS, modulationDepth, sti } from "./clarity/sti";
+export { MODULATION_HZ, STI_BANDS, modulationDepth, sti, stiFromIndices, transmissionIndex } from "./clarity/sti";
+export { STIPA_DEPTH, STIPA_MIN_SECONDS, STIPA_MODULATION, measureStipa, stipaSignal } from "./clarity/stipa";
+export type { StipaResult, StipaSignalOptions } from "./clarity/stipa";
 export type { StiInput } from "./clarity/sti";
 export { cents, envelopeShape, findOnsets, glideAfterStrike, onsetRhythm, pitchContour, spectralCentroid, spectralFlatness, talkingDrumScore, yinPitch } from "./instrument-physics";
 export type { ContourPoint, EnvelopeShape, OnsetRhythm, PitchEstimate } from "./instrument-physics";
