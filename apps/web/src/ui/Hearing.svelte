@@ -19,7 +19,9 @@
   // The room check ran and found nothing musical: the frame is empty by design, and the line says why.
   const roomOnly = $derived(frame !== null && !frame.unknown && (frame.heard === "room-noise" || frame.heard === "silence"));
   const empty = $derived(frame !== null && !frame.unknown && frame.playing.length === 0 && frame.unsure.length === 0);
-  const rows = $derived(frame && !frame.unknown ? [...frame.playing].sort((a, b) => b.confidence - a.confidence).slice(0, limit) : []);
+  // The frame's own order is kept: readers list the surest first, and the steady list keeps a part in
+  // its place until another is clearly ahead, so re-sorting here would bring the jumping back.
+  const rows = $derived(frame && !frame.unknown ? frame.playing.slice(0, limit) : []);
   const pct = (c: number): number => Math.round(Math.min(1, Math.max(0, c)) * 100);
 </script>
 

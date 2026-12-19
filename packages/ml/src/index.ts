@@ -25,3 +25,5 @@ export { talkingDrumGlide, withPhysics } from "./physics";
 export type { PhysicsEvidence } from "./physics";
 export { ACTIVITY_FRAMES, ACTIVITY_WORDS, MUSIC_OFF, MUSIC_ON, SPEECH_OFF, SPEECH_ON, createActivityGate, gateFrame } from "./activity";
 export type { Activity, ActivityGate, ActivityReading } from "./activity";
+export { createSteadyHearing } from "./steady-hearing";
+export type { SteadyHearing, SteadyHearingOptions } from "./steady-hearing";
