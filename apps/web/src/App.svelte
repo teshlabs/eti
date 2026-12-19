@@ -63,7 +63,8 @@
   import Profile from "./Profile.svelte";
   import Home from "./Home.svelte";
   import Report from "./Report.svelte";
-  import type { InstrumentFrame, Moment } from "@eti/ml";
+  import { createSteadyHearing, type InstrumentFrame, type Moment } from "@eti/ml";
+  import { steadyHearingOn } from "./lib/steady-switch";
   import { startRecognition, type Recognition, type RecognitionStatus } from "./lib/recognition";
   import type { CalibrationRecord } from "./lib/calibration";
   import { openDb } from "./lib/db";
@@ -482,8 +483,12 @@
   let momentState = $state.raw<MomentState | null>(null);
   let instrumentState = $state.raw<InstrumentState[] | null>(null);
   let heardFrame = $state.raw<InstrumentFrame | null>(null);
+  // What the Hearing panel shows: the same frames held steady, so parts do not flicker in and out.
+  let shownFrame = $state.raw<InstrumentFrame | null>(null);
   const momentTracker = createMomentTracker();
   const instrumentTracker = createInstrumentTracker();
+  const steadyHearing = createSteadyHearing();
+  const steadyOn = steadyHearingOn(typeof localStorage === "undefined" ? null : localStorage);
   let stopRecognition: Array<() => void> = [];
 
   // The service so far, kept outside the Live screen so a restart of the screen or the engine does not lose it.
@@ -559,6 +564,7 @@
   async function startRecognitionFor(live: LiveCapture): Promise<void> {
     momentTracker.reset();
     instrumentTracker.reset();
+    steadyHearing.reset();
     try {
       recognition = await startRecognition(live);
     } catch {
@@ -572,6 +578,7 @@
         momentState = momentTracker.update(summary.timeSeconds, summary.moment);
         instrumentState = instrumentTracker.update(summary.timeSeconds, summary.instrumentFrame);
         heardFrame = summary.instrumentFrame;
+        shownFrame = steadyOn ? steadyHearing.update(summary.instrumentFrame) : summary.instrumentFrame;
       }),
     ];
   }
@@ -810,6 +817,7 @@
     momentState = null;
     instrumentState = null;
     heardFrame = null;
+    shownFrame = null;
     // Save the end of any recording before the microphone goes away.
     await recordings?.stopRecording();
     const path = usagePath();
@@ -1084,6 +1092,7 @@
         moment={momentState}
         instruments={instrumentState}
         {heardFrame}
+        {shownFrame}
         recognition={recognitionStatus}
         log={serviceLog}
         {startDose}

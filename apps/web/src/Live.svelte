@@ -56,6 +56,7 @@
     moment,
     instruments,
     heardFrame = null,
+    shownFrame = null,
     recognition,
     log,
     startDose,
@@ -97,6 +98,8 @@
     instruments: InstrumentState[] | null;
     /** What the recogniser heard, through the instrument contract with fusion. When absent, Hearing reads the older readings. */
     heardFrame?: InstrumentFrame | null;
+    /** The same frames held steady for the Hearing panel (packages/ml steady-hearing). Advice still reads heardFrame. */
+    shownFrame?: InstrumentFrame | null;
     recognition: RecognitionStatus | "off";
     /** The service so far. It lives in the app so this screen can be rebuilt without losing it. */
     log: ServiceLog | null;
@@ -258,12 +261,15 @@
   // Without the recogniser's own frame, the tracked entries stand in: the deepest playing entry of each chain, as the frame would name it.
   const heard = $derived.by((): InstrumentFrame | null => {
     // The line check's taught inputs can settle a family the recogniser left as not sure, at this venue only.
-    if (heardFrame) return balance ? withVenueEvidence(heardFrame, advisor.balanceReading()) : heardFrame;
+    const shown = shownFrame ?? heardFrame;
+    if (shown) return balance ? withVenueEvidence(shown, advisor.balanceReading()) : shown;
     if (!instruments) return null;
     if (instruments.every((i) => i.present === null)) return emptyFrame(frame?.timeSeconds ?? 0, true);
     const on = instruments.filter((i) => i.present === true && instrumentNode(i.id));
     const deepest = on.filter((i) => !on.some((o) => o.id !== i.id && pathTo(o.id).some((n) => n.id === i.id)));
-    return { ...emptyFrame(frame?.timeSeconds ?? 0, false), playing: deepest.map((i) => ({ id: i.id, depth: instrumentNode(i.id)!.depth, confidence: i.score, levelDb: null, calibrated: false })) };
+    const playing = deepest.map((i) => ({ id: i.id, depth: instrumentNode(i.id)!.depth, confidence: i.score, levelDb: null, calibrated: false }));
+    playing.sort((a, b) => b.confidence - a.confidence);
+    return { ...emptyFrame(frame?.timeSeconds ?? 0, false), playing };
   });
   const groups = $derived(liveRows({ setup, instruments, frame, programPresent }));
   const momentNote = $derived(
@@ -528,7 +534,7 @@
          instrument that reads at a glance, so a phone screen holds the answer and every live reading. -->
     <div class="board">
       <FeedbackPanel status={frame?.feedback.status === "ringing" ? "ringing" : frame?.feedback.status === "watching" ? "watching" : "clear"} hz={frame?.feedback.status !== "clear" ? (frame?.feedback.tones[0]?.frequency ?? null) : null} />
-      <Hearing frame={heard} compact limit={3} />
+      <Hearing frame={heard} compact limit={5} />
     </div>
     {#if programPresent}
       <TonePanel zones={tone?.zones ?? null} expanded={openTile === "low"} onpress={() => (openTile = openTile === "low" ? null : "low")} />

@@ -45,6 +45,7 @@ export function withVenueEvidence(frame: InstrumentFrame, reading: BalanceReadin
     levelDb: null,
     calibrated: false,
   }));
-  const playing = [...frame.playing, ...claims].sort((a, b) => b.confidence - a.confidence);
+  // The frame keeps its own order (the steady list holds parts in place); the venue's own claims follow it.
+  const playing = [...frame.playing, ...[...claims].sort((a, b) => b.confidence - a.confidence)];
   return { ...frame, playing, unsure: frame.unsure.filter((f) => !settled.has(f)) };
 }
