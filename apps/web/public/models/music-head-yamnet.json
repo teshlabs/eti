@@ -1,0 +1,151 @@
+{
+ "format": "eti-mlp-head",
+ "version": 1,
+ "ear": "yamnet",
+ "ids": [
+  "accordion",
+  "acoustic-piano",
+  "bass",
+  "cello",
+  "clarinet",
+  "cymbals",
+  "drums",
+  "flute",
+  "guitars",
+  "horns",
+  "keys",
+  "organ",
+  "saxophone",
+  "strings",
+  "trombone",
+  "trumpet",
+  "violin",
+  "voices",
+  "woodwind",
+  "openmic:banjo",
+  "openmic:mandolin",
+  "openmic:ukulele",
+  "openmic:mallet_percussion",
+  "openmic:synthesizer"
+ ],
+ "embedding": 1024,
+ "hidden": 256,
+ "context": 4,
+ "platt": {
+  "accordion": {
+   "a": 0.68178,
+   "b": -1.45771
+  },
+  "acoustic-piano": {
+   "a": 1.14656,
+   "b": -1.9507
+  },
+  "bass": {
+   "a": 0.8656,
+   "b": -1.50235
+  },
+  "cello": {
+   "a": 0.78522,
+   "b": -1.18614
+  },
+  "clarinet": {
+   "a": 0.85727,
+   "b": -1.1532
+  },
+  "cymbals": {
+   "a": 1211181.09661,
+   "b": -109763.71405
+  },
+  "drums": {
+   "a": 0.94546,
+   "b": -1.31304
+  },
+  "flute": {
+   "a": 0.83369,
+   "b": -1.29225
+  },
+  "guitars": {
+   "a": 1.35143,
+   "b": -1.85264
+  },
+  "horns": {
+   "a": 0.84556,
+   "b": -0.48975
+  },
+  "keys": {
+   "a": 1.01606,
+   "b": -0.81823
+  },
+  "organ": {
+   "a": 0.79777,
+   "b": -1.35825
+  },
+  "saxophone": {
+   "a": 0.61599,
+   "b": -0.87806
+  },
+  "strings": {
+   "a": 2366811.34655,
+   "b": -1034013.40899
+  },
+  "trombone": {
+   "a": 0.97865,
+   "b": -1.58525
+  },
+  "trumpet": {
+   "a": 1.33931,
+   "b": -1.61938
+  },
+  "violin": {
+   "a": 0.96566,
+   "b": -1.48169
+  },
+  "voices": {
+   "a": 1.30088,
+   "b": -2.48744
+  },
+  "woodwind": {
+   "a": 1.0044,
+   "b": -1.11058
+  }
+ },
+ "thresholds": {
+  "accordion": null,
+  "acoustic-piano": 0.2583,
+  "bass": null,
+  "cello": null,
+  "clarinet": null,
+  "cymbals": null,
+  "drums": 0.1464,
+  "flute": null,
+  "guitars": 0.4268,
+  "horns": 0.9507,
+  "keys": 0.9513,
+  "organ": 0.629,
+  "saxophone": null,
+  "strings": 0.05,
+  "trombone": 0.5573,
+  "trumpet": 0.7023,
+  "violin": 0.7655,
+  "voices": 0.6324,
+  "woodwind": 0.61
+ },
+ "weights": "music-head-yamnet.bin",
+ "bench": "OpenMIC-2018 train (CC BY 4.0), heard through the church path (180 measured rooms)",
+ "takes": [
+  "horns",
+  "strings",
+  "voices",
+  "woodwind"
+ ],
+ "trainedTakes": [
+  "acoustic-piano",
+  "horns",
+  "strings",
+  "trumpet",
+  "violin",
+  "voices",
+  "woodwind"
+ ],
+ "takesNote": "Trimmed by hand on 19 Dec 2026 to the entries that kept at least 79 percent precision on OpenMIC-2018 test clips heard through a church and did not fall apart on IRMAS: the others named instruments (violin, cello, trumpet, trombone, piano) that were not playing too often. See docs/church-bench/church-path.md."
+}

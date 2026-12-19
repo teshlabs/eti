@@ -23,6 +23,14 @@ What it writes to OUT_DIR:
 - music-head.md and music-head.json report: before (round 3 as shipped) and after (round 4) on the
   OpenMIC test clips and IRMAS, per entry, and the count of entries named on real music.
 
+Round 5 (--church N, the default 1): every training clip is also heard through the church path
+(eti_training/church_path.py: PA speaker, limiter, room, congregation, phone microphone), N times
+with different draws, and the validation clips that set thresholds are heard through it too, because
+that is how the app hears music. Test, selection and IRMAS clips are scored both clean and through
+the path, with fixed draws, so the report shows real songs as recorded and as a phone in a church
+would hear them. Measured rooms come from --rirs (a folder of impulse-response WAV files fetched by
+the workflow: ChurchIR, CC BY 4.0); without it the rooms are synthetic.
+
 Definitions, so every figure can be checked:
 - A clip claims an entry when the reading claims it in at least a third of the clip's hops (as in
   realmix_eval.py and round 3).
@@ -35,6 +43,7 @@ Definitions, so every figure can be checked:
 """
 
 import argparse
+import glob
 import io
 import json
 import os
@@ -49,6 +58,10 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 import evaluate_bench as ev  # noqa: E402
 import realmix_eval as rm  # noqa: E402
+from eti_training import church_path  # noqa: E402
+
+# Seeds for the church draws, far apart per set so no two sets share a church.
+CHURCH_SEED = {"train": 1_000_000, "select": 2_000_000, "test": 3_000_000, "irmas": 4_000_000}
 
 MODELS = os.path.join(HERE, "..", "..", "apps", "web", "public", "models")
 CONTEXT = 4
@@ -141,14 +154,45 @@ def rows(path, start=0, stop=None):
             yield i, r, x16
 
 
-def embed(path, out, start, stop, yam, mn10, limit=0):
-    """Per clip: YAMNet class scores and embedding, mn10 embedding, OpenMIC labels. Cached in one npz."""
+def heard_in_church(x16, seed, rirs):
+    """One clip as a phone in a church hears it: the same clip, through one drawn church."""
+    return church_path.through_church(x16, 16000, np.random.default_rng(seed), rirs=rirs).astype(np.float32)
+
+
+def load_rirs(folder, rate=16000, max_seconds=4.0):
+    """Every WAV under `folder` as a mono impulse response at `rate`, trimmed to its first seconds."""
+    import soundfile as sf
+
+    out = []
+    for f in sorted(glob.glob(os.path.join(folder, "**", "*.wav"), recursive=True)):
+        try:
+            x, sr = sf.read(f, dtype="float32", always_2d=True)
+        except Exception as e:  # a damaged or odd file is skipped, not fatal
+            print(f"  skipped {f}: {e}", flush=True)
+            continue
+        x = x[:, 0]
+        g = np.gcd(int(sr), rate)
+        x = resample_poly(x, rate // g, int(sr) // g)
+        start = max(0, int(np.argmax(np.abs(x))) - int(0.002 * rate))
+        x = x[start : start + int(max_seconds * rate)]
+        if len(x) > rate // 10 and np.max(np.abs(x)) > 0:
+            out.append(x.astype(np.float64))
+    print(f"measured rooms: {len(out)} impulse responses from {folder}", flush=True)
+    return out
+
+
+def embed(path, out, start, stop, yam, mn10, limit=0, church_seed=None, rirs=None):
+    """Per clip: YAMNet class scores and embedding, mn10 embedding, OpenMIC labels. Cached in one npz.
+
+    With `church_seed`, each clip is first put through the church path with seed church_seed + row."""
     if os.path.exists(out):
         return dict(np.load(out, allow_pickle=False))
     keep = {k: [] for k in ("scores", "yamnet", "mn10", "y", "known", "clip", "name", "track")}
     for n, (i, r, x16) in enumerate(rows(path, start, stop)):
         if limit and n >= limit:
             break
+        if church_seed is not None:
+            x16 = heard_in_church(x16, church_seed + i, rirs)
         # The same level the realmix sets use: peak at half scale.
         x16 = x16 / max(1e-6, float(np.max(np.abs(x16)))) * 0.5
         sc, em = rm.ear_outputs(yam, x16)
@@ -328,7 +372,7 @@ def export(h, takes, path, note):
     json.dump(meta, open(path + ".json", "w"), indent=1)
 
 
-def irmas_set(path, yam, mn10, out, limit=0):
+def irmas_set(path, yam, mn10, out, limit=0, church_seed=None, rirs=None):
     """IRMAS clips embedded as the OpenMIC ones are, with IRMAS's labels on Etí's nodes."""
     if os.path.exists(out):
         z = dict(np.load(out, allow_pickle=True))
@@ -339,6 +383,8 @@ def irmas_set(path, yam, mn10, out, limit=0):
     for n, (name, audio, lab) in enumerate(rm.irmas(path)):
         if limit and n >= limit:
             break
+        if church_seed is not None:
+            audio = heard_in_church(audio, church_seed + n, rirs)
         a = audio / max(1e-6, float(np.max(np.abs(audio)))) * 0.5
         sc, em = rm.ear_outputs(yam, a)
         if sc is None:
@@ -367,7 +413,7 @@ def named(stats):
 
 
 def table(title, before, after):
-    lines = [f"### {title}", "", "| Entry | Clips with it | Round 3: precision | Round 3: recall | Round 4: precision | Round 4: recall |", "| --- | --- | --- | --- | --- | --- |"]
+    lines = [f"### {title}", "", "| Entry | Clips with it | Shipped: precision | Shipped: recall | New: precision | New: recall |", "| --- | --- | --- | --- | --- | --- |"]
     for n in sorted(after, key=lambda n: ev.HIER[n].get("label", n)):
         a, b = after[n], before.get(n, {})
         lines.append(f"| {ev.HIER[n].get('label', n)} | {a['pos']} | {ev.pct(b.get('precision'))} | {ev.pct(b.get('recall'))} | {ev.pct(a['precision'])} | {ev.pct(a['recall'])} |")
@@ -380,18 +426,31 @@ def main(argv=None):
     ap.add_argument("out")
     ap.add_argument("--irmas", default="")
     ap.add_argument("--limit", type=int, default=0, help="clips per set, for a quick check of the pipeline")
+    ap.add_argument("--church", type=int, default=1, help="church-path copies of each training clip (0: round 4, clean only)")
+    ap.add_argument("--rirs", default="", help="folder of measured impulse responses (WAV) for the church path")
     args = ap.parse_args(argv)
     os.makedirs(args.out, exist_ok=True)
     os.environ.setdefault("ETI_MODELS", MODELS)
     files = fetch_openmic(args.data)
     yam = rm.yamnet_session()
     mn10 = rm.efficientat_session("mn10")
+    rirs = load_rirs(args.rirs) if args.rirs and os.path.isdir(args.rirs) else None
     cache = os.path.join(args.data, "embeddings" + (f"-limit{args.limit}" if args.limit else ""))
     os.makedirs(cache, exist_ok=True)
     every = embed(files["train"], os.path.join(cache, "train.npz"), SELECT_TO, None, yam, mn10, args.limit)
     early = embed(files["train"], os.path.join(cache, "train-early.npz"), 0, SELECT_FROM, yam, mn10, args.limit)
     sel = embed(files["train"], os.path.join(cache, "select.npz"), SELECT_FROM, SELECT_TO, yam, mn10, args.limit)
     test = embed(files["test"], os.path.join(cache, "test.npz"), 0, TEST_ROWS, yam, mn10, args.limit)
+    church = args.church > 0
+    # The church copies: the rooms version is part of the cache name, so a run with measured rooms never
+    # reuses embeddings made with synthetic ones.
+    tag = "church-rooms" if rirs else "church-synth"
+    every_c, early_c = [], []
+    for k in range(args.church):
+        every_c.append(embed(files["train"], os.path.join(cache, f"train-{tag}-{k}.npz"), SELECT_TO, None, yam, mn10, args.limit, CHURCH_SEED["train"] + k * 100_000, rirs))
+        early_c.append(embed(files["train"], os.path.join(cache, f"train-early-{tag}-{k}.npz"), 0, SELECT_FROM, yam, mn10, args.limit, CHURCH_SEED["train"] + k * 100_000 + 50_000, rirs))
+    sel_c = embed(files["train"], os.path.join(cache, f"select-{tag}.npz"), SELECT_FROM, SELECT_TO, yam, mn10, args.limit, CHURCH_SEED["select"], rirs) if church else None
+    test_c = embed(files["test"], os.path.join(cache, f"test-{tag}.npz"), 0, TEST_ROWS, yam, mn10, args.limit, CHURCH_SEED["test"], rirs) if church else None
 
     def split(z, keep_clips):
         idx = np.isin(z["clip"], keep_clips)
@@ -403,47 +462,71 @@ def main(argv=None):
         z["clip"] = z["clip"] + by
         return z
 
-    pool = {k: np.concatenate([every[k], shift(early, 100000)[k]]) for k in ("scores", "yamnet", "mn10", "y", "known")}
-    pool["clip"] = np.concatenate([every["clip"], early["clip"] + 100000])
-    tracks = np.concatenate([every["track"], early["track"]])
-    clip_ids = np.concatenate([np.unique(every["clip"]), np.unique(early["clip"]) + 100000])
-    val_clips = clip_ids[tracks % 10 == 0]
-    tr = split(pool, clip_ids[tracks % 10 != 0])
-    va = split(pool, val_clips)
-    print(f"train {len(np.unique(tr['clip']))} clips, validation {len(np.unique(va['clip']))}, selection {len(sel['name'])}, test {len(test['name'])}", flush=True)
+    # Every version of every clip gets its own clip ids; the track decides train or validation, so a
+    # song is never on both sides in any version.
+    versions = [(every, early, "clean")] + [(e, a, f"church {k}") for k, (e, a) in enumerate(zip(every_c, early_c))]
+    parts, tracks, clip_ids, kinds = [], [], [], []
+    for v, (e, a, kind) in enumerate(versions):
+        base = v * 1_000_000
+        parts += [shift(e, base), shift(a, base + 100_000)]
+        tracks += [e["track"], a["track"]]
+        clip_ids += [np.unique(e["clip"]) + base, np.unique(a["clip"]) + base + 100_000]
+        kinds += [np.full(len(np.unique(e["clip"])), v), np.full(len(np.unique(a["clip"])), v)]
+    pool = {k: np.concatenate([p[k] for p in parts]) for k in ("scores", "yamnet", "mn10", "y", "known", "clip")}
+    tracks, clip_ids, kinds = np.concatenate(tracks), np.concatenate(clip_ids), np.concatenate(kinds)
+    is_val = tracks % 10 == 0
+    tr = split(pool, clip_ids[~is_val])
+    # Thresholds are set where the app listens: on validation songs heard through a church when the
+    # church path is on, else clean.
+    va = split(pool, clip_ids[is_val & (kinds == (1 if church else 0))])
+    print(f"train {len(np.unique(tr['clip']))} clip versions, validation {len(np.unique(va['clip']))}, selection {len(sel['name'])}, test {len(test['name'])}", flush=True)
 
     work = tempfile.mkdtemp()
     befores = {}
-    for name, z in (("select", sel), ("test", test)):
+    named_sets = [("select", sel), ("test", test)] + ([("select-church", sel_c), ("test-church", test_c)] if church else [])
+    for name, z in named_sets:
         befores[name] = ev.before_reading(os.path.join(MODELS, "church-calibration.json"), z["scores"].astype(np.float32), z["yamnet"].astype(np.float32), work)
-    irmas = None
+    irmas, irmas_c = None, None
     if args.irmas and os.path.exists(args.irmas):
         irmas = irmas_set(args.irmas, yam, mn10, os.path.join(cache, "irmas.npz"), args.limit)
         befores["irmas"] = ev.before_reading(os.path.join(MODELS, "church-calibration.json"), irmas["scores"].astype(np.float32), irmas["yamnet"].astype(np.float32), work)
+        if church:
+            irmas_c = irmas_set(args.irmas, yam, mn10, os.path.join(cache, f"irmas-{tag}.npz"), args.limit, CHURCH_SEED["irmas"], rirs)
+            befores["irmas-church"] = ev.before_reading(os.path.join(MODELS, "church-calibration.json"), irmas_c["scores"].astype(np.float32), irmas_c["yamnet"].astype(np.float32), work)
 
+    rooms_note = f"{len(rirs)} measured rooms" if rirs else "synthetic rooms"
     report = {"definitions": {"hold": rm.HOLD, "threshold_floor": THRESHOLD_FLOOR, "named_precision": NAMED_PRECISION, "named_min_correct": NAMED_MIN_CORRECT},
-              "clips": {"train": int(len(np.unique(tr["clip"]))), "validation": int(len(np.unique(va["clip"]))), "selection": int(len(sel["name"])), "test": int(len(test["name"]))}}
-    md = ["# Music head: real-music check", "", "Written by training/scripts/music_head.py. Definitions are in its docstring.", ""]
+              "church_copies": args.church, "rooms": rooms_note,
+              "clips": {"train_versions": int(len(np.unique(tr["clip"]))), "validation": int(len(np.unique(va["clip"]))), "selection": int(len(sel["name"])), "test": int(len(test["name"]))}}
+    md = ["# Music head: real-music check", "", "Written by training/scripts/music_head.py. Definitions are in its docstring.", "",
+          f"Church path: {args.church} cop{'y' if args.church == 1 else 'ies'} of each training clip, {rooms_note}. "
+          "Shipped is what the app runs today (round 3, trained only on rendered church audio); New is round 3 with this head over the entries it takes.", ""]
+    select_for_takes, select_key = (sel_c, "select-church") if church else (sel, "select")
     for ear, r3name, outname in (("mn10", "church-head", "music-head"), ("yamnet", "church-head-yamnet", "music-head-yamnet")):
         h = train_ear(ear, tr, va)
-        sel_r3 = round3_hops(sel, befores["select"], r3name)
-        sel_mu = rm.up(music_hops(sel, h))
-        takes, sel_r3_stats, sel_mu_stats = choose_takes(clip_rows(sel, {"r3": sel_r3, "music": sel_mu}), h)
-        export(h, takes, os.path.join(args.out, outname), "OpenMIC-2018 train (CC BY 4.0), round 4")
-        r = {"takes": takes, "val_loss": h["val_loss"], "thresholds": h["thresholds"], "selection": {"round3": sel_r3_stats, "music": sel_mu_stats}}
-        md += [f"## Ear: {ear}", "", "Entries this head decides (chosen on the selection clips): " + (", ".join(takes) or "none"), ""]
-        sets = [("OpenMIC-2018 test", test, "test", clip_rows)]
+        sel_r3 = round3_hops(select_for_takes, befores[select_key], r3name)
+        sel_mu = rm.up(music_hops(select_for_takes, h))
+        takes, sel_r3_stats, sel_mu_stats = choose_takes(clip_rows(select_for_takes, {"r3": sel_r3, "music": sel_mu}), h)
+        source_note = "OpenMIC-2018 train (CC BY 4.0)" + (f", heard through the church path ({rooms_note})" if church else "")
+        export(h, takes, os.path.join(args.out, outname), source_note)
+        r = {"takes": takes, "val_loss": h["val_loss"], "thresholds": h["thresholds"], "selection": {"shipped": sel_r3_stats, "new": sel_mu_stats}}
+        md += [f"## Ear: {ear}", "", "Entries this head decides (chosen on the selection clips" + (" heard through a church" if church else "") + "): " + (", ".join(takes) or "none"), ""]
+        sets = [("OpenMIC-2018 test, as recorded", test, "test", clip_rows)]
+        if church:
+            sets.append(("OpenMIC-2018 test, through a church", test_c, "test-church", clip_rows))
         if irmas is not None:
-            sets.append(("IRMAS testing, part 1", irmas, "irmas", irmas_rows))
+            sets.append(("IRMAS testing part 1, as recorded", irmas, "irmas", irmas_rows))
+        if irmas_c is not None:
+            sets.append(("IRMAS testing part 1, through a church", irmas_c, "irmas-church", irmas_rows))
         for title, z, key, to_rows in sets:
             r3 = round3_hops(z, befores[key], r3name)
             r4 = with_music(r3, rm.up(music_hops(z, h)), takes)
             got = to_rows(z, {"r3": r3, "r4": r4})
             before, after = rm.tally(got, "r3"), rm.tally(got, "r4")
-            r[key] = {"round3": before, "round4": after, "named_round3": named(before), "named_round4": named(after)}
+            r[key] = {"shipped": before, "new": after, "named_shipped": named(before), "named_new": named(after)}
             md += table(f"{title} ({len(got)} clips)", before, after)
-            md += [f"Named (precision at least 80 %, at least 10 correct clips): round 3 {len(named(before))} ({', '.join(named(before)) or 'none'}); "
-                   f"round 4 {len(named(after))} ({', '.join(named(after)) or 'none'}).", ""]
+            md += [f"Named (precision at least 80 %, at least 10 correct clips): shipped {len(named(before))} ({', '.join(named(before)) or 'none'}); "
+                   f"new {len(named(after))} ({', '.join(named(after)) or 'none'}).", ""]
         report[ear] = r
         print("\n".join(md), flush=True)
     json.dump(report, open(os.path.join(args.out, "music-head-report.json"), "w"), indent=1, default=float)

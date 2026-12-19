@@ -1,7 +1,9 @@
 name: Music head
 
-# Trains and measures the round 4 music head (training/scripts/music_head.py) on real recorded music:
+# Trains and measures the music head (training/scripts/music_head.py) on real recorded music:
 # OpenMIC-2018 (CC BY 4.0) to train, IRMAS testing part 1 (CC BY-NC-SA 3.0) to measure only. Run by hand.
+# Round 5 also hears every training clip through the church path (PA, limiter, room, congregation,
+# phone microphone), with measured church rooms from ChurchIR (CC BY 4.0) when they download.
 # The data never enters the repository: it is downloaded here and kept in the Actions cache. The
 # results (two small head files and the report) go to the music-head-results branch, never to main,
 # because the build machine that reviews them cannot reach the artifact store. Delete that branch once
@@ -16,17 +18,22 @@ on:
         description: "Clips per set (0 for all; a small number checks the pipeline)"
         required: false
         default: "0"
+      church:
+        description: "Church-path copies of each training clip (0 is round 4, clean only)"
+        required: false
+        default: "1"
 
 permissions:
   contents: write
 
 env:
   LIMIT: ${{ inputs.limit || '0' }}
+  CHURCH: ${{ inputs.church || '1' }}
 
 jobs:
   train:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,23 +50,35 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: ~/music-data
-          key: music-data-v1-${{ env.LIMIT }}-${{ github.run_id }}
-          restore-keys: music-data-v1-${{ env.LIMIT }}-
+          key: music-data-v2-${{ env.LIMIT }}-${{ github.run_id }}
+          restore-keys: music-data-v2-${{ env.LIMIT }}-
       - name: Fetch IRMAS testing part 1 (measuring only)
         run: |
           mkdir -p ~/music-data
           if [ ! -f ~/music-data/irmas1.zip ]; then
             curl -sSfL -o ~/music-data/irmas1.zip "https://zenodo.org/records/1290750/files/IRMAS-TestingData-Part1.zip?download=1" || echo "::warning::IRMAS could not be downloaded; OpenMIC only"
           fi
+      - name: Fetch measured church rooms (ChurchIR, CC BY 4.0)
+        run: |
+          mkdir -p ~/music-data/rirs
+          if [ ! -f ~/music-data/churchir.zip ]; then
+            curl -sSfL -o ~/music-data/churchir.zip "https://zenodo.org/records/14901751/files/ChurchIR.zip?download=1" || echo "::warning::ChurchIR could not be downloaded; synthetic rooms only"
+          fi
+          if [ -f ~/music-data/churchir.zip ] && [ ! -d ~/music-data/rirs/churchir ]; then
+            mkdir -p ~/music-data/rirs/churchir
+            unzip -q -o ~/music-data/churchir.zip -d ~/music-data/rirs/churchir || echo "::warning::ChurchIR did not unzip"
+          fi
+          find ~/music-data/rirs -name "*.wav" | head -20
+          echo "WAV files: $(find ~/music-data/rirs -name '*.wav' | wc -l)"
       - name: Train and measure
         env:
           ETI_MODELS: apps/web/public/models
-        run: python training/scripts/music_head.py ~/music-data music-out --irmas ~/music-data/irmas1.zip --limit "$LIMIT"
+        run: python training/scripts/music_head.py ~/music-data music-out --irmas ~/music-data/irmas1.zip --limit "$LIMIT" --church "$CHURCH" --rirs ~/music-data/rirs
       - uses: actions/cache/save@v4
         if: always()
         with:
           path: ~/music-data
-          key: music-data-v1-${{ env.LIMIT }}-${{ github.run_id }}
+          key: music-data-v2-${{ env.LIMIT }}-${{ github.run_id }}
       - name: Commit the results to the music-head-results branch
         env:
           TOKEN: ${{ github.token }}
@@ -71,5 +90,5 @@ jobs:
           git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
           git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git add -A
-          git commit -qm "Music head results for ${GITHUB_SHA::7}, limit ${{ env.LIMIT }}"
+          git commit -qm "Music head results for ${GITHUB_SHA::7}, limit ${{ env.LIMIT }}, church ${{ env.CHURCH }}"
           git push -q -f origin music-head-results
