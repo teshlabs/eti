@@ -1,0 +1,31 @@
+id: gain-structure-wrong
+name: Gain set too low at the mixer
+family: system
+status: draft-needs-daniel-review
+measurable: false
+unmeasured_reason: "The phone hears the result in the room, not the level inside the mixer. A preamp set low with a fader pushed high sounds the same until hiss or feedback shows. ProSoundWeb lists gain structure first among common church system problems."
+detect:
+  all:
+    - { metric: noise.floor_db, gt: 6 }
+  confidence_min: 0.6
+severity:
+  base: 2
+causes:
+  - id: preamp-low-fader-high
+    label: The input gain is low and the fader is pushed far up to make up for it
+fixes:
+  preamp-low-fader-high:
+    - { control: channel.gain, channel_of: main-voice, action: up, amount_db: 3, hint: "With the fader at 0, raise the gain until the loudest speaking or singing reaches about two-thirds up the channel meter." }
+avoid:
+  - { control: channel.fader, action: up }
+verify:
+  metric: noise.hiss_db
+  expect: drop
+  by: 1
+  note: "Better gain structure shows as less hiss in the pauses, which the hiss measure hears."
+words:
+  symptom: "Faders are high but the sound is thin and hissy"
+  why: "The input gain is too low, so faders make up the level."
+  means: "Hiss rises with the voice, and the mixer runs out of room to go louder."
+  matters: "Set right, the same level comes with less hiss and more room before feedback."
+  careful: "Change gain only when that person is not speaking or singing, or bring the fader down first."

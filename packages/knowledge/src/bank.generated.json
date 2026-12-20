@@ -1669,6 +1669,62 @@
    }
   },
   {
+   "id": "backing-vocals-buried",
+   "name": "Backing vocals are buried",
+   "family": "voices",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "unmeasured_reason": "In a full band one phone cannot yet hear each backing singer apart from the lead voice. Etí does not measure it, so it never gives this advice by itself.",
+   "detect": {
+    "all": [
+     {
+      "metric": "balance.backing_off_db",
+      "lt": -3
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 1
+   },
+   "causes": [
+    {
+     "id": "backing-low",
+     "label": "The backing singers' channels are too low under the lead"
+    }
+   ],
+   "fixes": {
+    "backing-low": [
+     {
+      "control": "channel.fader",
+      "channel_of": "backing",
+      "action": "up",
+      "amount_db": 2,
+      "hint": "Bring the backing singers up together until you hear the harmony, with the lead still on top."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "channel_of": "main-voice",
+     "action": "down"
+    }
+   ],
+   "verify": {
+    "metric": "balance.backing_off_db",
+    "expect": "rise",
+    "by": 1
+   },
+   "words": {
+    "symptom": "The harmony singers cannot be heard",
+    "why": "The backing singers are set too low under the lead.",
+    "means": "The song sounds like one voice and the band.",
+    "matters": "Harmony fills out worship and helps the congregation find the tune.",
+    "careful": "Keep the lead voice on top; backing voices support it."
+   }
+  },
+  {
    "id": "choir-unclear",
    "name": "The choir is unclear",
    "family": "voices",
@@ -1767,6 +1823,61 @@
     "means": "The choir sounds like a wash. You hear the volume but not the words.",
     "matters": "A choir that cannot be understood loses the message of the song.",
     "careful": "Cut a little at a time. A choir needs to keep its fullness."
+   }
+  },
+  {
+   "id": "headset-mic-placement",
+   "name": "Headset mic in the wrong place",
+   "family": "voices",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "unmeasured_reason": "A thin or rising voice has other causes too, and the phone cannot see the mic. Church production guides name headset placement as a common cause of thin speech and early feedback.",
+   "detect": {
+    "all": [
+     {
+      "metric": "zone.body.dev_db",
+      "lt": -4
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "headset-far",
+     "label": "The headset sits on the cheek, too far from the corner of the mouth"
+    }
+   ],
+   "fixes": {
+    "headset-far": [
+     {
+      "control": "physical.mic_position",
+      "action": "move_closer",
+      "hint": "Before the service, set the headset tip at the corner of the mouth, about a finger's width away, out of the breath."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.gain",
+     "channel_of": "main-voice",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "zone.body.dev_db",
+    "expect": "rise",
+    "by": 1,
+    "note": "A mic closer to the mouth gives more body and needs less gain; the body band stands in."
+   },
+   "words": {
+    "symptom": "The pastor sounds thin and feedback comes early",
+    "why": "The headset mic has slipped back, away from the mouth.",
+    "means": "The channel needs more gain, which brings room noise and feedback with it.",
+    "matters": "A well placed headset gives a full voice at a safe level.",
+    "careful": "Fix it before the service or between parts, never in the middle of the sermon."
    }
   },
   {
@@ -3664,6 +3775,116 @@
    }
   },
   {
+   "id": "rear-speakers-not-delayed",
+   "name": "Rear speakers out of time",
+   "family": "room",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "unmeasured_reason": "Telling the main and rear speakers apart needs a test signal from each in turn. A two-position soundcheck is listed in docs/later.md. ProSoundWeb lists undelayed rear speakers among common church system problems.",
+   "detect": {
+    "all": [
+     {
+      "metric": "room.rt60_s",
+      "gt": 1.6
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "no-delay",
+     "label": "The speakers further back play before the sound from the front arrives"
+    }
+   ],
+   "fixes": {
+    "no-delay": [
+     {
+      "control": "physical.speaker",
+      "action": "check",
+      "hint": "Set a delay on the rear speakers of about 3 ms for every metre they stand behind the front speakers."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "main.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "speech.clarity_gap_db",
+    "expect": "rise",
+    "by": 1,
+    "note": "The echo figure is measured only at soundcheck; speech standing clearer over its own smear stands in, since a rear speaker in time smears words less."
+   },
+   "words": {
+    "symptom": "Words smear in the back rows",
+    "why": "Rear speakers play before the front sound reaches those seats.",
+    "means": "People at the back hear every word twice, a little apart.",
+    "matters": "The smear makes preaching hard to follow.",
+    "careful": "Set the delay once with someone sitting at the back, then leave it."
+   }
+  },
+  {
+   "id": "stage-monitors-too-loud",
+   "name": "Stage monitors too loud",
+   "family": "room",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "unmeasured_reason": "From a seat the phone hears the monitors only mixed into the room. It cannot tell their spill from the main speakers. Church sound guides list loud monitors as a top cause of a muddy room (ChurchLeaders, Top ten church sound problems).",
+   "detect": {
+    "all": [
+     {
+      "metric": "zone.warmth.dev_db",
+      "gt": 4
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "monitor-mix-loud",
+     "label": "The monitor mixes are louder than the band needs"
+    }
+   ],
+   "fixes": {
+    "monitor-mix-loud": [
+     {
+      "control": "channel.monitor_send",
+      "channel_of": "dominant_instrument",
+      "action": "down",
+      "amount_db": 3,
+      "hint": "Turn the loudest monitor mix down a little and ask the band what they truly need to hear."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.monitor_send",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "zone.warmth.dev_db",
+    "expect": "drop",
+    "by": 1,
+    "note": "The monitors' own spill cannot be heard apart from the room; the warmth band stands in, since monitor spill is mostly low-mids off the back of the wedges."
+   },
+   "words": {
+    "symptom": "The stage is louder than it needs to be",
+    "why": "Stage monitors spill back into the room as muddy low-mids.",
+    "means": "The front rows hear the stage more than the main speakers, and the whole room sounds less clear.",
+    "matters": "Loud monitors also make feedback more likely and make the band play louder.",
+    "careful": "Change monitors only between songs, and tell the band before you do."
+   }
+  },
+  {
    "id": "too-much-echo-for-speech",
    "name": "Too much echo for speech",
    "family": "room",
@@ -3738,6 +3959,62 @@
     "means": "After each word the room keeps talking for a moment, so the sentences run together.",
     "matters": "Echo is the main reason people leave a talk unable to say what was said.",
     "careful": "Louder makes echo worse. Aim the speakers at the people, not the walls, and keep the pastor close to the mic."
+   }
+  },
+  {
+   "id": "gain-structure-wrong",
+   "name": "Gain set too low at the mixer",
+   "family": "system",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "unmeasured_reason": "The phone hears the result in the room, not the level inside the mixer. A preamp set low with a fader pushed high sounds the same until hiss or feedback shows. ProSoundWeb lists gain structure first among common church system problems.",
+   "detect": {
+    "all": [
+     {
+      "metric": "noise.floor_db",
+      "gt": 6
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 2
+   },
+   "causes": [
+    {
+     "id": "preamp-low-fader-high",
+     "label": "The input gain is low and the fader is pushed far up to make up for it"
+    }
+   ],
+   "fixes": {
+    "preamp-low-fader-high": [
+     {
+      "control": "channel.gain",
+      "channel_of": "main-voice",
+      "action": "up",
+      "amount_db": 3,
+      "hint": "With the fader at 0, raise the gain until the loudest speaking or singing reaches about two-thirds up the channel meter."
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "noise.hiss_db",
+    "expect": "drop",
+    "by": 1,
+    "note": "Better gain structure shows as less hiss in the pauses, which the hiss measure hears."
+   },
+   "words": {
+    "symptom": "Faders are high but the sound is thin and hissy",
+    "why": "The input gain is too low, so faders make up the level.",
+    "means": "Hiss rises with the voice, and the mixer runs out of room to go louder.",
+    "matters": "Set right, the same level comes with less hiss and more room before feedback.",
+    "careful": "Change gain only when that person is not speaking or singing, or bring the fader down first."
    }
   },
   {
