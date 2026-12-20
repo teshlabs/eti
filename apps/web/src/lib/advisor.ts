@@ -2,7 +2,7 @@ import { BALANCE_GROUPS, createBalanceTracker, createDecider, createProgramGate,
 import { canonicalRole, ROLE_GROUPS, type MixContext } from "@eti/knowledge";
 import { profileFor, type MixerRecord } from "./mixer-setup";
 import type { RoomRecord } from "./room-store";
-import type { Activity } from "@eti/ml";
+import type { Activity, Moment } from "@eti/ml";
 
 /**
  * Joins the engine's situation builder and decision layer to what the app knows about the church:
@@ -25,8 +25,8 @@ export interface AdvisorInput {
   /** What the band sounds like in this room, taught in the line check. Null or missing: balance says Not sure. */
   balance?: BalanceTemplates | null;
   /**
-   * Whether the balance estimate may drive advice. Off by default: the estimator has not met its accuracy target yet, so
-   * with this off every balance metric is null and no card or channel name comes from it.
+   * Whether every part of the balance estimate may drive advice (the developer switch). Off, only the calls measured
+   * reliable may (clearCalls): keys and bass, in a song, on a trusted reading of a taught band.
    */
   balanceAdvice?: boolean;
   /** How the balance is heard; see BalanceMethod. Missing: the fine fit, falling back to the older ways when the templates predate it. */
@@ -48,6 +48,35 @@ export function balanceGroupOf(role: string): BalanceGroup | null {
     if (roles.includes(canon) && (BALANCE_GROUPS as readonly string[]).includes(group)) return group as BalanceGroup;
   }
   return null;
+}
+
+/**
+ * The parts whose level calls are right often enough to say out loud, and the moments they were measured in.
+ * Measured with tools/replay balance-eval on real solo recordings mixed at known gains through a simulated
+ * hall with crowd noise (60 trials, the app's fine fit, 19 Dec 2026), a call 2 dB past where a part
+ * belongs in a song was right: keys 88% turn down and 82% bring up; bass 88% and 100%. Drums only 73% and
+ * 60%, so drums wait. Every other part waits too until it is measured.
+ */
+export const CALL_GROUPS: readonly BalanceGroup[] = ["keys", "bass"];
+const CALL_MOMENTS: readonly Moment[] = ["praise", "worship", "offering"];
+
+/**
+ * The part of a balance reading Etí may act on by default: a trusted reading, in a song, and only for the
+ * parts in CALL_GROUPS. Everything else in it reads as unknown, so no other balance card can fire.
+ */
+export function clearCalls(reading: BalanceReading | null, moment: Moment | null): BalanceReading | null {
+  if (reading === null || !reading.trusted || moment === null || !CALL_MOMENTS.includes(moment)) return null;
+  const relativeDb: BalanceReading["relativeDb"] = {};
+  const offDb: BalanceReading["offDb"] = {};
+  let dominant: BalanceReading["dominant"] = null;
+  for (const g of BALANCE_GROUPS) {
+    const keep = CALL_GROUPS.includes(g);
+    offDb[g] = keep ? (reading.offDb[g] ?? null) : null;
+    if (keep && reading.relativeDb[g] !== undefined) relativeDb[g] = reading.relativeDb[g];
+    const off = offDb[g];
+    if (keep && off !== null && off !== undefined && off > 0 && (dominant === null || off > dominant.overDb)) dominant = { group: g, overDb: off };
+  }
+  return { ...reading, relativeDb, offDb, dominant };
 }
 
 /** The groups with a trusted balance estimate: the dominant one and any group the reading has put a number on. */
@@ -153,7 +182,8 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
       // The decision layer counts in seconds; a faster feed would only make every wait shorter than it says.
       if (t - lastTime < 1) return decider.state();
       lastTime = t;
-      const usable = input.balanceAdvice === true ? reading : null;
+      // The developer switch hands every part to the advice; by default only the calls measured reliable go through.
+      const usable = input.balanceAdvice === true ? reading : clearCalls(reading, input.moment?.moment ?? null);
       const context = mixContext(input.mixer, input.moment, input.instruments, input.mainWord, usable?.trusted && usable.dominant ? usable.dominant.group : null, usable?.trusted ? trustedGroups(usable) : []);
       const situation = builder.update({
         frame: input.frame,

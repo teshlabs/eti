@@ -1,6 +1,6 @@
 /**
- * Whether the balance estimate may drive advice. It is off by default and stays off until the estimator meets its
- * accuracy target on real recordings; the switch is in the developer card in About so it can be tried on a real mix.
+ * Whether every part of the balance estimate may drive advice. Off by default: only the keys and bass calls measured
+ * reliable do (advisor.ts clearCalls). The switch is in the developer card in About so the rest can be tried on a real mix.
  */
 const KEY = "eti.balanceAdvice";
 

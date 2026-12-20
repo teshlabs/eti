@@ -1723,6 +1723,25 @@
    }
   },
   {
+   "id": "bass-too-quiet",
+   "name": "The bass guitar is too quiet",
+   "family": "balance",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "causes": [
+    "The bass guitar is turned down too far for the song"
+   ],
+   "fixes": [
+    "channel.fader up 2 dB"
+   ],
+   "words": {
+    "symptom": "The bass guitar is too quiet",
+    "why": "The bass sits under the band, so the music has no floor.",
+    "means": "The song feels light and the groove is hard to follow.",
+    "careful": "Bring it up a little. Too much makes the room boom."
+   }
+  },
+  {
    "id": "drums-dominating",
    "name": "Drums dominate",
    "family": "balance",
@@ -1798,6 +1817,25 @@
     "why": "The keys fill the same range as the voice.",
     "means": "Keyboard, piano or organ sits right on top of the singer or the pastor.",
     "careful": "Take the keys down before you push the voice up. Boosting the voice raises the chance of feedback."
+   }
+  },
+  {
+   "id": "keys-too-quiet",
+   "name": "The keys are too quiet",
+   "family": "balance",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "causes": [
+    "The keyboard is turned down too far for the song"
+   ],
+   "fixes": [
+    "channel.fader up 2 dB"
+   ],
+   "words": {
+    "symptom": "The keyboard is too quiet",
+    "why": "The keyboard sits under the band, so its chords hardly carry.",
+    "means": "The band sounds thin and the singers lose the chords they follow.",
+    "careful": "Bring it up a little at a time and leave the voice on top."
    }
   },
   {

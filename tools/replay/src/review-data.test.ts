@@ -14,10 +14,10 @@ describe("the review page's data", () => {
     expect(saved).toEqual(reviewData(situations));
   });
 
-  it("covers the 57 situations and the 50 problems", () => {
+  it("covers the 57 situations and the 52 problems", () => {
     const data = reviewData(situations);
     expect(data.situations).toHaveLength(57);
-    expect(data.problems).toHaveLength(50);
+    expect(data.problems).toHaveLength(52);
   });
 });
 
