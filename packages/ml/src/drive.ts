@@ -13,8 +13,13 @@ import { classIndices } from "./classes";
 
 const UP = classIndices(["Exciting music", "Dance music"]);
 const DOWN = classIndices(["Tender music", "Lullaby"]);
-/** The ratio at which a song is as likely driving as calm, fitted on half the songs. */
-export const DRIVE_CENTRE = -0.35;
+/**
+ * The ratio at which the music reads as much driving as mellow. The fit on whole clips put it at -0.35;
+ * heard live, half a second at a time through the moment tracker, that let driving songs through a
+ * speaker read praise only about half the time, so it sits a little lower, where the clip fit still
+ * kept calm songs at about one in five.
+ */
+export const DRIVE_CENTRE = -0.6;
 /** How quickly the answer moves from mellow to driving around the centre, per natural-log unit. */
 const DRIVE_SLOPE = 2;
 /** Keeps a ratio finite when a mood class reads nothing, the same floor the fit used. */
@@ -26,7 +31,7 @@ export interface DriveTracker {
   reset(): void;
 }
 
-export function createDriveTracker(timeConstantSeconds = 8): DriveTracker {
+export function createDriveTracker(timeConstantSeconds = 6): DriveTracker {
   let up = 0;
   let down = 0;
   let last: number | null = null;
