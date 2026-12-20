@@ -37,15 +37,17 @@ export interface HearingModels {
   music: MlpHead | null;
 }
 
-function head(file: string): MlpHead {
-  const meta = JSON.parse(readFileSync(join(MODELS, file), "utf8")) as MlpHeadMeta & { weights?: string };
-  const bytes = readFileSync(join(MODELS, meta.weights ?? file.replace(/\.json$/, ".bin")));
+function head(file: string, dir = MODELS): MlpHead {
+  const meta = JSON.parse(readFileSync(join(dir, file), "utf8")) as MlpHeadMeta & { weights?: string };
+  const bytes = readFileSync(join(dir, meta.weights ?? file.replace(/\.json$/, ".bin")));
   return parseMlpHead(meta, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
 }
 
 /** Loads what the worker loads. `mn10` is the phone with memory and speed to spare; `yamnet` is the fallback.
- * `music` adds round 4's music head, which the app runs by default; off keeps the round 3 reading. */
-export async function loadHearing(ear: Ear, options: { music?: boolean } = {}): Promise<HearingModels> {
+ * `music` adds round 4's music head, which the app runs by default; off keeps the round 3 reading.
+ * `musicDir` reads a candidate music head from another folder, to measure it before it ships. */
+export async function loadHearing(ear: Ear, options: { music?: boolean; musicDir?: string } = {}): Promise<HearingModels> {
+  const musicDir = options.musicDir ?? MODELS;
   const require = createRequire(import.meta.url);
   const ort = require("onnxruntime-web/wasm") as OrtLike & { env: { wasm: { numThreads: number } } };
   ort.env.wasm.numThreads = 1;
@@ -53,9 +55,9 @@ export async function loadHearing(ear: Ear, options: { music?: boolean } = {}): 
   const calibration = JSON.parse(readFileSync(join(MODELS, "church-calibration.json"), "utf8")) as LiveCalibration;
   if (ear === "mn10") {
     const second = await createEfficientAtEar(ort, new Uint8Array(readFileSync(join(MODELS, "mn10.onnx"))));
-    return { ear, infer: runner.infer, calibration, head: head("church-head.json"), secondEar: second, music: options.music ? head("music-head.json") : null };
+    return { ear, infer: runner.infer, calibration, head: head("church-head.json"), secondEar: second, music: options.music ? head("music-head.json", musicDir) : null };
   }
-  return { ear, infer: runner.infer, calibration, head: head("church-head-yamnet.json"), secondEar: null, music: options.music ? head("music-head-yamnet.json") : null };
+  return { ear, infer: runner.infer, calibration, head: head("church-head-yamnet.json"), secondEar: null, music: options.music ? head("music-head-yamnet.json", musicDir) : null };
 }
 
 export interface HeardFrame {

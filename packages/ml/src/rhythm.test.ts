@@ -12,21 +12,14 @@ function analyse(signal: Float32Array): RhythmFeatures {
 }
 
 /** Short noise bursts, a drum-like strike, at a steady tempo over a quiet bed. */
-function clicks(
-  bpm: number,
-  seconds: number,
-  burstSeconds = 0.04,
-): Float32Array {
+function clicks(bpm: number, seconds: number, burstSeconds = 0.04): Float32Array {
   const out = new Float32Array(FS * seconds);
   const rng = testing.createRng(4);
   const period = Math.round((60 / bpm) * FS);
   for (let at = FS / 2; at < out.length; at += period) {
-    for (let i = 0; i < burstSeconds * FS && at + i < out.length; i++)
-      out[at + i] =
-        0.6 * testing.gaussian(rng) * Math.exp((-3 * i) / (burstSeconds * FS));
+    for (let i = 0; i < burstSeconds * FS && at + i < out.length; i++) out[at + i] = 0.6 * testing.gaussian(rng) * Math.exp((-3 * i) / (burstSeconds * FS));
   }
-  for (let i = 0; i < out.length; i++)
-    out[i] = (out[i] as number) + 0.002 * testing.gaussian(rng);
+  for (let i = 0; i < out.length; i++) out[i] = (out[i] as number) + 0.002 * testing.gaussian(rng);
   return out;
 }
 
@@ -41,36 +34,21 @@ describe("rhythm features", () => {
   });
 
   it("sees steady noise as having no pulse and almost no strikes", () => {
-    const f = analyse(
-      testing.pinkNoise({ sampleRate: FS, durationSeconds: 10, rms: 0.1 }),
-    );
+    const f = analyse(testing.pinkNoise({ sampleRate: FS, durationSeconds: 10, rms: 0.1 }));
     expect(f.tempoBpm).toBeNull();
     expect(f.onsetsPerSecond).toBeLessThan(0.8);
   });
 
   it("sees a held tone as sustained and not speech-like", () => {
-    const f = analyse(
-      testing.sine({
-        sampleRate: FS,
-        durationSeconds: 6,
-        frequency: 440,
-        amplitude: 0.3,
-      }),
-    );
+    const f = analyse(testing.sine({ sampleRate: FS, durationSeconds: 6, frequency: 440, amplitude: 0.3 }));
     expect(f.variability).toBeLessThan(0.1);
     expect(f.onsetsPerSecond).toBeLessThan(0.5);
   });
 
   it("sees loudness wobbling at the rate of syllables as speech-like, and a slow swell as not", () => {
     const wobble = (hz: number): Float32Array => {
-      const base = testing.pinkNoise({
-        sampleRate: FS,
-        durationSeconds: 6,
-        rms: 0.1,
-      });
-      return base.map(
-        (v, i) => v * (0.5 + 0.5 * Math.sin((2 * Math.PI * hz * i) / FS)),
-      );
+      const base = testing.pinkNoise({ sampleRate: FS, durationSeconds: 6, rms: 0.1 });
+      return base.map((v, i) => v * (0.5 + 0.5 * Math.sin((2 * Math.PI * hz * i) / FS)));
     };
     expect(analyse(wobble(4.5)).speechModulation).toBeGreaterThan(0.5);
     expect(analyse(wobble(0.7)).speechModulation).toBeLessThan(0.25);
@@ -96,19 +74,11 @@ describe("rhythm features", () => {
     // it keeps the top of the noise burst and loses the low end, as a hi-hat sounds.
     const ticks = clicks(240, 10, 0.02);
     const hat = new Float32Array(ticks.length);
-    for (let i = 1; i < ticks.length; i++)
-      hat[i] = 3 * ((ticks[i] as number) - (ticks[i - 1] as number));
+    for (let i = 1; i < ticks.length; i++) hat[i] = 3 * ((ticks[i] as number) - (ticks[i - 1] as number));
     const f = analyse(hat);
     expect(f.highOnsetsPerSecond).toBeGreaterThan(4 * 0.75);
     expect(f.highOnsetsPerSecond).toBeLessThan(4 * 1.25);
-    const pad = analyse(
-      testing.sine({
-        sampleRate: FS,
-        durationSeconds: 10,
-        frequency: 330,
-        amplitude: 0.3,
-      }),
-    );
+    const pad = analyse(testing.sine({ sampleRate: FS, durationSeconds: 10, frequency: 330, amplitude: 0.3 }));
     expect(pad.highOnsetsPerSecond).toBeLessThan(0.3);
   });
 
@@ -128,21 +98,14 @@ describe("rhythm features", () => {
       const k = i - n * noteLength;
       const edge = Math.min(1, k / fade, (noteLength - k) / fade);
       const hz = notes[n % notes.length] as number;
-      melody[i] =
-        0.25 * edge * Math.sin((2 * Math.PI * hz * i) / FS) +
-        0.1 * Math.sin((2 * Math.PI * 165 * i) / FS) +
-        0.08 * Math.sin((2 * Math.PI * 196 * i) / FS);
+      melody[i] = 0.25 * edge * Math.sin((2 * Math.PI * hz * i) / FS) + 0.1 * Math.sin((2 * Math.PI * 165 * i) / FS) + 0.08 * Math.sin((2 * Math.PI * 196 * i) / FS);
     }
     expect(analyse(melody).percussiveOnsetsPerSecond).toBeLessThan(0.3);
   });
 
   it("reports the loudness in the energy figure", () => {
-    const quiet = analyse(
-      testing.pinkNoise({ sampleRate: FS, durationSeconds: 4, rms: 0.001 }),
-    );
-    const loud = analyse(
-      testing.pinkNoise({ sampleRate: FS, durationSeconds: 4, rms: 0.2 }),
-    );
+    const quiet = analyse(testing.pinkNoise({ sampleRate: FS, durationSeconds: 4, rms: 0.001 }));
+    const loud = analyse(testing.pinkNoise({ sampleRate: FS, durationSeconds: 4, rms: 0.2 }));
     expect(loud.energy).toBeGreaterThan(quiet.energy + 3);
   });
 
