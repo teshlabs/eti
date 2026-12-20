@@ -1,0 +1,113 @@
+{
+ "train_hops": 98400,
+ "test_hops": 16400,
+ "pools": {
+  "train": {
+   "voice": 121,
+   "keys": 231,
+   "bass": 36,
+   "drums": 71
+  },
+  "test": {
+   "voice": 29,
+   "keys": 69,
+   "bass": 11,
+   "drums": 25
+  }
+ },
+ "parts": {
+  "keys": {
+   "readings": 11200,
+   "median_abs_db": 5.0696916580200195,
+   "p90_abs_db": 13.69888973236084,
+   "lean_db": 0.5106439590454102,
+   "within3": 0.31142857142857144,
+   "corr": 0.266054837356918,
+   "calls": {
+    "2": {
+     "loud_calls": 799,
+     "loud_right": 0.5068836045056321,
+     "quiet_calls": 618,
+     "quiet_right": 0.5550161812297735,
+     "caught": 0.14447383891828336
+    },
+    "4": {
+     "loud_calls": 337,
+     "loud_right": 0.5519287833827893,
+     "quiet_calls": 275,
+     "quiet_right": 0.4909090909090909,
+     "caught": 0.06349206349206349
+    },
+    "6": {
+     "loud_calls": 131,
+     "loud_right": 0.5114503816793893,
+     "quiet_calls": 93,
+     "quiet_right": 0.3870967741935484,
+     "caught": 0.024397413286302176
+    }
+   }
+  },
+  "bass": {
+   "readings": 11200,
+   "median_abs_db": 5.859832763671875,
+   "p90_abs_db": 14.307321548461914,
+   "lean_db": 1.1388273239135742,
+   "within3": 0.265,
+   "corr": 0.11452657333289895,
+   "calls": {
+    "2": {
+     "loud_calls": 391,
+     "loud_right": 0.47570332480818417,
+     "quiet_calls": 276,
+     "quiet_right": 0.5036231884057971,
+     "caught": 0.061482024944974324
+    },
+    "4": {
+     "loud_calls": 177,
+     "loud_right": 0.5028248587570622,
+     "quiet_calls": 86,
+     "quiet_right": 0.6162790697674418,
+     "caught": 0.02450476889214967
+    },
+    "6": {
+     "loud_calls": 77,
+     "loud_right": 0.5064935064935064,
+     "quiet_calls": 35,
+     "quiet_right": 0.8571428571428571,
+     "caught": 0.011005135730007337
+    }
+   }
+  },
+  "drums": {
+   "readings": 11200,
+   "median_abs_db": 4.914360046386719,
+   "p90_abs_db": 16.565673828125,
+   "lean_db": -1.3157851696014404,
+   "within3": 0.29598214285714286,
+   "corr": 0.2146415937740933,
+   "calls": {
+    "2": {
+     "loud_calls": 297,
+     "loud_right": 0.5858585858585859,
+     "quiet_calls": 781,
+     "quiet_right": 0.3738796414852753,
+     "caught": 0.11239278320023662
+    },
+    "4": {
+     "loud_calls": 65,
+     "loud_right": 0.5076923076923077,
+     "quiet_calls": 236,
+     "quiet_right": 0.2838983050847458,
+     "caught": 0.03149955634427684
+    },
+    "6": {
+     "loud_calls": 16,
+     "loud_right": 0.3125,
+     "quiet_calls": 79,
+     "quiet_right": 0.3291139240506329,
+     "caught": 0.01064773735581189
+    }
+   }
+  }
+ }
+}

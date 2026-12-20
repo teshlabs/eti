@@ -1,0 +1,16 @@
+{
+ "format": "eti-mlp-head",
+ "version": 1,
+ "ear": "yamnet",
+ "ids": [
+  "keys",
+  "bass",
+  "drums"
+ ],
+ "embedding": 1024,
+ "hidden": 128,
+ "context": 4,
+ "kind": "levels",
+ "note": "Untaught level reader, trained on FSD50K mixes through the church path",
+ "weights": "level-head.bin"
+}
