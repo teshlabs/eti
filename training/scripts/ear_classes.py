@@ -72,17 +72,51 @@ def mn10_outputs(sess, wave16, hops):
 
 
 def truth(r):
-    """Per family: 1 on, 0 off, -1 unknown (not every member was asked about), from OpenMIC's labels."""
+    """Per family: 1 on, 0 off, -1 unknown, from OpenMIC's labels. OpenMIC asks listeners about a few
+    instruments per clip, and the clips asked about every member of a family are nearly all ones that have
+    it (172 of 173 for keys in the first run), so requiring all would leave no negatives. A family counts
+    as off when every member that was asked about was heard as absent; a member nobody asked about may
+    still play, so this undercounts precision rather than flatters it."""
     on = {c: bool(r["true"][k] >= 0.5) for k, c in enumerate(mh.OPENMIC_CLASSES) if r["mask"][k]}
     out = {}
     for fam, (_, members) in FAMILIES.items():
-        if any(on.get(m) for m in members):
+        asked = [m for m in members if m in on]
+        if any(on[m] for m in asked):
             out[fam] = 1
-        elif all(m in on for m in members):
+        elif asked:
             out[fam] = 0
         else:
             out[fam] = -1
     return out
+
+
+# IRMAS testing part 1 (Bosch et al. 2012, CC BY-NC-SA 3.0, measuring only, never trained on): every
+# predominant instrument in each excerpt is labelled, so its negatives are real. It has no drums or bass.
+IRMAS_FAMILY = {"keys": ["organ", "acoustic-piano"], "guitars": ["acoustic-guitar", "electric-guitar"], "voices": ["voices"], "strings": ["cello", "violin"], "horns": ["saxophone", "trumpet"], "woodwind": ["clarinet", "flute"], "organ": ["organ"], "piano": ["acoustic-piano"]}
+
+
+def irmas_scores(path, yam, mn10, names_yam, names_as, rirs, seed, limit):
+    idx_yam = {f: [names_yam.index(c) for c in cls if c in names_yam] for f, (cls, _) in FAMILIES.items()}
+    idx_as = {f: [names_as.index(c) for c in cls if c in names_as] for f, (cls, _) in FAMILIES.items()}
+    rows = []
+    for n, (name, audio, lab) in enumerate(rm.irmas(path)):
+        if limit and n >= limit:
+            break
+        row = {"truth": {f: int(any(lab.get(m) for m in ms)) for f, ms in IRMAS_FAMILY.items()}, "name": name}
+        for cond in CONDITIONS:
+            x = mh.heard_in_church(audio, seed + n, rirs) if cond == "church" else audio
+            x = x / max(1e-6, float(np.max(np.abs(x)))) * 0.5
+            sc, em = rm.ear_outputs(yam, x)
+            if sc is None:
+                break
+            s2 = mn10_outputs(mn10, x, len(em))
+            for ear, s, idx in (("yamnet", sc, idx_yam), ("mn10", s2, idx_as)):
+                for fam, ix in idx.items():
+                    hop = s[:, ix].max(axis=1)
+                    row[f"{ear}|{cond}|{fam}"] = float(np.sort(hop)[::-1][max(0, int(np.ceil(len(hop) * rm.HOLD)) - 1)])
+        else:
+            rows.append(row)
+    return rows
 
 
 def clip_scores(path, start, stop, yam, mn10, names_yam, names_as, rirs, seed, limit):
@@ -139,6 +173,7 @@ def main(argv=None):
     ap.add_argument("out")
     ap.add_argument("--rirs", default="")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--irmas", default="")
     args = ap.parse_args(argv)
     os.makedirs(args.out, exist_ok=True)
     os.environ.setdefault("ETI_MODELS", mh.MODELS)
@@ -184,6 +219,30 @@ def main(argv=None):
                 }
             report[f"{cond}|{fam}"] = row
             if "yamnet" in row and "mn10" in row:
+                f = lambda x: "n/a" if x != x else f"{100 * x:.0f}%"  # noqa: E731
+                y, m = row["yamnet"], row["mn10"]
+                lines.append(f"| {fam} | {cond} | {y['positives']} of {y['known']} | {f(y['ap'])} | {f(y['precision'])} | {f(y['recall'])} | {f(m['ap'])} | {f(m['precision'])} | {f(m['recall'])} |")
+    if args.irmas and os.path.exists(args.irmas):
+        irm = irmas_scores(args.irmas, yam, mn10, names_yam, names_as, rirs, 9_000_000, args.limit)
+        lines += [
+            "",
+            f"IRMAS testing part 1 ({len(irm)} excerpts, every predominant instrument labelled; measuring only). Thresholds are the ones chosen on OpenMIC training clips above, unchanged.",
+            "",
+            "| Family | Heard | Excerpts with it | YAMNet AP | YAMNet precision | YAMNet recall | mn10 AP | mn10 precision | mn10 recall |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        ]
+        for fam in IRMAS_FAMILY:
+            for cond in CONDITIONS:
+                row = {}
+                for ear in ("yamnet", "mn10"):
+                    k = f"{ear}|{cond}|{fam}"
+                    t = report.get(f"{cond}|{fam}", {}).get(ear, {}).get("threshold")
+                    sc = np.array([c[k] for c in irm])
+                    lab = np.array([c["truth"][fam] for c in irm], float)
+                    claim = sc >= t if t is not None else np.zeros(len(sc), bool)
+                    tp = float((claim & (lab == 1)).sum())
+                    row[ear] = {"ap": average_precision(sc, lab), "precision": tp / claim.sum() if claim.sum() else float("nan"), "recall": tp / lab.sum() if lab.sum() else float("nan"), "positives": int(lab.sum()), "known": len(lab)}
+                report[f"irmas|{cond}|{fam}"] = row
                 f = lambda x: "n/a" if x != x else f"{100 * x:.0f}%"  # noqa: E731
                 y, m = row["yamnet"], row["mn10"]
                 lines.append(f"| {fam} | {cond} | {y['positives']} of {y['known']} | {f(y['ap'])} | {f(y['precision'])} | {f(y['recall'])} | {f(m['ap'])} | {f(m['precision'])} | {f(m['recall'])} |")

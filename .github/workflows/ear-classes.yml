@@ -31,6 +31,11 @@ jobs:
           if [ ! -d ~/music-data/rirs/churchir ]; then
             curl -sSfL -o ~/music-data/churchir.zip "https://zenodo.org/records/14901751/files/ChurchIR.zip?download=1" && mkdir -p ~/music-data/rirs/churchir && unzip -q -o ~/music-data/churchir.zip -d ~/music-data/rirs/churchir && rm ~/music-data/churchir.zip || echo "::warning::ChurchIR unavailable; synthetic rooms only"
           fi
+      - name: Fetch IRMAS testing part 1 (CC BY-NC-SA 3.0, measuring only)
+        run: |
+          if [ ! -f ~/music-data/irmas1.zip ]; then
+            curl -sSfL -o ~/music-data/irmas1.zip "https://zenodo.org/records/1290750/files/IRMAS-TestingData-Part1.zip?download=1" || echo "::warning::IRMAS could not be downloaded; OpenMIC only"
+          fi
       - name: Fetch OpenMIC
         run: cd training/scripts && python3 -c "import music_head as mh, os; mh.fetch_openmic(os.path.expanduser('~/music-data'))"
       - uses: actions/cache/save@v4
@@ -39,7 +44,7 @@ jobs:
           path: ~/music-data
           key: ear-classes-data-v1-${{ github.run_id }}
       - name: Measure
-        run: cd training/scripts && python3 ear_classes.py ~/music-data ../../ear-out --rirs ~/music-data/rirs
+        run: cd training/scripts && python3 ear_classes.py ~/music-data ../../ear-out --rirs ~/music-data/rirs --irmas ~/music-data/irmas1.zip
       - name: Commit the results to the ear-classes-results branch
         if: always()
         env:
