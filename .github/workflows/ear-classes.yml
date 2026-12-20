@@ -1,0 +1,57 @@
+name: Ears' own classes
+
+# Measures how well YAMNet's and mn10's own AudioSet classes say which band families play in real
+# music (OpenMIC-2018, CC BY 4.0), as recorded and through the church path (training/scripts/ear_classes.py).
+# Only the numbers go to the ear-classes-results branch.
+on:
+  push:
+    branches: ["ear-classes-run"]
+
+permissions:
+  contents: write
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy onnxruntime pyarrow soundfile huggingface_hub
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/music-data
+          key: ear-classes-data-v1-${{ github.run_id }}
+          restore-keys: ear-classes-data-v1-
+      - name: Fetch measured church rooms (ChurchIR, CC BY 4.0)
+        run: |
+          mkdir -p ~/music-data/rirs
+          if [ ! -d ~/music-data/rirs/churchir ]; then
+            curl -sSfL -o ~/music-data/churchir.zip "https://zenodo.org/records/14901751/files/ChurchIR.zip?download=1" && mkdir -p ~/music-data/rirs/churchir && unzip -q -o ~/music-data/churchir.zip -d ~/music-data/rirs/churchir && rm ~/music-data/churchir.zip || echo "::warning::ChurchIR unavailable; synthetic rooms only"
+          fi
+      - name: Fetch OpenMIC
+        run: cd training/scripts && python3 -c "import music_head as mh, os; mh.fetch_openmic(os.path.expanduser('~/music-data'))"
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/music-data
+          key: ear-classes-data-v1-${{ github.run_id }}
+      - name: Measure
+        run: cd training/scripts && python3 ear_classes.py ~/music-data ../../ear-out --rirs ~/music-data/rirs
+      - name: Commit the results to the ear-classes-results branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p ear-out && cd ear-out
+          echo "${GITHUB_SHA}" > commit.txt
+          git init -q
+          git checkout -q -b ear-classes-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "Ears' own classes for ${GITHUB_SHA::7}"
+          git push -q -f origin ear-classes-results
