@@ -66,10 +66,13 @@ const MIN_ROOM_FRAMES = 50;
 const MARGIN_CLEAN_DB = 20;
 const MARGIN_POOR_DB = 6;
 const MARGIN_MAX_PENALTY = 0.3;
-// The 2 to 8 kHz band against the 250 Hz to 1 kHz band. Rooms, PAs and phone mics keep it above the
-// first figure even for a dull mix; a hand, a pocket or a bag take it under the second.
-const TOP_NORMAL_DB = -28;
-const TOP_BLOCKED_DB = -42;
+// The 2 to 8 kHz bands against the 250 Hz to 1 kHz bands. Measured on 1,500 real songs (OpenMIC-2018)
+// through the church path (training/scripts/tone_ratio.py, 20 Dec 2026): 1st percentile -32.1 dB, 0.2%
+// under -35 and none under -38, so the penalty starts at -36 and only a heavy cover reaches it. A light
+// cover or a pocket overlaps real music (a pocket model's median is -25), so sound alone cannot call
+// those; the guard's covered check and the quiet and noise causes still apply to them.
+const TOP_NORMAL_DB = -36;
+const TOP_BLOCKED_DB = -46;
 const MUFFLED_MAX_PENALTY = 0.4;
 const TOP_WINDOW_SECONDS = 10;
 const TOP_MIN_SECONDS = 4;
