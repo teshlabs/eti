@@ -39,6 +39,7 @@
   import { forFixResult, light as hapticDidIt, medium as hapticFeedback } from "./lib/haptics";
   import type { AlertEvent } from "./lib/alerts";
   import { liveAlerts, QUIET_LIVE, type LiveAlertState } from "./lib/live-alerts";
+  import { onlySetupFamilies } from "./lib/setup-families";
 
   let {
     frame,
@@ -273,7 +274,7 @@
 
   const tone = $derived(frame ? toneView(frame.bands.centres, frame.bands.levelsDb) : null);
   // Without the recogniser's own frame, the tracked entries stand in: the deepest playing entry of each chain, as the frame would name it.
-  const heard = $derived.by((): InstrumentFrame | null => {
+  const heardAll = $derived.by((): InstrumentFrame | null => {
     // The line check's taught inputs can settle a family the recogniser left as not sure, at this venue only.
     const shown = shownFrame ?? heardFrame;
     if (shown) return balance ? withVenueEvidence(shown, advisor.balanceReading()) : shown;
@@ -285,6 +286,8 @@
     playing.sort((a, b) => b.confidence - a.confidence);
     return { ...emptyFrame(frame?.timeSeconds ?? 0, false), playing };
   });
+  // The panel names only families the Setup lists; advice still reads the whole frame.
+  const heard = $derived(heardAll ? onlySetupFamilies(heardAll, setup) : null);
   const groups = $derived(liveRows({ setup, instruments, frame, programPresent }));
   const momentNote = $derived(
     moment === null || moment.moment === null
