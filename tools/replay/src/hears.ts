@@ -7,6 +7,8 @@ import {
   createYamnetRunner,
   instrumentNode,
   parseMlpHead,
+  parseRealRules,
+  withRealRules,
   type InstrumentFrame,
   type LiveCalibration,
   type MlpHead,
@@ -45,7 +47,17 @@ function head(file: string): MlpHead {
 
 /** Loads what the worker loads. `mn10` is the phone with memory and speed to spare; `yamnet` is the fallback.
  * `music` adds round 4's music head, which the app runs by default; off keeps the round 3 reading. */
-export async function loadHearing(ear: Ear, options: { music?: boolean } = {}): Promise<HearingModels> {
+export async function loadHearing(ear: Ear, options: { music?: boolean; realRules?: string } = {}): Promise<HearingModels> {
+  const models = await loadPlain(ear, options);
+  if (!options.realRules) return models;
+  // Round 5: the entries in the rules file read from YAMNet's own classes, exactly as the worker applies it.
+  const rules = parseRealRules(JSON.parse(readFileSync(options.realRules, "utf8")));
+  if (!rules) throw new Error(`Not a real-rules file: ${options.realRules}`);
+  const applied = withRealRules(models.calibration, models.head, rules);
+  return { ...models, calibration: applied.calibration, head: applied.head as MlpHead };
+}
+
+async function loadPlain(ear: Ear, options: { music?: boolean }): Promise<HearingModels> {
   const require = createRequire(import.meta.url);
   const ort = require("onnxruntime-web/wasm") as OrtLike & { env: { wasm: { numThreads: number } } };
   ort.env.wasm.numThreads = 1;

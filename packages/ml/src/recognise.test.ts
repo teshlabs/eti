@@ -122,3 +122,52 @@ describe("a second ear for the head", () => {
     expect(got[got.length - 1]?.instrumentFrame.playing.map((d) => d.id)).toEqual(["shaker"]);
   });
 });
+
+describe("level match", () => {
+  async function patches(amplitude: number, levelMatch: boolean): Promise<Float32Array[]> {
+    const seen: Float32Array[] = [];
+    const rec = createRecogniser({
+      inputRate: 16000,
+      levelMatch,
+      infer: async (p) => {
+        seen.push(p.slice());
+        return { scores: new Float32Array(CLASS_COUNT), embeddings: new Float32Array(EMBEDDING_SIZE) };
+      },
+      onFrame: () => undefined,
+    });
+    // A chord of three tones for 4 s, so the patches have a shape to compare.
+    const x = new Float32Array(16000 * 4);
+    for (let i = 0; i < x.length; i++) x[i] = (amplitude / 3) * (Math.sin((2 * Math.PI * 220 * i) / 16000) + Math.sin((2 * Math.PI * 277 * i) / 16000) + Math.sin((2 * Math.PI * 330 * i) / 16000));
+    for (let i = 0; i < x.length; i += 1600) {
+      rec.push(x.subarray(i, i + 1600));
+      await rec.settle();
+    }
+    return seen;
+  }
+
+  const maxDiff = (a: Float32Array, b: Float32Array): number => {
+    let d = 0;
+    for (let i = 0; i < a.length; i++) d = Math.max(d, Math.abs((a[i] as number) - (b[i] as number)));
+    return d;
+  };
+
+  it("hears a band 30 dB down as it hears the same band at full level", async () => {
+    const loud = await patches(0.5, true);
+    const quiet = await patches(0.5 * 10 ** (-30 / 20), true);
+    // Log-mel values: the two land within a small fraction of a unit of each other.
+    expect(maxDiff(loud.at(-1) as Float32Array, quiet.at(-1) as Float32Array)).toBeLessThan(0.05);
+  });
+
+  it("is off unless asked for, so a quiet band reads differently from a loud one", async () => {
+    const loud = await patches(0.5, false);
+    const quiet = await patches(0.5 * 10 ** (-30 / 20), false);
+    expect(maxDiff(loud.at(-1) as Float32Array, quiet.at(-1) as Float32Array)).toBeGreaterThan(3);
+  });
+
+  it("lifts silence by no more than 30 dB", async () => {
+    const quiet = await patches(1e-4, true);
+    const raw = await patches(1e-4, false);
+    const lift = Math.max(...Array.from(quiet.at(-1) as Float32Array)) - Math.max(...Array.from(raw.at(-1) as Float32Array));
+    expect(lift).toBeLessThanOrEqual(Math.log(32 * 32) + 0.01);
+  });
+});

@@ -94,7 +94,20 @@ export interface RecogniserOptions {
    * On unless set to false, which gives the reading exactly as it was before the gate.
    */
   roomGate?: boolean;
+  /**
+   * Hear YAMNet's patches at the level the bench trained and measured at: the loudest moment of about the
+   * last ten seconds scaled to a peak of 0.5, with at most 30 dB of lift. The bench scaled every piece so;
+   * live, a phone at the back or upstairs hears the band 20 to 40 dB lower, and YAMNet's log-mel front end
+   * reads a quiet band differently from a loud one. Rhythm and everything else keep the raw level. Off
+   * unless set, which gives the reading exactly as before.
+   */
+  levelMatch?: boolean;
 }
+
+/** The most lift the level match gives, so a quiet room's hiss is not raised to the level of a band. */
+export const LEVEL_MATCH_MAX_GAIN = 32;
+/** Blocks of the level match's peak memory, each about half a second: about ten seconds. */
+const LEVEL_MATCH_BLOCKS = 20;
 
 const RATE = 16000;
 /** About ten seconds of patches, one every 0.48 s. */
@@ -105,6 +118,13 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
   const now = options.now ?? Date.now;
   const resampler = createResampler(options.inputRate);
   const frontend = createMelFrontend();
+  const levelMatch = options.levelMatch === true;
+  // A second front end for YAMNet's patches only, fed the level-matched samples; the first keeps feeding rhythm.
+  const matchedFrontend = levelMatch ? createMelFrontend() : null;
+  const matchPeaks: number[] = [];
+  let matchBlockPeak = 0;
+  let matchBlockCount = 0;
+  let matchGain = 1;
   const rhythm = createRhythmTracker();
   const fused = options.calibration ? createFusedReader(options.calibration, 3, options.head ?? null, options.music ?? null) : null;
 
@@ -198,16 +218,36 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
         for (let i = 0; i < samples.length; i++) heard[(heardAt + i) % heard.length] = samples[i] as number;
         heardAt += samples.length;
       }
-      frontend.push(samples, (frame) => {
+      const onFrame = (frame: Float32Array): void => {
         ring[frames % PATCH_FRAMES]!.set(frame);
-        rhythm.push(frame);
         frames++;
         if (frames >= PATCH_FRAMES && (frames - PATCH_FRAMES) % PATCH_HOP_FRAMES === 0) {
           // Real time comes first: if the model is behind, this patch is skipped, not queued.
           if (busy) droppedCount++;
           else busy = run(patch(), (frames + 1.5) / 100, rhythm.features(), heard.length ? window16k() : null, second ? secondWindow() : null);
         }
-      });
+      };
+      if (matchedFrontend) {
+        frontend.push(samples, (frame) => rhythm.push(frame));
+        const scaled = new Float32Array(samples.length);
+        for (let i = 0; i < samples.length; i++) {
+          const v = samples[i] as number;
+          matchBlockPeak = Math.max(matchBlockPeak, Math.abs(v));
+          if (++matchBlockCount === 7680) {
+            matchPeaks.push(matchBlockPeak);
+            if (matchPeaks.length > LEVEL_MATCH_BLOCKS) matchPeaks.shift();
+            matchGain = Math.min(LEVEL_MATCH_MAX_GAIN, 0.5 / Math.max(1e-6, ...matchPeaks));
+            matchBlockPeak = 0;
+            matchBlockCount = 0;
+          }
+          scaled[i] = v * matchGain;
+        }
+        matchedFrontend.push(scaled, onFrame);
+      } else
+        frontend.push(samples, (frame) => {
+          rhythm.push(frame);
+          onFrame(frame);
+        });
     },
     async settle() {
       while (busy) await busy;
@@ -216,6 +256,11 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
     reset() {
       resampler.reset();
       frontend.reset();
+      matchedFrontend?.reset();
+      matchPeaks.length = 0;
+      matchBlockPeak = 0;
+      matchBlockCount = 0;
+      matchGain = 1;
       rhythm.reset();
       fused?.reset();
       gate.reset();
