@@ -1,0 +1,556 @@
+{
+ "recorded|keys": {
+  "yamnet": {
+   "threshold": 0.08365470170974731,
+   "ap": 0.8446145813596888,
+   "precision": 0.8955223880597015,
+   "recall": 0.3488372093023256,
+   "positives": 172,
+   "known": 325
+  }
+ },
+ "church|keys": {
+  "yamnet": {
+   "threshold": 0.03369489312171936,
+   "ap": 0.7134780819754727,
+   "precision": 0.8235294117647058,
+   "recall": 0.08139534883720931,
+   "positives": 172,
+   "known": 325
+  }
+ },
+ "recorded|drums": {
+  "yamnet": {
+   "threshold": 0.00036534667015075684,
+   "ap": 0.9290310085135448,
+   "precision": 0.8597560975609756,
+   "recall": 0.9791666666666666,
+   "positives": 144,
+   "known": 210
+  }
+ },
+ "church|drums": {
+  "yamnet": {
+   "threshold": 0.0019775331020355225,
+   "ap": 0.8292073154947612,
+   "precision": 0.9047619047619048,
+   "recall": 0.2638888888888889,
+   "positives": 144,
+   "known": 210
+  }
+ },
+ "recorded|bass": {
+  "yamnet": {
+   "threshold": null,
+   "ap": 0.5291107877620309,
+   "precision": NaN,
+   "recall": 0.0,
+   "positives": 52,
+   "known": 133
+  }
+ },
+ "church|bass": {
+  "yamnet": {
+   "threshold": null,
+   "ap": 0.4478690315860809,
+   "precision": NaN,
+   "recall": 0.0,
+   "positives": 52,
+   "known": 133
+  }
+ },
+ "recorded|guitars": {
+  "yamnet": {
+   "threshold": 0.002186805009841919,
+   "ap": 0.9989834295426959,
+   "precision": 0.9473684210526315,
+   "recall": 1.0,
+   "positives": 90,
+   "known": 126
+  }
+ },
+ "church|guitars": {
+  "yamnet": {
+   "threshold": 0.02548927068710327,
+   "ap": 0.9178315448960733,
+   "precision": 1.0,
+   "recall": 0.1111111111111111,
+   "positives": 90,
+   "known": 126
+  }
+ },
+ "recorded|voices": {
+  "yamnet": {
+   "threshold": 0.0013682544231414795,
+   "ap": 0.9900417414632282,
+   "precision": 0.9113924050632911,
+   "recall": 0.972972972972973,
+   "positives": 74,
+   "known": 122
+  }
+ },
+ "church|voices": {
+  "yamnet": {
+   "threshold": 0.01744741201400757,
+   "ap": 0.8157290093037535,
+   "precision": 0.8372093023255814,
+   "recall": 0.4864864864864865,
+   "positives": 74,
+   "known": 122
+  }
+ },
+ "recorded|strings": {
+  "yamnet": {
+   "threshold": 0.06694364547729492,
+   "ap": 0.8958404124437739,
+   "precision": 0.9298245614035088,
+   "recall": 0.4818181818181818,
+   "positives": 110,
+   "known": 255
+  }
+ },
+ "church|strings": {
+  "yamnet": {
+   "threshold": 0.03595864772796631,
+   "ap": 0.6084362316973383,
+   "precision": 1.0,
+   "recall": 0.03636363636363636,
+   "positives": 110,
+   "known": 255
+  }
+ },
+ "recorded|horns": {
+  "yamnet": {
+   "threshold": 0.05737081170082092,
+   "ap": 0.853724492424347,
+   "precision": 0.9113924050632911,
+   "recall": 0.36923076923076925,
+   "positives": 195,
+   "known": 431
+  }
+ },
+ "church|horns": {
+  "yamnet": {
+   "threshold": null,
+   "ap": 0.5291244199477728,
+   "precision": NaN,
+   "recall": 0.0,
+   "positives": 195,
+   "known": 431
+  }
+ },
+ "recorded|woodwind": {
+  "yamnet": {
+   "threshold": null,
+   "ap": 0.4892969552212554,
+   "precision": NaN,
+   "recall": 0.0,
+   "positives": 82,
+   "known": 301
+  }
+ },
+ "church|woodwind": {
+  "yamnet": {
+   "threshold": null,
+   "ap": 0.4057909293583275,
+   "precision": NaN,
+   "recall": 0.0,
+   "positives": 82,
+   "known": 301
+  }
+ },
+ "recorded|organ": {
+  "yamnet": {
+   "threshold": null,
+   "ap": 0.6080329018519752,
+   "precision": NaN,
+   "recall": 0.0,
+   "positives": 28,
+   "known": 116
+  }
+ },
+ "church|organ": {
+  "yamnet": {
+   "threshold": null,
+   "ap": 0.37331215187175754,
+   "precision": NaN,
+   "recall": 0.0,
+   "positives": 28,
+   "known": 116
+  }
+ },
+ "recorded|piano": {
+  "yamnet": {
+   "threshold": 0.0004057884216308594,
+   "ap": 0.958661327759012,
+   "precision": 0.7733333333333333,
+   "recall": 0.9830508474576272,
+   "positives": 59,
+   "known": 105
+  }
+ },
+ "church|piano": {
+  "yamnet": {
+   "threshold": 0.0022155046463012695,
+   "ap": 0.9239352166948076,
+   "precision": 0.8059701492537313,
+   "recall": 0.9152542372881356,
+   "positives": 59,
+   "known": 105
+  }
+ },
+ "irmas|recorded|keys": {
+  "yamnet": {
+   "ap": 0.8774826987754435,
+   "precision": 0.967741935483871,
+   "recall": 0.06741573033707865,
+   "positives": 445,
+   "known": 807
+  }
+ },
+ "irmas|church|keys": {
+  "yamnet": {
+   "ap": 0.6891176384858129,
+   "precision": 0.9,
+   "recall": 0.020224719101123594,
+   "positives": 445,
+   "known": 807
+  }
+ },
+ "irmas|recorded|guitars": {
+  "yamnet": {
+   "ap": 0.7034840662055628,
+   "precision": 0.5274102079395085,
+   "recall": 0.754054054054054,
+   "positives": 370,
+   "known": 807
+  }
+ },
+ "irmas|church|guitars": {
+  "yamnet": {
+   "ap": 0.5713892038200026,
+   "precision": 0.8095238095238095,
+   "recall": 0.04594594594594595,
+   "positives": 370,
+   "known": 807
+  }
+ },
+ "irmas|recorded|voices": {
+  "yamnet": {
+   "ap": 0.9480490918940424,
+   "precision": 0.5241545893719807,
+   "recall": 0.9475982532751092,
+   "positives": 229,
+   "known": 807
+  }
+ },
+ "irmas|church|voices": {
+  "yamnet": {
+   "ap": 0.5380572826856597,
+   "precision": 0.46886446886446886,
+   "recall": 0.5589519650655022,
+   "positives": 229,
+   "known": 807
+  }
+ },
+ "irmas|recorded|strings": {
+  "yamnet": {
+   "ap": 0.14209945128853071,
+   "precision": 1.0,
+   "recall": 0.03636363636363636,
+   "positives": 55,
+   "known": 807
+  }
+ },
+ "irmas|church|strings": {
+  "yamnet": {
+   "ap": 0.060750301191252395,
+   "precision": 0.0,
+   "recall": 0.0,
+   "positives": 55,
+   "known": 807
+  }
+ },
+ "irmas|recorded|horns": {
+  "yamnet": {
+   "ap": 0.816351025344768,
+   "precision": 0.8941176470588236,
+   "recall": 0.7307692307692307,
+   "positives": 208,
+   "known": 807
+  }
+ },
+ "irmas|church|horns": {
+  "yamnet": {
+   "ap": 0.4362696491638195,
+   "precision": NaN,
+   "recall": 0.0,
+   "positives": 208,
+   "known": 807
+  }
+ },
+ "irmas|recorded|woodwind": {
+  "yamnet": {
+   "ap": 0.11848806910742542,
+   "precision": NaN,
+   "recall": 0.0,
+   "positives": 36,
+   "known": 807
+  }
+ },
+ "irmas|church|woodwind": {
+  "yamnet": {
+   "ap": 0.10679884545980418,
+   "precision": NaN,
+   "recall": 0.0,
+   "positives": 36,
+   "known": 807
+  }
+ },
+ "irmas|recorded|organ": {
+  "yamnet": {
+   "ap": 0.28512682400856576,
+   "precision": NaN,
+   "recall": 0.0,
+   "positives": 91,
+   "known": 807
+  }
+ },
+ "irmas|church|organ": {
+  "yamnet": {
+   "ap": 0.1527532522737317,
+   "precision": NaN,
+   "recall": 0.0,
+   "positives": 91,
+   "known": 807
+  }
+ },
+ "irmas|recorded|piano": {
+  "yamnet": {
+   "ap": 0.7788828488281838,
+   "precision": 0.6131907308377896,
+   "recall": 0.9373297002724795,
+   "positives": 367,
+   "known": 807
+  }
+ },
+ "irmas|church|piano": {
+  "yamnet": {
+   "ap": 0.6332758774842552,
+   "precision": 0.6231343283582089,
+   "recall": 0.4550408719346049,
+   "positives": 367,
+   "known": 807
+  }
+ },
+ "bar|keys|0.8": {
+  "threshold": 0.005674421787261963,
+  "test_precision": 0.7314814814814815,
+  "test_recall": 0.45930232558139533,
+  "irmas_precision": 0.7384615384615385,
+  "irmas_recall": 0.2157303370786517
+ },
+ "bar|keys|0.85": {
+  "threshold": 0.01339980959892273,
+  "test_precision": 0.7959183673469388,
+  "test_recall": 0.22674418604651161,
+  "irmas_precision": 0.8048780487804879,
+  "irmas_recall": 0.07415730337078652
+ },
+ "bar|keys|0.9": {
+  "threshold": 0.03369489312171936,
+  "test_precision": 0.8235294117647058,
+  "test_recall": 0.08139534883720931,
+  "irmas_precision": 0.9,
+  "irmas_recall": 0.020224719101123594
+ },
+ "bar|drums|0.8": {
+  "threshold": 0.0002976655960083008,
+  "test_precision": 0.7862595419847328,
+  "test_recall": 0.7152777777777778,
+  "irmas_precision": NaN,
+  "irmas_recall": NaN
+ },
+ "bar|drums|0.85": {
+  "threshold": 0.0007531344890594482,
+  "test_precision": 0.8372093023255814,
+  "test_recall": 0.5,
+  "irmas_precision": NaN,
+  "irmas_recall": NaN
+ },
+ "bar|drums|0.9": {
+  "threshold": 0.0019775331020355225,
+  "test_precision": 0.9047619047619048,
+  "test_recall": 0.2638888888888889,
+  "irmas_precision": NaN,
+  "irmas_recall": NaN
+ },
+ "bar|bass|0.8": {
+  "threshold": null,
+  "test_precision": NaN,
+  "test_recall": NaN,
+  "irmas_precision": NaN,
+  "irmas_recall": NaN
+ },
+ "bar|bass|0.85": {
+  "threshold": null,
+  "test_precision": NaN,
+  "test_recall": NaN,
+  "irmas_precision": NaN,
+  "irmas_recall": NaN
+ },
+ "bar|bass|0.9": {
+  "threshold": null,
+  "test_precision": NaN,
+  "test_recall": NaN,
+  "irmas_precision": NaN,
+  "irmas_recall": NaN
+ },
+ "bar|guitars|0.8": {
+  "threshold": 0.001589268445968628,
+  "test_precision": 0.8522727272727273,
+  "test_recall": 0.8333333333333334,
+  "irmas_precision": 0.5105386416861827,
+  "irmas_recall": 0.5891891891891892
+ },
+ "bar|guitars|0.85": {
+  "threshold": 0.003883659839630127,
+  "test_precision": 0.9259259259259259,
+  "test_recall": 0.5555555555555556,
+  "irmas_precision": 0.6514285714285715,
+  "irmas_recall": 0.3081081081081081
+ },
+ "bar|guitars|0.9": {
+  "threshold": 0.02548927068710327,
+  "test_precision": 1.0,
+  "test_recall": 0.1111111111111111,
+  "irmas_precision": 0.8095238095238095,
+  "irmas_recall": 0.04594594594594595
+ },
+ "bar|voices|0.8": {
+  "threshold": 0.004224568605422974,
+  "test_precision": 0.7536231884057971,
+  "test_recall": 0.7027027027027027,
+  "irmas_precision": 0.30742049469964666,
+  "irmas_recall": 0.759825327510917
+ },
+ "bar|voices|0.85": {
+  "threshold": 0.008645296096801758,
+  "test_precision": 0.7647058823529411,
+  "test_recall": 0.527027027027027,
+  "irmas_precision": 0.38480392156862747,
+  "irmas_recall": 0.6855895196506551
+ },
+ "bar|voices|0.9": {
+  "threshold": 0.01744741201400757,
+  "test_precision": 0.8372093023255814,
+  "test_recall": 0.4864864864864865,
+  "irmas_precision": 0.46886446886446886,
+  "irmas_recall": 0.5589519650655022
+ },
+ "bar|strings|0.8": {
+  "threshold": 0.01188632845878601,
+  "test_precision": 0.6153846153846154,
+  "test_recall": 0.14545454545454545,
+  "irmas_precision": 0.02857142857142857,
+  "irmas_recall": 0.03636363636363636
+ },
+ "bar|strings|0.85": {
+  "threshold": 0.01377752423286438,
+  "test_precision": 0.7,
+  "test_recall": 0.12727272727272726,
+  "irmas_precision": 0.017857142857142856,
+  "irmas_recall": 0.01818181818181818
+ },
+ "bar|strings|0.9": {
+  "threshold": 0.03595864772796631,
+  "test_precision": 1.0,
+  "test_recall": 0.03636363636363636,
+  "irmas_precision": 0.0,
+  "irmas_recall": 0.0
+ },
+ "bar|horns|0.8": {
+  "threshold": null,
+  "test_precision": NaN,
+  "test_recall": NaN,
+  "irmas_precision": NaN,
+  "irmas_recall": NaN
+ },
+ "bar|horns|0.85": {
+  "threshold": null,
+  "test_precision": NaN,
+  "test_recall": NaN,
+  "irmas_precision": NaN,
+  "irmas_recall": NaN
+ },
+ "bar|horns|0.9": {
+  "threshold": null,
+  "test_precision": NaN,
+  "test_recall": NaN,
+  "irmas_precision": NaN,
+  "irmas_recall": NaN
+ },
+ "bar|woodwind|0.8": {
+  "threshold": null,
+  "test_precision": NaN,
+  "test_recall": NaN,
+  "irmas_precision": NaN,
+  "irmas_recall": NaN
+ },
+ "bar|woodwind|0.85": {
+  "threshold": null,
+  "test_precision": NaN,
+  "test_recall": NaN,
+  "irmas_precision": NaN,
+  "irmas_recall": NaN
+ },
+ "bar|woodwind|0.9": {
+  "threshold": null,
+  "test_precision": NaN,
+  "test_recall": NaN,
+  "irmas_precision": NaN,
+  "irmas_recall": NaN
+ },
+ "bar|organ|0.8": {
+  "threshold": null,
+  "test_precision": NaN,
+  "test_recall": NaN,
+  "irmas_precision": NaN,
+  "irmas_recall": NaN
+ },
+ "bar|organ|0.85": {
+  "threshold": null,
+  "test_precision": NaN,
+  "test_recall": NaN,
+  "irmas_precision": NaN,
+  "irmas_recall": NaN
+ },
+ "bar|organ|0.9": {
+  "threshold": null,
+  "test_precision": NaN,
+  "test_recall": NaN,
+  "irmas_precision": NaN,
+  "irmas_recall": NaN
+ },
+ "bar|piano|0.8": {
+  "threshold": 0.0009819865226745605,
+  "test_precision": 0.75,
+  "test_recall": 0.9661016949152542,
+  "irmas_precision": 0.5454545454545454,
+  "irmas_recall": 0.784741144414169
+ },
+ "bar|piano|0.85": {
+  "threshold": 0.0015153884887695312,
+  "test_precision": 0.8,
+  "test_recall": 0.9491525423728814,
+  "irmas_precision": 0.5863874345549738,
+  "irmas_recall": 0.6103542234332425
+ },
+ "bar|piano|0.9": {
+  "threshold": 0.0022155046463012695,
+  "test_precision": 0.8059701492537313,
+  "test_recall": 0.9152542372881356,
+  "irmas_precision": 0.6231343283582089,
+  "irmas_recall": 0.4550408719346049
+ }
+}
