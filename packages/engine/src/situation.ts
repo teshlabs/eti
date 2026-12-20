@@ -187,7 +187,8 @@ export function createSituationBuilder(): SituationBuilder {
       metrics["feedback.risk"] = ringing ? 1 : frame.feedback.status === "watching" ? 0.4 : 0;
       metrics["feedback.freq_hz"] = top ? top.frequency : null;
       flags["feedback.ringing"] = ringing;
-      flags["feedback.building"] = !ringing && frame.feedback.status === "watching" && (top?.growthDbPerSecond ?? 0) > 1;
+      // A tone the tracker sees climbing as a ring climbs (steady pitch, growth that does not slow), not any wobble upwards.
+      flags["feedback.building"] = !ringing && frame.feedback.status === "watching" && frame.feedback.tones.some((t) => t.building);
       // Approximation of a tail: how long a tone has been tracked without ever ringing. A held note is filtered out by the tracker itself.
       if (frame.feedback.status === "watching") tailSince ??= t;
       else tailSince = null;
