@@ -22,6 +22,8 @@ export interface GuardReport {
   issues: GuardIssue[];
   /** RMS of the block in dBFS, negative infinity for digital silence. */
   levelDbfs: number;
+  /** Share of the last second's samples sitting on the phone's ceiling, 0 to 1. Light peaks are not an issue. */
+  clipFraction?: number;
 }
 
 export interface ListenGuard {
@@ -32,11 +34,22 @@ export interface ListenGuard {
 
 // How much each problem lowers confidence. Silence leaves nothing to trust.
 const CONFIDENCE: Record<GuardIssue, number> = { clipping: 0.3, handling: 0.2, covered: 0.2, silent: 0 };
+// Light peaks lower confidence a little, in proportion, never below this.
+const LIGHT_CLIP_FLOOR = 0.85;
 
 const CLIP_LEVEL = 0.99;
 // A sine near full scale touches the limit for one or two samples; a clipped signal sits on it.
 const CLIP_RUN = 4;
-const CLIP_HOLD_SECONDS = 1;
+// The one-second share already keeps the flag up for about a second after overload stops.
+const CLIP_HOLD_SECONDS = 0.25;
+// A loud church makes the odd peak touch the ceiling (a kick, a cymbal crash) while the level and the
+// spectrum still read true within a fraction of a dB, so that is not overload. Overload is the phone's
+// microphone sitting on its ceiling for a real share of the time, as when someone sings into it from a
+// few centimetres (too strict before: Daniel, 20 Dec 2026). Below this share the guard keeps measuring.
+const CLIP_HEAVY_FRACTION = 0.01;
+const CLIP_WINDOW_SECONDS = 1;
+// Judged over at least half a second, so one clipped peak in the first moments is not a large share of very little.
+const CLIP_MIN_SPAN_SECONDS = 0.5;
 
 const SILENCE_DBFS = -70;
 const SILENCE_SECONDS = 1;
@@ -106,6 +119,10 @@ export function createListenGuard(sampleRate: number): ListenGuard {
 
   let clipRun = 0;
   let clipHoldLeft = 0;
+  // Clipped and total samples per block over the last second, so the share is a sliding one.
+  let clipBlocks: Array<[number, number]> = [];
+  let clipCount = 0;
+  let sampleCount = 0;
   let silentFor = 0;
   let handlingHoldLeft = 0;
   let coverHoldLeft = 0;
@@ -130,7 +147,7 @@ export function createListenGuard(sampleRate: number): ListenGuard {
   return {
     process(block) {
       const n = block.length;
-      if (n === 0) return { confidence: 1, issues: [], levelDbfs: Number.NEGATIVE_INFINITY };
+      if (n === 0) return { confidence: 1, issues: [], levelDbfs: Number.NEGATIVE_INFINITY, clipFraction: 0 };
       const blockSeconds = n / sampleRate;
 
       let sum = 0;
@@ -138,13 +155,15 @@ export function createListenGuard(sampleRate: number): ListenGuard {
       let midSum = 0;
       let hfSum = 0;
       let presenceSum = 0;
-      let clippedInBlock = false;
+      let clippedInBlock = 0;
       for (let i = 0; i < n; i++) {
         const x = block[i] as number;
         sum += x * x;
         if (Math.abs(x) >= CLIP_LEVEL) {
           clipRun++;
-          if (clipRun >= CLIP_RUN) clippedInBlock = true;
+          // The run's first samples count too once it is long enough to be a clip, not a touch.
+          if (clipRun === CLIP_RUN) clippedInBlock += CLIP_RUN;
+          else if (clipRun > CLIP_RUN) clippedInBlock++;
         } else {
           clipRun = 0;
         }
@@ -160,8 +179,17 @@ export function createListenGuard(sampleRate: number): ListenGuard {
       const power = sum / n;
       const levelDbfs = toDb(power);
 
-      // Clipping
-      if (clippedInBlock) clipHoldLeft = CLIP_HOLD_SECONDS;
+      // Clipping: the share of the last second spent on the ceiling.
+      clipBlocks.push([clippedInBlock, n]);
+      clipCount += clippedInBlock;
+      sampleCount += n;
+      while (sampleCount - (clipBlocks[0]?.[1] ?? 0) >= CLIP_WINDOW_SECONDS * sampleRate) {
+        const [c, k] = clipBlocks.shift() as [number, number];
+        clipCount -= c;
+        sampleCount -= k;
+      }
+      const clipFraction = clipCount / Math.max(sampleCount, CLIP_MIN_SPAN_SECONDS * sampleRate);
+      if (clipFraction >= CLIP_HEAVY_FRACTION) clipHoldLeft = CLIP_HOLD_SECONDS;
       else clipHoldLeft = Math.max(0, clipHoldLeft - blockSeconds);
 
       // Silence
@@ -227,13 +255,17 @@ export function createListenGuard(sampleRate: number): ListenGuard {
       if (clipHoldLeft > 0) issues.push("clipping");
       if (handlingHoldLeft > 0) issues.push("handling");
       if (covered) issues.push("covered");
-      const confidence = issues.reduce((c, issue) => Math.min(c, CONFIDENCE[issue]), 1);
-      return { confidence, issues, levelDbfs };
+      const light = clipFraction > 0 ? Math.max(LIGHT_CLIP_FLOOR, 1 - (clipFraction / CLIP_HEAVY_FRACTION) * (1 - LIGHT_CLIP_FLOOR)) : 1;
+      const confidence = issues.reduce((c, issue) => Math.min(c, CONFIDENCE[issue]), light);
+      return { confidence, issues, levelDbfs, clipFraction };
     },
     reset() {
       filters = makeFilters();
       clipRun = 0;
       clipHoldLeft = 0;
+      clipBlocks = [];
+      clipCount = 0;
+      sampleCount = 0;
       silentFor = 0;
       handlingHoldLeft = 0;
       coverHoldLeft = 0;
