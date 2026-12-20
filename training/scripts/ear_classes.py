@@ -109,8 +109,8 @@ def irmas_scores(path, yam, mn10, names_yam, names_as, rirs, seed, limit):
             sc, em = rm.ear_outputs(yam, x)
             if sc is None:
                 break
-            s2 = mn10_outputs(mn10, x, len(em))
-            for ear, s, idx in (("yamnet", sc, idx_yam), ("mn10", s2, idx_as)):
+            ears = [("yamnet", sc, idx_yam)] + ([("mn10", mn10_outputs(mn10, x, len(em)), idx_as)] if mn10 is not None else [])
+            for ear, s, idx in ears:
                 for fam, ix in idx.items():
                     hop = s[:, ix].max(axis=1)
                     row[f"{ear}|{cond}|{fam}"] = float(np.sort(hop)[::-1][max(0, int(np.ceil(len(hop) * rm.HOLD)) - 1)])
@@ -134,8 +134,8 @@ def clip_scores(path, start, stop, yam, mn10, names_yam, names_as, rirs, seed, l
             sc, em = rm.ear_outputs(yam, x)
             if sc is None:
                 break
-            s2 = mn10_outputs(mn10, x, len(em))
-            for ear, s, idx in (("yamnet", sc, idx_yam), ("mn10", s2, idx_as)):
+            ears = [("yamnet", sc, idx_yam)] + ([("mn10", mn10_outputs(mn10, x, len(em)), idx_as)] if mn10 is not None else [])
+            for ear, s, idx in ears:
                 for fam, ix in idx.items():
                     hop = s[:, ix].max(axis=1)
                     # A third of the hops: what the steady list needs before it shows a part.
@@ -147,13 +147,13 @@ def clip_scores(path, start, stop, yam, mn10, names_yam, names_as, rirs, seed, l
     return rows
 
 
-def pick_threshold(scores, labels):
+def pick_threshold(scores, labels, target=None):
     """The lowest threshold whose precision on these clips is at least the target, or None."""
     order = np.argsort(-scores)
     s, y = scores[order], labels[order]
     tp = np.cumsum(y)
     prec = tp / np.arange(1, len(y) + 1)
-    ok = np.flatnonzero((prec >= TARGET_PRECISION) & (tp >= 10))
+    ok = np.flatnonzero((prec >= (TARGET_PRECISION if target is None else target)) & (tp >= 10))
     return float(s[ok[-1]]) if len(ok) else None
 
 
@@ -174,12 +174,13 @@ def main(argv=None):
     ap.add_argument("--rirs", default="")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--irmas", default="")
+    ap.add_argument("--yamnet-only", action="store_true")
     args = ap.parse_args(argv)
     os.makedirs(args.out, exist_ok=True)
     os.environ.setdefault("ETI_MODELS", mh.MODELS)
     files = mh.fetch_openmic(args.data)
     yam = rm.yamnet_session()
-    mn10 = rm.efficientat_session("mn10")
+    mn10 = None if args.yamnet_only else rm.efficientat_session("mn10")
     names_yam = rm_class_names()
     names_as = audioset_names(args.data)
     rirs = mh.load_rirs(args.rirs) if args.rirs and os.path.isdir(args.rirs) else None
@@ -200,6 +201,8 @@ def main(argv=None):
             row = {}
             for ear in ("yamnet", "mn10"):
                 k = f"{ear}|{cond}|{fam}"
+                if k not in train[0]:
+                    continue
                 tr = [(c[k], c["truth"][fam]) for c in train if c["truth"][fam] >= 0]
                 te = [(c[k], c["truth"][fam]) for c in test if c["truth"][fam] >= 0]
                 if not tr or not te:
@@ -218,9 +221,9 @@ def main(argv=None):
                     "known": len(tel),
                 }
             report[f"{cond}|{fam}"] = row
-            if "yamnet" in row and "mn10" in row:
+            if "yamnet" in row:
                 f = lambda x: "n/a" if x != x else f"{100 * x:.0f}%"  # noqa: E731
-                y, m = row["yamnet"], row["mn10"]
+                y, m = row["yamnet"], row.get("mn10", {"ap": float("nan"), "precision": float("nan"), "recall": float("nan")})
                 lines.append(f"| {fam} | {cond} | {y['positives']} of {y['known']} | {f(y['ap'])} | {f(y['precision'])} | {f(y['recall'])} | {f(m['ap'])} | {f(m['precision'])} | {f(m['recall'])} |")
     if args.irmas and os.path.exists(args.irmas):
         irm = irmas_scores(args.irmas, yam, mn10, names_yam, names_as, rirs, 9_000_000, args.limit)
@@ -236,6 +239,8 @@ def main(argv=None):
                 row = {}
                 for ear in ("yamnet", "mn10"):
                     k = f"{ear}|{cond}|{fam}"
+                    if k not in irm[0]:
+                        continue
                     t = report.get(f"{cond}|{fam}", {}).get(ear, {}).get("threshold")
                     sc = np.array([c[k] for c in irm])
                     lab = np.array([c["truth"][fam] for c in irm], float)
@@ -244,8 +249,35 @@ def main(argv=None):
                     row[ear] = {"ap": average_precision(sc, lab), "precision": tp / claim.sum() if claim.sum() else float("nan"), "recall": tp / lab.sum() if lab.sum() else float("nan"), "positives": int(lab.sum()), "known": len(lab)}
                 report[f"irmas|{cond}|{fam}"] = row
                 f = lambda x: "n/a" if x != x else f"{100 * x:.0f}%"  # noqa: E731
-                y, m = row["yamnet"], row["mn10"]
+                y, m = row["yamnet"], row.get("mn10", {"ap": float("nan"), "precision": float("nan"), "recall": float("nan")})
                 lines.append(f"| {fam} | {cond} | {y['positives']} of {y['known']} | {f(y['ap'])} | {f(y['precision'])} | {f(y['recall'])} | {f(m['ap'])} | {f(m['precision'])} | {f(m['recall'])} |")
+    # The bar is a trade: lower bars name more of what plays and more of what does not. Each family's
+    # bar is chosen on training clips through the church path for 80%, 85% and 90% precision, and
+    # measured on the test clips and IRMAS unchanged.
+    irm_rows = irm if args.irmas and os.path.exists(args.irmas) else []
+    lines += ["", "Bars chosen on OpenMIC training clips through the church path (YAMNet), measured through the church path.", "", "| Family | Aimed precision | Bar | OpenMIC test precision | OpenMIC test recall | IRMAS precision | IRMAS recall |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    for fam in FAMILIES:
+        k = f"yamnet|church|{fam}"
+        tr = [(c[k], c["truth"][fam]) for c in train if c["truth"][fam] >= 0]
+        te = [(c[k], c["truth"][fam]) for c in test if c["truth"][fam] >= 0]
+        for aim in (0.80, 0.85, 0.90):
+            t = pick_threshold(np.array([a for a, _ in tr]), np.array([b for _, b in tr], float), aim)
+            def pr(rows):
+                if t is None or not rows:
+                    return float("nan"), float("nan")
+                sc = np.array([a for a, _ in rows])
+                lab = np.array([b for _, b in rows], float)
+                claim = sc >= t
+                tp = float((claim & (lab == 1)).sum())
+                return (tp / claim.sum() if claim.sum() else float("nan")), (tp / lab.sum() if lab.sum() else float("nan"))
+            p1, r1 = pr(te)
+            p2, r2 = pr([(c[k], c["truth"][fam]) for c in irm_rows if fam in c["truth"]]) if irm_rows else (float("nan"), float("nan"))
+            report[f"bar|{fam}|{aim}"] = {"threshold": t, "test_precision": p1, "test_recall": r1, "irmas_precision": p2, "irmas_recall": r2}
+            f = lambda x: "n/a" if x != x else f"{100 * x:.0f}%"  # noqa: E731
+            lines.append(f"| {fam} | {aim:.0%} | {'n/a' if t is None else f'{t:.3f}'} | {f(p1)} | {f(r1)} | {f(p2)} | {f(r2)} |")
+    with open(os.path.join(args.out, "ear-scores.json"), "w") as fh:
+        keep = lambda rows: [{"truth": r["truth"], **{k: round(v, 4) for k, v in r.items() if k.startswith("yamnet|")}} for r in rows]  # noqa: E731
+        json.dump({"train": keep(train), "test": keep(test), "irmas": keep(irm_rows)}, fh)
     with open(os.path.join(args.out, "ear-classes.json"), "w") as fh:
         json.dump(report, fh, indent=1)
     with open(os.path.join(args.out, "ear-classes.md"), "w") as fh:

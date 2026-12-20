@@ -44,7 +44,7 @@ jobs:
           path: ~/music-data
           key: ear-classes-data-v1-${{ github.run_id }}
       - name: Measure
-        run: cd training/scripts && python3 ear_classes.py ~/music-data ../../ear-out --rirs ~/music-data/rirs --irmas ~/music-data/irmas1.zip
+        run: cd training/scripts && python3 ear_classes.py ~/music-data ../../ear-out --rirs ~/music-data/rirs --irmas ~/music-data/irmas1.zip --yamnet-only
       - name: Commit the results to the ear-classes-results branch
         if: always()
         env:
