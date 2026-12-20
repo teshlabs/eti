@@ -22,6 +22,12 @@ export interface PeakOptions {
   maxHz?: number;
   /** Keep at most this many peaks, loudest first. Default 8. */
   maxPeaks?: number;
+  /**
+   * Measure peakToHarmonicDb only for peaks that already clear these, and leave it NaN for the rest. The
+   * harmonic test reads up to 85 places in the spectrum per peak, and a peak that fails the neighbour or
+   * average test can never be called, so the detector passes its own bars here to skip that work.
+   */
+  harmonicsOnlyAbove?: { neighbourDb: number; averageDb: number };
 }
 
 export interface SpectralPeak {
@@ -40,7 +46,7 @@ export interface SpectralPeak {
    * (n up to 10), the second strongest of that note's other partials, for the n that gives the
    * strongest. Each related line is counted only for what it rises above the noise around it,
    * so a harmonic sitting in the room noise reads as absent. Equal to the cap when no series has
-   * two other partials, which is the feedback-like answer.
+   * two other partials, which is the feedback-like answer. NaN when harmonicsOnlyAbove skipped it.
    */
   peakToHarmonicDb: number;
 }
@@ -66,6 +72,47 @@ const TINY = 1e-30;
 function ratioDb(numerator: number, denominator: number): number {
   const db = 10 * Math.log10((numerator + TINY) / (denominator + TINY));
   return Math.min(RATIO_CAP_DB, db);
+}
+
+/** How far a related line at a frequency rises over the floor around it, or 0 when there is no line there. */
+function lineAt(spectrum: Float64Array, hz: number, binWidth: number): number {
+  const bins = spectrum.length;
+  const centre = Math.round(hz / binWidth);
+  // Need room either side for both the line and the floor around it.
+  if (centre - NEIGHBOUR_FAR < 1 || centre + NEIGHBOUR_FAR > bins - 1) return 0;
+  // A related line must be a peak of its own. Taking the largest of three bins also picked up the
+  // skirt of an unrelated strong note a couple of bins away, which hid a real ring from the test.
+  let line = 0;
+  for (let d = -1; d <= 1; d++) {
+    const v = spectrum[centre + d] as number;
+    if (v >= (spectrum[centre + d - 1] as number) && v >= (spectrum[centre + d + 1] as number)) line = Math.max(line, v);
+  }
+  let floor = 0;
+  for (let d = NEIGHBOUR_NEAR; d <= NEIGHBOUR_FAR; d++) floor += (spectrum[centre - d] as number) + (spectrum[centre + d] as number);
+  floor /= 2 * (NEIGHBOUR_FAR - NEIGHBOUR_NEAR + 1);
+  return Math.max(0, line - floor);
+}
+
+/** Taking the peak as the nth partial of a note, the second strongest of that note's other partials, for the n that gives the most. */
+function strongestRelatedLine(spectrum: Float64Array, frequency: number, binWidth: number): number {
+  // For each n, the second strongest of the other partials: a series counts only with two of them.
+  let strongestRelated = 0;
+  for (let n = 1; n <= MAX_PARTIAL; n++) {
+    const f0 = frequency / n;
+    if (f0 < 40) break;
+    let first = 0;
+    let second = 0;
+    for (let m = 1; m <= n + PARTIALS_PAST; m++) {
+      if (m === n || Math.abs(m * f0 - frequency) < NEIGHBOUR_FAR * binWidth) continue;
+      const v = lineAt(spectrum, m * f0, binWidth);
+      if (v > first) {
+        second = first;
+        first = v;
+      } else if (v > second) second = v;
+    }
+    strongestRelated = Math.max(strongestRelated, second);
+  }
+  return strongestRelated;
 }
 
 /**
@@ -129,51 +176,24 @@ export function findPeaks(spectrum: Float64Array, options: PeakOptions): Spectra
     }
 
     const frequency = (k + offset) * binWidth;
-    // How far a related line rises over the floor around it, or 0 when there is no line there.
-    const lineAt = (hz: number): number => {
-      const centre = Math.round(hz / binWidth);
-      // Need room either side for both the line and the floor around it.
-      if (centre - NEIGHBOUR_FAR < 1 || centre + NEIGHBOUR_FAR > bins - 1) return 0;
-      // A related line must be a peak of its own. Taking the largest of three bins also picked up the
-      // skirt of an unrelated strong note a couple of bins away, which hid a real ring from the test.
-      let line = 0;
-      for (let d = -1; d <= 1; d++) {
-        const v = spectrum[centre + d] as number;
-        if (v >= (spectrum[centre + d - 1] as number) && v >= (spectrum[centre + d + 1] as number)) line = Math.max(line, v);
-      }
-      let floor = 0;
-      for (let d = NEIGHBOUR_NEAR; d <= NEIGHBOUR_FAR; d++) floor += (spectrum[centre - d] as number) + (spectrum[centre + d] as number);
-      floor /= 2 * (NEIGHBOUR_FAR - NEIGHBOUR_NEAR + 1);
-      return Math.max(0, line - floor);
-    };
-    // For each n, the second strongest of the other partials: a series counts only with two of them.
-    let strongestRelated = 0;
-    for (let n = 1; n <= MAX_PARTIAL; n++) {
-      const f0 = frequency / n;
-      if (f0 < 40) break;
-      let first = 0;
-      let second = 0;
-      for (let m = 1; m <= n + PARTIALS_PAST; m++) {
-        if (m === n || Math.abs(m * f0 - frequency) < NEIGHBOUR_FAR * binWidth) continue;
-        const v = lineAt(m * f0);
-        if (v > first) {
-          second = first;
-          first = v;
-        } else if (v > second) second = v;
-      }
-      strongestRelated = Math.max(strongestRelated, second);
-    }
-
     peaks.push({
       bin: k,
       frequency,
       levelDb: 10 * Math.log10(lobe + TINY),
       peakToAverageDb: ratioDb(p, average),
       peakToNeighbourDb: ratioDb(p, neighbourSum / neighbourCount),
-      peakToHarmonicDb: ratioDb(p, strongestRelated),
+      peakToHarmonicDb: Number.NaN,
     });
   }
 
   peaks.sort((x, y) => y.levelDb - x.levelDb);
-  return peaks.slice(0, maxPeaks);
+  const kept = peaks.slice(0, maxPeaks);
+  // The harmonic test is by far the costliest part, so it runs only on the peaks that are returned, and
+  // only on those that could still be called (it cost 8% of the whole pipeline's time on every peak).
+  const gate = options.harmonicsOnlyAbove;
+  for (const peak of kept) {
+    if (gate && (peak.peakToNeighbourDb < gate.neighbourDb || peak.peakToAverageDb < gate.averageDb)) continue;
+    peak.peakToHarmonicDb = ratioDb(spectrum[peak.bin] as number, strongestRelatedLine(spectrum, peak.frequency, binWidth));
+  }
+  return kept;
 }
