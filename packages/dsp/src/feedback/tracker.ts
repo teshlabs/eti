@@ -115,11 +115,15 @@ const QUICK_NET_RISE_DB = 12;
 const BUILDING_RISE_DB = 1.5;
 
 
+/** The tracker's default bars a peak must clear, shared with the peak finder so it skips work on peaks that cannot pass. */
+export const DEFAULT_MIN_PEAK_TO_NEIGHBOUR_DB = 20;
+export const DEFAULT_MIN_PEAK_TO_AVERAGE_DB = 12;
+
 export function createFeedbackTracker(options: FeedbackTrackerOptions): FeedbackTracker {
   const dt = options.frameIntervalSeconds;
   if (!(dt > 0) || !(options.binWidthHz > 0)) throw new RangeError("frameIntervalSeconds and binWidthHz must be positive");
-  const minPnpr = options.minPeakToNeighbourDb ?? 20;
-  const minPapr = options.minPeakToAverageDb ?? 12;
+  const minPnpr = options.minPeakToNeighbourDb ?? DEFAULT_MIN_PEAK_TO_NEIGHBOUR_DB;
+  const minPapr = options.minPeakToAverageDb ?? DEFAULT_MIN_PEAK_TO_AVERAGE_DB;
   const minPhpr = options.minPeakToHarmonicDb ?? 20;
   const persistFrames = Math.max(1, Math.round((options.persistenceSeconds ?? 0.2) / dt));
   const windowFrames = Math.max(3, Math.round((options.growthWindowSeconds ?? 0.4) / dt));
@@ -251,7 +255,7 @@ export function createFeedbackTracker(options: FeedbackTrackerOptions): Feedback
         (p) =>
           p.peakToNeighbourDb >= minPnpr &&
           p.peakToAverageDb >= minPapr &&
-p.peakToHarmonicDb >= minPhpr,
+          p.peakToHarmonicDb >= minPhpr,
       );
 
       const matched = new Set<Track>();

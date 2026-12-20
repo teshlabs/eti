@@ -159,3 +159,29 @@ describe("findPeaks selection", () => {
     expect(findPeaks(new Float64Array(N / 2 + 1), { sampleRate: SR })).toEqual([]);
   });
 });
+
+describe("findPeaks harmonicsOnlyAbove", () => {
+  const gate = { neighbourDb: 20, averageDb: 12 };
+
+  it("measures a tone that clears the bars exactly as without the gate", () => {
+    const x = mix(tone(1000, 0.3), tone(2000, 0.15), tone(3000, 0.07), pinkNoise({ sampleRate: SR, durationSeconds: 0.5, rms: 0.01 }));
+    const s = spectrumOf(x);
+    const plain = findPeaks(s, { sampleRate: SR });
+    const gated = findPeaks(s, { sampleRate: SR, harmonicsOnlyAbove: gate });
+    expect(gated.map((p) => p.bin)).toEqual(plain.map((p) => p.bin));
+    for (let i = 0; i < plain.length; i++) {
+      const p = plain[i] as (typeof plain)[number];
+      const g = gated[i] as (typeof gated)[number];
+      if (p.peakToNeighbourDb >= gate.neighbourDb && p.peakToAverageDb >= gate.averageDb) expect(g.peakToHarmonicDb).toBe(p.peakToHarmonicDb);
+      else expect(g.peakToHarmonicDb).toBeNaN();
+    }
+    expect(gated[0]?.peakToHarmonicDb).not.toBeNaN();
+  });
+
+  it("skips the harmonic figure on noise peaks that cannot pass", () => {
+    const x = pinkNoise({ sampleRate: SR, durationSeconds: 1, rms: 0.1 });
+    const peaks = findPeaks(spectrumOf(x), { sampleRate: SR, harmonicsOnlyAbove: gate });
+    expect(peaks.length).toBeGreaterThan(0);
+    for (const p of peaks) expect(p.peakToHarmonicDb).toBeNaN();
+  });
+});
