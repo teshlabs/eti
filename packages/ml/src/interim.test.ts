@@ -36,6 +36,16 @@ describe("moments from class scores", () => {
   it("hears worship in slow singing with keys and no drums", () => {
     expect(top(scores({ Singing: 0.6, Piano: 0.4, Music: 0.8 }), rhythm({ tempoBpm: 70 }))).toBe("worship");
   });
+  it("lets how driving the music sounds decide praise against worship, whatever the tempo reads", () => {
+    // Worship with the drums still in at 120 on the tempo reading, and a melody that fills the low counts:
+    // the old rule called this praise (Daniel, 19 Dec 2026). Mellow moods over seconds say worship.
+    const band = scores({ Singing: 0.6, "Drum kit": 0.4, Piano: 0.3, Music: 0.8 });
+    const busy = rhythm({ tempoBpm: 120, tempoStrength: 0.4, lowOnsetsPerSecond: 6 });
+    expect(topMoment(scoreMoments(band, busy)).moment).toBe("praise");
+    expect(topMoment(scoreMoments(band, busy, 0.15)).moment).toBe("worship");
+    // A slow-reading pulse with the whole band pushing is still praise.
+    expect(topMoment(scoreMoments(band, rhythm({ tempoBpm: 70, tempoStrength: 0.5 }), 0.9)).moment).toBe("praise");
+  });
   it("hears a choir when the choir class is strong and the pulse is slow", () => {
     expect(top(scores({ Choir: 0.8, Singing: 0.7, Music: 0.7 }), rhythm())).toBe("choir");
   });
