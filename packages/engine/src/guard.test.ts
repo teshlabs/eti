@@ -58,6 +58,26 @@ describe("listen guard: clipping", () => {
     expect(first?.confidence).toBeLessThanOrEqual(0.3);
   });
 
+  it("keeps measuring when only the loudest peaks touch the ceiling, as in a loud church", () => {
+    // Loud room sound with a drum hit twice a second whose peak sits on the ceiling for 3 ms: real
+    // in a loud hall heard from a seat, and the level and spectrum still read true.
+    const x = bed(4, 0.2);
+    for (let at = SR / 4; at < x.length; at += SR / 2) for (let i = 0; i < 0.003 * SR; i++) x[at + i] = 1;
+    const reports = run(x);
+    expect(reports.some((r) => r.issues.includes("clipping"))).toBe(false);
+    const late = reports.filter((r) => r.t > 1.5);
+    expect(late.every((r) => (r.clipFraction ?? 0) > 0 && (r.clipFraction ?? 0) < 0.01)).toBe(true);
+    // A little less sure, never stopped.
+    expect(Math.min(...late.map((r) => r.confidence))).toBeGreaterThanOrEqual(0.85);
+  });
+
+  it("calls sustained overload clipping, as when someone sings into the microphone", () => {
+    // A voice into the mic from a few centimetres: on the ceiling for a large share of every cycle.
+    const reports = run(sine({ sampleRate: SR, durationSeconds: 2, frequency: 220, amplitude: 1.5 }).map((v) => Math.max(-1, Math.min(1, v))));
+    expect(reports.filter((r) => r.t > 0.05).every((r) => r.issues.includes("clipping"))).toBe(true);
+    expect(reports.filter((r) => r.t > 0.6).every((r) => (r.clipFraction ?? 0) > 0.3)).toBe(true);
+  });
+
   it("holds the flag for a second after the clipping stops, then clears", () => {
     const reports = run(concat(clipped(), bed(3)));
     expect(issuesAt(reports, 1.5)).toContain("clipping");
