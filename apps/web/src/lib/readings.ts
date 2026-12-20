@@ -1,4 +1,4 @@
-import type { AnalysisFrame, Card, ClarityReading, GuardIssue, ZoneReading } from "@eti/engine";
+import type { AnalysisFrame, Card, ClarityReading, GuardIssue, ListeningQuality, ZoneReading } from "@eti/engine";
 import { METRICS, getProblem } from "@eti/knowledge";
 
 /**
@@ -43,6 +43,8 @@ export interface ReadingsInput {
   moment: { label: string; how: string } | null;
   /** One line about the microphone path, already in words ("48 kHz, one channel, phone processing off"). */
   microphone: string | null;
+  /** The listening-quality meter's figure and its causes. When absent, the figure falls back to the guard's confidence. */
+  quality?: ListeningQuality | null;
 }
 
 const one = (v: number): string => v.toFixed(1);
@@ -211,15 +213,30 @@ function listeningGroup(input: ReadingsInput): ReadingGroup {
   const { frame } = input;
   const rows: Reading[] = [];
   if (input.moment) rows.push({ label: "What is happening", value: input.moment.label, detail: input.moment.how });
-  const issues = frame.guard.issues.map((i) => ISSUE_WORDS[i]);
-  // Light peaks on the ceiling are not overload, but they are why the figure is under 100%, so say so.
-  if (!frame.guard.issues.includes("clipping") && (frame.guard.clipFraction ?? 0) > 0) issues.push("the loudest peaks reach the top of the phone's range, so levels may read a little low");
-  rows.push({
-    label: "Listening quality",
-    value: `${Math.round(frame.guard.confidence * 100)}%`,
-    ...(issues.length > 0 ? { detail: `Lower because ${issues.join(" and ")}.` } : {}),
-    tone: frame.guard.confidence < 0.5 ? "off" : "plain",
-  });
+  if (input.quality) {
+    const { score, reasons } = input.quality;
+    // The two largest causes, each with the share it takes off, so the figure is explained rather than asserted.
+    const detail = reasons
+      .slice(0, 2)
+      .map((r) => `Down ${Math.max(1, Math.round(r.penalty * 100))}%: ${r.words}`)
+      .join(" ");
+    rows.push({
+      label: "Listening quality",
+      value: `${Math.round(score * 100)}%`,
+      ...(detail ? { detail } : {}),
+      tone: score < 0.5 ? "off" : "plain",
+    });
+  } else {
+    const issues = frame.guard.issues.map((i) => ISSUE_WORDS[i]);
+    // Light peaks on the ceiling are not overload, but they are why the figure is under 100%, so say so.
+    if (!frame.guard.issues.includes("clipping") && (frame.guard.clipFraction ?? 0) > 0) issues.push("the loudest peaks reach the top of the phone's range, so levels may read a little low");
+    rows.push({
+      label: "Listening quality",
+      value: `${Math.round(frame.guard.confidence * 100)}%`,
+      ...(issues.length > 0 ? { detail: `Lower because ${issues.join(" and ")}.` } : {}),
+      tone: frame.guard.confidence < 0.5 ? "off" : "plain",
+    });
+  }
   if (input.microphone) rows.push({ label: "Microphone", value: input.microphone });
   return { id: "listening", title: "Listening", rows };
 }
