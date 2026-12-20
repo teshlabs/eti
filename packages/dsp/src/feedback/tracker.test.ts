@@ -56,6 +56,14 @@ describe("feedback tracker", () => {
     expect(first?.tones[0]?.growthDbPerSecond).toBeGreaterThan(10);
   });
 
+  it("warns of a tone climbing slowly and steadily before it rings, and not of a steady one", () => {
+    const climbing = run(make(), 2, (t) => -40 + 4 * t);
+    expect(climbing.at(-1)?.tones[0]?.building).toBe(true);
+    expect(climbing.some((r) => r.status === "ringing")).toBe(false);
+    const steady = run(make(), 2, () => -30);
+    expect(steady.some((r) => r.tones[0]?.building)).toBe(false);
+  });
+
   it("does not call slow drift in level ringing", () => {
     expect(run(make(), 10, (t) => -30 + 1 * t).some((r) => r.status === "ringing")).toBe(false);
   });
