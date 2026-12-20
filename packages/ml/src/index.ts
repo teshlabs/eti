@@ -21,6 +21,8 @@ export type { DepthBars, Evidence, Fused, Platt, Source, Weights } from "./fusio
 export { HEAD_NEEDS_SUPPORT, createFusedReader, headProbabilities, readFused, readHeaded, rulesCalibration, rulesSupport, withMusic } from "./live-fusion";
 export type { FusionEntry, HeadWeights, LiveCalibration } from "./live-fusion";
 export * from "./head-mlp";
+export { parseRealRules, withRealRules } from "./real-rules";
+export type { RealRules } from "./real-rules";
 export { talkingDrumGlide, withPhysics } from "./physics";
 export type { PhysicsEvidence } from "./physics";
 export { ACTIVITY_FRAMES, ACTIVITY_WORDS, MUSIC_OFF, MUSIC_ON, SPEECH_OFF, SPEECH_ON, createActivityGate, gateFrame } from "./activity";

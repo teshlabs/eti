@@ -12,6 +12,8 @@ import {
   EFFICIENTAT_WINDOW,
   EMBEDDING_SIZE,
   parseMlpHead,
+  parseRealRules,
+  withRealRules,
   type InstrumentFrame,
   type InstrumentReading,
   type LiveCalibration,
@@ -19,6 +21,7 @@ import {
   type MlpHead,
   type MlpHeadMeta,
   type OrtLike,
+  type RealRules,
   type RhythmFeatures,
   type SecondEar,
 } from "@eti/ml";
@@ -42,6 +45,11 @@ export interface MlInit {
    * the second ear, its "-yamnet" twin for YAMNet. Missing or mismatched: the round 3 reading, unchanged.
    */
   musicHeadUrl?: string;
+  /**
+   * Round 5: entries handed from the trained head to YAMNet's own classes, at bars measured on real songs
+   * through a church (real-rules.json). Missing or broken: round 3, unchanged.
+   */
+  rulesUrl?: string;
 }
 
 /** What the page needs from one result. The 521 scores and the embedding stay in the worker. */
@@ -127,7 +135,18 @@ async function timeBothEars(infer: (patches: Float32Array, count: number) => Pro
   return times;
 }
 
-async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl, fallbackHeadUrl, musicHeadUrl }: MlInit): Promise<void> {
+/** Like the calibration, optional: any failure leaves round 3 as it is. */
+async function loadRealRules(url: string | undefined): Promise<RealRules | null> {
+  if (!url) return null;
+  try {
+    const response = await fetch(url);
+    return response.ok ? parseRealRules(await response.json()) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl, fallbackHeadUrl, musicHeadUrl, rulesUrl }: MlInit): Promise<void> {
   try {
     ort.env.wasm.wasmPaths = { wasm: wasmUrl };
     // One thread: the page is not cross-origin isolated, and the model is small enough for it.
@@ -136,7 +155,7 @@ async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl, fall
     if (!response.ok) throw new Error(`The recognition model could not be loaded (${response.status}).`);
     const model = new Uint8Array(await response.arrayBuffer());
     const runner = await createYamnetRunner(ort as unknown as OrtLike, model);
-    const calibration = await loadCalibration(calibrationUrl);
+    let calibration = await loadCalibration(calibrationUrl);
     let head = calibration ? await loadHead(headUrl) : undefined;
     const deviceMemory = (self.navigator as Navigator & { deviceMemory?: number }).deviceMemory;
     let secondEar = head && headUrl && (head.meta.ear === "yamnet" || memoryAllowsSecondEar(deviceMemory)) ? await loadSecondEar(head, headUrl) : undefined;
@@ -154,6 +173,12 @@ async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl, fall
     const musicUrl = musicHeadUrl && calibration ? musicHeadFor(musicHeadUrl, ear) : undefined;
     const loadedMusic = musicUrl ? await loadHead(musicUrl) : undefined;
     const music = loadedMusic && loadedMusic.meta.ear === ear && (loadedMusic.meta.takes?.length ?? 0) > 0 ? loadedMusic : undefined;
+    const realRules = calibration ? await loadRealRules(rulesUrl) : null;
+    if (calibration && realRules) {
+      const applied = withRealRules(calibration, head, realRules);
+      calibration = applied.calibration;
+      head = applied.head;
+    }
     const recogniser = createRecogniser({
       inputRate,
       infer: runner.infer,

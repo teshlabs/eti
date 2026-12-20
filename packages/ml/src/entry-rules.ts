@@ -55,7 +55,8 @@ const INSTRUMENT_RULES: readonly Rule[] = [
 
 /** Family-level rules: what the model hears when it cannot say which instrument. Used only when no instrument below it is claimed. */
 const FAMILY_RULES: readonly (Rule & { family: FamilyId })[] = [
-  { id: "keys", family: "keys", classes: ["Keyboard (musical)", "Synthesizer", "Piano", "Electric piano", "Organ"], presentAt: 0.3 },
+  // Keys is the keyboard player, whatever sound it makes: piano, electric piano, organ, synth or harpsichord.
+  { id: "keys", family: "keys", classes: ["Keyboard (musical)", "Synthesizer", "Piano", "Electric piano", "Organ", "Electronic organ", "Hammond organ", "Harpsichord"], presentAt: 0.3 },
   { id: "guitars", family: "guitars", classes: ["Guitar", "Acoustic guitar", "Electric guitar", "Plucked string instrument"], presentAt: 0.3 },
   { id: "drums", family: "drums", classes: ["Drum kit", "Drum", "Snare drum", "Bass drum", "Hi-hat", "Cymbal", "Drum roll", "Drum machine"], presentAt: 0.25 },
   { id: "percussion", family: "percussion", classes: ["Percussion", "Rattle", "Rattle (instrument)", "Timpani", "Mallet percussion", "Tambourine", "Maraca", "Tabla", "Cowbell", "Gong", "Steelpan"], presentAt: 0.3 },
