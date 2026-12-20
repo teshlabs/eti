@@ -1551,6 +1551,25 @@
    }
   },
   {
+   "id": "backing-vocals-buried",
+   "name": "Backing vocals are buried",
+   "family": "voices",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "causes": [
+    "The backing singers' channels are too low under the lead"
+   ],
+   "fixes": [
+    "channel.fader up 2 dB (Bring the backing singers up together until you hear the harmony, with the lead still on top.)"
+   ],
+   "words": {
+    "symptom": "The harmony singers cannot be heard",
+    "why": "The backing singers are set too low under the lead.",
+    "means": "The song sounds like one voice and the band.",
+    "careful": "Keep the lead voice on top; backing voices support it."
+   }
+  },
+  {
    "id": "choir-unclear",
    "name": "The choir is unclear",
    "family": "voices",
@@ -1571,6 +1590,25 @@
     "why": "The choir mics pick up mud, so the words blur.",
     "means": "The choir sounds like a wash. You hear the volume but not the words.",
     "careful": "Cut a little at a time. A choir needs to keep its fullness."
+   }
+  },
+  {
+   "id": "headset-mic-placement",
+   "name": "Headset mic in the wrong place",
+   "family": "voices",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "causes": [
+    "The headset sits on the cheek, too far from the corner of the mouth"
+   ],
+   "fixes": [
+    "physical.mic_position move closer (Before the service, set the headset tip at the corner of the mouth, about a finger's width away, out of the breath.)"
+   ],
+   "words": {
+    "symptom": "The pastor sounds thin and feedback comes early",
+    "why": "The headset mic has slipped back, away from the mouth.",
+    "means": "The channel needs more gain, which brings room noise and feedback with it.",
+    "careful": "Fix it before the service or between parts, never in the middle of the sermon."
    }
   },
   {
@@ -2117,6 +2155,44 @@
    }
   },
   {
+   "id": "rear-speakers-not-delayed",
+   "name": "Rear speakers out of time",
+   "family": "room",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "causes": [
+    "The speakers further back play before the sound from the front arrives"
+   ],
+   "fixes": [
+    "physical.speaker check (Set a delay on the rear speakers of about 3 ms for every metre they stand behind the front speakers.)"
+   ],
+   "words": {
+    "symptom": "Words smear in the back rows",
+    "why": "Rear speakers play before the front sound reaches those seats.",
+    "means": "People at the back hear every word twice, a little apart.",
+    "careful": "Set the delay once with someone sitting at the back, then leave it."
+   }
+  },
+  {
+   "id": "stage-monitors-too-loud",
+   "name": "Stage monitors too loud",
+   "family": "room",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "causes": [
+    "The monitor mixes are louder than the band needs"
+   ],
+   "fixes": [
+    "channel.monitor_send down 3 dB (Turn the loudest monitor mix down a little and ask the band what they truly need to hear.)"
+   ],
+   "words": {
+    "symptom": "The stage is louder than it needs to be",
+    "why": "Stage monitors spill back into the room as muddy low-mids.",
+    "means": "The front rows hear the stage more than the main speakers, and the whole room sounds less clear.",
+    "careful": "Change monitors only between songs, and tell the band before you do."
+   }
+  },
+  {
    "id": "too-much-echo-for-speech",
    "name": "Too much echo for speech",
    "family": "room",
@@ -2135,6 +2211,25 @@
     "why": "Sound bounces round the room and arrives late, which smears the words.",
     "means": "After each word the room keeps talking for a moment, so the sentences run together.",
     "careful": "Louder makes echo worse. Aim the speakers at the people, not the walls, and keep the pastor close to the mic."
+   }
+  },
+  {
+   "id": "gain-structure-wrong",
+   "name": "Gain set too low at the mixer",
+   "family": "system",
+   "status": "draft-needs-daniel-review",
+   "measurable": false,
+   "causes": [
+    "The input gain is low and the fader is pushed far up to make up for it"
+   ],
+   "fixes": [
+    "channel.gain up 3 dB (With the fader at 0, raise the gain until the loudest speaking or singing reaches about two-thirds up the channel meter.)"
+   ],
+   "words": {
+    "symptom": "Faders are high but the sound is thin and hissy",
+    "why": "The input gain is too low, so faders make up the level.",
+    "means": "Hiss rises with the voice, and the mixer runs out of room to go louder.",
+    "careful": "Change gain only when that person is not speaking or singing, or bring the fader down first."
    }
   },
   {

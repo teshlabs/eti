@@ -1,0 +1,30 @@
+id: backing-vocals-buried
+name: Backing vocals are buried
+family: voices
+status: draft-needs-daniel-review
+measurable: false
+unmeasured_reason: "In a full band one phone cannot yet hear each backing singer apart from the lead voice. Etí does not measure it, so it never gives this advice by itself."
+detect:
+  all:
+    - { metric: balance.backing_off_db, lt: -3 }
+  confidence_min: 0.6
+severity:
+  base: 1
+causes:
+  - id: backing-low
+    label: The backing singers' channels are too low under the lead
+fixes:
+  backing-low:
+    - { control: channel.fader, channel_of: backing, action: up, amount_db: 2, hint: "Bring the backing singers up together until you hear the harmony, with the lead still on top." }
+avoid:
+  - { control: channel.fader, channel_of: main-voice, action: down }
+verify:
+  metric: balance.backing_off_db
+  expect: rise
+  by: 1
+words:
+  symptom: "The harmony singers cannot be heard"
+  why: "The backing singers are set too low under the lead."
+  means: "The song sounds like one voice and the band."
+  matters: "Harmony fills out worship and helps the congregation find the tune."
+  careful: "Keep the lead voice on top; backing voices support it."

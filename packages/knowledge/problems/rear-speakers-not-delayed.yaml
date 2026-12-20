@@ -1,0 +1,31 @@
+id: rear-speakers-not-delayed
+name: Rear speakers out of time
+family: room
+status: draft-needs-daniel-review
+measurable: false
+unmeasured_reason: "Telling the main and rear speakers apart needs a test signal from each in turn. A two-position soundcheck is listed in docs/later.md. ProSoundWeb lists undelayed rear speakers among common church system problems."
+detect:
+  all:
+    - { metric: room.rt60_s, gt: 1.6 }
+  confidence_min: 0.6
+severity:
+  base: 2
+causes:
+  - id: no-delay
+    label: The speakers further back play before the sound from the front arrives
+fixes:
+  no-delay:
+    - { control: physical.speaker, action: check, hint: "Set a delay on the rear speakers of about 3 ms for every metre they stand behind the front speakers." }
+avoid:
+  - { control: main.fader, action: up }
+verify:
+  metric: speech.clarity_gap_db
+  expect: rise
+  by: 1
+  note: "The echo figure is measured only at soundcheck; speech standing clearer over its own smear stands in, since a rear speaker in time smears words less."
+words:
+  symptom: "Words smear in the back rows"
+  why: "Rear speakers play before the front sound reaches those seats."
+  means: "People at the back hear every word twice, a little apart."
+  matters: "The smear makes preaching hard to follow."
+  careful: "Set the delay once with someone sitting at the back, then leave it."

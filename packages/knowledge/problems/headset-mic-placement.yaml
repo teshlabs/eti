@@ -1,0 +1,31 @@
+id: headset-mic-placement
+name: Headset mic in the wrong place
+family: voices
+status: draft-needs-daniel-review
+measurable: false
+unmeasured_reason: "A thin or rising voice has other causes too, and the phone cannot see the mic. Church production guides name headset placement as a common cause of thin speech and early feedback."
+detect:
+  all:
+    - { metric: zone.body.dev_db, lt: -4 }
+  confidence_min: 0.6
+severity:
+  base: 2
+causes:
+  - id: headset-far
+    label: The headset sits on the cheek, too far from the corner of the mouth
+fixes:
+  headset-far:
+    - { control: physical.mic_position, action: move_closer, hint: "Before the service, set the headset tip at the corner of the mouth, about a finger's width away, out of the breath." }
+avoid:
+  - { control: channel.gain, channel_of: main-voice, action: up }
+verify:
+  metric: zone.body.dev_db
+  expect: rise
+  by: 1
+  note: "A mic closer to the mouth gives more body and needs less gain; the body band stands in."
+words:
+  symptom: "The pastor sounds thin and feedback comes early"
+  why: "The headset mic has slipped back, away from the mouth."
+  means: "The channel needs more gain, which brings room noise and feedback with it."
+  matters: "A well placed headset gives a full voice at a safe level."
+  careful: "Fix it before the service or between parts, never in the middle of the sermon."
