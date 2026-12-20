@@ -6,6 +6,8 @@ export { createRhythmTracker } from "./rhythm";
 export type { RhythmFeatures, RhythmTracker } from "./rhythm";
 export { YAMNET_CLASSES, classIndex, classIndices, groupScore } from "./classes";
 export { INSTRUMENTS, MOMENTS, MOMENT_WORDS, readInstruments, scoreMoments, topMoment } from "./interim";
+export { DRIVE_CENTRE, createDriveTracker, driveFromMoods } from "./drive";
+export type { DriveTracker } from "./drive";
 export type { Instrument, InstrumentReading, Moment, MomentScores } from "./interim";
 export { CLASS_COUNT, EMBEDDING_SIZE, createRecogniser } from "./recognise";
 export type { Infer, RecogFrame, Recogniser, RecogniserOptions, SecondEar } from "./recognise";
