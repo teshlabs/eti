@@ -21,17 +21,25 @@ export interface Recognition {
  * Which instrument reading runs. "round4" lays the music head (trained on real recorded songs) over
  * round 3, for the entries it measured better on; it needs music-head.json beside the church head, and
  * without that file it is exactly round 3. "round3" adds the head trained on Etí Church Bench;
- * "round2" is the earlier reading, kept whole as the fallback. Set `eti.recogniser` to "round3" or
- * "round2" in storage to go back without a new build; any failure to load a file also falls back.
+ * "round2" is the earlier reading, kept whole as the fallback. Set `eti.recogniser` to "round4", "round3"
+ * or "round2" in storage to switch without a new build; any failure to load a file also falls back.
  */
 export type RecogniserChoice = "round2" | "round3" | "round4";
+
+/**
+ * Round 3 is the default again. Measured on 73 real recordings of one sound alone (a singer, piano, keys,
+ * bass, drums, a crowd), the round 4 music head named horns, woodwind or strings that were not there on
+ * 58% to 68% of them, against 11% to 29% for round 3 (tools/replay phantom-eval, 19 Dec 2026), which is
+ * the "instruments that are not playing" Daniel heard in worship. Round 4 stays one setting away.
+ */
+export const DEFAULT_RECOGNISER: RecogniserChoice = "round3";
 
 export function recogniserChoice(storage: Pick<Storage, "getItem"> | null): RecogniserChoice {
   try {
     const stored = storage?.getItem("eti.recogniser");
-    return stored === "round2" || stored === "round3" ? stored : "round4";
+    return stored === "round2" || stored === "round3" || stored === "round4" ? stored : DEFAULT_RECOGNISER;
   } catch {
-    return "round4";
+    return DEFAULT_RECOGNISER;
   }
 }
 

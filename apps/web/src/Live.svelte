@@ -18,7 +18,8 @@
     roomLevel,
   } from "./lib/live";
   import { TOLERANCE_DB, toneView } from "./lib/tone";
-  import { answerFor, feedbackWatchWord, bandLines, numbersHeading, readingsWait, rtaView, tilesFor, type Tile } from "./lib/answer";
+  import { answerFor, feedbackWatchWord, bandLines, numbersHeading, readingsWait, rtaView, tilesFor, type Answer, type Tile } from "./lib/answer";
+  import { createSteady, type Steady } from "./lib/steady-words";
   import { formatHz, readingGroups } from "./lib/readings";
   import Readings from "./Readings.svelte";
   import Learn from "./Learn.svelte";
@@ -279,8 +280,25 @@
   );
 
   const judged = $derived(frame && extraIssues.length > 0 ? { ...frame, guard: { ...frame.guard, issues: [...frame.guard.issues, ...extraIssues.filter((i) => !frame.guard.issues.includes(i))], confidence: Math.min(frame.guard.confidence, 0.2) } } : frame);
-  const answer = $derived(answerFor({ frame: judged, decision, level, moment: moment?.moment ?? null, programPresent }));
-  const tiles = $derived(tilesFor({ programPresent, frame, decision, level, moment: moment?.moment ?? null, boom: tone?.zones[0] ?? null, toleranceDb: TOLERANCE_DB, balance: { taught: balance !== null, reading: advisor.balanceReading() }, clarity: { hasRoom: room?.summary != null, reading: clarity } }));
+  // The screen's words hold steady: a new answer, tile verdict or level sentence shows once it has held for
+  // a few seconds. Feedback and a fix the decision layer has already waited for show at once.
+  const ANSWER_HOLD_SECONDS = 4;
+  const TILE_HOLD_SECONDS = 5;
+  const steadyAnswer = createSteady<Answer>({ key: (a) => `${a.kind}|${a.text}`, holdSeconds: ANSWER_HOLD_SECONDS, urgent: (a) => a.kind === "feedback" || a.kind === "fix" || (a.kind === "result" && a.act) });
+  const steadyTiles = new Map<Tile["id"], Steady<Tile>>();
+  const steadyTile = (t: Tile): Tile => {
+    let s = steadyTiles.get(t.id);
+    if (!s) steadyTiles.set(t.id, (s = createSteady<Tile>({ key: (x) => `${x.state}|${x.word}`, holdSeconds: TILE_HOLD_SECONDS })));
+    return s.update(now(), t);
+  };
+  const steadyWord = createSteady<string | null>({ key: (w) => w ?? "", holdSeconds: TILE_HOLD_SECONDS });
+  const steadyConfidence = createSteady<string | null>({ key: (w) => w ?? "", holdSeconds: TILE_HOLD_SECONDS });
+  const shownWord = $derived(steadyWord.update(now(), word));
+  const shownConfidence = $derived(steadyConfidence.update(now(), confidence));
+  const steadyNote = createSteady<string | null>({ key: (w) => w ?? "", holdSeconds: TILE_HOLD_SECONDS });
+  const shownNote = $derived(steadyNote.update(now(), note));
+  const answer = $derived(steadyAnswer.update(now(), answerFor({ frame: judged, decision, level, moment: moment?.moment ?? null, programPresent })));
+  const tiles = $derived(tilesFor({ programPresent, frame, decision, level, moment: moment?.moment ?? null, boom: tone?.zones[0] ?? null, toleranceDb: TOLERANCE_DB, balance: { taught: balance !== null, reading: advisor.balanceReading() }, clarity: { hasRoom: room?.summary != null, reading: clarity } }).map(steadyTile));
   const waiting = $derived(readingsWait(frame, decision));
   const front = $derived(fixes.find((f) => f.kind === "active") ?? fixes[0] ?? null);
   const waitingCount = $derived(fixes.filter((f) => f.kind === "waiting").length);
@@ -542,7 +560,7 @@
     {#if openTile === "loud" || (openTile && programPresent)}
       <section class="detail" aria-live="polite">
         {#if openTile === "loud"}
-          <p class="t-body">{word ?? "Waiting for sound."}</p>
+          <p class="t-body">{shownWord ?? "Waiting for sound."}</p>
           {#if level !== null}<p class="t-small dim engineer num">{Math.round(level)} dB(A) now</p>{/if}
         {:else if openTile === "words"}
           {#if clarity && clarity.word !== "Clear"}<p class="t-body">{clarityAdvice(clarity.cause, mainWord)}</p>{:else if clarity}<p class="t-body">People in the seats should follow the words.</p>{:else}<p class="t-body dim">Etí listens for a few phrases first.</p>{/if}
@@ -601,7 +619,7 @@
 <Sheet open={evidenceOpen} label="Why Etí says this" onclose={() => (evidenceOpen = false)}>
   <section class="numbers" aria-label="Numbers">
     <h2 class="t-card">{numbersHeading(programPresent)}</h2>
-    <p class="t-small dim">{note ?? (confidence ? `Etí's confidence is ${confidence.toLowerCase()}.` : "Etí has not heard enough yet.")}</p>
+    <p class="t-small dim">{shownNote ?? (shownConfidence ? `Etí's confidence is ${shownConfidence.toLowerCase()}.` : "Etí has not heard enough yet.")}</p>
     <Readings groups={readings} label={numbersHeading(programPresent)} />
     {#if rta}
       <svg width="100%" viewBox="0 0 350 110" role="img" aria-label="Third-octave curve against the target">

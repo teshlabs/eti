@@ -80,7 +80,11 @@ const QUIET_ENERGY = -3.5;
  * How much this frame looks like each moment, as shares that add up to 1. One frame is a
  * noisy view: the state tracker in the engine smooths these over seconds before anyone sees a word.
  */
-export function scoreMoments(scores: Float32Array, rhythm: RhythmFeatures): MomentScores {
+/**
+ * `drive`, from packages/ml/src/drive.ts, is how driving the music has sounded over the last seconds, 0 to 1.
+ * When given it decides fast against slow, praise against worship; without it the older tempo rule does.
+ */
+export function scoreMoments(scores: Float32Array, rhythm: RhythmFeatures, drive?: number): MomentScores {
   const speech = groupScore(scores, INDICES.speech);
   const singing = groupScore(scores, INDICES.singing);
   const choir = groupScore(scores, INDICES.choir);
@@ -98,9 +102,12 @@ export function scoreMoments(scores: Float32Array, rhythm: RhythmFeatures): Mome
   // not, because many worship songs keep the kit playing at 70 BPM (worship heard as praise, Daniel,
   // 19 Dec 2026). Without a clear tempo, dense low strikes or a strong kit stand in, less firmly.
   const tempoClear = rhythm.tempoBpm !== null && rhythm.tempoStrength >= 0.25;
-  const fast = tempoClear
-    ? Math.max(ramp(rhythm.tempoBpm ?? 0, 95, 115), ramp(rhythm.lowOnsetsPerSecond, 1.8, 2.8))
-    : Math.max(ramp(rhythm.lowOnsetsPerSecond, 1.2, 2.2), ramp(drums, 0.25, 0.5) * 0.6);
+  const fast =
+    drive !== undefined
+      ? drive
+      : tempoClear
+        ? Math.max(ramp(rhythm.tempoBpm ?? 0, 95, 115), ramp(rhythm.lowOnsetsPerSecond, 1.8, 2.8))
+        : Math.max(ramp(rhythm.lowOnsetsPerSecond, 1.2, 2.2), ramp(drums, 0.25, 0.5) * 0.6);
   const slow = 1 - fast;
   // A choir: the choir class, the a cappella class, or many sung voices with no band under them. Through
   // a phone speaker the choir class is weak, so voices with no band count too (a choir alone was heard

@@ -1,0 +1,29 @@
+id: bass-too-quiet
+name: The bass guitar is too quiet
+family: balance
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { metric: balance.bass_off_db, lt: -2 }
+  confidence_min: 0.6
+severity:
+  base: 1
+causes:
+  - id: bass-low
+    label: The bass guitar is turned down too far for the song
+fixes:
+  bass-low:
+    - { control: channel.fader, channel_of: bass, action: up, amount_db: 2 }
+avoid:
+  - { control: channel.fader, action: down }
+verify:
+  metric: balance.bass_off_db
+  expect: rise
+  by: 2
+words:
+  symptom: "The bass guitar is too quiet"
+  why: "The bass sits under the band, so the music has no floor."
+  means: "The song feels light and the groove is hard to follow."
+  matters: "The bass carries the groove the congregation moves to, above all in praise."
+  careful: "Bring it up a little. Too much makes the room boom."
