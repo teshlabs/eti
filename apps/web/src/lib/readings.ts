@@ -212,6 +212,8 @@ function listeningGroup(input: ReadingsInput): ReadingGroup {
   const rows: Reading[] = [];
   if (input.moment) rows.push({ label: "What is happening", value: input.moment.label, detail: input.moment.how });
   const issues = frame.guard.issues.map((i) => ISSUE_WORDS[i]);
+  // Light peaks on the ceiling are not overload, but they are why the figure is under 100%, so say so.
+  if (!frame.guard.issues.includes("clipping") && (frame.guard.clipFraction ?? 0) > 0) issues.push("the loudest peaks reach the top of the phone's range, so levels may read a little low");
   rows.push({
     label: "Listening quality",
     value: `${Math.round(frame.guard.confidence * 100)}%`,

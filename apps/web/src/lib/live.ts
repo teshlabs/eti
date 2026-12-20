@@ -20,7 +20,7 @@ export function confidenceWord(confidence: number): ConfidenceWord {
 }
 
 const ISSUE_TEXT: Record<AnalysisFrame["guard"]["issues"][number], string> = {
-  clipping: "The microphone is overloading. Move the phone further from the loud source.",
+  clipping: "The sound is overloading the phone's microphone, so levels may read low. Move the phone back from the speaker.",
   silent: "Etí hears almost nothing. Check the phone is not muted or blocked.",
   handling: "Something knocked or rubbed the phone. Holding it in your hand is fine.",
   covered: "Something may be covering the microphone. Clear it.",
