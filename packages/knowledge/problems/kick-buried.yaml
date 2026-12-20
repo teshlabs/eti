@@ -8,7 +8,7 @@ detect:
     - { instrument: kit, present: true }
     - { metric: lowend.kick_punch_db, lt: 4 }
     - { metric: lowend.kick_count, gt: 3 }
-    - { moment: [praise, worship, offering] }
+    - { moment: [praise, worship] }
     - { persists_s: 8 }
   confidence_min: 0.6
 severity:

@@ -5,11 +5,13 @@ import type { ServiceSnapshot } from "./service-log";
 /**
  * Services saved before the rework used "sermon" and "announcements". Daniel decided all
  * talking is one moment, "Speaking", so old data is mapped on read and never rewritten:
- * a church keeps what it saved, and it opens in the new words.
+ * a church keeps what it saved, and it opens in the new words. The same holds for "offering",
+ * removed on 20 Dec 2026: its music is a praise medley while people give, so it reads as Praise.
  */
 export function upgradeMoment(m: string | null): Moment | null {
   if (m === null) return null;
   if (m === "sermon" || m === "announcements") return "speaking";
+  if (m === "offering") return "praise";
   return (MOMENTS as readonly string[]).includes(m) ? (m as Moment) : null;
 }
 

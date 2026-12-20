@@ -36,8 +36,7 @@
        "praise",
        "worship",
        "choir",
-       "solo-keys",
-       "offering"
+       "solo-keys"
       ]
      }
     },
@@ -678,8 +677,7 @@
      {
       "moment": [
        "praise",
-       "worship",
-       "offering"
+       "worship"
       ]
      },
      {
@@ -901,8 +899,7 @@
        "praise",
        "worship",
        "choir",
-       "solo-keys",
-       "offering"
+       "solo-keys"
       ]
      },
      {

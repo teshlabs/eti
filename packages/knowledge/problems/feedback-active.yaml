@@ -15,7 +15,7 @@ causes:
     when: { moment: [speaking, prayer] }
   - id: vocal-mic-gain
     label: A vocal mic is turned up too far for the room
-    when: { moment: [praise, worship, choir, solo-keys, offering] }
+    when: { moment: [praise, worship, choir, solo-keys] }
   - id: room-ring
     label: The room rings at this pitch
 fixes:
