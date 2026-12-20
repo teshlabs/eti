@@ -1083,6 +1083,7 @@
         onBalanceLearned={(templates) => current && commit({ ...current, balance: templates })}
         onWrong={(entry) => void keepWrong(entry)}
         microphone={microphoneLine(report)}
+        processingOff={report?.processingOff ?? null}
         {showNumbers}
         onShowNumbers={setShowNumbers}
         venue={current?.venue ?? "church"}

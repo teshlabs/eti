@@ -174,6 +174,24 @@ describe("Show numbers", () => {
       { label: "Microphone", value: "48 kHz, one channel, phone processing off" },
     ]);
   });
+
+  it("shows the listening-quality meter's figure with its two largest causes and what each takes off", () => {
+    const quality = {
+      score: 0.62,
+      reasons: [
+        { id: "muffled" as const, penalty: 0.25, words: "The sound reaching the microphone is muffled." },
+        { id: "moving" as const, penalty: 0.1, words: "The phone is moving." },
+        { id: "peaks" as const, penalty: 0.03, words: "Peaks." },
+      ],
+    };
+    const row = readingGroups(input({ quality })).find((g) => g.id === "listening")!.rows[1];
+    expect(row).toEqual({ label: "Listening quality", value: "62%", detail: "Down 25%: The sound reaching the microphone is muffled. Down 10%: The phone is moving.", tone: "plain" });
+  });
+
+  it("shows a clean figure with no reasons when nothing takes anything off", () => {
+    const row = readingGroups(input({ quality: { score: 1, reasons: [] } })).find((g) => g.id === "listening")!.rows[1];
+    expect(row).toEqual({ label: "Listening quality", value: "100%", tone: "plain" });
+  });
 });
 
 describe("the microphone line", () => {
