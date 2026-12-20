@@ -5,6 +5,7 @@ import { createFusedReader, type LiveCalibration } from "./live-fusion";
 import type { MlpHead } from "./head-mlp";
 import type { InstrumentFrame } from "./instruments";
 import { talkingDrumGlide, withPhysics } from "./physics";
+import { createDriveTracker } from "./drive";
 import { readInstruments, scoreMoments, type InstrumentReading, type MomentScores } from "./interim";
 import { createRhythmTracker, type RhythmFeatures } from "./rhythm";
 import { createActivityGate, gateFrame, type ActivityReading } from "./activity";
@@ -28,6 +29,8 @@ export interface RecogFrame {
   /** The 1024-number summary the trained heads will use. */
   embedding: Float32Array;
   features: RhythmFeatures;
+  /** How driving the music has sounded over the last seconds, 0 (mellow) to 1 (driving). */
+  drive: number;
   instruments: InstrumentReading[];
   /** The same reading through the church instrument contract (instruments.ts). New screens read this. */
   instrumentFrame: InstrumentFrame;
@@ -150,6 +153,7 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
   let frames = 0;
   let busy: Promise<void> | null = null;
   let droppedCount = 0;
+  const driveTracker = createDriveTracker();
 
   function patch(): Float32Array {
     const out = new Float32Array(PATCH_FRAMES * MEL_BANDS);
@@ -167,15 +171,17 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
         const read = fused ? fused.read(s, other ?? embedding, timeSeconds) : readEntries(s, timeSeconds);
         const physical = audio ? withPhysics(read, { talkingDrum: talkingDrumGlide(audio, RATE) }, cutoff) : read;
         const activity = gate.next(s);
+        const drive = driveTracker.push(timeSeconds, s);
         const instrumentFrame = gated ? gateFrame(physical, activity) : physical;
         onFrame({
           timeSeconds,
           scores: s,
           embedding,
           features,
+          drive,
           instruments,
           instrumentFrame,
-          moment: scoreMoments(s, features),
+          moment: scoreMoments(s, features, drive),
           activity,
           inferMs: now() - started,
         });
@@ -217,6 +223,7 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
       resampler.reset();
       frontend.reset();
       rhythm.reset();
+      driveTracker.reset();
       fused?.reset();
       gate.reset();
       frames = 0;
