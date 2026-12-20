@@ -1,0 +1,29 @@
+id: keys-too-quiet
+name: The keys are too quiet
+family: balance
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { metric: balance.keys_off_db, lt: -2 }
+  confidence_min: 0.6
+severity:
+  base: 1
+causes:
+  - id: keys-low
+    label: The keyboard is turned down too far for the song
+fixes:
+  keys-low:
+    - { control: channel.fader, channel_of: keys, action: up, amount_db: 2 }
+avoid:
+  - { control: channel.fader, action: down }
+verify:
+  metric: balance.keys_off_db
+  expect: rise
+  by: 2
+words:
+  symptom: "The keyboard is too quiet"
+  why: "The keyboard sits under the band, so its chords hardly carry."
+  means: "The band sounds thin and the singers lose the chords they follow."
+  matters: "The keys hold the harmony together, above all in worship."
+  careful: "Bring it up a little at a time and leave the voice on top."
