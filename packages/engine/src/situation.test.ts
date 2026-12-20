@@ -86,11 +86,14 @@ describe("situation builder", () => {
     const ring = b.update(input(frame(1, { feedback: { timeSeconds: 1, status: "ringing", tones: [{ frequency: 2500, levelDb: -20, growthDbPerSecond: 12, ageSeconds: 1, state: "ringing" }] } })));
     expect(ring.flags["feedback.ringing"]).toBe(true);
     expect(ring.metrics["feedback.freq_hz"]).toBe(2500);
-    const watch = b.update(input(frame(2, { feedback: { timeSeconds: 2, status: "watching", tones: [{ frequency: 800, levelDb: -30, growthDbPerSecond: 3, ageSeconds: 1, state: "watching" }] } })));
+    const watch = b.update(input(frame(2, { feedback: { timeSeconds: 2, status: "watching", tones: [{ frequency: 800, levelDb: -30, growthDbPerSecond: 3, ageSeconds: 1, state: "watching", building: true }] } })));
     expect(watch.flags["feedback.building"]).toBe(true);
     expect(watch.flags["feedback.ringing"]).toBe(false);
     const held = b.update(input(frame(3, { feedback: { timeSeconds: 3, status: "watching", tones: [{ frequency: 440, levelDb: -30, growthDbPerSecond: 0, ageSeconds: 5, state: "watching" }] } })));
     expect(held.flags["feedback.building"]).toBe(false);
+    // A tone that only wobbles upwards, without the tracker's steady climb, is not a warning.
+    const wobble = b.update(input(frame(4, { feedback: { timeSeconds: 4, status: "watching", tones: [{ frequency: 800, levelDb: -30, growthDbPerSecond: 4, ageSeconds: 2, state: "watching", building: false }] } })));
+    expect(wobble.flags["feedback.building"]).toBe(false);
   });
 
   it("never invents a number it cannot measure", () => {

@@ -46,11 +46,27 @@ describe("findPeaks on a single tone", () => {
 });
 
 describe("findPeaks on harmonic sounds", () => {
-  it("measures a 2nd harmonic 6 dB down as a peak-to-harmonic ratio near 6 dB", () => {
+  it("measures against the second strongest partial: 2nd 6 dB down and 3rd 12 dB down give near 12 dB", () => {
     const x = mix(tone(500, 0.4), tone(1000, 0.2), tone(1500, 0.1));
     const [top] = findPeaks(spectrumOf(x), { sampleRate: SR });
     expect(top?.frequency).toBeCloseTo(500, 0);
-    expect(top?.peakToHarmonicDb).toBeCloseTo(6, 0);
+    expect(top?.peakToHarmonicDb).toBeGreaterThan(10.5);
+    expect(top?.peakToHarmonicDb).toBeLessThan(13);
+  });
+
+  it("does not tie a tone to an instrument on one line at a related pitch alone", () => {
+    // A second ring of the same loop, or one stray line in a full band, sits at some ratio to a ring.
+    const x = mix(tone(1500, 0.4), tone(1714.3, 0.3));
+    const [top] = findPeaks(spectrumOf(x), { sampleRate: SR });
+    expect(top?.frequency).toBeCloseTo(1500, 0);
+    expect(top?.peakToHarmonicDb).toBeGreaterThan(40);
+  });
+
+  it("ties a note's 7th partial to its note through the partials either side", () => {
+    const f0 = 200;
+    const x = mix(...[5, 6, 7, 8, 9].map((h) => tone(h * f0, h === 7 ? 0.4 : 0.25)));
+    const seventh = findPeaks(spectrumOf(x), { sampleRate: SR }).find((p) => Math.abs(p.frequency - 1400) < 5);
+    expect(seventh?.peakToHarmonicDb).toBeLessThan(10);
   });
 
   it("gives a note with strong overtones a much lower peak-to-harmonic ratio than a pure tone", () => {
