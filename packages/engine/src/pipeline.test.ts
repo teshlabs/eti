@@ -113,9 +113,9 @@ describe("analysis pipeline", () => {
     let elapsed = Infinity;
     for (let pass = 0; pass < 3; pass++) {
       const p = createAnalysisPipeline({ sampleRate: SR });
-      const start = performance.now();
+      const start = Date.now();
       feed(p, x);
-      elapsed = Math.min(elapsed, (performance.now() - start) / 1000);
+      elapsed = Math.min(elapsed, (Date.now() - start) / 1000);
     }
     // The budget is 30% of the audio thread on a mid-range phone. A phone core is several
     // times slower than a build machine, so the build machine must stay well under 10% (it measures about 4.5% at the time of writing).
