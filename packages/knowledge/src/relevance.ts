@@ -68,7 +68,6 @@ const TABLE: Record<Moment, Row> = {
   praise: MUSIC_LEAD,
   choir: { choir: 1.5, voice: 1.3, balance: 1.15, tone: 1, "low-end": 1, level: 1.1, dynamics: 0.9, noise: 0.7, system: 1 },
   "solo-keys": { balance: 1.2, voice: 1.2, tone: 1.1, level: 1, "low-end": 0.9, dynamics: 0.9, noise: 0.9, system: 1, choir: 0.8 },
-  offering: { noise: 1.1, level: 1, tone: 1, balance: 1, voice: 1, "low-end": 1, dynamics: 0.9, system: 1, choir: 0.8 },
   "silence-crowd": { noise: 1, level: 1, system: 1 },
 };
 

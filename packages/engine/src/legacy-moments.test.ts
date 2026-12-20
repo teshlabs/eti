@@ -25,4 +25,15 @@ describe("services saved before the Speaking moment", () => {
     expect(up.segments.map((s) => s.label)).toEqual(["Speaking"]);
     expect(up.segments[0]?.to).toBe(9);
   });
+
+  it("reads a saved Offering as Praise, and joins it to the praise next to it", () => {
+    expect(upgradeMoment("offering")).toBe("praise");
+    const snap = emptySnapshot(0);
+    const old = { ...snap, segments: [{ moment: "praise", from: 0, to: 10 }, { moment: "offering", from: 10, to: 20 }, { moment: "speaking", from: 20, to: 30 }], tooLoudByMoment: { offering: 3, praise: 2 } } as unknown as typeof snap;
+    const up = upgradeSnapshot(old);
+    expect(up.segments).toEqual([{ moment: "praise", from: 0, to: 20 }, { moment: "speaking", from: 20, to: 30 }]);
+    expect(up.tooLoudByMoment).toEqual({ praise: 5 });
+    const report = { segments: [{ moment: "offering", label: "Offering", from: 0, to: 5, range: null }] } as unknown as ServiceReport;
+    expect(upgradeReport(report).segments.map((s) => s.label)).toEqual(["Praise"]);
+  });
 });

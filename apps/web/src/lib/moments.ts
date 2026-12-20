@@ -3,7 +3,7 @@ import type { MomentLoudness } from "@eti/engine";
 import { momentButtonLabel, momentWord, type VenueType } from "./venue";
 
 /** The buttons, in the order a service usually runs. Their words follow the kind of place. */
-const BUTTON_ORDER: readonly Moment[] = ["worship", "praise", "choir", "solo-keys", "prayer", "speaking", "offering", "silence-crowd"];
+const BUTTON_ORDER: readonly Moment[] = ["worship", "praise", "choir", "solo-keys", "prayer", "speaking", "silence-crowd"];
 
 export function momentButtons(venue: VenueType = "church"): ReadonlyArray<{ id: Moment; label: string }> {
   return BUTTON_ORDER.map((id) => ({ id, label: momentButtonLabel(id, venue) }));
@@ -19,7 +19,6 @@ const SENTENCE: Record<Moment, string> = {
   worship: "worship",
   choir: "the choir",
   "solo-keys": "a solo with keys",
-  offering: "the offering",
   "silence-crowd": "a quiet moment",
 };
 

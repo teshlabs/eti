@@ -73,8 +73,8 @@ describe("moments from class scores", () => {
   it("still hears praise when the band drives a quick song under the singers", () => {
     expect(top(scores({ Singing: 0.6, "Drum kit": 0.7, "Bass guitar": 0.4, Music: 0.8 }), rhythm({ tempoBpm: 124, tempoStrength: 0.6, lowOnsetsPerSecond: 2.4 }))).toBe("praise");
   });
-  it("hears instrumental music with no lead voice as offering", () => {
-    expect(top(scores({ Piano: 0.5, Music: 0.8, Singing: 0.05 }), rhythm())).toBe("offering");
+  it("hears slow instrumental music with no lead voice as worship, now that there is no Offering moment", () => {
+    expect(top(scores({ Piano: 0.5, Music: 0.8, Singing: 0.05 }), rhythm())).toBe("worship");
   });
 });
 

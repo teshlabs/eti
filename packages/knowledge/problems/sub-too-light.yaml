@@ -6,7 +6,7 @@ measurable: true
 detect:
   all:
     - { metric: zone.boom.dev_db, lt: -5 }
-    - { moment: [praise, worship, choir, solo-keys, offering] }
+    - { moment: [praise, worship, choir, solo-keys] }
     - { persists_s: 8 }
   confidence_min: 0.7
 severity:
