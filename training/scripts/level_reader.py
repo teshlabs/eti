@@ -262,6 +262,9 @@ def main(argv=None):
         pools[s][part].append(c)
     for s in pools:
         print(s, {p: len(v) for p, v in pools[s].items()})
+        empty = [p for p, v in pools[s].items() if not v]
+        if empty:
+            raise SystemExit(f"no {s} clips for {', '.join(empty)}")
     rirs = mh.load_rirs(args.rirs) if args.rirs and os.path.isdir(args.rirs) else None
     yam = rm.yamnet_session()
     xtr, ytr, _ = build(pools["train"], audio, args.train_mixes, 11, yam, rirs)

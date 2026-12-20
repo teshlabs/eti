@@ -22,18 +22,30 @@ jobs:
       - run: pip install numpy scipy onnxruntime pyarrow soundfile huggingface_hub
       - uses: actions/cache/restore@v4
         with:
-          path: ~/balance-data
-          key: balance-data-v2-${{ github.run_id }}
-          restore-keys: balance-data-v2-
-      - name: Fetch long clips when the cache is empty
+          path: ~/level-data
+          key: level-data-v1-${{ github.run_id }}
+          restore-keys: level-data-v1-
+      # Shorter clips than the balance measure needs (5 s and up, looped in a mix), and more of them, so the
+      # reader sees many players. Bass guitar is rare in FSD50K, so it also comes from Wikimedia Commons.
+      - name: Fetch clips when the cache is empty
         run: |
-          test -f ~/balance-data/sources.json || python3 training/scripts/fetch_sources.py ~/balance-data --entries lead-vocal,acoustic-piano,keys,electric-bass,kit,kick,crowd --per-entry 40 --min-seconds 16 --max-bytes 12000000
+          if [ ! -f ~/level-data/sources.json ]; then
+            python3 training/scripts/fetch_sources.py ~/level-data --entries lead-vocal,acoustic-piano,keys,electric-bass,kit,kick --per-entry 150 --min-seconds 5 --max-bytes 12000000
+            command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null)
+            python3 training/scripts/fetch_commons.py ~/level-data/commons-raw --entries electric-bass --per-entry 80
+            python3 training/scripts/commons_to_sources.py ~/level-data/commons-raw ~/level-data --min-seconds 5
+          fi
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/level-data
+          key: level-data-v1-${{ github.run_id }}
       - name: Fetch measured church rooms (ChurchIR, CC BY 4.0)
         run: |
           mkdir -p ~/rirs
           curl -sSfL -o ~/churchir.zip "https://zenodo.org/records/14901751/files/ChurchIR.zip?download=1" && unzip -q -o ~/churchir.zip -d ~/rirs/churchir || echo "::warning::ChurchIR unavailable; synthetic rooms only"
       - name: Train and measure
-        run: cd training/scripts && python3 level_reader.py ~/balance-data ../../level-out --rirs ~/rirs
+        run: cd training/scripts && python3 level_reader.py ~/level-data ../../level-out --rirs ~/rirs
       - name: Commit the results to the level-reader-results branch
         if: always()
         env:
