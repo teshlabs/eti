@@ -106,14 +106,20 @@ describe("analysis pipeline", () => {
   });
 
   it("runs far faster than real time, which is the budget in plan section 11 on a fast machine", () => {
-    const p = createAnalysisPipeline({ sampleRate: SR });
     const x = pinkNoise({ sampleRate: SR, durationSeconds: 20, rms: 0.1 });
-    const start = Date.now();
-    feed(p, x);
-    const elapsed = (Date.now() - start) / 1000;
+    // The best of three passes: a shared build machine's other jobs and the first pass's compiling only
+    // ever add time, so the fastest pass is the pipeline's own cost. A single pass read 8.0 to 8.2% on
+    // GitHub's runners on 20 Dec 2026 with no change to the pipeline, against 5% on a quiet machine.
+    let elapsed = Infinity;
+    for (let pass = 0; pass < 3; pass++) {
+      const p = createAnalysisPipeline({ sampleRate: SR });
+      const start = performance.now();
+      feed(p, x);
+      elapsed = Math.min(elapsed, (performance.now() - start) / 1000);
+    }
     // The budget is 30% of the audio thread on a mid-range phone. A phone core is several
     // times slower than a build machine, so the build machine must stay well under 10% (it measures about 4.5% at the time of writing).
     // The real figure is measured on the phone by the speed test in Developer mode.
     expect(elapsed / 20).toBeLessThan(0.08);
-  });
+  }, 30_000);
 });
