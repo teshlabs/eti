@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { loudnessForMoment, withVenueEvidence, type AnalysisFrame, type GuardIssue, type InstrumentState, type MomentState } from "@eti/engine";
+  import { createListeningQualityMeter, loudnessForMoment, withVenueEvidence, type AnalysisFrame, type ListeningQuality, type GuardIssue, type InstrumentState, type MomentState } from "@eti/engine";
   import { emptyFrame, instrumentNode, pathTo, type InstrumentFrame, type Moment } from "@eti/ml";
   import type { RecognitionStatus } from "./lib/recognition";
   import { loudnessSentence, momentButtons, momentLabel } from "./lib/moments";
@@ -21,6 +21,7 @@
   import { answerFor, feedbackWatchWord, bandLines, numbersHeading, readingsWait, rtaView, tilesFor, type Answer, type Tile } from "./lib/answer";
   import { createSteady, type Steady } from "./lib/steady-words";
   import { formatHz, readingGroups } from "./lib/readings";
+  import { createMotionWindow, watchMotion } from "./lib/motion";
   import Readings from "./Readings.svelte";
   import Learn from "./Learn.svelte";
   import { clarityAdvice, createClarityTracker, type BalanceMethod, type BalanceTemplates, type ClarityReading } from "@eti/engine";
@@ -38,6 +39,7 @@
   import { forFixResult, light as hapticDidIt, medium as hapticFeedback } from "./lib/haptics";
   import type { AlertEvent } from "./lib/alerts";
   import { liveAlerts, QUIET_LIVE, type LiveAlertState } from "./lib/live-alerts";
+  import { onlySetupFamilies } from "./lib/setup-families";
 
   let {
     frame,
@@ -73,6 +75,7 @@
     onEditSetup,
     onWrong,
     microphone = null,
+    processingOff = null,
     preview = null,
     onAlert,
   }: {
@@ -122,6 +125,8 @@
     onWrong?: (entry: WrongEntry) => void;
     /** The microphone path in words, for Show numbers: "48 kHz, one channel, phone processing off". */
     microphone?: string | null;
+    /** Whether the phone's own sound processing is off, as the capture reports it. Null when not reported. */
+    processingOff?: boolean | null;
     /**
      * Only for the contact sheets: a decision and program state the advisor would reach after minutes of
      * listening, so every Live state can be photographed from one frame. Null in the app.
@@ -150,6 +155,12 @@
   // The silence the soundcheck heard stands in for the quiet a service that starts loud never shows.
   $effect(() => advisor.floor.seed(room?.silenceDbfs ?? null));
   let clarity = $state.raw<ClarityReading | null>(null);
+  // Listening quality is worked out from what the microphone hears and how the phone is held. It is shown,
+  // never used to gate advice, so a wrong cause can only mislabel the figure, not change what Etí says.
+  const qualityMeter = createListeningQualityMeter();
+  const motion = createMotionWindow();
+  let quality = $state.raw<ListeningQuality | null>(null);
+  $effect(() => watchMotion(typeof window === "undefined" ? null : window, motion, () => performance.now() / 1000));
 
   $effect(() => {
     if (!frame) return;
@@ -157,6 +168,7 @@
       // The engine's clock started again at zero, so the advice and the time step start fresh.
       seenRestarts = restartCount;
       advisor.reset();
+      qualityMeter.reset();
       lastTime = 0;
     }
     const dt = frame.timeSeconds - lastTime;
@@ -174,6 +186,7 @@
       programPresent = preview.programPresent;
     }
     extraIssues = advisor.extraGuardIssues();
+    quality = qualityMeter.update({ frame, programPresent, motion: motion.spread(), processingOn: processingOff === null ? null : !processingOff });
     // The words tile reads the speech level and the pauses between phrases while someone is speaking.
     clarity = clarityTracker.update({
       timeSeconds: frame.timeSeconds,
@@ -256,11 +269,12 @@
   const levelVerdict = $derived(level === null ? null : loudnessForMoment(moment?.moment ?? null, level));
   const feedback = $derived(frame ? feedbackView(frame.feedback) : null);
   const note = $derived(frame ? guardNote(frame.guard) : null);
-  const confidence = $derived(frame ? confidenceWord(frame.guard.confidence) : null);
+  // The word and the figure in Show numbers come from the same place, so they never disagree.
+  const confidence = $derived(frame ? confidenceWord(Math.min(frame.guard.confidence, quality?.score ?? 1)) : null);
 
   const tone = $derived(frame ? toneView(frame.bands.centres, frame.bands.levelsDb) : null);
   // Without the recogniser's own frame, the tracked entries stand in: the deepest playing entry of each chain, as the frame would name it.
-  const heard = $derived.by((): InstrumentFrame | null => {
+  const heardAll = $derived.by((): InstrumentFrame | null => {
     // The line check's taught inputs can settle a family the recogniser left as not sure, at this venue only.
     const shown = shownFrame ?? heardFrame;
     if (shown) return balance ? withVenueEvidence(shown, advisor.balanceReading()) : shown;
@@ -272,6 +286,8 @@
     playing.sort((a, b) => b.confidence - a.confidence);
     return { ...emptyFrame(frame?.timeSeconds ?? 0, false), playing };
   });
+  // The panel names only families the Setup lists; advice still reads the whole frame.
+  const heard = $derived(heardAll ? onlySetupFamilies(heardAll, setup) : null);
   const groups = $derived(liveRows({ setup, instruments, frame, programPresent }));
   const momentNote = $derived(
     moment === null || moment.moment === null
@@ -331,6 +347,7 @@
           programPresent,
           moment: moment?.moment ? { label: momentLabel(moment.moment, venue), how: momentHow } : null,
           microphone,
+          quality,
         })
       : [],
   );

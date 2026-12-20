@@ -42,6 +42,8 @@ export interface MlInit {
    * the second ear, its "-yamnet" twin for YAMNet. Missing or mismatched: the round 3 reading, unchanged.
    */
   musicHeadUrl?: string;
+  /** Round 5: YAMNet hears the band level-matched, as the bench did (recognise.ts levelMatch). */
+  levelMatch?: boolean;
 }
 
 /** What the page needs from one result. The 521 scores and the embedding stay in the worker. */
@@ -127,7 +129,7 @@ async function timeBothEars(infer: (patches: Float32Array, count: number) => Pro
   return times;
 }
 
-async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl, fallbackHeadUrl, musicHeadUrl }: MlInit): Promise<void> {
+async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl, fallbackHeadUrl, musicHeadUrl, levelMatch }: MlInit): Promise<void> {
   try {
     ort.env.wasm.wasmPaths = { wasm: wasmUrl };
     // One thread: the page is not cross-origin isolated, and the model is small enough for it.
@@ -162,6 +164,7 @@ async function start({ inputRate, audio, modelUrl, calibrationUrl, headUrl, fall
       ...(head ? { head, physicsCutoff: head.meta.physicsCutoff ?? null } : {}),
       ...(secondEar ? { secondEar } : {}),
       ...(music ? { music } : {}),
+      ...(levelMatch ? { levelMatch: true } : {}),
       onFrame: (frame) =>
         scope.postMessage({
           type: "result",

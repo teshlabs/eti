@@ -9,7 +9,9 @@ import type { RhythmFeatures } from "./rhythm";
  * (training/), they replace this file and keep the same outputs.
  */
 
-export const MOMENTS = ["speaking", "prayer", "praise", "worship", "choir", "solo-keys", "offering", "silence-crowd"] as const;
+// No Offering moment: in Nigerian churches the offering is talk and prayer, then a praise or worship medley while people
+// give, which the other moments already cover (Daniel, 20 Dec 2026). Saved services are mapped on read (legacy-moments.ts).
+export const MOMENTS = ["speaking", "prayer", "praise", "worship", "choir", "solo-keys", "silence-crowd"] as const;
 export type Moment = (typeof MOMENTS)[number];
 
 export const MOMENT_WORDS: Record<Moment, string> = {
@@ -19,7 +21,6 @@ export const MOMENT_WORDS: Record<Moment, string> = {
   worship: "Worship",
   choir: "Choir",
   "solo-keys": "Solo with keys",
-  offering: "Offering",
   "silence-crowd": "Quiet or crowd",
 };
 
@@ -126,7 +127,6 @@ export function scoreMoments(scores: Float32Array, rhythm: RhythmFeatures, drive
     worship: musical * slow * Math.max(ramp(singing, 0.2, 0.5), 0.35) * (1 - choirEvidence * 0.6) * (1 - ramp(keys, 0.5, 0.8) * (1 - ramp(singing, 0.2, 0.4)) * 0.5),
     choir: choirEvidence * (1 - fast * 0.4) * Math.max(musical, ramp(singing, 0.3, 0.6)),
     "solo-keys": ramp(keys, 0.35, 0.65) * ramp(singing, 0.15, 0.4) * (1 - ramp(singing, 0.6, 0.8)) * (1 - fast) * (1 - choirEvidence),
-    offering: musical * (1 - ramp(singing, 0.25, 0.5)) * (1 - fast) * 0.9 + ramp(crowd, 0.3, 0.6) * musical * 0.5,
   };
   // A floor so no moment is ever certain from one frame, then shares.
   let total = 0;

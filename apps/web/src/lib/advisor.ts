@@ -58,7 +58,7 @@ export function balanceGroupOf(role: string): BalanceGroup | null {
  * 60%, so drums wait. Every other part waits too until it is measured.
  */
 export const CALL_GROUPS: readonly BalanceGroup[] = ["keys", "bass"];
-const CALL_MOMENTS: readonly Moment[] = ["praise", "worship", "offering"];
+const CALL_MOMENTS: readonly Moment[] = ["praise", "worship"];
 
 /**
  * The part of a balance reading Etí may act on by default: a trusted reading, in a song, and only for the

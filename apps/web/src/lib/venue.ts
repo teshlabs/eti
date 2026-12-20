@@ -34,7 +34,6 @@ const MOMENT_LABELS: Record<Moment, string> = {
   worship: "Worship",
   choir: "Choir",
   "solo-keys": "Solo with keys",
-  offering: "Offering",
   "silence-crowd": "Quiet or crowd",
 };
 

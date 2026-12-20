@@ -124,7 +124,7 @@ def clusters(n_classes, per_class, dim, rng, spread=1.0):
 
 class HeadTests(unittest.TestCase):
     def test_label_sets_match_the_app(self):
-        self.assertEqual(len(labels.MOMENTS), 8)
+        self.assertEqual(len(labels.MOMENTS), 7)
         self.assertEqual(len(labels.INSTRUMENTS), 13)
         # The app lists these in packages/ml/src/interim.ts; the order is the contract.
         here = os.path.dirname(__file__)

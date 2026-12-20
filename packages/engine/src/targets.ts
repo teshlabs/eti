@@ -21,7 +21,6 @@ export const MOMENT_LOUDNESS: Readonly<Record<Moment, LoudnessRange>> = {
   praise: { low: 82, high: 94 },
   choir: { low: 74, high: 88 },
   "solo-keys": { low: 70, high: 84 },
-  offering: { low: 68, high: 84 },
   // No target: nothing is meant to be happening, so there is nothing to be too quiet for.
   "silence-crowd": { low: 0, high: 94 },
 };
@@ -75,7 +74,6 @@ function music(over: Partial<Record<BalanceGroup, BalanceRange>> = {}): Partial<
 export const BALANCE_TARGETS: Readonly<Record<Moment, Partial<Record<BalanceGroup, BalanceRange>>>> = {
   worship: music(),
   praise: music({ kit: { low: -9, high: 1 }, perc: { low: -10, high: 0 } }),
-  offering: music(),
   prayer: music({ kit: { low: -40, high: -8 }, perc: { low: -40, high: -8 } }),
   "solo-keys": music({ keys: { low: -3, high: 6 }, organ: { low: -3, high: 6 }, kit: { low: -40, high: -6 }, backing: { low: -40, high: -6 } }),
   choir: music({ "main-voice": { low: -14, high: -2 }, choir: { low: 0, high: 0 }, keys: { low: -14, high: -3 }, organ: { low: -14, high: -3 } }),

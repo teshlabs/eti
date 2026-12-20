@@ -1,7 +1,12 @@
-import { createDecider, type Card } from "@eti/engine";
+import { createDecider, upgradeMoment, type Card } from "@eti/engine";
 import { RAISING_ACTIONS, type ChannelInfo, type MixContext, type Situation } from "@eti/knowledge";
 import { getProfile } from "@eti/mixers";
 import type { Moment } from "@eti/ml";
+
+/** Situations written before a moment was retired keep their words; they are read as the app reads saved services. */
+function momentOf(s: EvalSituation): Moment {
+  return upgradeMoment(s.moment) ?? "silence-crowd";
+}
 
 /**
  * Scores the advice engine against a set of written-down situations (docs/eval/situations.json).
@@ -67,11 +72,11 @@ function context(s: EvalSituation): MixContext {
   const profile = getProfile(s.mixer);
   if (!profile) throw new Error(`Situation ${s.id}: unknown mixer ${s.mixer}`);
   const channels: ChannelInfo[] = s.channels.map((role, i) => ({ n: i + 1, role, name: role }));
-  return { profile, channels, gear: s.gear, moment: s.moment, stageMonitors: s.stageMonitors ?? 2 };
+  return { profile, channels, gear: s.gear, moment: momentOf(s), stageMonitors: s.stageMonitors ?? 2 };
 }
 
 function situationOf(s: EvalSituation): Situation {
-  return { metrics: s.metrics, flags: s.flags, moment: s.moment, instruments: s.instruments };
+  return { metrics: s.metrics, flags: s.flags, moment: momentOf(s), instruments: s.instruments };
 }
 
 /** Rules no advice may break, whatever the draft answer says. */

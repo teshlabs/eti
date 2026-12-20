@@ -46,11 +46,27 @@ describe("findPeaks on a single tone", () => {
 });
 
 describe("findPeaks on harmonic sounds", () => {
-  it("measures a 2nd harmonic 6 dB down as a peak-to-harmonic ratio near 6 dB", () => {
+  it("measures against the second strongest partial: 2nd 6 dB down and 3rd 12 dB down give near 12 dB", () => {
     const x = mix(tone(500, 0.4), tone(1000, 0.2), tone(1500, 0.1));
     const [top] = findPeaks(spectrumOf(x), { sampleRate: SR });
     expect(top?.frequency).toBeCloseTo(500, 0);
-    expect(top?.peakToHarmonicDb).toBeCloseTo(6, 0);
+    expect(top?.peakToHarmonicDb).toBeGreaterThan(10.5);
+    expect(top?.peakToHarmonicDb).toBeLessThan(13);
+  });
+
+  it("does not tie a tone to an instrument on one line at a related pitch alone", () => {
+    // A second ring of the same loop, or one stray line in a full band, sits at some ratio to a ring.
+    const x = mix(tone(1500, 0.4), tone(1714.3, 0.3));
+    const [top] = findPeaks(spectrumOf(x), { sampleRate: SR });
+    expect(top?.frequency).toBeCloseTo(1500, 0);
+    expect(top?.peakToHarmonicDb).toBeGreaterThan(40);
+  });
+
+  it("ties a note's 7th partial to its note through the partials either side", () => {
+    const f0 = 200;
+    const x = mix(...[5, 6, 7, 8, 9].map((h) => tone(h * f0, h === 7 ? 0.4 : 0.25)));
+    const seventh = findPeaks(spectrumOf(x), { sampleRate: SR }).find((p) => Math.abs(p.frequency - 1400) < 5);
+    expect(seventh?.peakToHarmonicDb).toBeLessThan(10);
   });
 
   it("gives a note with strong overtones a much lower peak-to-harmonic ratio than a pure tone", () => {
@@ -141,5 +157,31 @@ describe("findPeaks selection", () => {
 
   it("returns nothing for silence", () => {
     expect(findPeaks(new Float64Array(N / 2 + 1), { sampleRate: SR })).toEqual([]);
+  });
+});
+
+describe("findPeaks harmonicsOnlyAbove", () => {
+  const gate = { neighbourDb: 20, averageDb: 12 };
+
+  it("measures a tone that clears the bars exactly as without the gate", () => {
+    const x = mix(tone(1000, 0.3), tone(2000, 0.15), tone(3000, 0.07), pinkNoise({ sampleRate: SR, durationSeconds: 0.5, rms: 0.01 }));
+    const s = spectrumOf(x);
+    const plain = findPeaks(s, { sampleRate: SR });
+    const gated = findPeaks(s, { sampleRate: SR, harmonicsOnlyAbove: gate });
+    expect(gated.map((p) => p.bin)).toEqual(plain.map((p) => p.bin));
+    for (let i = 0; i < plain.length; i++) {
+      const p = plain[i] as (typeof plain)[number];
+      const g = gated[i] as (typeof gated)[number];
+      if (p.peakToNeighbourDb >= gate.neighbourDb && p.peakToAverageDb >= gate.averageDb) expect(g.peakToHarmonicDb).toBe(p.peakToHarmonicDb);
+      else expect(g.peakToHarmonicDb).toBeNaN();
+    }
+    expect(gated[0]?.peakToHarmonicDb).not.toBeNaN();
+  });
+
+  it("skips the harmonic figure on noise peaks that cannot pass", () => {
+    const x = pinkNoise({ sampleRate: SR, durationSeconds: 1, rms: 0.1 });
+    const peaks = findPeaks(spectrumOf(x), { sampleRate: SR, harmonicsOnlyAbove: gate });
+    expect(peaks.length).toBeGreaterThan(0);
+    for (const p of peaks) expect(p.peakToHarmonicDb).toBeNaN();
   });
 });

@@ -21,23 +21,30 @@ export interface Recognition {
  * Which instrument reading runs. "round4" lays the music head (trained on real recorded songs) over
  * round 3, for the entries it measured better on; it needs music-head.json beside the church head, and
  * without that file it is exactly round 3. "round3" adds the head trained on Etí Church Bench;
- * "round2" is the earlier reading, kept whole as the fallback. Set `eti.recogniser` to "round4", "round3"
- * or "round2" in storage to switch without a new build; any failure to load a file also falls back.
+ * "round2" is the earlier reading, kept whole as the fallback. "round5" is round 3 with YAMNet hearing
+ * the band level-matched, as the bench did. Set `eti.recogniser` to "round5", "round4", "round3" or
+ * "round2" in storage to switch without a new build; any failure to load a file also falls back.
  */
-export type RecogniserChoice = "round2" | "round3" | "round4";
+export type RecogniserChoice = "round2" | "round3" | "round4" | "round5";
 
 /**
- * Round 3 is the default again. Measured on 73 real recordings of one sound alone (a singer, piano, keys,
+ * Round 3 was the default from 19 Dec 2026. Measured on 73 real recordings of one sound alone (a singer, piano, keys,
  * bass, drums, a crowd), the round 4 music head named horns, woodwind or strings that were not there on
  * 58% to 68% of them, against 11% to 29% for round 3 (tools/replay phantom-eval, 19 Dec 2026), which is
  * the "instruments that are not playing" Daniel heard in worship. Round 4 stays one setting away.
+ *
+ * Round 5 is the default from 20 Dec 2026. On the same recordings heard by a phone at the back or upstairs
+ * (peaks at -36 dBFS), round 3 named what was playing on 22% of them through a church and 34% from a small
+ * speaker; level-matched, 43% and 62%, the same as round 3 near the speakers (45% and 60%). Things named
+ * that were not playing went from 18% to 22% through a church at the back, the rate round 3 has near the
+ * speakers (tools/replay phantom-eval --levels, mn10).
  */
-export const DEFAULT_RECOGNISER: RecogniserChoice = "round3";
+export const DEFAULT_RECOGNISER: RecogniserChoice = "round5";
 
 export function recogniserChoice(storage: Pick<Storage, "getItem"> | null): RecogniserChoice {
   try {
     const stored = storage?.getItem("eti.recogniser");
-    return stored === "round2" || stored === "round3" || stored === "round4" ? stored : DEFAULT_RECOGNISER;
+    return stored === "round2" || stored === "round3" || stored === "round4" || stored === "round5" ? stored : DEFAULT_RECOGNISER;
   } catch {
     return DEFAULT_RECOGNISER;
   }
@@ -54,6 +61,7 @@ export async function startRecognition(
   const headUrl = choice === "round2" ? undefined : "/models/church-head.json";
   // The worker picks the music head on the same ear as the church head that ends up running.
   const musicHeadUrl = choice === "round4" ? "/models/music-head.json" : undefined;
+  const levelMatch = choice === "round5";
   const channel = new MessageChannel();
   const stopTap = await capture.tap(channel.port1);
   const worker = new MlWorker();
@@ -80,7 +88,7 @@ export async function startRecognition(
   };
   // The YAMNet head sits beside the main one, for a phone too slow to run two ears in time.
   const fallbackHeadUrl = headUrl ? headUrl.replace(/\.json$/, "-yamnet.json") : undefined;
-  const init: MlInit = { type: "init", inputRate: capture.sampleRate, audio: channel.port2, modelUrl, calibrationUrl, ...(headUrl ? { headUrl } : {}), ...(fallbackHeadUrl ? { fallbackHeadUrl } : {}), ...(musicHeadUrl ? { musicHeadUrl } : {}) };
+  const init: MlInit = { type: "init", inputRate: capture.sampleRate, audio: channel.port2, modelUrl, calibrationUrl, ...(headUrl ? { headUrl } : {}), ...(fallbackHeadUrl ? { fallbackHeadUrl } : {}), ...(musicHeadUrl ? { musicHeadUrl } : {}), ...(levelMatch ? { levelMatch } : {}) };
   worker.postMessage(init, [channel.port2]);
 
   return {
