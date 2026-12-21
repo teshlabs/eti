@@ -71,6 +71,13 @@ describe("pages", () => {
   });
 });
 
+describe("health", () => {
+  it("says which bindings this deploy has, and nothing more", async () => {
+    const r = await handle(new Request("https://eti.teshlabs.workers.dev/api/health"), await env(), ctx);
+    expect(await r.json()).toEqual({ store: true, writing: false });
+  });
+});
+
 describe("download", () => {
   it("streams the APK from this host as a file to save, never sending the tester to GitHub", async () => {
     const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => new Response("apk-bytes", { headers: { "content-length": "9" } }));

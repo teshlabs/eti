@@ -280,7 +280,17 @@ export async function handle(request: Request, env: Env, ctx: Ctx): Promise<Resp
     if (path === "/l/og-tester.png") return fileResponse(ogTester, "image/png", "public, max-age=86400");
     if (path === "/l/og-review.png") return fileResponse(ogReview, "image/png", "public, max-age=86400");
   }
-  if (path === "/api/feedback" && request.method === "POST") return receive(request, env, ctx);
+  // What a broken review store looks like from outside, without the password: which bindings exist.
+  if (path === "/api/health") return json({ store: Boolean(env.FEEDBACK), writing: Boolean(env.AI) });
+  if (path === "/api/feedback" && request.method === "POST") {
+    try {
+      return await receive(request, env, ctx);
+    } catch (e) {
+      // The tester sees a plain retry message; the reason is kept for the Workers log.
+      console.error("review not stored", e);
+      return json({ error: "not-stored", detail: e instanceof Error ? e.message.slice(0, 200) : "unknown" }, 500);
+    }
+  }
   if (path.startsWith("/api/feedback")) return inbox(request, env, url);
   return env.ASSETS.fetch(request);
 }
