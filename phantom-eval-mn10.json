@@ -1,0 +1,1522 @@
+{
+ "ear": "mn10",
+ "clips": [
+  {
+   "entry": "lead-vocal",
+   "file": "lead-vocal/69311.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "lead-vocal",
+   "file": "lead-vocal/432210.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "lead-vocal",
+   "file": "lead-vocal/26722.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "lead-vocal",
+   "file": "lead-vocal/65197.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "lead-vocal",
+   "file": "lead-vocal/89287.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "lead-vocal",
+   "file": "lead-vocal/380634.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "lead-vocal",
+   "file": "lead-vocal/319253.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "lead-vocal",
+   "file": "lead-vocal/62262.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "lead-vocal",
+   "file": "lead-vocal/332211.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "lead-vocal",
+   "file": "lead-vocal/360901.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "lead-vocal",
+   "file": "lead-vocal/216503.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "lead-vocal",
+   "file": "lead-vocal/331130.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "lead-vocal",
+   "file": "lead-vocal/325230.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "lead-vocal",
+   "file": "lead-vocal/216497.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "lead-vocal",
+   "file": "lead-vocal/216496.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "acoustic-piano",
+   "file": "acoustic-piano/352635.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "acoustic-piano",
+   "file": "acoustic-piano/148748.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "acoustic-piano",
+   "file": "acoustic-piano/176925.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "acoustic-piano",
+   "file": "acoustic-piano/177828.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "acoustic-piano",
+   "file": "acoustic-piano/146271.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "acoustic-piano",
+   "file": "acoustic-piano/131423.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "acoustic-piano",
+   "file": "acoustic-piano/277613.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "acoustic-piano",
+   "file": "acoustic-piano/121078.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "acoustic-piano",
+   "file": "acoustic-piano/65652.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "acoustic-piano",
+   "file": "acoustic-piano/65660.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "acoustic-piano",
+   "file": "acoustic-piano/65719.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "acoustic-piano",
+   "file": "acoustic-piano/132059.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "acoustic-piano",
+   "file": "acoustic-piano/253228.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "acoustic-piano",
+   "file": "acoustic-piano/219212.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "acoustic-piano",
+   "file": "acoustic-piano/47282.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "keys",
+   "file": "keys/352635.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "keys",
+   "file": "keys/425992.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "keys",
+   "file": "keys/117130.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "keys",
+   "file": "keys/275763.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "keys",
+   "file": "keys/368149.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "keys",
+   "file": "keys/122509.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "keys",
+   "file": "keys/214416.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "keys",
+   "file": "keys/131423.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "keys",
+   "file": "keys/135511.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "keys",
+   "file": "keys/65662.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "keys",
+   "file": "keys/51396.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "keys",
+   "file": "keys/61823.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "keys",
+   "file": "keys/381464.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "keys",
+   "file": "keys/381479.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "keys",
+   "file": "keys/381488.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-bass",
+   "file": "electric-bass/181827.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-bass",
+   "file": "electric-bass/105091.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-bass",
+   "file": "electric-bass/69735.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "electric-bass",
+   "file": "electric-bass/37247.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-bass",
+   "file": "electric-bass/69736.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "electric-bass",
+   "file": "electric-bass/105092.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-bass",
+   "file": "electric-bass/412136.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-bass",
+   "file": "electric-bass/351519.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "electric-bass",
+   "file": "electric-bass/169042.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-bass",
+   "file": "electric-bass/35257.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "electric-bass",
+   "file": "electric-bass/412132.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-bass",
+   "file": "electric-bass/365950.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "electric-bass",
+   "file": "electric-bass/256081.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-bass",
+   "file": "electric-bass/266469.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-bass",
+   "file": "electric-bass/162933.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "acoustic-guitar",
+   "file": "acoustic-guitar/141186.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "acoustic-guitar",
+   "file": "acoustic-guitar/257579.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "acoustic-guitar",
+   "file": "acoustic-guitar/131928.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "acoustic-guitar",
+   "file": "acoustic-guitar/369676.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "acoustic-guitar",
+   "file": "acoustic-guitar/41515.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "acoustic-guitar",
+   "file": "acoustic-guitar/74195.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "acoustic-guitar",
+   "file": "acoustic-guitar/192200.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "acoustic-guitar",
+   "file": "acoustic-guitar/365795.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "acoustic-guitar",
+   "file": "acoustic-guitar/329705.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "acoustic-guitar",
+   "file": "acoustic-guitar/258009.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "acoustic-guitar",
+   "file": "acoustic-guitar/260204.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "acoustic-guitar",
+   "file": "acoustic-guitar/30171.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "acoustic-guitar",
+   "file": "acoustic-guitar/75242.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "acoustic-guitar",
+   "file": "acoustic-guitar/121007.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "acoustic-guitar",
+   "file": "acoustic-guitar/315656.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "electric-guitar",
+   "file": "electric-guitar/37199.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-guitar",
+   "file": "electric-guitar/329838.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "electric-guitar",
+   "file": "electric-guitar/30149.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-guitar",
+   "file": "electric-guitar/333246.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-guitar",
+   "file": "electric-guitar/168741.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-guitar",
+   "file": "electric-guitar/60696.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "electric-guitar",
+   "file": "electric-guitar/1283.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "electric-guitar",
+   "file": "electric-guitar/321267.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-guitar",
+   "file": "electric-guitar/334089.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "electric-guitar",
+   "file": "electric-guitar/60137.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-guitar",
+   "file": "electric-guitar/364119.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-guitar",
+   "file": "electric-guitar/333632.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-guitar",
+   "file": "electric-guitar/336258.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "electric-guitar",
+   "file": "electric-guitar/317000.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "electric-guitar",
+   "file": "electric-guitar/175196.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "organ",
+   "file": "organ/425992.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "organ",
+   "file": "organ/96028.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "organ",
+   "file": "organ/145421.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "organ",
+   "file": "organ/145423.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "organ",
+   "file": "organ/145424.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "organ",
+   "file": "organ/391825.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "organ",
+   "file": "organ/78436.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "organ",
+   "file": "organ/121084.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "organ",
+   "file": "organ/205822.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "organ",
+   "file": "organ/330699.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "organ",
+   "file": "organ/59063.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "organ",
+   "file": "organ/190468.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "organ",
+   "file": "organ/373678.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "organ",
+   "file": "organ/373683.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "organ",
+   "file": "organ/373685.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "trumpet",
+   "file": "trumpet/78823.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "trumpet",
+   "file": "trumpet/212981.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "trumpet",
+   "file": "trumpet/12736.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "trumpet",
+   "file": "trumpet/240195.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "trumpet",
+   "file": "trumpet/413211.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "trumpet",
+   "file": "trumpet/374130.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "trumpet",
+   "file": "trumpet/374133.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "trumpet",
+   "file": "trumpet/247150.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "trumpet",
+   "file": "trumpet/374165.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "trumpet",
+   "file": "trumpet/357341.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "trumpet",
+   "file": "trumpet/357347.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "trumpet",
+   "file": "trumpet/349511.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "trumpet",
+   "file": "trumpet/99961.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "trumpet",
+   "file": "trumpet/77708.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "horns",
+   "file": "horns/128906.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "horns",
+   "file": "horns/130084.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "horns",
+   "file": "horns/130086.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "horns",
+   "file": "horns/256128.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "horns",
+   "file": "horns/374953.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "horns",
+   "file": "horns/374975.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "horns",
+   "file": "horns/374980.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "horns",
+   "file": "horns/350415.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "horns",
+   "file": "horns/49477.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "horns",
+   "file": "horns/49479.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "horns",
+   "file": "horns/215558.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "horns",
+   "file": "horns/412364.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "horns",
+   "file": "horns/361394.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "horns",
+   "file": "horns/361396.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "horns",
+   "file": "horns/361676.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "woodwind",
+   "file": "woodwind/429066.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "woodwind",
+   "file": "woodwind/328856.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "woodwind",
+   "file": "woodwind/246580.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "woodwind",
+   "file": "woodwind/246609.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "woodwind",
+   "file": "woodwind/246657.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "woodwind",
+   "file": "woodwind/372665.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "woodwind",
+   "file": "woodwind/372680.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "woodwind",
+   "file": "woodwind/372697.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "woodwind",
+   "file": "woodwind/119673.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "woodwind",
+   "file": "woodwind/119201.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "woodwind",
+   "file": "woodwind/119326.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "woodwind",
+   "file": "woodwind/13408.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "woodwind",
+   "file": "woodwind/13423.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "woodwind",
+   "file": "woodwind/13438.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "strings",
+   "file": "strings/321387.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "strings",
+   "file": "strings/246728.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "strings",
+   "file": "strings/246756.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "strings",
+   "file": "strings/246772.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "strings",
+   "file": "strings/10620.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "strings",
+   "file": "strings/10634.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "strings",
+   "file": "strings/11468.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "strings",
+   "file": "strings/274170.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "strings",
+   "file": "strings/372815.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "strings",
+   "file": "strings/372849.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "strings",
+   "file": "strings/389599.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "strings",
+   "file": "strings/373760.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "strings",
+   "file": "strings/54395.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "strings",
+   "file": "strings/383554.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "strings",
+   "file": "strings/88655.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "kit",
+   "file": "kit/397020.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "kit",
+   "file": "kit/431873.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "kit",
+   "file": "kit/48722.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "kit",
+   "file": "kit/429956.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "kit",
+   "file": "kit/242590.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "kit",
+   "file": "kit/51668.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "kit",
+   "file": "kit/382632.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "kit",
+   "file": "kit/177006.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "kit",
+   "file": "kit/426030.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "kit",
+   "file": "kit/426033.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "kit",
+   "file": "kit/426040.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "kit",
+   "file": "kit/80491.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "kit",
+   "file": "kit/102020.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "kit",
+   "file": "kit/20174.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "kit",
+   "file": "kit/158441.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "crowd",
+   "file": "crowd/361172.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "crowd",
+   "file": "crowd/409230.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "crowd",
+   "file": "crowd/119634.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "crowd",
+   "file": "crowd/119633.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "crowd",
+   "file": "crowd/131237.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "crowd",
+   "file": "crowd/25270.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "crowd",
+   "file": "crowd/89285.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "crowd",
+   "file": "crowd/371602.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "crowd",
+   "file": "crowd/192001.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "crowd",
+   "file": "crowd/340173.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "crowd",
+   "file": "crowd/388423.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "crowd",
+   "file": "crowd/72846.wav",
+   "licence": "CC-BY"
+  },
+  {
+   "entry": "crowd",
+   "file": "crowd/400587.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "crowd",
+   "file": "crowd/429422.wav",
+   "licence": "CC0"
+  },
+  {
+   "entry": "crowd",
+   "file": "crowd/99633.wav",
+   "licence": "CC-BY"
+  }
+ ],
+ "tallies": {
+  "round5|small-speaker near": {
+   "clips": 193,
+   "shownClips": {
+    "percussion": 2,
+    "voices": 1,
+    "strings": 17,
+    "other": 34,
+    "keys": 8,
+    "guitars": 3,
+    "drums": 2,
+    "woodwind": 4,
+    "horns": 1
+   },
+   "anyShown": 57,
+   "rawFrames": 501,
+   "frames": 2633,
+   "namedClips": 76,
+   "instrumentClips": 178,
+   "namedByEntry": {
+    "lead-vocal": [
+     12,
+     15
+    ],
+    "acoustic-piano": [
+     6,
+     15
+    ],
+    "keys": [
+     6,
+     15
+    ],
+    "electric-bass": [
+     0,
+     15
+    ],
+    "acoustic-guitar": [
+     9,
+     15
+    ],
+    "electric-guitar": [
+     1,
+     15
+    ],
+    "organ": [
+     10,
+     15
+    ],
+    "trumpet": [
+     5,
+     14
+    ],
+    "horns": [
+     3,
+     15
+    ],
+    "woodwind": [
+     6,
+     14
+    ],
+    "strings": [
+     4,
+     15
+    ],
+    "kit": [
+     14,
+     15
+    ]
+   }
+  },
+  "round6|small-speaker near": {
+   "clips": 193,
+   "shownClips": {
+    "horns": 37,
+    "guitars": 10,
+    "percussion": 2,
+    "voices": 1,
+    "strings": 17,
+    "other": 34,
+    "keys": 47,
+    "drums": 3,
+    "woodwind": 4
+   },
+   "anyShown": 102,
+   "rawFrames": 939,
+   "frames": 2633,
+   "namedClips": 104,
+   "instrumentClips": 178,
+   "namedByEntry": {
+    "lead-vocal": [
+     12,
+     15
+    ],
+    "acoustic-piano": [
+     11,
+     15
+    ],
+    "keys": [
+     11,
+     15
+    ],
+    "electric-bass": [
+     0,
+     15
+    ],
+    "acoustic-guitar": [
+     12,
+     15
+    ],
+    "electric-guitar": [
+     6,
+     15
+    ],
+    "organ": [
+     12,
+     15
+    ],
+    "trumpet": [
+     9,
+     14
+    ],
+    "horns": [
+     6,
+     15
+    ],
+    "woodwind": [
+     6,
+     14
+    ],
+    "strings": [
+     4,
+     15
+    ],
+    "kit": [
+     15,
+     15
+    ]
+   }
+  },
+  "round5|small-speaker far": {
+   "clips": 193,
+   "shownClips": {
+    "percussion": 2,
+    "voices": 1,
+    "strings": 16,
+    "other": 34,
+    "keys": 8,
+    "guitars": 2,
+    "drums": 2,
+    "woodwind": 4,
+    "horns": 1
+   },
+   "anyShown": 56,
+   "rawFrames": 503,
+   "frames": 2633,
+   "namedClips": 76,
+   "instrumentClips": 178,
+   "namedByEntry": {
+    "lead-vocal": [
+     12,
+     15
+    ],
+    "acoustic-piano": [
+     6,
+     15
+    ],
+    "keys": [
+     6,
+     15
+    ],
+    "electric-bass": [
+     0,
+     15
+    ],
+    "acoustic-guitar": [
+     9,
+     15
+    ],
+    "electric-guitar": [
+     2,
+     15
+    ],
+    "organ": [
+     8,
+     15
+    ],
+    "trumpet": [
+     5,
+     14
+    ],
+    "horns": [
+     3,
+     15
+    ],
+    "woodwind": [
+     6,
+     14
+    ],
+    "strings": [
+     5,
+     15
+    ],
+    "kit": [
+     14,
+     15
+    ]
+   }
+  },
+  "round6|small-speaker far": {
+   "clips": 193,
+   "shownClips": {
+    "horns": 38,
+    "guitars": 10,
+    "percussion": 2,
+    "voices": 1,
+    "strings": 16,
+    "other": 34,
+    "keys": 46,
+    "drums": 3,
+    "woodwind": 4
+   },
+   "anyShown": 101,
+   "rawFrames": 950,
+   "frames": 2633,
+   "namedClips": 104,
+   "instrumentClips": 178,
+   "namedByEntry": {
+    "lead-vocal": [
+     12,
+     15
+    ],
+    "acoustic-piano": [
+     12,
+     15
+    ],
+    "keys": [
+     11,
+     15
+    ],
+    "electric-bass": [
+     0,
+     15
+    ],
+    "acoustic-guitar": [
+     12,
+     15
+    ],
+    "electric-guitar": [
+     6,
+     15
+    ],
+    "organ": [
+     11,
+     15
+    ],
+    "trumpet": [
+     8,
+     14
+    ],
+    "horns": [
+     6,
+     15
+    ],
+    "woodwind": [
+     6,
+     14
+    ],
+    "strings": [
+     5,
+     15
+    ],
+    "kit": [
+     15,
+     15
+    ]
+   }
+  },
+  "round5|church near": {
+   "clips": 193,
+   "shownClips": {
+    "strings": 22,
+    "percussion": 3,
+    "voices": 2,
+    "drums": 9,
+    "other": 22,
+    "guitars": 1,
+    "keys": 2,
+    "woodwind": 2
+   },
+   "anyShown": 53,
+   "rawFrames": 456,
+   "frames": 2633,
+   "namedClips": 53,
+   "instrumentClips": 178,
+   "namedByEntry": {
+    "lead-vocal": [
+     11,
+     15
+    ],
+    "acoustic-piano": [
+     4,
+     15
+    ],
+    "keys": [
+     1,
+     15
+    ],
+    "electric-bass": [
+     0,
+     15
+    ],
+    "acoustic-guitar": [
+     4,
+     15
+    ],
+    "electric-guitar": [
+     1,
+     15
+    ],
+    "organ": [
+     7,
+     15
+    ],
+    "trumpet": [
+     3,
+     14
+    ],
+    "horns": [
+     0,
+     15
+    ],
+    "woodwind": [
+     5,
+     14
+    ],
+    "strings": [
+     3,
+     15
+    ],
+    "kit": [
+     14,
+     15
+    ]
+   }
+  },
+  "round6|church near": {
+   "clips": 193,
+   "shownClips": {
+    "horns": 63,
+    "strings": 22,
+    "guitars": 19,
+    "percussion": 3,
+    "voices": 1,
+    "drums": 9,
+    "other": 22,
+    "keys": 53,
+    "woodwind": 2
+   },
+   "anyShown": 114,
+   "rawFrames": 1027,
+   "frames": 2633,
+   "namedClips": 106,
+   "instrumentClips": 178,
+   "namedByEntry": {
+    "lead-vocal": [
+     11,
+     15
+    ],
+    "acoustic-piano": [
+     10,
+     15
+    ],
+    "keys": [
+     10,
+     15
+    ],
+    "electric-bass": [
+     0,
+     15
+    ],
+    "acoustic-guitar": [
+     14,
+     15
+    ],
+    "electric-guitar": [
+     12,
+     15
+    ],
+    "organ": [
+     9,
+     15
+    ],
+    "trumpet": [
+     7,
+     14
+    ],
+    "horns": [
+     11,
+     15
+    ],
+    "woodwind": [
+     5,
+     14
+    ],
+    "strings": [
+     3,
+     15
+    ],
+    "kit": [
+     14,
+     15
+    ]
+   }
+  },
+  "round5|church far": {
+   "clips": 193,
+   "shownClips": {
+    "strings": 24,
+    "percussion": 4,
+    "voices": 2,
+    "drums": 9,
+    "other": 23,
+    "guitars": 1,
+    "keys": 4,
+    "woodwind": 2
+   },
+   "anyShown": 55,
+   "rawFrames": 464,
+   "frames": 2633,
+   "namedClips": 53,
+   "instrumentClips": 178,
+   "namedByEntry": {
+    "lead-vocal": [
+     11,
+     15
+    ],
+    "acoustic-piano": [
+     4,
+     15
+    ],
+    "keys": [
+     0,
+     15
+    ],
+    "electric-bass": [
+     0,
+     15
+    ],
+    "acoustic-guitar": [
+     4,
+     15
+    ],
+    "electric-guitar": [
+     1,
+     15
+    ],
+    "organ": [
+     7,
+     15
+    ],
+    "trumpet": [
+     3,
+     14
+    ],
+    "horns": [
+     0,
+     15
+    ],
+    "woodwind": [
+     5,
+     14
+    ],
+    "strings": [
+     4,
+     15
+    ],
+    "kit": [
+     14,
+     15
+    ]
+   }
+  },
+  "round6|church far": {
+   "clips": 193,
+   "shownClips": {
+    "horns": 65,
+    "strings": 24,
+    "guitars": 22,
+    "percussion": 4,
+    "voices": 1,
+    "drums": 11,
+    "other": 23,
+    "keys": 54,
+    "woodwind": 2
+   },
+   "anyShown": 118,
+   "rawFrames": 1043,
+   "frames": 2633,
+   "namedClips": 108,
+   "instrumentClips": 178,
+   "namedByEntry": {
+    "lead-vocal": [
+     11,
+     15
+    ],
+    "acoustic-piano": [
+     11,
+     15
+    ],
+    "keys": [
+     10,
+     15
+    ],
+    "electric-bass": [
+     0,
+     15
+    ],
+    "acoustic-guitar": [
+     14,
+     15
+    ],
+    "electric-guitar": [
+     12,
+     15
+    ],
+    "organ": [
+     10,
+     15
+    ],
+    "trumpet": [
+     7,
+     14
+    ],
+    "horns": [
+     10,
+     15
+    ],
+    "woodwind": [
+     5,
+     14
+    ],
+    "strings": [
+     4,
+     15
+    ],
+    "kit": [
+     14,
+     15
+    ]
+   }
+  }
+ }
+}
