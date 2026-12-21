@@ -1,0 +1,173 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { checkPassword, handle, hashPassword, whisper, type Env, type Feedback, type KvLike } from "./index";
+
+/** An in-memory KV with the parts the Worker uses. */
+function memoryKv(): KvLike & { data: Map<string, string | ArrayBuffer> } {
+  const data = new Map<string, string | ArrayBuffer>();
+  return {
+    data,
+    get: (async (key: string, type: "text" | "arrayBuffer") => {
+      const v = data.get(key);
+      if (v === undefined) return null;
+      if (type === "text") return typeof v === "string" ? v : new TextDecoder().decode(v);
+      return typeof v === "string" ? new TextEncoder().encode(v).buffer : v;
+    }) as KvLike["get"],
+    async put(key, value) {
+      data.set(key, value);
+    },
+    async list({ prefix }) {
+      const keys = [...data.keys()].filter((k) => k.startsWith(prefix)).sort().map((name) => ({ name }));
+      return { keys, list_complete: true };
+    },
+  };
+}
+
+const assets = { fetch: async (r: Request) => new Response(`asset ${new URL(r.url).pathname}`) };
+const waits: Promise<unknown>[] = [];
+const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) };
+
+async function env(extra: Partial<Env> = {}): Promise<Env & { FEEDBACK: ReturnType<typeof memoryKv> }> {
+  return { ASSETS: assets, INBOX_PASSWORD_HASH: await hashPassword("correct horse battery", 1000), ...extra, FEEDBACK: memoryKv() };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  waits.length = 0;
+});
+
+describe("pages", () => {
+  it("serves the tester and review pages with link previews on the host that served them", async () => {
+    const e = await env();
+    for (const [path, image] of [["/tester", "og-tester.png"], ["/review/", "og-review.png"]] as const) {
+      const r = await handle(new Request(`https://abc-eti.teshlabs.workers.dev${path}`), e, ctx);
+      expect(r.headers.get("content-type")).toContain("text/html");
+      const html = await r.text();
+      expect(html).toContain(`<meta property="og:image" content="https://abc-eti.teshlabs.workers.dev/l/${image}"`);
+      expect(html).not.toContain("{{ORIGIN}}");
+      // The shared style sheet is inlined, so a page is one request on a slow connection.
+      expect(html).not.toContain("/*{{STYLE}}*/");
+      expect(html).toContain("--accent: #ffb23e");
+    }
+  });
+
+  it("serves the link preview pictures as PNG", async () => {
+    const r = await handle(new Request("https://eti.teshlabs.workers.dev/l/og-tester.png"), await env(), ctx);
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    expect(r.headers.get("content-type")).toBe("image/png");
+    expect([...bytes.slice(1, 4)].map((c) => String.fromCharCode(c)).join("")).toBe("PNG");
+    // WhatsApp drops the picture from a preview when it is too heavy.
+    expect(bytes.length).toBeLessThan(300_000);
+  });
+
+  it("leaves the app and its self-update files to the static assets", async () => {
+    const e = await env();
+    for (const path of ["/", "/updates/manifest.json", "/install.html", "/models/band-head.json"]) {
+      const r = await handle(new Request(`https://eti.teshlabs.workers.dev${path}`), e, ctx);
+      expect(await r.text()).toBe(`asset ${path}`);
+    }
+  });
+});
+
+describe("download", () => {
+  it("streams the APK from this host as a file to save, never sending the tester to GitHub", async () => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => new Response("apk-bytes", { headers: { "content-length": "9" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const r = await handle(new Request("https://eti.teshlabs.workers.dev/download/eti.apk"), await env(), ctx);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).toBe("application/vnd.android.package-archive");
+    expect(r.headers.get("content-disposition")).toContain("attachment");
+    expect(r.headers.get("location")).toBeNull();
+    expect(await r.text()).toBe("apk-bytes");
+    expect(fetchMock.mock.calls[0]?.[0]).toContain("releases/download/latest-debug/eti-debug.apk");
+  });
+
+  it("says so in plain words when the file cannot be fetched", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
+    const r = await handle(new Request("https://eti.teshlabs.workers.dev/download/eti.apk"), await env(), ctx);
+    expect(r.status).toBe(502);
+    expect(await r.text()).toContain("not available right now");
+  });
+});
+
+function reviewForm(fields: Record<string, string>, audio?: Blob): FormData {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+  if (audio) fd.append("audio", audio, "review.webm");
+  return fd;
+}
+
+describe("reviews", () => {
+  it("keeps a typed review and shows it, newest first, only with the inbox password", async () => {
+    const e = await env();
+    const post = (fields: Record<string, string>) => handle(new Request("https://eti.teshlabs.workers.dev/api/feedback", { method: "POST", body: reviewForm(fields) }), e, ctx);
+    expect((await post({ right: "Caught the keys", rating: "4", venue: "Grace Chapel", mixer: "Behringer XR18" })).status).toBe(200);
+    await new Promise((r) => setTimeout(r, 5));
+    expect((await post({ wrong: "Said trumpet with no trumpet", rating: "2" })).status).toBe(200);
+
+    const denied = await handle(new Request("https://eti.teshlabs.workers.dev/api/feedback"), e, ctx);
+    expect(denied.status).toBe(401);
+    const wrongPw = await handle(new Request("https://eti.teshlabs.workers.dev/api/feedback", { headers: { authorization: "Bearer guess" } }), e, ctx);
+    expect(wrongPw.status).toBe(401);
+
+    const r = await handle(new Request("https://eti.teshlabs.workers.dev/api/feedback", { headers: { authorization: "Bearer correct horse battery" } }), e, ctx);
+    const { entries } = (await r.json()) as { entries: Feedback[] };
+    expect(entries.map((x) => x.rating)).toEqual([2, 4]);
+    expect(entries[1]).toMatchObject({ right: "Caught the keys", venue: "Grace Chapel", mixer: "Behringer XR18", audio: null });
+  });
+
+  it("keeps a voice note, writes it out when it can, and plays it back only with the password", async () => {
+    const run = vi.fn(async () => ({ text: "  It caught the keyboard.  " }));
+    const e = await env({ AI: { run } });
+    const voice = new Blob([new Uint8Array([1, 2, 3, 4])], { type: "audio/webm" });
+    const r = await handle(new Request("https://eti.teshlabs.workers.dev/api/feedback", { method: "POST", body: reviewForm({ seconds: "42" }, voice) }), e, ctx);
+    const { id } = (await r.json()) as { id: string };
+    await Promise.all(waits);
+    const saved = JSON.parse(e.FEEDBACK.data.get(`fb:${id}`) as string) as Feedback;
+    expect(saved.audio).toEqual({ type: "audio/webm", bytes: 4, seconds: 42 });
+    expect(saved.transcript).toBe("It caught the keyboard.");
+
+    expect((await handle(new Request(`https://eti.teshlabs.workers.dev/api/feedback/audio/${id}`), e, ctx)).status).toBe(401);
+    const audio = await handle(new Request(`https://eti.teshlabs.workers.dev/api/feedback/audio/${id}`, { headers: { authorization: "Bearer correct horse battery" } }), e, ctx);
+    expect(audio.headers.get("content-type")).toBe("audio/webm");
+    expect([...new Uint8Array(await audio.arrayBuffer())]).toEqual([1, 2, 3, 4]);
+  });
+
+  it("turns away an empty review, an over-long voice note and a robot, keeping none of them", async () => {
+    const e = await env();
+    const post = (fd: FormData) => handle(new Request("https://eti.teshlabs.workers.dev/api/feedback", { method: "POST", body: fd }), e, ctx);
+    expect((await post(reviewForm({ name: "Ada" }))).status).toBe(400);
+    expect((await post(reviewForm({ rating: "3" }, new Blob([new Uint8Array(2_600_000)])))).status).toBe(413);
+    // The robot is thanked so it does not try again, but nothing is written.
+    expect((await post(reviewForm({ right: "buy now", website: "http://spam.example" }))).status).toBe(200);
+    expect(e.FEEDBACK.data.size).toBe(0);
+  });
+
+  it("lets Daniel change the inbox password, after which only the new one opens it", async () => {
+    const e = await env();
+    const set = await handle(new Request("https://eti.teshlabs.workers.dev/api/feedback/password", { method: "POST", headers: { authorization: "Bearer correct horse battery" }, body: JSON.stringify({ password: "a new longer password" }) }), e, ctx);
+    expect(set.status).toBe(200);
+    const open = (pw: string) => handle(new Request("https://eti.teshlabs.workers.dev/api/feedback", { headers: { authorization: `Bearer ${pw}` } }), e, ctx);
+    expect((await open("correct horse battery")).status).toBe(401);
+    expect((await open("a new longer password")).status).toBe(200);
+  });
+});
+
+describe("passwords and transcripts", () => {
+  it("checks a password against its stored hash and refuses anything else", async () => {
+    const stored = await hashPassword("sunday morning", 1000);
+    expect(await checkPassword("sunday morning", stored)).toBe(true);
+    expect(await checkPassword("sunday mornin", stored)).toBe(false);
+    expect(await checkPassword("", stored)).toBe(false);
+    expect(await checkPassword("sunday morning", undefined)).toBe(false);
+    expect(await checkPassword("sunday morning", "nonsense")).toBe(false);
+  });
+
+  it("falls back to the second model when the first cannot read the note, and gives up quietly", async () => {
+    const run = vi.fn(async (model: string) => {
+      if (model.includes("turbo")) throw new Error("unsupported format");
+      return { text: "Second model" };
+    });
+    expect(await whisper({ run }, new Uint8Array([1]).buffer)).toBe("Second model");
+    expect(await whisper({ run: async () => ({}) }, new Uint8Array([1]).buffer)).toBe("");
+  });
+});

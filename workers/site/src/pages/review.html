@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0f0f0e" />
+<title>Review Etí: tell us what you noticed</title>
+<meta name="description" content="Used Etí at a service? Tell us honestly what it got right and what it got wrong. Type it or send a voice note. Takes about a minute." />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Etí by Tesh Labs" />
+<meta property="og:title" content="Review Etí: tell us what you noticed" />
+<meta property="og:description" content="Used Etí at a service? Tell us honestly what it got right and what it got wrong. Type it or send a voice note." />
+<meta property="og:url" content="{{ORIGIN}}/review" />
+<meta property="og:image" content="{{ORIGIN}}/l/og-review.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Etí's review page, with a voice note button and a rating" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="preload" href="/l/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+<style>
+/*{{STYLE}}*/
+
+.top { padding: clamp(32px, 6vw, 64px) 0 24px; }
+.top .wrap { max-width: 720px; }
+.top h1 { font-size: clamp(38px, 6.6vw, 64px); animation: rise 1s 0.15s var(--ease) both; }
+.top .lede { animation: rise 1s 0.3s var(--ease) both; }
+.top .eyebrow { animation: rise 1s 0.05s var(--ease) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+form { width: min(100% - 40px, 720px); margin: 0 auto 80px; display: grid; gap: 16px; animation: rise 1s 0.45s var(--ease) both; }
+fieldset { border: 1px solid var(--line); border-radius: 24px; background: linear-gradient(180deg, #1f1e1b, #181715); padding: 24px; margin: 0; min-width: 0; }
+legend { padding: 0; font: 600 12px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); float: left; width: 100%; margin-bottom: 16px; }
+legend + * { clear: both; }
+label { display: block; font-weight: 600; margin: 0 0 8px; }
+label small { font-weight: 400; color: var(--faint); }
+.field + .field { margin-top: 18px; }
+input[type="text"], input[type="tel"], textarea {
+  width: 100%; min-height: 52px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: #121110; color: var(--text);
+  font: 17px/1.4 "Bricolage Grotesque", system-ui, sans-serif; transition: border-color 0.2s, box-shadow 0.2s;
+}
+textarea { min-height: 110px; resize: vertical; }
+input:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px #ffb23e22; }
+::placeholder { color: #7d766b; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 560px) { .two { grid-template-columns: 1fr; } }
+.two .field + .field { margin-top: 0; }
+
+/* Talk or type */
+.switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 16px; background: #121110; border: 1px solid var(--line); margin-bottom: 20px; }
+.switch button { position: relative; z-index: 1; min-height: 48px; border: 0; background: none; color: var(--dim); font: 600 16px/1 "Bricolage Grotesque", sans-serif; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; justify-content: center; transition: color 0.3s; }
+.switch button[aria-pressed="true"] { color: var(--onAccent); }
+.switch .thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 12px; background: var(--accent); transition: transform 0.45s var(--ease); }
+.switch[data-mode="type"] .thumb { transform: translateX(100%); }
+.mode[hidden] { display: none; }
+
+/* The voice note */
+.talk { display: grid; justify-items: center; text-align: center; gap: 14px; padding: 8px 0 4px; }
+.rec { position: relative; width: 120px; height: 120px; border-radius: 50%; border: 0; cursor: pointer; background: var(--accent); color: var(--onAccent); display: grid; place-items: center; box-shadow: 0 16px 40px -14px #ffb23eaa; transition: transform 0.3s var(--ease), background 0.3s; -webkit-tap-highlight-color: transparent; }
+.rec:active { transform: scale(0.95); }
+.rec svg { width: 40px; height: 40px; position: relative; z-index: 1; }
+.rec .halo { position: absolute; inset: 0; border-radius: 50%; background: #ffb23e40; transform: scale(var(--lvl, 1)); transition: transform 0.08s linear; }
+.rec.on { background: var(--danger); box-shadow: 0 16px 40px -14px #ff6a5caa; }
+.rec.on .halo { background: #ff6a5c40; }
+.rec:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
+.clock { font: 500 28px/1 var(--mono); letter-spacing: 0.04em; color: var(--text); }
+.hint { margin: 0; color: var(--dim); max-width: 28em; }
+.bars { display: flex; gap: 3px; align-items: center; height: 36px; }
+.bars i { width: 4px; border-radius: 2px; background: #3a372f; height: 8px; transition: height 0.08s linear, background 0.2s; }
+.rec.on ~ .bars i { background: var(--danger); }
+.played { display: none; width: 100%; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.played.show { display: flex; }
+.played audio { width: min(100%, 320px); height: 44px; }
+.small { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 600 15px/1 "Bricolage Grotesque", sans-serif; cursor: pointer; }
+.prompts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 4px; }
+.prompts span { font-size: 14px; color: var(--dim); border: 1px dashed var(--line); padding: 8px 12px; border-radius: 999px; }
+
+/* Rating */
+.stars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.stars input { position: absolute; opacity: 0; pointer-events: none; }
+.stars label { margin: 0; min-height: 64px; border-radius: 14px; border: 1px solid var(--line); background: #121110; display: grid; place-items: center; gap: 2px; cursor: pointer; font: 600 20px/1 var(--mono); color: var(--dim); transition: all 0.25s var(--ease); }
+.stars label small { font: 500 10px/1 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--faint); }
+.stars input:checked + label { background: var(--accent); border-color: var(--accent); color: var(--onAccent); transform: translateY(-3px); box-shadow: 0 10px 24px -12px #ffb23eaa; }
+.stars input:checked + label small { color: var(--onAccent); }
+.stars input:focus-visible + label { outline: 3px solid var(--text); outline-offset: 2px; }
+.scale { display: flex; justify-content: space-between; margin-top: 8px; font: 500 12px/1 var(--mono); color: var(--faint); }
+
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.send { width: 100%; min-height: 60px; font-size: 19px; }
+.send[disabled] { opacity: 0.7; cursor: progress; }
+.err { color: var(--danger); margin: 0; min-height: 1.5em; text-align: center; }
+.auto { font: 500 12px/1.5 var(--mono); color: var(--faint); text-align: center; margin: 0; }
+
+/* Thank you */
+.done { display: none; width: min(100% - 40px, 560px); margin: 8vh auto 80px; text-align: center; }
+.done.show { display: block; animation: rise 0.9s var(--ease) both; }
+.done svg { margin: 0 auto 24px; width: 120px; height: 120px; }
+.done circle { fill: none; stroke: var(--good); stroke-width: 4; stroke-dasharray: 340; stroke-dashoffset: 340; animation: drawc 0.9s var(--ease) forwards; }
+.done path { fill: none; stroke: var(--good); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 80; stroke-dashoffset: 80; animation: drawc 0.6s 0.6s var(--ease) forwards; }
+@keyframes drawc { to { stroke-dashoffset: 0; } }
+.done .cta { justify-content: center; }
+</style>
+</head>
+<body>
+<div class="glow"></div><div class="grain"></div>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="/tester">
+      <svg class="mark" width="34" height="34" viewBox="0 0 512 512" aria-hidden="true"><path d="M176 360V188a80 80 0 0 1 160 0v28" /><path d="M336 216c0 56-40 64-40 112a56 56 0 0 1-56 56" /><path d="M256 188v68" /></svg>
+      Etí <small>by Tesh Labs</small>
+    </a>
+    <span class="pill">Tester review</span>
+  </div>
+</header>
+
+<main id="main">
+<div class="top">
+  <div class="wrap">
+    <span class="eyebrow">About a minute</span>
+    <h1>What did Etí get right, and what did it get wrong?</h1>
+    <p class="lede">Honest is more useful than nice. Talk it through in a voice note, or type it. Every review is read.</p>
+  </div>
+</div>
+
+<form id="review" novalidate>
+  <fieldset>
+    <legend>Your review</legend>
+    <div class="switch" data-mode="talk" role="group" aria-label="How to send your review">
+      <span class="thumb"></span>
+      <button type="button" data-mode="talk" aria-pressed="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>Talk
+      </button>
+      <button type="button" data-mode="type" aria-pressed="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /></svg>Type
+      </button>
+    </div>
+
+    <div class="mode talk" data-for="talk">
+      <button class="rec" type="button" aria-label="Start recording">
+        <span class="halo"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+      </button>
+      <div class="bars" aria-hidden="true"></div>
+      <div class="clock" aria-live="polite">0:00</div>
+      <p class="hint">Tap to start, tap again to stop. Up to three minutes.</p>
+      <div class="prompts" aria-hidden="true"><span>What did it get right?</span><span>What did it get wrong?</span><span>Anything confusing?</span></div>
+      <div class="played"><audio controls preload="metadata"></audio><button type="button" class="small" data-again>Record again</button></div>
+    </div>
+
+    <div class="mode" data-for="type" hidden>
+      <div class="field"><label for="right">What did it get right?</label><textarea id="right" name="right" placeholder="It caught the keyboard covering the singer before I did."></textarea></div>
+      <div class="field"><label for="wrong">What did it get wrong, or what confused you?</label><textarea id="wrong" name="wrong" placeholder="It said trumpet when there was no trumpet."></textarea></div>
+      <div class="field"><label for="other">Anything else? <small>(optional)</small></label><textarea id="other" name="other" placeholder="What would make you use it every Sunday?"></textarea></div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>How useful was it at your service?</legend>
+    <div class="stars">
+      <input type="radio" name="rating" id="r1" value="1" /><label for="r1">1<small>Not</small></label>
+      <input type="radio" name="rating" id="r2" value="2" /><label for="r2">2<small>A bit</small></label>
+      <input type="radio" name="rating" id="r3" value="3" /><label for="r3">3<small>Fair</small></label>
+      <input type="radio" name="rating" id="r4" value="4" /><label for="r4">4<small>Very</small></label>
+      <input type="radio" name="rating" id="r5" value="5" /><label for="r5">5<small>Must have</small></label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>About you <small style="text-transform:none;letter-spacing:0;color:var(--faint);font-family:inherit;font-weight:400">all optional</small></legend>
+    <div class="two">
+      <div class="field"><label for="name">Your name</label><input type="text" id="name" name="name" autocomplete="name" /></div>
+      <div class="field"><label for="whatsapp">WhatsApp number <small>(for a follow-up)</small></label><input type="tel" id="whatsapp" name="whatsapp" autocomplete="tel" inputmode="tel" placeholder="+234" /></div>
+    </div>
+    <div class="two" style="margin-top:18px">
+      <div class="field"><label for="venue">Church or venue</label><input type="text" id="venue" name="venue" /></div>
+      <div class="field"><label for="mixer">Mixer</label><input type="text" id="mixer" name="mixer" list="mixers" placeholder="Behringer XR18" /></div>
+    </div>
+    <datalist id="mixers"><option>Behringer XR18</option><option>Behringer X32</option><option>Behringer Wing</option><option>Allen &amp; Heath ZED</option><option>Allen &amp; Heath QU</option><option>Yamaha MG</option><option>Yamaha TF</option><option>Soundcraft</option><option>Analog, other</option></datalist>
+  </fieldset>
+
+  <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off" /></div>
+  <p class="err" role="alert"></p>
+  <button class="btn send" type="submit">Send review</button>
+  <p class="auto">Your phone model and the app version are added so we can match what you saw. Voice notes are kept for the Etí team and written out as text.</p>
+</form>
+
+<div class="done" tabindex="-1">
+  <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" /><path d="M38 62l15 15 30-33" /></svg>
+  <h2>Thank you. That helps a lot.</h2>
+  <p class="lede" style="margin:0 auto">Used it at another service? Tell us again any time; every service teaches us something.</p>
+  <div class="cta"><a class="ghost" href="/review">Send another review</a><a class="ghost" href="/tester">Back to Etí</a></div>
+</div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <a class="brand" href="/tester"><svg class="mark" width="28" height="28" viewBox="0 0 512 512" aria-hidden="true"><path d="M176 360V188a80 80 0 0 1 160 0v28" /><path d="M336 216c0 56-40 64-40 112a56 56 0 0 1-56 56" /><path d="M256 188v68" /></svg>Etí</a>
+    <p>Don't have Etí yet? <a class="link" href="/tester">Become an early tester</a></p>
+  </div>
+</footer>
+
+<script>
+  const form = document.getElementById("review");
+  const sw = form.querySelector(".switch");
+  const err = form.querySelector(".err");
+  let mode = "talk";
+  sw.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    mode = b.dataset.mode;
+    sw.dataset.mode = mode;
+    sw.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    form.querySelectorAll(".mode").forEach((m) => (m.hidden = m.dataset.for !== mode));
+  }));
+
+  // Phones without a microphone, or browsers that cannot record, open straight on typing.
+  const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  if (!canRecord) sw.querySelector('[data-mode="type"]').click();
+
+  const rec = form.querySelector(".rec");
+  const clock = form.querySelector(".clock");
+  const hint = form.querySelector(".hint");
+  const bars = form.querySelector(".bars");
+  const played = form.querySelector(".played");
+  const audioEl = played.querySelector("audio");
+  for (let i = 0; i < 24; i++) bars.appendChild(document.createElement("i"));
+  const barEls = [...bars.children];
+  let recorder = null, stream = null, chunks = [], blob = null, started = 0, timer = 0, raf = 0, seconds = 0;
+  const LIMIT = 180;
+  const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+  async function start() {
+    err.textContent = "";
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch {
+      err.textContent = "The browser could not use the microphone. Allow it, or switch to Type.";
+      return;
+    }
+    const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
+    recorder = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 48000 } : undefined);
+    chunks = [];
+    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    recorder.onstop = () => {
+      blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+      audioEl.src = URL.createObjectURL(blob);
+      played.classList.add("show");
+      hint.textContent = "Listen back if you like, then send it below.";
+    };
+    recorder.start(1000);
+    started = performance.now();
+    rec.classList.add("on");
+    rec.setAttribute("aria-label", "Stop recording");
+    hint.textContent = "Recording. Tap again when you're done.";
+    played.classList.remove("show");
+    // A live level, so they can see the phone is hearing them.
+    const ctx = new AudioContext();
+    const an = ctx.createAnalyser();
+    an.fftSize = 512;
+    ctx.createMediaStreamSource(stream).connect(an);
+    const data = new Uint8Array(an.fftSize);
+    const draw = () => {
+      an.getByteTimeDomainData(data);
+      let peak = 0;
+      for (const v of data) peak = Math.max(peak, Math.abs(v - 128) / 128);
+      rec.style.setProperty("--lvl", String(1 + Math.min(0.5, peak * 1.2)));
+      barEls.push(barEls.shift());
+      bars.appendChild(barEls[barEls.length - 1]);
+      barEls[barEls.length - 1].style.height = `${6 + Math.min(30, peak * 90)}px`;
+      raf = requestAnimationFrame(draw);
+    };
+    draw();
+    timer = setInterval(() => {
+      seconds = (performance.now() - started) / 1000;
+      clock.textContent = fmt(seconds);
+      if (seconds >= LIMIT) stop();
+    }, 250);
+    rec._ctx = ctx;
+  }
+  function stop() {
+    if (!recorder) return;
+    clearInterval(timer);
+    cancelAnimationFrame(raf);
+    rec.style.setProperty("--lvl", "1");
+    recorder.stop();
+    stream.getTracks().forEach((t) => t.stop());
+    rec._ctx && rec._ctx.close();
+    recorder = null;
+    rec.classList.remove("on");
+    rec.setAttribute("aria-label", "Start recording");
+  }
+  rec.addEventListener("click", () => (recorder ? stop() : start()));
+  played.querySelector("[data-again]").addEventListener("click", () => {
+    blob = null; seconds = 0; clock.textContent = "0:00"; played.classList.remove("show"); start();
+  });
+
+  // The app opens this page with ?v= and its version; a browser visit records the phone model only.
+  const params = new URLSearchParams(location.search);
+  const device = navigator.userAgentData && navigator.userAgentData.getHighEntropyValues
+    ? navigator.userAgentData.getHighEntropyValues(["model", "platformVersion"]).then((d) => `${d.model || "Android"} (Android ${d.platformVersion || "?"})`).catch(() => navigator.userAgent)
+    : Promise.resolve(navigator.userAgent);
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    err.textContent = "";
+    if (recorder) stop();
+    const fd = new FormData(form);
+    if (mode === "talk") { fd.delete("right"); fd.delete("wrong"); fd.delete("other"); }
+    const typed = ["right", "wrong", "other"].some((n) => (fd.get(n) || "").toString().trim());
+    if (mode === "talk" && blob) {
+      const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
+      fd.append("audio", blob, `review.${ext}`);
+      fd.append("seconds", String(Math.round(seconds)));
+    }
+    if (!typed && !(mode === "talk" && blob) && !fd.get("rating")) {
+      err.textContent = mode === "talk" ? "Record a voice note, or switch to Type." : "Write a line or two about what you noticed.";
+      return;
+    }
+    fd.append("appVersion", params.get("v") || "");
+    fd.append("device", await device);
+    const btn = form.querySelector(".send");
+    btn.disabled = true;
+    btn.textContent = "Sending…";
+    try {
+      const r = await fetch("/api/feedback", { method: "POST", body: fd });
+      if (!r.ok) throw new Error(String(r.status));
+      form.style.display = "none";
+      document.querySelector(".top").style.display = "none";
+      const done = document.querySelector(".done");
+      done.classList.add("show");
+      done.focus();
+      scrollTo({ top: 0, behavior: "smooth" });
+    } catch {
+      err.textContent = "That did not send. Check your connection and try again; nothing you wrote is lost.";
+      btn.disabled = false;
+      btn.textContent = "Send review";
+    }
+  });
+</script>
+</body>
+</html>
