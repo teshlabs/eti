@@ -1,0 +1,90 @@
+name: Band head with solo recordings, trained one ear per machine
+
+# The band head again with thousands of solo recordings (band_fsd.py: FSD50K, CC0 and CC BY only, each
+# clip's licence kept in fsd-sources.json), as recorded and through a measured church, joined with the
+# OpenMIC-2018 (CC BY 4.0) sets and two church copies the earlier runs made. The clips the in-app measures
+# use, and their uploaders, are left out. IRMAS (CC BY-NC-SA 3.0) is measured only and never kept.
+# Results go to the band-fsd-results branch.
+on:
+  push:
+    branches: ["band-fsd-train"]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  train:
+    strategy:
+      fail-fast: false
+      matrix:
+        ear: [mn10, yamnet]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy onnxruntime pyarrow soundfile huggingface_hub torch --extra-index-url https://download.pytorch.org/whl/cpu
+      # The solo recordings, from the run that heard them.
+      - uses: actions/download-artifact@v4
+        with:
+          path: shards-in
+          run-id: 50768338850
+          github-token: ${{ github.token }}
+      # The clean audio, the first church copy, the test sets and IRMAS, from the run that made them.
+      - uses: actions/download-artifact@v4
+        with:
+          path: shards-in
+          run-id: 50748659001
+          github-token: ${{ github.token }}
+      # The second church copy of every song, from the run that made it.
+      - uses: actions/download-artifact@v4
+        with:
+          path: shards-in
+          run-id: 50759081343
+          github-token: ${{ github.token }}
+      - name: Join the shards
+        run: |
+          for s in 0 1 2 3 4 5 6 7; do mkdir -p ~/music-data/shards/$s && cp shards-in/shard-$s/*.npz shards-in/copy-shard-$s/*.npz shards-in/fsd-shard-$s/*.npz ~/music-data/shards/$s/; done
+          mkdir -p band-out && python3 -c "import glob,json; json.dump([r for f in sorted(glob.glob('shards-in/fsd-shard-*/fsd-sources-*.json')) for r in json.load(open(f))], open('band-out/fsd-sources.json','w'), indent=1)"
+          python training/scripts/band_shards.py merge ~/music-data 8
+          # band_head only needs the parquet files to exist; the audio was read by the shards.
+          mkdir -p ~/music-data/openmic && touch ~/music-data/openmic/openmic-train.parquet ~/music-data/openmic/openmic-test.parquet
+          touch ~/music-data/irmas1.zip && mkdir -p ~/music-data/rirs/churchir
+      - name: Fetch the measured church rooms (so the cache names match)
+        run: |
+          curl -sSfL -o ~/music-data/churchir.zip "https://zenodo.org/records/14901751/files/ChurchIR.zip?download=1" && unzip -q -o ~/music-data/churchir.zip -d ~/music-data/rirs/churchir || echo "::warning::ChurchIR could not be downloaded"
+      - name: Train and measure
+        env:
+          ETI_MODELS: apps/web/public/models
+        run: python training/scripts/band_head.py ~/music-data band-out --irmas ~/music-data/irmas1.zip --rirs ~/music-data/rirs --ear ${{ matrix.ear }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: band-fsd-${{ matrix.ear }}
+          path: band-out
+
+  results:
+    needs: train
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: band-out
+          merge-multiple: true
+      - name: Commit the results to the band-fsd-results branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd band-out
+          echo "${GITHUB_SHA}" > commit.txt
+          git init -q
+          git checkout -q -b band-fsd-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "Band head with solo recordings for ${GITHUB_SHA::7}"
+          git push -q -f origin band-fsd-results

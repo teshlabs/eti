@@ -112,7 +112,14 @@ def main(argv=None):
     ap.add_argument("out")
     ap.add_argument("--irmas", default="")
     ap.add_argument("--rirs", default="")
+    # One ear per machine keeps the songs, two church copies and the solo recordings within a runner's memory.
+    ap.add_argument("--ear", choices=["mn10", "yamnet", "both"], default="both")
     args = ap.parse_args(argv)
+    ears = ["mn10", "yamnet"] if args.ear == "both" else [args.ear]
+    drop = {"mn10", "yamnet", "scores"} - set(ears)
+
+    def slim(z):
+        return None if z is None else {k: v for k, v in z.items() if k not in drop}
     os.makedirs(args.out, exist_ok=True)
     files = mh.fetch_openmic(args.data)
     yam = rm.yamnet_session()
@@ -121,25 +128,25 @@ def main(argv=None):
     cache = os.path.join(args.data, "embeddings")
     tag = "church-rooms" if rirs else "church-synth"
     seed = mh.CHURCH_SEED
-    every = mh.embed(files["train"], os.path.join(cache, "train.npz"), mh.SELECT_TO, None, yam, mn10)
-    early = mh.embed(files["train"], os.path.join(cache, "train-early.npz"), 0, mh.SELECT_FROM, yam, mn10)
-    test = mh.embed(files["test"], os.path.join(cache, "test.npz"), 0, mh.TEST_ROWS, yam, mn10)
-    every_c = mh.embed(files["train"], os.path.join(cache, f"train-{tag}-0.npz"), mh.SELECT_TO, None, yam, mn10, 0, seed["train"], rirs)
-    early_c = mh.embed(files["train"], os.path.join(cache, f"train-early-{tag}-0.npz"), 0, mh.SELECT_FROM, yam, mn10, 0, seed["train"] + 50_000, rirs)
-    sel_c = mh.embed(files["train"], os.path.join(cache, f"select-{tag}.npz"), mh.SELECT_FROM, mh.SELECT_TO, yam, mn10, 0, seed["select"], rirs)
-    test_c = mh.embed(files["test"], os.path.join(cache, f"test-{tag}.npz"), 0, mh.TEST_ROWS, yam, mn10, 0, seed["test"], rirs)
+    every = slim(mh.embed(files["train"], os.path.join(cache, "train.npz"), mh.SELECT_TO, None, yam, mn10))
+    early = slim(mh.embed(files["train"], os.path.join(cache, "train-early.npz"), 0, mh.SELECT_FROM, yam, mn10))
+    test = slim(mh.embed(files["test"], os.path.join(cache, "test.npz"), 0, mh.TEST_ROWS, yam, mn10))
+    every_c = slim(mh.embed(files["train"], os.path.join(cache, f"train-{tag}-0.npz"), mh.SELECT_TO, None, yam, mn10, 0, seed["train"], rirs))
+    early_c = slim(mh.embed(files["train"], os.path.join(cache, f"train-early-{tag}-0.npz"), 0, mh.SELECT_FROM, yam, mn10, 0, seed["train"] + 50_000, rirs))
+    sel_c = slim(mh.embed(files["train"], os.path.join(cache, f"select-{tag}.npz"), mh.SELECT_FROM, mh.SELECT_TO, yam, mn10, 0, seed["select"], rirs))
+    test_c = slim(mh.embed(files["test"], os.path.join(cache, f"test-{tag}.npz"), 0, mh.TEST_ROWS, yam, mn10, 0, seed["test"], rirs))
     # Further church copies of the training rows, when the cache has them (band_shards.py --copies).
     extra = []
     k = 1
     while os.path.exists(os.path.join(cache, f"train-{tag}-{k}.npz")) and os.path.exists(os.path.join(cache, f"train-early-{tag}-{k}.npz")):
-        extra.append((dict(np.load(os.path.join(cache, f"train-{tag}-{k}.npz"), allow_pickle=False)),
-                      dict(np.load(os.path.join(cache, f"train-early-{tag}-{k}.npz"), allow_pickle=False))))
+        extra.append((slim(dict(np.load(os.path.join(cache, f"train-{tag}-{k}.npz"), allow_pickle=False))),
+                      slim(dict(np.load(os.path.join(cache, f"train-early-{tag}-{k}.npz"), allow_pickle=False)))))
         k += 1
     print(f"church copies of the training rows: {1 + len(extra)}", flush=True)
     irmas = irmas_c = None
     if args.irmas and os.path.exists(args.irmas):
-        irmas = mh.irmas_set(args.irmas, yam, mn10, os.path.join(cache, "irmas.npz"))
-        irmas_c = mh.irmas_set(args.irmas, yam, mn10, os.path.join(cache, f"irmas-{tag}.npz"), 0, seed["irmas"], rirs)
+        irmas = slim(mh.irmas_set(args.irmas, yam, mn10, os.path.join(cache, "irmas.npz")))
+        irmas_c = slim(mh.irmas_set(args.irmas, yam, mn10, os.path.join(cache, f"irmas-{tag}.npz"), 0, seed["irmas"], rirs))
 
     def shift(z, by):
         z = dict(z)
@@ -160,7 +167,7 @@ def main(argv=None):
     # Solo recordings (band_fsd.py), when the cache has them: what each instrument is, and what it is not.
     fsd = fsd_val = None
     if os.path.exists(os.path.join(cache, "fsd.npz")):
-        fsd = dict(np.load(os.path.join(cache, "fsd.npz"), allow_pickle=False))
+        fsd = slim(dict(np.load(os.path.join(cache, "fsd.npz"), allow_pickle=False)))
         ids = np.unique(fsd["clip"])
         fsd_kind = mh.first_per_clip(fsd["kind"], fsd["clip"])
         fsd_track = np.asarray(fsd["track"])
@@ -170,11 +177,13 @@ def main(argv=None):
         kinds.append(np.where(fsd_kind == 1, 1, 0))
         fsd_val = split(fsd, ids[(fsd_track % 10 == 0) & (fsd_kind == 1)])
         print(f"solo recordings: {len(ids)} heard versions", flush=True)
-    pool = {k: np.concatenate([p[k] for p in parts]) for k in ("yamnet", "mn10", "y", "known", "clip")}
+    pool = {k: np.concatenate([p[k] for p in parts]) for k in (*ears, "y", "known", "clip")}
+    del parts, every, early, every_c, early_c, extra
     tracks, clip_ids, kinds = np.concatenate(tracks), np.concatenate(clip_ids), np.concatenate(kinds)
     is_val = tracks % 10 == 0
     tr = split(pool, clip_ids[~is_val])
     va = split(pool, clip_ids[is_val & (kinds == 1)])
+    del pool
     print(f"train {len(np.unique(tr['clip']))} clip versions, validation {len(np.unique(va['clip']))}", flush=True)
 
     sets = [("OpenMIC test, as recorded", test, mh.clip_rows), ("OpenMIC test, through a church", test_c, mh.clip_rows)]
@@ -186,6 +195,8 @@ def main(argv=None):
     report = {"definitions": {"take_precision": TAKE_PRECISION, "take_min_correct": TAKE_MIN_CORRECT, "floors": FLOORS, "hold": rm.HOLD}}
     md = ["# Band instruments, head alone", "", "Written by training/scripts/band_head.py; definitions are in its docstring.", ""]
     for ear, outname in (("mn10", "music-head"), ("yamnet", "music-head-yamnet")):
+        if ear not in ears:
+            continue
         h = mh.train_ear(ear, tr, va)
         per_floor = {f: thresholds_at(h, va, f) for f in FLOORS}
         chosen, takes, sel_stats = {}, [], {}
@@ -213,8 +224,9 @@ def main(argv=None):
             md.append("")
         report[ear] = r
         print("\n".join(md), flush=True)
-    json.dump(report, open(os.path.join(args.out, "band-head-report.json"), "w"), indent=1, default=float)
-    open(os.path.join(args.out, "band-head-report.md"), "w").write("\n".join(md))
+    suffix = "" if args.ear == "both" else f"-{args.ear}"
+    json.dump(report, open(os.path.join(args.out, f"band-head-report{suffix}.json"), "w"), indent=1, default=float)
+    open(os.path.join(args.out, f"band-head-report{suffix}.md"), "w").write("\n".join(md))
 
 
 if __name__ == "__main__":
