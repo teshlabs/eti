@@ -30,11 +30,20 @@ def parquet_rows(path):
     return pq.ParquetFile(path).metadata.num_rows
 
 
-def sets(files, rirs):
-    """(file name, parquet, first row, last row, church seed or None) for every OpenMIC set band_head reads."""
+def sets(files, rirs, copies=None):
+    """(file name, parquet, first row, last row, church seed or None) for every OpenMIC set band_head reads.
+
+    With `copies`, only further church copies of the training rows (copy k draws other churches, seeded
+    as music_head.py seeds its k-th copy), so the rarer instruments get more examples heard in a church."""
     tag = "church-rooms" if rirs else "church-synth"
     seed = mh.CHURCH_SEED
     n_train = parquet_rows(files["train"])
+    if copies:
+        out = []
+        for k in copies:
+            out += [(f"train-{tag}-{k}", files["train"], mh.SELECT_TO, n_train, seed["train"] + k * 100_000),
+                    (f"train-early-{tag}-{k}", files["train"], 0, mh.SELECT_FROM, seed["train"] + k * 100_000 + 50_000)]
+        return out
     return [
         ("train", files["train"], mh.SELECT_TO, n_train, None),
         ("train-early", files["train"], 0, mh.SELECT_FROM, None),
@@ -131,6 +140,7 @@ def main(argv=None):
     ap.add_argument("rest", nargs="+")
     ap.add_argument("--irmas", default="")
     ap.add_argument("--rirs", default="")
+    ap.add_argument("--copies", default="", help="comma-separated church copy numbers (1 and up) to embed instead of the usual sets")
     args = ap.parse_args(argv)
     if args.command == "merge":
         merge(args.data, int(args.rest[0]))
@@ -142,10 +152,11 @@ def main(argv=None):
     rirs = mh.load_rirs(args.rirs) if args.rirs and os.path.isdir(args.rirs) else None
     out = os.path.join(args.data, "shards", str(shard))
     os.makedirs(out, exist_ok=True)
-    for name, path, start, stop, seed in sets(files, rirs):
+    copies = [int(c) for c in args.copies.split(",") if c]
+    for name, path, start, stop, seed in sets(files, rirs, copies):
         a, b = slice_of(start, stop, shard, shards)
         embed_rows(path, os.path.join(out, name + ".npz"), a, b, yam, mn10, seed, rirs)
-    if args.irmas and os.path.exists(args.irmas):
+    if args.irmas and os.path.exists(args.irmas) and not copies:
         tag = "church-rooms" if rirs else "church-synth"
         embed_irmas(args.irmas, os.path.join(out, "irmas.npz"), shard, shards, yam, mn10, None, rirs)
         embed_irmas(args.irmas, os.path.join(out, f"irmas-{tag}.npz"), shard, shards, yam, mn10, mh.CHURCH_SEED["irmas"], rirs)

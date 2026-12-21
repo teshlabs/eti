@@ -128,6 +128,14 @@ def main(argv=None):
     early_c = mh.embed(files["train"], os.path.join(cache, f"train-early-{tag}-0.npz"), 0, mh.SELECT_FROM, yam, mn10, 0, seed["train"] + 50_000, rirs)
     sel_c = mh.embed(files["train"], os.path.join(cache, f"select-{tag}.npz"), mh.SELECT_FROM, mh.SELECT_TO, yam, mn10, 0, seed["select"], rirs)
     test_c = mh.embed(files["test"], os.path.join(cache, f"test-{tag}.npz"), 0, mh.TEST_ROWS, yam, mn10, 0, seed["test"], rirs)
+    # Further church copies of the training rows, when the cache has them (band_shards.py --copies).
+    extra = []
+    k = 1
+    while os.path.exists(os.path.join(cache, f"train-{tag}-{k}.npz")) and os.path.exists(os.path.join(cache, f"train-early-{tag}-{k}.npz")):
+        extra.append((dict(np.load(os.path.join(cache, f"train-{tag}-{k}.npz"), allow_pickle=False)),
+                      dict(np.load(os.path.join(cache, f"train-early-{tag}-{k}.npz"), allow_pickle=False))))
+        k += 1
+    print(f"church copies of the training rows: {1 + len(extra)}", flush=True)
     irmas = irmas_c = None
     if args.irmas and os.path.exists(args.irmas):
         irmas = mh.irmas_set(args.irmas, yam, mn10, os.path.join(cache, "irmas.npz"))
@@ -143,7 +151,7 @@ def main(argv=None):
         return {k: (v[idx] if k not in ("name", "track") else v) for k, v in z.items()}
 
     parts, tracks, clip_ids, kinds = [], [], [], []
-    for v, (e, a) in enumerate([(every, early), (every_c, early_c)]):
+    for v, (e, a) in enumerate([(every, early), (every_c, early_c)] + extra):
         base = v * 1_000_000
         parts += [shift(e, base), shift(a, base + 100_000)]
         tracks += [e["track"], a["track"]]
