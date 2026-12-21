@@ -1,0 +1,30 @@
+name: FSD50K clip notes
+
+# Writes what Freesound says about each clip the band measures use (title, tags, description, labels) to
+# the fsd-info-results branch, so a wrong name can be checked against what the uploader says is in it.
+on:
+  push:
+    branches: ["fsd-info"]
+
+permissions:
+  contents: write
+
+jobs:
+  info:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir out && python3 training/scripts/fsd_info.py training/data/fsd-ids.json out/fsd-info.json
+      - name: Commit to fsd-info-results
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          git init -q
+          git checkout -q -b fsd-info-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "FSD50K clip notes"
+          git push -q -f origin fsd-info-results
