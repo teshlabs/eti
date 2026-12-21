@@ -13,7 +13,7 @@ import { parseWav, toMono } from "./wav";
  * takes can then be chosen and checked offline in seconds (band-tune.ts), instead of hearing every clip
  * again for every candidate. Clips are FSD50K (CC0 and CC BY), fetched with their licences.
  *
- * Usage: tsx src/band-dump-cli.ts DATA_DIR OUT_DIR [--ear mn10|yamnet] [--per-entry N]
+ * Usage: tsx src/band-dump-cli.ts DATA_DIR OUT_DIR [--ear mn10|yamnet] [--per-entry N] [--heads band-head,band-head-b]
  */
 
 interface Clip {
@@ -41,14 +41,18 @@ for (const entry of ENTRIES) clips.push(...sources.filter((s) => s.entry === ent
 console.log(`${clips.length} clips`);
 
 const plain = await loadHearing(ear, { music: false });
-const band = loadHead(ear === "mn10" ? "band-head.json" : "band-head-yamnet.json");
+// Every band head named with --heads is heard on the same frames, so two trainings can be compared on one hearing.
+const headNames = (flag("--heads") ?? "band-head").split(",");
+const bands = headNames.map((name) => ({ name, head: loadHead(ear === "mn10" ? `${name}.json` : `${name}-yamnet.json`) }));
 const round = (x: number): number => Math.round(x * 1e4) / 1e4;
 
 interface DumpFrame {
   t: number;
   /** The church head's reading before the depth smoother, as withMusic receives it on the phone. */
   raw: InstrumentFrame;
+  /** The first head's probabilities, and every head's by name. */
   probs: Record<string, number>;
+  heads: Record<string, Record<string, number>>;
   act: ActivityReading;
   /** What round 5 itself put in the frame, after smoother, physics and gate: a check on the offline path. */
   real: string[];
@@ -80,7 +84,7 @@ for (const [i, clip] of clips.entries()) {
       // The same support bookkeeping createFusedReader keeps, so readHeaded sees what it sees on the phone.
       const supportLeft = new Map<string, number>();
       const churchContext = createContext(plain.head.meta.embedding, plain.head.meta.context);
-      const bandContext = createContext(band.meta.embedding, band.meta.context);
+      const bandContexts = bands.map((b) => createContext(b.head.meta.embedding, b.head.meta.context));
       heard[`${condition} ${levelName}`] = frames.map((f) => {
         const scores = f.recog.scores;
         const evidence = entryScores(scores);
@@ -90,8 +94,10 @@ for (const [i, clip] of clips.entries()) {
         }
         const recent = new Set([...supportLeft].filter(([, n]) => n > 0).map(([id]) => id));
         const raw = readHeaded(scores, mlpProbabilities(plain.head, churchContext.next(f.recog.headInput)), f.timeSeconds, plain.calibration, plain.head, recent);
-        const probs = Object.fromEntries(Object.entries(mlpProbabilities(band, bandContext.next(f.recog.headInput))).map(([k, v]) => [k, round(v)]));
-        return { t: f.timeSeconds, raw, probs, act: f.recog.activity, real: f.frame.playing.map((d) => d.id) };
+        const heads = Object.fromEntries(
+          bands.map((b, k) => [b.name, Object.fromEntries(Object.entries(mlpProbabilities(b.head, (bandContexts[k] as ReturnType<typeof createContext>).next(f.recog.headInput))).map(([id, v]) => [id, round(v)]))]),
+        );
+        return { t: f.timeSeconds, raw, probs: heads[headNames[0] as string] as Record<string, number>, heads, act: f.recog.activity, real: f.frame.playing.map((d) => d.id) };
       });
     }
   }
