@@ -22,10 +22,10 @@ export interface Recognition {
  * round 3, for the entries it measured better on; it needs music-head.json beside the church head, and
  * without that file it is exactly round 3. "round3" adds the head trained on Etí Church Bench;
  * "round2" is the earlier reading, kept whole as the fallback. "round5" is round 3 with YAMNet hearing
- * the band level-matched, as the bench did. Set `eti.recogniser` to "round5", "round4", "round3" or
+ * the band level-matched, as the bench did. Set `eti.recogniser` to "round6", "round5", "round4", "round3" or
  * "round2" in storage to switch without a new build; any failure to load a file also falls back.
  */
-export type RecogniserChoice = "round2" | "round3" | "round4" | "round5";
+export type RecogniserChoice = "round2" | "round3" | "round4" | "round5" | "round6";
 
 /**
  * Round 3 was the default from 19 Dec 2026. Measured on 73 real recordings of one sound alone (a singer, piano, keys,
@@ -38,13 +38,23 @@ export type RecogniserChoice = "round2" | "round3" | "round4" | "round5";
  * speaker; level-matched, 43% and 62%, the same as round 3 near the speakers (45% and 60%). Things named
  * that were not playing went from 18% to 22% through a church at the back, the rate round 3 has near the
  * speakers (tools/replay phantom-eval --levels, mn10).
+ *
+ * Round 6 is the default from 21 Dec 2026: round 5 with the band head over piano, guitars and, on mn10,
+ * drums, trained on OpenMIC songs and 3,800 solo recordings so a flute or a cello alone is not heard as a
+ * piano. Each bar was chosen in this code (tools/replay band-tune-cli.ts) on 430 FSD50K solo recordings it
+ * never trained on, each half checked with the bars the other half chose, heard from a small speaker and
+ * through a church, near and far. With mn10, the instrument playing is named on 36% of them against 33%,
+ * piano 35% against 31%, guitars 37% against 27%, and something not playing is named on 26% against 27%.
+ * On band songs through a church (OpenMIC test), piano is named on 31% of the songs that have it and is
+ * right every time, and guitars on 56% and right 96% of the time (training/scripts/band_measure.py).
+ * Daniel's rule (20 Dec 2026): name more, never more of what is not there.
  */
-export const DEFAULT_RECOGNISER: RecogniserChoice = "round5";
+export const DEFAULT_RECOGNISER: RecogniserChoice = "round6";
 
 export function recogniserChoice(storage: Pick<Storage, "getItem"> | null): RecogniserChoice {
   try {
     const stored = storage?.getItem("eti.recogniser");
-    return stored === "round2" || stored === "round3" || stored === "round4" || stored === "round5" ? stored : DEFAULT_RECOGNISER;
+    return stored === "round2" || stored === "round3" || stored === "round4" || stored === "round5" || stored === "round6" ? stored : DEFAULT_RECOGNISER;
   } catch {
     return DEFAULT_RECOGNISER;
   }
@@ -60,8 +70,8 @@ export async function startRecognition(
 ): Promise<Recognition> {
   const headUrl = choice === "round2" ? undefined : "/models/church-head.json";
   // The worker picks the music head on the same ear as the church head that ends up running.
-  const musicHeadUrl = choice === "round4" ? "/models/music-head.json" : undefined;
-  const levelMatch = choice === "round5";
+  const musicHeadUrl = choice === "round4" ? "/models/music-head.json" : choice === "round6" ? "/models/band-head.json" : undefined;
+  const levelMatch = choice === "round5" || choice === "round6";
   const channel = new MessageChannel();
   const stopTap = await capture.tap(channel.port1);
   const worker = new MlWorker();
