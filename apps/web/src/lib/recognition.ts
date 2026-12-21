@@ -25,7 +25,7 @@ export interface Recognition {
  * the band level-matched, as the bench did. Set `eti.recogniser` to "round5", "round4", "round3" or
  * "round2" in storage to switch without a new build; any failure to load a file also falls back.
  */
-export type RecogniserChoice = "round2" | "round3" | "round4" | "round5";
+export type RecogniserChoice = "round2" | "round3" | "round4" | "round5" | "round6";
 
 /**
  * Round 3 was the default from 19 Dec 2026. Measured on 73 real recordings of one sound alone (a singer, piano, keys,
@@ -44,7 +44,7 @@ export const DEFAULT_RECOGNISER: RecogniserChoice = "round5";
 export function recogniserChoice(storage: Pick<Storage, "getItem"> | null): RecogniserChoice {
   try {
     const stored = storage?.getItem("eti.recogniser");
-    return stored === "round2" || stored === "round3" || stored === "round4" || stored === "round5" ? stored : DEFAULT_RECOGNISER;
+    return stored === "round2" || stored === "round3" || stored === "round4" || stored === "round5" || stored === "round6" ? stored : DEFAULT_RECOGNISER;
   } catch {
     return DEFAULT_RECOGNISER;
   }
@@ -60,8 +60,8 @@ export async function startRecognition(
 ): Promise<Recognition> {
   const headUrl = choice === "round2" ? undefined : "/models/church-head.json";
   // The worker picks the music head on the same ear as the church head that ends up running.
-  const musicHeadUrl = choice === "round4" ? "/models/music-head.json" : undefined;
-  const levelMatch = choice === "round5";
+  const musicHeadUrl = choice === "round4" ? "/models/music-head.json" : choice === "round6" ? "/models/band-head.json" : undefined;
+  const levelMatch = choice === "round5" || choice === "round6";
   const channel = new MessageChannel();
   const stopTap = await capture.tap(channel.port1);
   const worker = new MlWorker();

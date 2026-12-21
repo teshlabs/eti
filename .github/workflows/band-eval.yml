@@ -1,0 +1,62 @@
+name: Band instruments in the app
+
+# Measures, with the app's own TypeScript recogniser, how often each band instrument is named on
+# recordings of it alone (FSD50K, CC0 and CC BY, each clip's licence in sources.json): guitars, bass,
+# piano, keys, organ, trumpet, brass, woodwind, strings, drums, a singer, a crowd. Heard from a small
+# speaker and through a church, by a phone near the speakers and one at the back. Round 5 (what phones
+# run today) beside round 6 (the band head). Only the numbers go to the band-eval-results branch.
+on:
+  push:
+    branches: ["band-eval"]
+
+permissions:
+  contents: write
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        ear: [mn10, yamnet]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fetch the solo recordings
+        run: python3 training/scripts/fetch_sources.py ~/band-data --entries lead-vocal,acoustic-piano,keys,organ,acoustic-guitar,electric-guitar,electric-bass,trumpet,horns,woodwind,strings,kit,crowd --per-entry 15 --min-seconds 5 --max-bytes 12000000
+      - name: Measure
+        run: cd tools/replay && npx tsx src/phantom-eval-cli.ts ~/band-data ../../band-out --ear ${{ matrix.ear }} --per-entry 15 --levels
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: band-eval-${{ matrix.ear }}
+          path: band-out
+
+  results:
+    needs: measure
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: band-out
+          merge-multiple: true
+      - name: Commit the results to the band-eval-results branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd band-out
+          echo "${GITHUB_SHA}" > commit.txt
+          git init -q
+          git checkout -q -b band-eval-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "Band instruments in the app for ${GITHUB_SHA::7}"
+          git push -q -f origin band-eval-results
