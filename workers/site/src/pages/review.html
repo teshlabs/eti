@@ -421,6 +421,11 @@ textarea::placeholder { color: var(--faint); }
     try {
       const r = await fetch("/api/feedback", { method: "POST", body: fd });
       t.remove();
+      if (r.status === 503) {
+        sending = false;
+        await eti(["I can't save reviews on this copy of the page. Nothing was sent."]);
+        return;
+      }
       if (!r.ok) throw new Error(String(r.status));
       comp.hidden = true;
       $("foot").hidden = true;
