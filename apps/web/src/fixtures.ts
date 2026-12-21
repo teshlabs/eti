@@ -42,6 +42,9 @@ const theme = query.get("theme") === "Light" ? "Light" : "Dark";
 const width = Number(query.get("w") ?? "360");
 // ?layout=row lays the phones side by side, so one window shows the tops of several screens to compare.
 if (query.get("layout") === "row") root.style.cssText = "display: flex; flex-wrap: wrap; gap: 0 24px; align-items: flex-start";
+// ?zoom=2 draws the sheet twice as large, so a plain screenshot is sharp enough for a phone mockup.
+const zoom = Number(query.get("zoom") ?? "1");
+if (zoom > 0 && zoom !== 1) root.style.setProperty("zoom", String(zoom));
 // ?only=live-fix,report draws just those screens, so a review can look at a few side by side.
 const only = new Set((query.get("only") ?? "").split(",").filter((x) => x.length > 0));
 document.documentElement.dataset["theme"] = theme;

@@ -2,16 +2,42 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "eti",
   "compatibility_date": "2026-12-09",
-  // Pure static assets. The self-update manifest and bundle (dist/updates/) and the install
-  // page (install.html) are both plain files in this build, so no Worker script and no storage
-  // binding is needed. An R2 binding was tried here once and broke every production deploy,
-  // because R2 cannot be enabled on this account without billing; keep this config storage-free.
+  // The app, the self-update manifest and bundle (dist/updates/) and the install page are static
+  // assets, served as before. A small script (workers/site) answers only the paths listed in
+  // run_worker_first: the early-tester and review pages, the APK download and the review store.
+  // An R2 binding was tried here once and broke every production deploy, because R2 cannot be
+  // enabled on this account without billing; the review store is Workers KV, which the free plan
+  // has, and wrangler creates the namespace on first deploy because it is named without an id.
   // The reasoner Worker (workers/brain) is a separate, later-phase Worker, not this one.
+  "main": "./workers/site/src/index.ts",
   "assets": {
     "directory": "./apps/web/dist",
+    "binding": "ASSETS",
     // Unknown paths return index.html so the single-page app can route them.
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/tester", "/tester/", "/review", "/review/*", "/l/*", "/download/*", "/api/*"]
   },
-  // Empty on purpose: branch previews use the defaults.
-  "previews": {}
+  // The pages are bundled into the script as text, and the fonts and link-preview pictures as bytes,
+  // so none of them ride along in the app's self-update bundle.
+  "rules": [
+    { "type": "Text", "globs": ["**/*.html"], "fallthrough": true },
+    { "type": "Data", "globs": ["**/*.png", "**/*.webp", "**/*.woff2"], "fallthrough": true }
+  ],
+  "kv_namespaces": [{ "binding": "FEEDBACK" }],
+  // Workers AI writes out voice-note reviews, within the free daily allowance.
+  "ai": { "binding": "AI" },
+  "vars": {
+    // PBKDF2 of the review inbox password (iterations:salt:hash). The password itself is not in the
+    // repo; it can be changed from the inbox, which then stores its own hash in KV.
+    "INBOX_PASSWORD_HASH": "100000:kBxbdqLF3Zw2WAMIggDPRg==:7OTg1Wi885aUPreauCHRyQH5Wu71eWomLlqwETWnWZo="
+  },
+  // Branch previews do not inherit bindings or vars from the top level. A KV binding here would need
+  // a namespace id, which only exists once main has deployed (a preview build with an id-less KV
+  // binding fails), so previews show every page but cannot keep a review; the inbox password is
+  // listed so the inbox opens there too.
+  "previews": {
+    "vars": {
+      "INBOX_PASSWORD_HASH": "100000:kBxbdqLF3Zw2WAMIggDPRg==:7OTg1Wi885aUPreauCHRyQH5Wu71eWomLlqwETWnWZo="
+    }
+  }
 }

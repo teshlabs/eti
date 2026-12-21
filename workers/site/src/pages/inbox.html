@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f3efe7" />
+<meta name="robots" content="noindex" />
+<title>Etí reviews</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<style>
+/*{{STYLE}}*/
+.wrap.narrow { width: min(100% - 32px, 760px); }
+/* The lock form is a grid, which would otherwise outrank the hidden attribute once the inbox opens. */
+[hidden] { display: none !important; }
+.private { font: 500 12px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }
+.lock { max-width: 420px; margin: 12vh auto; display: grid; gap: 14px; }
+.lock h1 { margin: 0; font-size: 40px; letter-spacing: -0.03em; line-height: 1; }
+.lock p { margin: 0; color: var(--dim); }
+input { width: 100%; min-height: 52px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 17px/1.4 "Bricolage Grotesque", sans-serif; }
+input:focus { outline: none; border-color: var(--dim); }
+.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; margin: 40px 0 24px; }
+.top h1 { font-size: clamp(40px, 7vw, 56px); margin: 0; letter-spacing: -0.035em; line-height: 1; }
+.stats { display: flex; gap: 8px; flex-wrap: wrap; }
+.stats span { font: 500 13px/1 var(--mono); color: var(--dim); border: 1px solid var(--line); border-radius: 99px; padding: 10px 14px; background: var(--surface); }
+.entry { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 20px; margin-bottom: 14px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font: 500 12.5px/1.4 var(--mono); color: var(--faint); }
+.who { font-size: 21px; font-weight: 600; margin: 10px 0 2px; letter-spacing: -0.01em; }
+.rate { color: var(--onAct); background: var(--act); border-radius: 8px; padding: 3px 8px; font: 600 13px/1.4 var(--mono); }
+.msgs { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin: 16px 0 4px; }
+.m { max-width: 88%; background: var(--text); color: var(--surface); border-radius: 20px 20px 8px 20px; padding: 11px 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.m audio { display: block; width: min(320px, 70vw); height: 40px; }
+.m .tr { margin-top: 8px; color: #fffdf9cc; font-size: 15px; }
+.m .tr i { color: #fffdf980; font-style: normal; }
+.wa { display: inline-flex; margin-top: 4px; color: var(--accent); font-weight: 600; }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; }
+.dev { font: 500 12px/1.4 var(--mono); color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.del { flex: none; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--dim); font: 600 14px/1 "Bricolage Grotesque", sans-serif; cursor: pointer; }
+.del:hover { color: var(--danger); border-color: var(--danger); }
+.sample { margin: 24px 0 0; padding: 14px 16px; border-radius: 14px; background: #ffb23e33; border: 1px solid #ffb23e; color: var(--text); font-size: 15px; }
+.empty { text-align: center; color: var(--dim); padding: 60px 0; }
+.err { color: var(--danger); min-height: 1.4em; margin: 0; }
+details { margin: 40px 0 72px; color: var(--dim); }
+details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+details form { display: grid; gap: 12px; max-width: 420px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap narrow"><a class="brand" href="/tester"><svg class="mark" width="34" height="34" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="120" /><path d="M176 360V188a80 80 0 0 1 160 0v28" /><path d="M336 216c0 56-40 64-40 112a56 56 0 0 1-56 56" /><path d="M256 188v68" /></svg>Etí <span class="by">reviews</span></a><span class="private">Private</span></div></header>
+
+<main class="wrap narrow">
+  <form class="lock" id="lock">
+    <h1>Tester reviews</h1>
+    <p>Enter the inbox password.</p>
+    <input type="password" id="pw" autocomplete="current-password" required />
+    <p class="err" role="alert"></p>
+    <button class="btn" type="submit">Open</button>
+  </form>
+  <div id="list" hidden></div>
+</main>
+
+<script>
+  const lock = document.getElementById("lock");
+  const list = document.getElementById("list");
+  let pw = sessionStorage.getItem("eti-inbox") || "";
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const auth = () => ({ authorization: `Bearer ${pw}` });
+
+  // Each review reads as the tester's side of the chat, voice notes with their written-out text.
+  const message = (e, m) => m.kind === "text"
+    ? `<div class="m">${esc(m.text)}</div>`
+    : e.sample ? `<div class="m"><div class="tr" style="margin:0"><i>Voice note, ${Math.round(m.seconds)} s.</i> ${esc(m.transcript)}</div></div>`
+    : `<div class="m"><audio controls preload="none" data-id="${esc(e.id)}" data-n="${Number(m.n)}"></audio><div class="tr">${m.transcript ? esc(m.transcript) : "<i>Not written out yet. Refresh in a minute; if it stays empty, listen to the note.</i>"}</div></div>`;
+
+  async function load() {
+    const r = await fetch("/api/feedback", { headers: auth() });
+    if (r.status === 401) { sessionStorage.removeItem("eti-inbox"); lock.hidden = false; list.hidden = true; return false; }
+    const { entries } = await r.json();
+    sessionStorage.setItem("eti-inbox", pw);
+    render(entries, false);
+    return true;
+  }
+
+  function render(entries, sample) {
+    lock.hidden = true;
+    list.hidden = false;
+    const rated = entries.filter((e) => e.rating);
+    const avg = rated.length ? (rated.reduce((a, e) => a + e.rating, 0) / rated.length).toFixed(1) : "none yet";
+    const notes = entries.reduce((a, e) => a + e.messages.filter((m) => m.kind === "voice").length, 0);
+    list.innerHTML = `
+      <div class="top"><h1>${entries.length} review${entries.length === 1 ? "" : "s"}</h1>
+        <div class="stats"><span>Average ${avg}${rated.length ? " of 5" : ""}</span><span>${notes} voice note${notes === 1 ? "" : "s"}</span></div></div>
+      ${entries.length ? "" : '<p class="empty">No reviews yet. They show up here the moment someone sends one.</p>'}
+      ${entries.map((e) => `
+        <article class="entry">
+          <div class="meta"><span>${new Date(e.at).toLocaleString()}</span>${e.rating ? `<span class="rate">${e.rating} of 5</span>` : ""}${e.mixer ? `<span>${esc(e.mixer)}</span>` : ""}${e.appVersion ? `<span>App ${esc(e.appVersion)}</span>` : ""}</div>
+          <p class="who">${esc(e.who || "No name given")}</p>
+          ${e.whatsapp ? `<a class="wa" href="https://wa.me/${esc(e.whatsapp.replace(/\D/g, ""))}">WhatsApp ${esc(e.whatsapp)}</a>` : ""}
+          <div class="msgs">${e.messages.map((m) => message(e, m)).join("")}</div>
+          <div class="foot"><span class="dev">${esc(e.device)}</span>${e.sample ? "" : `<button class="del" type="button" data-del="${esc(e.id)}">Delete</button>`}</div>
+        </article>`).join("")}
+      ${sample ? "" : `<details><summary>Change the inbox password</summary>
+        <form id="change"><input type="password" id="next" minlength="10" placeholder="New password, 10 characters or more" required /><button class="btn light" type="submit">Save new password</button><p class="err" id="cerr"></p></form>
+      </details>`}`;
+    if (sample) {
+      list.insertAdjacentHTML("afterbegin", '<p class="sample">Sample reviews, made up to show the layout. Real reviews appear here once the page is live, and only with your password.</p>');
+      return;
+    }
+    // Voice notes need the password too, so each one is fetched when it is first played.
+    list.querySelectorAll("audio[data-id]").forEach((a) => a.addEventListener("play", async () => {
+      if (a.src) return;
+      const r = await fetch(`/api/feedback/audio/${a.dataset.id}/${a.dataset.n}`, { headers: auth() });
+      a.src = URL.createObjectURL(await r.blob());
+      a.play();
+    }));
+    list.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
+      if (!confirm("Delete this review for good?")) return;
+      const r = await fetch(`/api/feedback/${b.dataset.del}`, { method: "DELETE", headers: auth() });
+      if (r.ok) load();
+    }));
+    document.getElementById("change").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const next = document.getElementById("next").value;
+      const r = await fetch("/api/feedback/password", { method: "POST", headers: { ...auth(), "content-type": "application/json" }, body: JSON.stringify({ password: next }) });
+      document.getElementById("cerr").textContent = r.ok ? "Saved. Use the new password from now on." : "Not saved. Use 10 characters or more.";
+      if (r.ok) { pw = next; sessionStorage.setItem("eti-inbox", pw); }
+    });
+  }
+  lock.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    pw = document.getElementById("pw").value;
+    if (!(await load())) lock.querySelector(".err").textContent = "That password is not right.";
+  });
+  // ?sample shows made-up reviews in the real layout, with no password and no request to the store.
+  const SAMPLE = [
+    { sample: true, id: "s1", at: "2026-12-28T11:42:00Z", rating: 4, mixer: "Behringer XR18", who: "Tobi, Grace Chapel Ikeja", whatsapp: "", appVersion: "", device: "Android 13; Samsung A14", messages: [
+      { kind: "voice", n: 0, seconds: 41, transcript: "It caught the keyboard covering the lead vocal before I noticed, and the fader move it gave was right. It called the bass guitar organ once during worship." },
+      { kind: "text", text: "The feedback warning was fast. I want it to tell me which mic, not only the frequency." } ] },
+    { sample: true, id: "s2", at: "2026-12-28T10:05:00Z", rating: 5, mixer: "Yamaha", who: "", whatsapp: "", appVersion: "", device: "Android 11; Tecno Spark 8", messages: [
+      { kind: "text", text: "Simple enough for our new volunteer. The report after service was the best part." } ] },
+  ];
+  if (new URLSearchParams(location.search).has("sample")) render(SAMPLE, true);
+  else if (pw) load();
+</script>
+</body>
+</html>
