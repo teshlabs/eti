@@ -1,0 +1,143 @@
+{
+ "format": "eti-mlp-head",
+ "version": 1,
+ "ear": "yamnet",
+ "ids": [
+  "accordion",
+  "acoustic-piano",
+  "bass",
+  "cello",
+  "clarinet",
+  "cymbals",
+  "drums",
+  "flute",
+  "guitars",
+  "horns",
+  "keys",
+  "organ",
+  "saxophone",
+  "strings",
+  "trombone",
+  "trumpet",
+  "violin",
+  "voices",
+  "woodwind",
+  "openmic:banjo",
+  "openmic:mandolin",
+  "openmic:ukulele",
+  "openmic:mallet_percussion",
+  "openmic:synthesizer"
+ ],
+ "embedding": 1024,
+ "hidden": 256,
+ "context": 4,
+ "platt": {
+  "accordion": {
+   "a": 0.66959,
+   "b": -1.45555
+  },
+  "acoustic-piano": {
+   "a": 1.15339,
+   "b": -1.9575
+  },
+  "bass": {
+   "a": 0.88363,
+   "b": -1.49848
+  },
+  "cello": {
+   "a": 0.77703,
+   "b": -1.17011
+  },
+  "clarinet": {
+   "a": 0.86974,
+   "b": -1.15005
+  },
+  "cymbals": {
+   "a": 0.62009,
+   "b": -0.75669
+  },
+  "drums": {
+   "a": 0.94749,
+   "b": -1.25743
+  },
+  "flute": {
+   "a": 0.84769,
+   "b": -1.3166
+  },
+  "guitars": {
+   "a": 1.36624,
+   "b": -1.8667
+  },
+  "horns": {
+   "a": 0.8969,
+   "b": -0.64948
+  },
+  "keys": {
+   "a": 1.04099,
+   "b": -0.92563
+  },
+  "organ": {
+   "a": 0.79931,
+   "b": -1.37366
+  },
+  "saxophone": {
+   "a": 0.61522,
+   "b": -0.86093
+  },
+  "strings": {
+   "a": 235942.34005,
+   "b": -1399462.06117
+  },
+  "trombone": {
+   "a": 0.9695,
+   "b": -1.5934
+  },
+  "trumpet": {
+   "a": 1.34832,
+   "b": -1.64285
+  },
+  "violin": {
+   "a": 0.94239,
+   "b": -1.40857
+  },
+  "voices": {
+   "a": 1.29986,
+   "b": -2.48956
+  },
+  "woodwind": {
+   "a": 1.00588,
+   "b": -1.12603
+  }
+ },
+ "thresholds": {
+  "accordion": null,
+  "acoustic-piano": 0.818,
+  "bass": null,
+  "cello": null,
+  "clarinet": null,
+  "cymbals": 0.9328,
+  "drums": 0.8518,
+  "flute": null,
+  "guitars": 0.8365,
+  "horns": null,
+  "keys": null,
+  "organ": null,
+  "saxophone": null,
+  "strings": null,
+  "trombone": null,
+  "trumpet": 0.8417,
+  "violin": null,
+  "voices": 0.8488,
+  "woodwind": null
+ },
+ "weights": "music-head-yamnet.bin",
+ "bench": "OpenMIC-2018 train (CC BY 4.0), heard as recorded and through the church path (measured rooms)",
+ "takes": [
+  "acoustic-piano",
+  "cymbals",
+  "drums",
+  "guitars",
+  "trumpet",
+  "voices"
+ ]
+}
