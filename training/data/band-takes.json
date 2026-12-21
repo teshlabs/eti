@@ -1,1 +1,1 @@
-{"mn10": {"acoustic-piano": 0.97, "guitars": 0.93, "trumpet": 0.9, "drums": 0.75, "trombone": 0.65}, "yamnet": {"acoustic-piano": 0.95, "organ": 0.7, "guitars": 0.9}}
+{"mn10": {"acoustic-piano": 0.97, "guitars": 0.93, "drums": 0.75, "strings": 0.5}, "yamnet": {"acoustic-piano": 0.95, "guitars": 0.9, "strings": 0.65}}
