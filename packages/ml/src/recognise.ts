@@ -28,6 +28,9 @@ export interface RecogFrame {
   scores: Float32Array;
   /** The 1024-number summary the trained heads will use. */
   embedding: Float32Array;
+  /** What the trained heads heard this patch: the second ear's embedding when there is one, else YAMNet's.
+   * Kept so a replay can try another head or threshold on the same hearing without running the models again. */
+  headInput: Float32Array;
   features: RhythmFeatures;
   /** How driving the music has sounded over the last seconds, 0 (mellow) to 1 (driving). */
   drive: number;
@@ -197,6 +200,7 @@ export function createRecogniser(options: RecogniserOptions): Recogniser {
           timeSeconds,
           scores: s,
           embedding,
+          headInput: other ?? embedding,
           features,
           drive,
           instruments,

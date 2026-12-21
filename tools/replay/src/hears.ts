@@ -37,7 +37,7 @@ export interface HearingModels {
   music: MlpHead | null;
 }
 
-function head(file: string): MlpHead {
+export function loadHead(file: string): MlpHead {
   const meta = JSON.parse(readFileSync(join(MODELS, file), "utf8")) as MlpHeadMeta & { weights?: string };
   const bytes = readFileSync(join(MODELS, meta.weights ?? file.replace(/\.json$/, ".bin")));
   return parseMlpHead(meta, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
@@ -55,9 +55,9 @@ export async function loadHearing(ear: Ear, options: { music?: boolean | string 
   const calibration = JSON.parse(readFileSync(join(MODELS, "church-calibration.json"), "utf8")) as LiveCalibration;
   if (ear === "mn10") {
     const second = await createEfficientAtEar(ort, new Uint8Array(readFileSync(join(MODELS, "mn10.onnx"))));
-    return { ear, infer: runner.infer, calibration, head: head("church-head.json"), secondEar: second, music: musicName ? head(`${musicName}.json`) : null };
+    return { ear, infer: runner.infer, calibration, head: loadHead("church-head.json"), secondEar: second, music: musicName ? loadHead(`${musicName}.json`) : null };
   }
-  return { ear, infer: runner.infer, calibration, head: head("church-head-yamnet.json"), secondEar: null, music: musicName ? head(`${musicName}-yamnet.json`) : null };
+  return { ear, infer: runner.infer, calibration, head: loadHead("church-head-yamnet.json"), secondEar: null, music: musicName ? loadHead(`${musicName}-yamnet.json`) : null };
 }
 
 export interface HeardFrame {

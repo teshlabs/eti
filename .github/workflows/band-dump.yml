@@ -1,0 +1,61 @@
+name: Band head hearing dump
+
+# Hears every solo recording once (FSD50K, CC0 and CC BY, each clip's licence in sources.json) the way
+# round 5 does on the phone, and keeps the church head's reading and the band head's probabilities per
+# half-second, so thresholds can be chosen on one half of the clips and checked on the other offline.
+# Only the numbers go to the band-dump-results branch; no audio is kept.
+on:
+  push:
+    branches: ["band-dump"]
+
+permissions:
+  contents: write
+
+jobs:
+  hear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        ear: [mn10, yamnet]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fetch the solo recordings
+        run: python3 training/scripts/fetch_sources.py ~/band-data --entries lead-vocal,speech,acoustic-piano,keys,organ,acoustic-guitar,electric-guitar,electric-bass,trumpet,horns,woodwind,strings,kit,crowd,clapping --per-entry 30 --min-seconds 5 --max-bytes 12000000
+      - name: Hear
+        run: cd tools/replay && npx tsx src/band-dump-cli.ts ~/band-data ../../band-out --ear ${{ matrix.ear }} --per-entry 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: band-dump-${{ matrix.ear }}
+          path: band-out
+
+  results:
+    needs: hear
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: band-out
+          merge-multiple: true
+      - name: Commit the results to the band-dump-results branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd band-out
+          echo "${GITHUB_SHA}" > commit.txt
+          git init -q
+          git checkout -q -b band-dump-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "Band head hearing dump for ${GITHUB_SHA::7}"
+          git push -q -f origin band-dump-results
