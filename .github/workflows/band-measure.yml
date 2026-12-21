@@ -1,0 +1,47 @@
+name: Band head at the shipped bars
+
+# training/scripts/band_measure.py on the OpenMIC-2018 (CC BY 4.0) and IRMAS (CC BY-NC-SA 3.0, measured
+# only) embeddings the sharded run made, for the head trained with solo recordings. Numbers only, to the
+# band-measure-results branch.
+on:
+  push:
+    branches: ["band-measure-run"]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy onnxruntime pyarrow soundfile huggingface_hub
+      - uses: actions/download-artifact@v4
+        with:
+          path: shards-in
+          run-id: 50748659001
+          github-token: ${{ github.token }}
+      - name: Join the test shards and fetch the head
+        run: |
+          for s in 0 1 2 3 4 5 6 7; do mkdir -p ~/music-data/shards/$s && cp shards-in/shard-$s/test*.npz shards-in/shard-$s/irmas*.npz ~/music-data/shards/$s/; done
+          python training/scripts/band_shards.py merge ~/music-data 8
+          mkdir heads && cd heads && for f in music-head.json music-head.bin music-head-yamnet.json music-head-yamnet.bin; do git -C .. fetch -q origin band-fsd-results && git -C .. show FETCH_HEAD:$f > $f; done
+      - name: Measure
+        run: python training/scripts/band_measure.py ~/music-data heads measure-out --takes "$(cat training/data/band-takes.json)"
+      - name: Commit the results to band-measure-results
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd measure-out
+          git init -q
+          git checkout -q -b band-measure-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "Band head at the shipped bars"
+          git push -q -f origin band-measure-results
