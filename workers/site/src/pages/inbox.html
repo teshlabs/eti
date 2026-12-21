@@ -26,6 +26,8 @@ input:focus { outline: none; border-color: var(--accent); }
 audio { width: 100%; margin-top: 10px; }
 .empty { text-align: center; color: var(--dim); padding: 60px 0; }
 .err { color: var(--danger); min-height: 1.4em; margin: 0; }
+.del { margin-top: 14px; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--dim); font: 600 14px/1 "Bricolage Grotesque", sans-serif; cursor: pointer; }
+.del:hover { color: var(--danger); border-color: var(--danger); }
 details { margin: 40px 0 60px; color: var(--dim); }
 details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
 details form { display: grid; gap: 12px; max-width: 420px; margin-top: 12px; }
@@ -77,6 +79,7 @@ details form { display: grid; gap: 12px; max-width: 420px; margin-top: 12px; }
           ${e.wrong ? `<div class="q">Got wrong or confusing</div><p class="a">${esc(e.wrong)}</p>` : ""}
           ${e.other ? `<div class="q">Anything else</div><p class="a">${esc(e.other)}</p>` : ""}
           ${e.device ? `<div class="meta" style="margin:14px 0 0">${esc(e.device).slice(0, 160)}</div>` : ""}
+          <button class="small del" type="button" data-del="${esc(e.id)}">Delete</button>
         </article>`).join("")}
       <details><summary>Change the inbox password</summary>
         <form id="change"><input type="password" id="next" minlength="10" placeholder="New password, 10 characters or more" required /><button class="ghost" type="submit">Save new password</button><p class="err" id="cerr"></p></form>
@@ -88,6 +91,11 @@ details form { display: grid; gap: 12px; max-width: 420px; margin-top: 12px; }
       a.src = URL.createObjectURL(await r.blob());
       a.play();
     }, { once: false }));
+    list.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
+      if (!confirm("Delete this review for good?")) return;
+      const r = await fetch(`/api/feedback/${b.dataset.del}`, { method: "DELETE", headers: auth() });
+      if (r.ok) load();
+    }));
     document.getElementById("change").addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const next = document.getElementById("next").value;

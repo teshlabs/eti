@@ -26,8 +26,9 @@
 /* Hero */
 .hero { padding: clamp(32px, 6vw, 72px) 0 clamp(48px, 8vw, 96px); }
 .hero .wrap { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; }
-@media (max-width: 860px) { .hero .wrap { grid-template-columns: 1fr; } }
-.hero h1, .hero .lede, .hero .cta, .hero .eyebrow, .hero .trust { animation: rise 1s var(--ease) both; }
+@media (max-width: 860px) { .hero .wrap { grid-template-columns: 1fr; } .stage { min-height: 620px; } }
+.hero h1, .hero .lede, .hero .cta, .hero .eyebrow, .hero .trust, .hero .fine { animation: rise 1s var(--ease) both; }
+.hero .fine { animation-delay: 0.55s; }
 .hero .eyebrow { animation-delay: 0.1s; }
 .hero h1 { animation-delay: 0.2s; }
 .hero .lede { animation-delay: 0.35s; }

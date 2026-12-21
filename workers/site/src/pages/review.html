@@ -73,6 +73,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); box-sh
 .played.show { display: flex; }
 .played audio { width: min(100%, 320px); height: 44px; }
 .small { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 600 15px/1 "Bricolage Grotesque", sans-serif; cursor: pointer; }
+.pick { margin: 4px 0 0; font-weight: 500; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; color: var(--dim); text-decoration: underline; text-decoration-color: #ffb23e88; text-underline-offset: 4px; }
 .prompts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 4px; }
 .prompts span { font-size: 14px; color: var(--dim); border: 1px dashed var(--line); padding: 8px 12px; border-radius: 999px; }
 
@@ -147,6 +148,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); box-sh
       <p class="hint">Tap to start, tap again to stop. Up to three minutes.</p>
       <div class="prompts" aria-hidden="true"><span>What did it get right?</span><span>What did it get wrong?</span><span>Anything confusing?</span></div>
       <div class="played"><audio controls preload="metadata"></audio><button type="button" class="small" data-again>Record again</button></div>
+      <label class="pick"><input type="file" accept="audio/*" hidden data-pick /><span>Or send a voice note you already recorded</span></label>
     </div>
 
     <div class="mode" data-for="type" hidden>
@@ -290,6 +292,18 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); box-sh
     rec.setAttribute("aria-label", "Start recording");
   }
   rec.addEventListener("click", () => (recorder ? stop() : start()));
+  // A note recorded earlier, in WhatsApp or the phone's recorder, goes in the same way.
+  form.querySelector("[data-pick]").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    if (recorder) stop();
+    blob = f;
+    seconds = 0;
+    audioEl.src = URL.createObjectURL(f);
+    audioEl.onloadedmetadata = () => { if (isFinite(audioEl.duration)) { seconds = audioEl.duration; clock.textContent = fmt(seconds); } };
+    played.classList.add("show");
+    hint.textContent = `${f.name} is ready to send.`;
+  });
   played.querySelector("[data-again]").addEventListener("click", () => {
     blob = null; seconds = 0; clock.textContent = "0:00"; played.classList.remove("show"); start();
   });
@@ -308,8 +322,8 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); box-sh
     if (mode === "talk") { fd.delete("right"); fd.delete("wrong"); fd.delete("other"); }
     const typed = ["right", "wrong", "other"].some((n) => (fd.get(n) || "").toString().trim());
     if (mode === "talk" && blob) {
-      const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
-      fd.append("audio", blob, `review.${ext}`);
+      const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : blob.type.includes("mpeg") ? "mp3" : "webm";
+      fd.append("audio", blob, blob.name || `review.${ext}`);
       fd.append("seconds", String(Math.round(seconds)));
     }
     if (!typed && !(mode === "talk" && blob) && !fd.get("rating")) {

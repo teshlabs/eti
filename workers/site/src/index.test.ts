@@ -15,6 +15,9 @@ function memoryKv(): KvLike & { data: Map<string, string | ArrayBuffer> } {
     async put(key, value) {
       data.set(key, value);
     },
+    async delete(key) {
+      data.delete(key);
+    },
     async list({ prefix }) {
       const keys = [...data.keys()].filter((k) => k.startsWith(prefix)).sort().map((name) => ({ name }));
       return { keys, list_complete: true };
@@ -130,6 +133,18 @@ describe("reviews", () => {
     const audio = await handle(new Request(`https://eti.teshlabs.workers.dev/api/feedback/audio/${id}`, { headers: { authorization: "Bearer correct horse battery" } }), e, ctx);
     expect(audio.headers.get("content-type")).toBe("audio/webm");
     expect([...new Uint8Array(await audio.arrayBuffer())]).toEqual([1, 2, 3, 4]);
+  });
+
+  it("lets the inbox delete a review and its voice note, and nobody else", async () => {
+    const e = await env();
+    const voice = new Blob([new Uint8Array([9])], { type: "audio/ogg" });
+    const r = await handle(new Request("https://eti.teshlabs.workers.dev/api/feedback", { method: "POST", body: reviewForm({ right: "test" }, voice) }), e, ctx);
+    const { id } = (await r.json()) as { id: string };
+    const del = (auth?: string) => handle(new Request(`https://eti.teshlabs.workers.dev/api/feedback/${id}`, { method: "DELETE", headers: auth ? { authorization: auth } : {} }), e, ctx);
+    expect((await del()).status).toBe(401);
+    expect(e.FEEDBACK.data.size).toBe(2);
+    expect((await del("Bearer correct horse battery")).status).toBe(200);
+    expect(e.FEEDBACK.data.size).toBe(0);
   });
 
   it("turns away an empty review, an over-long voice note and a robot, keeping none of them", async () => {

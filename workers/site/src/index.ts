@@ -21,6 +21,7 @@ export interface KvLike {
   get(key: string, type: "text"): Promise<string | null>;
   get(key: string, type: "arrayBuffer"): Promise<ArrayBuffer | null>;
   put(key: string, value: string | ArrayBuffer, options?: { metadata?: unknown }): Promise<void>;
+  delete(key: string): Promise<void>;
   list(options: { prefix: string; limit?: number; cursor?: string }): Promise<{ keys: Array<{ name: string; metadata?: unknown }>; list_complete: boolean; cursor?: string }>;
 }
 
@@ -242,6 +243,13 @@ async function inbox(request: Request, env: Env, url: URL): Promise<Response> {
     const meta = await env.FEEDBACK?.get(`fb:${audioMatch[1]}`, "text");
     const type = meta ? ((JSON.parse(meta) as Feedback).audio?.type ?? "audio/webm") : "audio/webm";
     return new Response(bytes, { headers: { "content-type": type, "cache-control": "private, no-store" } });
+  }
+  const deleteMatch = /^\/api\/feedback\/([0-9a-f-]+)$/.exec(url.pathname);
+  if (request.method === "DELETE" && deleteMatch && env.FEEDBACK) {
+    // Tests and spam can be cleared from the inbox; the voice note goes with its review.
+    await env.FEEDBACK.delete(`fb:${deleteMatch[1]}`);
+    await env.FEEDBACK.delete(`audio:${deleteMatch[1]}`);
+    return json({ ok: true });
   }
   if (request.method === "POST" && url.pathname === "/api/feedback/password") {
     const body = (await request.json().catch(() => null)) as { password?: unknown } | null;
