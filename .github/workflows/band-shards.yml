@@ -1,0 +1,84 @@
+name: Band head, sharded
+
+# The band head (training/scripts/band_head.py) with its audio pass split over eight machines
+# (band_shards.py): each embeds an eighth of every set, the last job joins them, trains and measures.
+# OpenMIC-2018 (CC BY 4.0) trains; IRMAS (CC BY-NC-SA 3.0) is measured only and never kept.
+# Results go to the band-head-results branch.
+on:
+  push:
+    branches: ["band-head-run"]
+
+permissions:
+  contents: write
+
+jobs:
+  embed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy onnxruntime pyarrow soundfile huggingface_hub
+      - name: Fetch IRMAS testing part 1 and the measured church rooms
+        run: |
+          mkdir -p ~/music-data/rirs/churchir
+          curl -sSfL -o ~/music-data/irmas1.zip "https://zenodo.org/records/1290750/files/IRMAS-TestingData-Part1.zip?download=1" || echo "::warning::IRMAS could not be downloaded"
+          curl -sSfL -o ~/music-data/churchir.zip "https://zenodo.org/records/14901751/files/ChurchIR.zip?download=1" && unzip -q -o ~/music-data/churchir.zip -d ~/music-data/rirs/churchir || echo "::warning::ChurchIR could not be downloaded"
+      - name: Embed this shard
+        env:
+          ETI_MODELS: apps/web/public/models
+        run: python training/scripts/band_shards.py embed ~/music-data ${{ matrix.shard }} 8 --irmas ~/music-data/irmas1.zip --rirs ~/music-data/rirs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: ~/music-data/shards/${{ matrix.shard }}
+          retention-days: 3
+
+  train:
+    needs: embed
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy onnxruntime pyarrow soundfile huggingface_hub torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with:
+          path: shards-in
+      - name: Join the shards
+        run: |
+          for s in 0 1 2 3 4 5 6 7; do mkdir -p ~/music-data/shards/$s && cp shards-in/shard-$s/*.npz ~/music-data/shards/$s/; done
+          python training/scripts/band_shards.py merge ~/music-data 8
+          # band_head only needs the parquet files to exist; the audio was read by the shards.
+          mkdir -p ~/music-data/openmic && touch ~/music-data/openmic/openmic-train.parquet ~/music-data/openmic/openmic-test.parquet
+          touch ~/music-data/irmas1.zip && mkdir -p ~/music-data/rirs/churchir
+      - name: Fetch the measured church rooms (so the cache names match)
+        run: |
+          curl -sSfL -o ~/music-data/churchir.zip "https://zenodo.org/records/14901751/files/ChurchIR.zip?download=1" && unzip -q -o ~/music-data/churchir.zip -d ~/music-data/rirs/churchir || echo "::warning::ChurchIR could not be downloaded"
+      - name: Train and measure
+        env:
+          ETI_MODELS: apps/web/public/models
+        run: python training/scripts/band_head.py ~/music-data band-out --irmas ~/music-data/irmas1.zip --rirs ~/music-data/rirs
+      - name: Commit the results to the band-head-results branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p band-out && cd band-out
+          echo "${GITHUB_SHA}" > commit.txt
+          git init -q
+          git checkout -q -b band-head-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "Band head results for ${GITHUB_SHA::7}"
+          git push -q -f origin band-head-results
