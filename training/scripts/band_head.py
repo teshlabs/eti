@@ -157,7 +157,20 @@ def main(argv=None):
         tracks += [e["track"], a["track"]]
         clip_ids += [np.unique(e["clip"]) + base, np.unique(a["clip"]) + base + 100_000]
         kinds += [np.full(len(np.unique(e["clip"])), v), np.full(len(np.unique(a["clip"])), v)]
-    pool = {k: np.concatenate([p[k] for p in parts]) for k in ("scores", "yamnet", "mn10", "y", "known", "clip")}
+    # Solo recordings (band_fsd.py), when the cache has them: what each instrument is, and what it is not.
+    fsd = fsd_val = None
+    if os.path.exists(os.path.join(cache, "fsd.npz")):
+        fsd = dict(np.load(os.path.join(cache, "fsd.npz"), allow_pickle=False))
+        ids = np.unique(fsd["clip"])
+        fsd_kind = mh.first_per_clip(fsd["kind"], fsd["clip"])
+        fsd_track = np.asarray(fsd["track"])
+        parts.append(shift(fsd, 9_000_000))
+        tracks.append(fsd_track)
+        clip_ids.append(ids + 9_000_000)
+        kinds.append(np.where(fsd_kind == 1, 1, 0))
+        fsd_val = split(fsd, ids[(fsd_track % 10 == 0) & (fsd_kind == 1)])
+        print(f"solo recordings: {len(ids)} heard versions", flush=True)
+    pool = {k: np.concatenate([p[k] for p in parts]) for k in ("yamnet", "mn10", "y", "known", "clip")}
     tracks, clip_ids, kinds = np.concatenate(tracks), np.concatenate(clip_ids), np.concatenate(kinds)
     is_val = tracks % 10 == 0
     tr = split(pool, clip_ids[~is_val])
@@ -165,6 +178,8 @@ def main(argv=None):
     print(f"train {len(np.unique(tr['clip']))} clip versions, validation {len(np.unique(va['clip']))}", flush=True)
 
     sets = [("OpenMIC test, as recorded", test, mh.clip_rows), ("OpenMIC test, through a church", test_c, mh.clip_rows)]
+    if fsd_val is not None:
+        sets += [("Solo recordings held out, through a church", fsd_val, mh.clip_rows)]
     if irmas is not None:
         sets += [("IRMAS, as recorded", irmas, irmas_rows), ("IRMAS, through a church", irmas_c, irmas_rows)]
 
