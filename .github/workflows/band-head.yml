@@ -1,0 +1,69 @@
+name: Band head
+
+# Retrains the music head on the embeddings the music-head run cached (OpenMIC-2018, CC BY 4.0, as
+# recorded and through measured church rooms) and measures piano, keys, guitars, bass, horns and
+# woodwind one by one (training/scripts/band_head.py). IRMAS is measured only. Runs on a push to
+# church-ear because that branch's cache holds the embeddings; results go to band-head-results.
+on:
+  push:
+    branches: ["church-ear"]
+
+permissions:
+  contents: write
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy onnxruntime pyarrow soundfile huggingface_hub torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/music-data
+          key: music-data-v2-0-${{ github.run_id }}
+          restore-keys: music-data-v2-0-
+      - name: What the cache holds
+        run: ls -la ~/music-data ~/music-data/embeddings || echo "::warning::no cached embeddings; the audio pass runs again"
+      - name: Fetch IRMAS testing part 1 (measuring only)
+        run: |
+          mkdir -p ~/music-data
+          if [ ! -f ~/music-data/irmas1.zip ]; then
+            curl -sSfL -o ~/music-data/irmas1.zip "https://zenodo.org/records/1290750/files/IRMAS-TestingData-Part1.zip?download=1" || echo "::warning::IRMAS could not be downloaded; OpenMIC only"
+          fi
+      - name: Fetch measured church rooms (ChurchIR, CC BY 4.0)
+        run: |
+          mkdir -p ~/music-data/rirs
+          if [ ! -f ~/music-data/churchir.zip ]; then
+            curl -sSfL -o ~/music-data/churchir.zip "https://zenodo.org/records/14901751/files/ChurchIR.zip?download=1" || echo "::warning::ChurchIR could not be downloaded"
+          fi
+          if [ -f ~/music-data/churchir.zip ] && [ ! -d ~/music-data/rirs/churchir ]; then
+            mkdir -p ~/music-data/rirs/churchir && unzip -q -o ~/music-data/churchir.zip -d ~/music-data/rirs/churchir
+          fi
+      - name: Train and measure
+        env:
+          ETI_MODELS: apps/web/public/models
+        run: python training/scripts/band_head.py ~/music-data band-out --irmas ~/music-data/irmas1.zip --rirs ~/music-data/rirs
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/music-data
+          key: music-data-v2-0-${{ github.run_id }}
+      - name: Commit the results to the band-head-results branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p band-out && cd band-out
+          echo "${GITHUB_SHA}" > commit.txt
+          git init -q
+          git checkout -q -b band-head-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "Band head results for ${GITHUB_SHA::7}"
+          git push -q -f origin band-head-results
