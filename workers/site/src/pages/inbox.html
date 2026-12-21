@@ -34,6 +34,7 @@ input:focus { outline: none; border-color: var(--dim); }
 .dev { font: 500 12px/1.4 var(--mono); color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .del { flex: none; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--dim); font: 600 14px/1 "Bricolage Grotesque", sans-serif; cursor: pointer; }
 .del:hover { color: var(--danger); border-color: var(--danger); }
+.sample { margin: 24px 0 0; padding: 14px 16px; border-radius: 14px; background: #ffb23e33; border: 1px solid #ffb23e; color: var(--text); font-size: 15px; }
 .empty { text-align: center; color: var(--dim); padding: 60px 0; }
 .err { color: var(--danger); min-height: 1.4em; margin: 0; }
 details { margin: 40px 0 72px; color: var(--dim); }
@@ -65,6 +66,7 @@ details form { display: grid; gap: 12px; max-width: 420px; margin-top: 12px; }
   // Each review reads as the tester's side of the chat, voice notes with their written-out text.
   const message = (e, m) => m.kind === "text"
     ? `<div class="m">${esc(m.text)}</div>`
+    : e.sample ? `<div class="m"><div class="tr" style="margin:0"><i>Voice note, ${Math.round(m.seconds)} s.</i> ${esc(m.transcript)}</div></div>`
     : `<div class="m"><audio controls preload="none" data-id="${esc(e.id)}" data-n="${Number(m.n)}"></audio><div class="tr">${m.transcript ? esc(m.transcript) : "<i>Not written out yet. Refresh in a minute; if it stays empty, listen to the note.</i>"}</div></div>`;
 
   async function load() {
@@ -72,6 +74,11 @@ details form { display: grid; gap: 12px; max-width: 420px; margin-top: 12px; }
     if (r.status === 401) { sessionStorage.removeItem("eti-inbox"); lock.hidden = false; list.hidden = true; return false; }
     const { entries } = await r.json();
     sessionStorage.setItem("eti-inbox", pw);
+    render(entries, false);
+    return true;
+  }
+
+  function render(entries, sample) {
     lock.hidden = true;
     list.hidden = false;
     const rated = entries.filter((e) => e.rating);
@@ -89,9 +96,13 @@ details form { display: grid; gap: 12px; max-width: 420px; margin-top: 12px; }
           <div class="msgs">${e.messages.map((m) => message(e, m)).join("")}</div>
           <div class="foot"><span class="dev">${esc(e.device)}</span><button class="del" type="button" data-del="${esc(e.id)}">Delete</button></div>
         </article>`).join("")}
-      <details><summary>Change the inbox password</summary>
+      ${sample ? "" : `<details><summary>Change the inbox password</summary>
         <form id="change"><input type="password" id="next" minlength="10" placeholder="New password, 10 characters or more" required /><button class="btn light" type="submit">Save new password</button><p class="err" id="cerr"></p></form>
-      </details>`;
+      </details>`}`;
+    if (sample) {
+      list.insertAdjacentHTML("afterbegin", '<p class="sample">Sample reviews, made up to show the layout. Real reviews appear here once the page is live, and only with your password.</p>');
+      return;
+    }
     // Voice notes need the password too, so each one is fetched when it is first played.
     list.querySelectorAll("audio[data-id]").forEach((a) => a.addEventListener("play", async () => {
       if (a.src) return;
@@ -111,14 +122,22 @@ details form { display: grid; gap: 12px; max-width: 420px; margin-top: 12px; }
       document.getElementById("cerr").textContent = r.ok ? "Saved. Use the new password from now on." : "Not saved. Use 10 characters or more.";
       if (r.ok) { pw = next; sessionStorage.setItem("eti-inbox", pw); }
     });
-    return true;
   }
   lock.addEventListener("submit", async (e) => {
     e.preventDefault();
     pw = document.getElementById("pw").value;
     if (!(await load())) lock.querySelector(".err").textContent = "That password is not right.";
   });
-  if (pw) load();
+  // ?sample shows made-up reviews in the real layout, with no password and no request to the store.
+  const SAMPLE = [
+    { sample: true, id: "s1", at: "2026-12-28T11:42:00Z", rating: 4, mixer: "Behringer XR18", who: "Tobi, Grace Chapel Ikeja", whatsapp: "", appVersion: "", device: "Android 13; Samsung A14", messages: [
+      { kind: "voice", n: 0, seconds: 41, transcript: "It caught the keyboard covering the lead vocal before I noticed, and the fader move it gave was right. It called the bass guitar organ once during worship." },
+      { kind: "text", text: "The feedback warning was fast. I want it to tell me which mic, not only the frequency." } ] },
+    { sample: true, id: "s2", at: "2026-12-28T10:05:00Z", rating: 5, mixer: "Yamaha", who: "", whatsapp: "", appVersion: "", device: "Android 11; Tecno Spark 8", messages: [
+      { kind: "text", text: "Simple enough for our new volunteer. The report after service was the best part." } ] },
+  ];
+  if (new URLSearchParams(location.search).has("sample")) render(SAMPLE, true);
+  else if (pw) load();
 </script>
 </body>
 </html>
