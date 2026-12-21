@@ -54,6 +54,15 @@ describe("pages", () => {
     }
   });
 
+  it("keeps the inbox's lock form out of sight once the inbox opens", async () => {
+    const r = await handle(new Request("https://eti.teshlabs.workers.dev/review/inbox"), await env(), ctx);
+    const html = await r.text();
+    // The lock form is display: grid, which beats the hidden attribute unless hidden is forced.
+    expect(html).toMatch(/\.lock \{[^}]*display: grid/);
+    expect(html).toContain("[hidden] { display: none !important; }");
+    expect(r.headers.get("x-robots-tag")).toBe("noindex");
+  });
+
   it("serves the link preview pictures as PNG", async () => {
     const r = await handle(new Request("https://eti.teshlabs.workers.dev/l/og-tester.png"), await env(), ctx);
     const bytes = new Uint8Array(await r.arrayBuffer());
