@@ -29,7 +29,7 @@ jobs:
       - name: Fetch the solo recordings
         run: python3 training/scripts/fetch_sources.py ~/band-data --entries lead-vocal,speech,acoustic-piano,keys,organ,acoustic-guitar,electric-guitar,electric-bass,trumpet,horns,woodwind,strings,kit,crowd,clapping --per-entry 30 --min-seconds 5 --max-bytes 12000000
       - name: Hear
-        run: cd tools/replay && npx tsx src/band-dump-cli.ts ~/band-data ../../band-out --ear ${{ matrix.ear }} --per-entry 30 --heads band-head,band-head-b
+        run: cd tools/replay && npx tsx src/band-dump-cli.ts ~/band-data ../../band-out --ear ${{ matrix.ear }} --per-entry 30 --heads band-head,band-head-c
       - uses: actions/upload-artifact@v4
         if: always()
         with:
