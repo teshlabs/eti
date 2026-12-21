@@ -1,0 +1,43 @@
+name: Bass guitar from the low end
+
+# Fits and measures training/scripts/bass_dsp.py on OpenMIC-2018 (CC BY 4.0) clips with a known bass
+# label, heard through 180 measured church rooms (ChurchIR, CC BY 4.0). Only numbers are kept, on the
+# bass-dsp-results branch.
+on:
+  push:
+    branches: ["bass-dsp-run"]
+
+permissions:
+  contents: write
+
+jobs:
+  fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy pyarrow soundfile huggingface_hub
+      - name: Fetch the measured church rooms
+        run: |
+          mkdir -p ~/music-data/rirs/churchir
+          curl -sSfL -o ~/music-data/churchir.zip "https://zenodo.org/records/14901751/files/ChurchIR.zip?download=1" && unzip -q -o ~/music-data/churchir.zip -d ~/music-data/rirs/churchir || echo "::warning::ChurchIR could not be downloaded"
+      - name: Fit and measure
+        run: python training/scripts/bass_dsp.py ~/music-data bass-out --rirs ~/music-data/rirs
+      - name: Commit the results to the bass-dsp-results branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p bass-out && cd bass-out
+          echo "${GITHUB_SHA}" > commit.txt
+          git init -q
+          git checkout -q -b bass-dsp-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "Bass from the low end for ${GITHUB_SHA::7}"
+          git push -q -f origin bass-dsp-results
