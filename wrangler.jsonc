@@ -31,6 +31,14 @@
     // repo; it can be changed from the inbox, which then stores its own hash in KV.
     "INBOX_PASSWORD_HASH": "100000:kBxbdqLF3Zw2WAMIggDPRg==:7OTg1Wi885aUPreauCHRyQH5Wu71eWomLlqwETWnWZo="
   },
-  // Empty on purpose: branch previews use the defaults.
-  "previews": {}
+  // Branch previews do not inherit bindings or vars from the top level, so the review store, the
+  // transcriber and the inbox password are listed again here; without them a preview could show the
+  // pages but not keep a review.
+  "previews": {
+    "kv_namespaces": [{ "binding": "FEEDBACK" }],
+    "ai": { "binding": "AI" },
+    "vars": {
+      "INBOX_PASSWORD_HASH": "100000:kBxbdqLF3Zw2WAMIggDPRg==:7OTg1Wi885aUPreauCHRyQH5Wu71eWomLlqwETWnWZo="
+    }
+  }
 }
