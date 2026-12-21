@@ -27,10 +27,11 @@
 /* Hero: the wordmark and promise from the README banner, with the app itself beside it. */
 .hero { position: relative; padding: clamp(24px, 5vw, 64px) 0 0; overflow: hidden; }
 .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: clamp(24px, 5vw, 72px); align-items: end; }
+.hero .wrap.base { display: block; }
 .copy { padding-bottom: clamp(40px, 7vw, 112px); }
 .word { margin: 8px 0 0; font-weight: 800; font-size: clamp(112px, 19vw, 248px); line-height: 0.82; letter-spacing: -0.055em; }
 .word .i { color: var(--accent); }
-.tag { margin: clamp(20px, 3vw, 32px) 0 0; font-weight: 600; font-size: clamp(26px, 3.3vw, 40px); line-height: 1.12; letter-spacing: -0.02em; max-width: 15em; }
+.tag { margin: clamp(20px, 3vw, 32px) 0 0; font-weight: 600; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.15; letter-spacing: -0.02em; max-width: 19em; }
 .tag span { color: var(--dim); }
 .lede { margin: 20px 0 0; color: var(--dim); font-size: 18px; max-width: 30em; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
@@ -69,7 +70,8 @@
 
 @media (max-width: 860px) {
   .hero .wrap { grid-template-columns: 1fr; }
-  .copy { padding-bottom: 8px; }
+  .hero .wrap.base { display: block; }
+.copy { padding-bottom: 8px; }
   .stage { height: 520px; }
   .stage .phone.front { right: 2%; width: 64%; }
   .stage .phone.back { width: 54%; }
@@ -197,7 +199,7 @@
       <div class="phone front"><div class="scr"><div class="sb"><span>10:24</span><i></i><span>5G</span></div><img src="/l/s/livefix.webp" alt="" width="776" height="1368" fetchpriority="high" /><div class="pulse"></div></div></div>
     </div>
   </div>
-  <div class="wrap">
+  <div class="wrap base">
     <div class="meter" id="meter" aria-hidden="true"></div>
     <div class="strip"><span>Live mix assistant</span><span>Any mixer</span><span>Audio stays on the phone</span></div>
   </div>
