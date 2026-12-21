@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#0f0f0e" />
-<title>Become an early tester of Etí</title>
-<meta name="description" content="Etí listens from where your church sits and tells you exactly what to change on your mixer, one step at a time. Free on Android. Be one of the first to try it." />
+<meta name="theme-color" content="#f3efe7" />
+<title>Etí: be one of the first churches to test it</title>
+<meta name="description" content="Etí listens from the seats and tells your sound volunteer exactly what to change on the mixer, then checks it worked. Free on Android for early testers." />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Etí by Tesh Labs" />
-<meta property="og:title" content="Become an early tester of Etí" />
-<meta property="og:description" content="Etí listens from where your church sits and tells you exactly what to change on your mixer, one step at a time. Free on Android." />
+<meta property="og:title" content="Test Etí at your church this Sunday" />
+<meta property="og:description" content="Listens to the room from the seats. Tells the volunteer what to change. Free on Android for early testers." />
 <meta property="og:url" content="{{ORIGIN}}/tester" />
 <meta property="og:image" content="{{ORIGIN}}/l/og-tester.png" />
 <meta property="og:image:type" content="image/png" />
@@ -20,309 +20,262 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="preload" href="/l/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/l/s/livefix.webp" as="image" type="image/webp" />
 <style>
 /*{{STYLE}}*/
 
-/* Hero */
-.hero { padding: clamp(32px, 6vw, 72px) 0 clamp(48px, 8vw, 96px); }
-.hero .wrap { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; }
-@media (max-width: 860px) { .hero .wrap { grid-template-columns: 1fr; } .stage { min-height: 620px; } }
-.hero h1, .hero .lede, .hero .cta, .hero .eyebrow, .hero .trust, .hero .fine { animation: rise 1s var(--ease) both; }
-.hero .fine { animation-delay: 0.55s; }
-.hero .eyebrow { animation-delay: 0.1s; }
-.hero h1 { animation-delay: 0.2s; }
-.hero .lede { animation-delay: 0.35s; }
-.hero .cta { animation-delay: 0.5s; }
-.hero .trust { animation-delay: 0.65s; }
-@keyframes rise { from { opacity: 0; transform: translateY(20px); } }
-.trust { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 28px; font: 500 13px/1.3 var(--mono); color: var(--faint); }
-.trust span { display: inline-flex; align-items: center; gap: 8px; }
-.trust span::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--good); }
+/* Hero: the wordmark and promise from the README banner, with the app itself beside it. */
+.hero { position: relative; padding: clamp(24px, 5vw, 64px) 0 0; overflow: hidden; }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: clamp(24px, 5vw, 72px); align-items: end; }
+.copy { padding-bottom: clamp(40px, 7vw, 112px); }
+.word { margin: 8px 0 0; font-weight: 800; font-size: clamp(112px, 19vw, 248px); line-height: 0.82; letter-spacing: -0.055em; }
+.word .i { color: var(--accent); }
+.tag { margin: clamp(20px, 3vw, 32px) 0 0; font-weight: 600; font-size: clamp(26px, 3.3vw, 40px); line-height: 1.12; letter-spacing: -0.02em; max-width: 15em; }
+.tag span { color: var(--dim); }
+.lede { margin: 20px 0 0; color: var(--dim); font-size: 18px; max-width: 30em; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.meta { margin: 14px 0 0; font: 500 13px/1.4 var(--mono); color: var(--faint); }
+.copy > * { animation: rise 1.1s var(--ease) both; }
+.copy > :nth-child(2) { animation-delay: 0.06s; }
+.copy > :nth-child(3) { animation-delay: 0.16s; }
+.copy > :nth-child(4) { animation-delay: 0.26s; }
+.copy > :nth-child(5) { animation-delay: 0.36s; }
+.copy > :nth-child(6) { animation-delay: 0.44s; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
 
-/* The phone, playing one fix from first listen to "That helped" */
-.stage { position: relative; display: grid; place-items: center; min-height: 560px; animation: rise 1.2s 0.3s var(--ease) both; }
-.rings { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.rings i { position: absolute; width: 300px; height: 300px; border-radius: 50%; border: 1px solid #ffb23e55; animation: ring 4.8s linear infinite; opacity: 0; }
-.rings i:nth-child(2) { animation-delay: 1.6s; }
-.rings i:nth-child(3) { animation-delay: 3.2s; }
-@keyframes ring { 0% { transform: scale(0.8); opacity: 0.7; } 100% { transform: scale(2.1); opacity: 0; } }
-.phone {
-  position: relative; width: 290px; height: 600px; border-radius: 46px; padding: 12px;
-  background: linear-gradient(145deg, #2c2a25, #141311); box-shadow: 0 40px 80px -30px #000, 0 0 0 1px #3d3a33, inset 0 0 0 1px #4a463d;
-  transform: rotate(-4deg); animation: float 7s ease-in-out infinite;
+/* Phones: the app's own screens in a plain frame. Shadows are soft and warm, like paper on a desk. */
+.phone { position: relative; width: 100%; aspect-ratio: 388 / 760; border-radius: 13% / 6.6%; background: #16140f; padding: 3.2%; box-shadow: 0 40px 80px -40px #5b452266, 0 18px 36px -24px #16140f55; }
+.phone .scr { position: relative; height: 100%; border-radius: 10.4% / 5.2%; overflow: hidden; background: var(--base); }
+.phone .sb { height: 7.4%; display: flex; align-items: center; justify-content: space-between; padding: 0 9%; font: 600 clamp(10px, 1vw, 13px)/1 "Bricolage Grotesque", sans-serif; color: var(--text); }
+.phone .sb i { width: 26%; height: 52%; border-radius: 99px; background: #16140f; }
+.phone.red .scr, .phone.red .sb { background: #a8281a; color: #fff; }
+.phone img { width: 100%; height: auto; }
+.stage { position: relative; height: clamp(520px, 52vw, 660px); }
+.stage .phone { position: absolute; bottom: -12%; width: min(78%, 340px); }
+.stage .front { right: 4%; z-index: 2; animation: phoneIn 1.4s var(--ease) 0.2s both; }
+.stage .back { left: 0; bottom: -2%; width: min(64%, 280px); transform: rotate(-6deg); animation: phoneBack 1.6s var(--ease) 0.45s both; }
+@keyframes phoneIn { from { opacity: 0; transform: translateY(80px); } }
+@keyframes phoneBack { from { opacity: 0; transform: translateY(110px) rotate(0deg); } }
+/* A quiet ring around the amber card, timed like a fresh instruction arriving. */
+.pulse { position: absolute; left: 5.4%; right: 5.4%; top: 31.7%; height: 27.9%; border-radius: 14px; animation: pulse 3.2s ease-out 1.8s infinite; pointer-events: none; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 #ffb23eaa; } 70%, 100% { box-shadow: 0 0 0 18px #ffb23e00; } }
+
+/* The amber level meter from the banner, live. */
+.meter { display: flex; align-items: flex-end; gap: clamp(3px, 0.45vw, 6px); height: 64px; border-top: 1px solid var(--line); padding-top: 14px; overflow: hidden; position: relative; z-index: 3; background: var(--base); }
+.meter b { flex: 1; min-width: 3px; height: var(--h); border-radius: 2px 2px 0 0; background: var(--act); transform-origin: bottom; animation: lvl var(--t) ease-in-out var(--dl) infinite alternate; }
+.meter b.q { background: #e9d3ad; }
+@keyframes lvl { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+.strip { display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: space-between; padding: 18px 0 0; font: 500 12px/1.3 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
+
+@media (max-width: 860px) {
+  .hero .wrap { grid-template-columns: 1fr; }
+  .copy { padding-bottom: 8px; }
+  .stage { height: 520px; }
+  .stage .phone.front { right: 2%; width: 64%; }
+  .stage .phone.back { width: 54%; }
 }
-@keyframes float { 50% { transform: rotate(-4deg) translateY(-12px); } }
-.screen { position: relative; height: 100%; border-radius: 36px; overflow: hidden; background: var(--base); padding: 44px 18px 18px; font-size: 13px; }
-.screen::before { content: ""; position: absolute; top: 12px; left: 50%; width: 76px; height: 22px; transform: translateX(-50%); border-radius: 12px; background: #000; }
-.s-top { display: flex; justify-content: space-between; align-items: center; font: 500 9.5px/1.2 var(--mono); color: var(--faint); letter-spacing: 0.06em; text-transform: uppercase; }
-.s-top b { color: var(--text); font-weight: 600; letter-spacing: 0; text-transform: none; font-family: "Bricolage Grotesque", sans-serif; font-size: 12px; display: block; }
-.wave { display: flex; gap: 2px; align-items: center; height: 18px; }
-.wave i { width: 3px; height: 100%; border-radius: 2px; background: var(--accent); transform-origin: center; animation: eq 1.1s ease-in-out infinite; }
-.wave i:nth-child(2n) { animation-duration: 0.8s; }
-.wave i:nth-child(3n) { animation-duration: 1.4s; }
-.wave i:nth-child(4n) { animation-duration: 0.95s; animation-delay: -0.3s; }
-@keyframes eq { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
-.panes { position: relative; height: 250px; margin-top: 22px; }
-.pane { position: absolute; inset: 0; opacity: 0; animation: pane 12s var(--ease) infinite; }
-.pane:nth-child(2) { animation-delay: 4s; }
-.pane:nth-child(3) { animation-delay: 8s; }
-@keyframes pane { 0% { opacity: 0; transform: translateY(14px); } 5%, 30% { opacity: 1; transform: none; } 36%, 100% { opacity: 0; transform: translateY(-8px); } }
-.tag { font: 600 9.5px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
-.big { font-size: 25px; line-height: 1.08; letter-spacing: -0.02em; font-weight: 700; margin: 8px 0 14px; color: var(--text); }
-.kv { display: grid; grid-template-columns: 46px 1fr; gap: 6px 10px; font-size: 11.5px; line-height: 1.35; color: var(--text); margin-bottom: 14px; }
-.kv span { font: 500 8.5px/1.6 var(--mono); color: var(--faint); letter-spacing: 0.08em; text-transform: uppercase; }
-.sbtn { display: grid; place-items: center; height: 40px; border-radius: 10px; background: var(--accent); color: var(--onAccent); font-weight: 650; font-size: 13px; }
-.sbtn.alt { background: transparent; border: 1px solid var(--line); color: var(--text); margin-top: 8px; }
-.ok { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--good); display: grid; place-items: center; margin-bottom: 6px; }
-.ok path { stroke: var(--good); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 30; stroke-dashoffset: 30; animation: tick 12s 8s var(--ease) infinite; }
-@keyframes tick { 0%, 3% { stroke-dashoffset: 30; } 9%, 100% { stroke-dashoffset: 0; } }
-.hears { position: absolute; left: 18px; right: 18px; bottom: 18px; }
-.hears .tag { color: var(--faint); display: flex; justify-content: space-between; margin-bottom: 8px; }
-.row { display: grid; grid-template-columns: 1fr 70px 30px; gap: 8px; align-items: center; font-size: 11.5px; padding: 5px 0; border-top: 1px solid #36332c88; }
-.row .m { height: 4px; border-radius: 3px; background: #2f2d28; overflow: hidden; }
-.row .m i { display: block; height: 100%; width: var(--w); background: var(--text); border-radius: 3px; transform-origin: left; animation: fill 12s var(--ease) infinite; }
-.row b { font: 500 10px/1 var(--mono); color: var(--faint); text-align: right; }
-@keyframes fill { 0% { transform: scaleX(0.2); } 12%, 100% { transform: scaleX(1); } }
-.keys .m i { animation-name: keys; background: var(--accent); }
-@keyframes keys { 0% { transform: scaleX(0.2); } 12%, 60% { transform: scaleX(1); } 70%, 100% { transform: scaleX(0.72); } }
 
-/* Mixers strip */
-.mixers { padding: 0 0 8px; }
-.mixers .wrap { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 22px 0; display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; justify-content: center; }
-.mixers p { margin: 0; font: 500 12px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
-.mixers span { font-weight: 600; color: var(--dim); font-size: 16px; }
+/* Sections */
+.sec { padding: clamp(72px, 11vw, 144px) 0 0; }
+.head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 64px; align-items: end; margin-bottom: clamp(32px, 5vw, 56px); }
+.head h2 { margin: 10px 0 0; font-weight: 700; font-size: clamp(36px, 5.2vw, 64px); line-height: 1; letter-spacing: -0.035em; }
+.head p { margin: 0; color: var(--dim); font-size: 18px; max-width: 28em; }
+@media (max-width: 760px) { .head { grid-template-columns: 1fr; } }
 
-/* How it works: the church, the sound reaching the seats, the step back to the desk */
-.how { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
-@media (max-width: 860px) { .how { grid-template-columns: 1fr; } }
-.diagram { width: 100%; height: auto; }
-.diagram .wave-line { stroke: var(--accent); stroke-width: 2; fill: none; stroke-dasharray: 4 10; animation: flow 1.6s linear infinite; }
-@keyframes flow { to { stroke-dashoffset: -28; } }
-.diagram .tip { animation: tipin 6s var(--ease) infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes tipin { 0%, 35% { opacity: 0; transform: translateY(8px); } 45%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-.diagram .ping { animation: ping 2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes ping { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(2.4); opacity: 0; } }
-.steps { display: grid; gap: 14px; margin-top: 28px; }
-.step { display: grid; grid-template-columns: 44px 1fr; gap: 16px; align-items: start; }
-.step .n { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font: 600 14px/1 var(--mono); background: var(--accentSoft); color: var(--accent); border: 1px solid #ffb23e44; }
-.step p { margin: 0; }
+/* The loop, drawn as the README draws it, with the step Etí is on lit in turn. */
+.loop { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 28px 0 74px; }
+.loop::before { content: ""; position: absolute; left: 7%; right: 7%; top: 61px; height: 2px; background: var(--line); }
+.loop .fill { position: absolute; left: 7%; top: 61px; height: 2px; width: 0; background: var(--text); transition: width 0.9s var(--ease); }
+.step { position: relative; text-align: center; }
+.step .n { font: 500 12px/1 var(--mono); color: var(--faint); letter-spacing: 0.1em; }
+.step .dot { width: 22px; height: 22px; margin: 10px auto 0; border-radius: 50%; background: var(--base); border: 2px solid var(--line); position: relative; z-index: 1; transition: background 0.4s, border-color 0.4s, transform 0.4s var(--ease); }
+.step .nm { margin-top: 14px; font-weight: 600; font-size: clamp(14px, 1.6vw, 19px); letter-spacing: -0.01em; color: var(--faint); transition: color 0.4s; }
+.step .d { margin: 6px auto 0; max-width: 10.5em; font-size: 14px; line-height: 1.35; color: var(--dim); opacity: 0; transform: translateY(6px); transition: opacity 0.5s, transform 0.5s var(--ease); }
+.step.on .dot { background: var(--text); border-color: var(--text); transform: scale(1.25); }
+.step.on .nm, .step.done .nm { color: var(--text); }
+.step.on .d { opacity: 1; transform: none; }
+.step.done .dot { background: var(--text); border-color: var(--text); }
+.step.tell.on .dot, .step.tell.done .dot { background: var(--act); border-color: #c98317; }
+.again { position: absolute; left: calc(100% * 5 / 7 + 100% / 14); right: calc(100% / 14); bottom: 20px; height: 34px; border: 2px dashed var(--line); border-top: 0; border-radius: 0 0 16px 16px; transition: border-color 0.4s; }
+.again span { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); background: var(--base); padding: 0 10px; white-space: nowrap; font: 500 12px/1 var(--mono); color: var(--faint); letter-spacing: 0.06em; transition: color 0.4s; }
+.again.on { border-color: var(--accent); }
+.again.on span { color: var(--accent); }
+.offline { display: flex; align-items: center; gap: 12px; margin: 0; padding: 18px 22px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); color: var(--dim); font-size: 16px; }
+.offline svg { flex: none; width: 22px; height: 22px; stroke: var(--good); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 760px) {
+  .loop { grid-template-columns: 1fr; gap: 2px; padding: 0 0 20px; }
+  .loop::before, .loop .fill, .again { display: none; }
+  .step { display: grid; grid-template-columns: 30px 26px 1fr; align-items: center; text-align: left; gap: 0 12px; min-height: 46px; }
+  .step .dot { margin: 0; }
+  .step .nm { margin: 0; font-size: 18px; }
+  .step .d { grid-column: 3; margin: -6px 0 8px; max-width: none; display: none; }
+  .step.on .d { display: block; }
+}
 
-/* What it catches */
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 36px; }
-@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
-.catch { position: relative; overflow: hidden; }
-.catch .say { font-size: 19px; font-weight: 650; color: var(--text); letter-spacing: -0.01em; line-height: 1.25; margin: 14px 0 8px; }
-.catch p { margin: 0; font-size: 15px; }
-.catch .sym { height: 44px; display: flex; align-items: flex-end; gap: 4px; }
-.catch .sym i { flex: 1; border-radius: 3px 3px 0 0; background: #3a372f; height: var(--h); transform-origin: bottom; animation: eq 2s ease-in-out infinite; animation-delay: var(--dl, 0s); }
-.catch .sym i.hot { background: var(--accent); }
-.catch.alarm .sym i.hot { background: var(--danger); }
+/* Screens: a row that scrolls sideways on a phone and sits flat on a desk. */
+.screens { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 32px); }
+.shot { margin: 0; }
+.shot .phone { max-width: 300px; }
+.shot figcaption { margin-top: 22px; }
+.shot .k { font: 500 13px/1 var(--mono); color: var(--accent); margin-right: 10px; }
+.shot h3 { display: inline; margin: 0; font-weight: 600; font-size: 21px; letter-spacing: -0.015em; }
+.shot p { margin: 8px 0 0; color: var(--dim); font-size: 16px; max-width: 18em; }
+@media (max-width: 980px) {
+  .screens { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 18px; padding: 4px 20px 24px; margin: 0 -20px; scrollbar-width: none; }
+  .screens::-webkit-scrollbar { display: none; }
+  .shot { flex: 0 0 min(72vw, 290px); scroll-snap-align: center; }
+}
 
-/* How to test */
-.test { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 48px; align-items: start; }
-@media (max-width: 860px) { .test { grid-template-columns: 1fr; } }
-.list { counter-reset: s; display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.list li { counter-increment: s; position: relative; padding: 20px 20px 20px 72px; border: 1px solid var(--line); border-radius: 18px; background: #181715; }
-.list li::before { content: counter(s, decimal-leading-zero); position: absolute; left: 20px; top: 20px; font: 600 14px/1 var(--mono); color: var(--accent); }
-.list b { color: var(--text); display: block; font-size: 18px; margin-bottom: 4px; }
-.list span { color: var(--dim); }
-.note { display: flex; gap: 12px; align-items: flex-start; margin-top: 20px; padding: 16px 18px; border-radius: 16px; background: #72d49c14; border: 1px solid #72d49c40; color: var(--text); font-size: 15px; }
-.note svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--good); }
+/* What testing asks of them */
+.asks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--text); }
+.ask { padding: 24px 28px 8px 0; }
+.ask + .ask { padding-left: 28px; border-left: 1px solid var(--line); }
+.ask .k { font: 500 13px/1 var(--mono); color: var(--faint); }
+.ask h3 { margin: 18px 0 0; font-weight: 600; font-size: 24px; line-height: 1.15; letter-spacing: -0.02em; }
+.ask p { margin: 10px 0 0; color: var(--dim); font-size: 16px; }
+@media (max-width: 760px) {
+  .asks { grid-template-columns: 1fr; }
+  .ask, .ask + .ask { padding: 22px 0 18px; border-left: 0; border-top: 1px solid var(--line); }
+  .ask:first-child { border-top: 0; }
+}
 
-/* Closing band */
-.close { text-align: center; }
-.close .card { padding: clamp(36px, 7vw, 72px) 24px; background: radial-gradient(80% 120% at 50% 0%, #ffb23e26, transparent 60%), linear-gradient(180deg, #1f1e1b, #161513); }
-.close .cta { justify-content: center; }
-.close .lede { margin-inline: auto; }
+/* The closing card speaks the app's own language: the amber "do this now" card. */
+.now { margin-top: clamp(72px, 11vw, 144px); border-radius: 28px; background: var(--act); color: var(--onAct); padding: clamp(28px, 5vw, 56px); display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 28px 48px; align-items: end; }
+.now .top { grid-column: 1 / -1; display: flex; justify-content: space-between; font: 600 13px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; }
+.now .top span:last-child { letter-spacing: 0.04em; text-transform: none; font-weight: 500; }
+.now h2 { grid-column: 1 / -1; margin: 0; font-weight: 700; font-size: clamp(40px, 6vw, 76px); line-height: 0.98; letter-spacing: -0.035em; max-width: 12em; }
+.now .rule { grid-column: 1 / -1; height: 1px; background: #1b130533; }
+.now .fader { display: flex; gap: 18px; align-items: center; }
+.now .fader svg { flex: none; width: 34px; height: 72px; }
+.now .fader b { display: block; font-size: 22px; }
+.now .fader span { font-size: 16px; color: #3d2c0b; }
+.now .acts { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; }
+.now .btn.light { background: #fffdf9; box-shadow: none; }
+@media (max-width: 760px) { .now { grid-template-columns: 1fr; } .now .acts .btn { flex: 1 1 100%; } }
 
-/* After the tap: how to open what just downloaded */
-.toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); width: min(100% - 32px, 440px); transform: translate(-50%, 140%); z-index: 20; transition: transform 0.6s var(--ease); background: #1f1e1bf2; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: 20px; padding: 18px 20px; box-shadow: 0 20px 50px -20px #000; }
-.toast.show { transform: translate(-50%, 0); }
-.toast b { display: block; margin-bottom: 6px; }
-.toast ol { margin: 0; padding-left: 20px; color: var(--dim); font-size: 15px; }
-.toast button { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; background: none; color: var(--faint); font-size: 22px; cursor: pointer; }
-.bar-dl { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--accent); transform-origin: left; animation: load 20s linear forwards; border-radius: 0 0 20px 20px; }
-@keyframes load { from { transform: scaleX(0); } to { transform: scaleX(0.95); } }
+.faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 64px; }
+.faq details { border-top: 1px solid var(--line); }
+.faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 64px; font-weight: 600; font-size: 19px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: ""; flex: none; width: 10px; height: 10px; border-right: 2px solid var(--text); border-bottom: 2px solid var(--text); transform: rotate(45deg) translateY(-4px); transition: transform 0.3s var(--ease); }
+.faq details[open] summary::after { transform: rotate(225deg) translateY(-2px); }
+.faq details p { margin: 0 0 22px; color: var(--dim); max-width: 32em; }
+@media (max-width: 760px) { .faq { grid-template-columns: 1fr; } }
+.sec.last { padding-bottom: clamp(72px, 10vw, 128px); }
 </style>
 </head>
 <body>
-<div class="glow"></div><div class="grain"></div>
-
-<header class="bar">
+<header class="bar" id="bar">
   <div class="wrap">
-    <a class="brand" href="/tester">
-      <svg class="mark" width="34" height="34" viewBox="0 0 512 512" aria-hidden="true"><path d="M176 360V188a80 80 0 0 1 160 0v28" /><path d="M336 216c0 56-40 64-40 112a56 56 0 0 1-56 56" /><path d="M256 188v68" /></svg>
-      Etí <small>by Tesh Labs</small>
+    <a class="brand" href="/tester" aria-label="Etí by Tesh Labs">
+      <svg class="mark" width="34" height="34" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="120" /><path d="M176 360V188a80 80 0 0 1 160 0v28" /><path d="M336 216c0 56-40 64-40 112a56 56 0 0 1-56 56" /><path d="M256 188v68" /></svg>
+      Etí <span class="by">by Tesh Labs</span>
     </a>
-    <span class="pill">Early access</span>
+    <a class="toplink" href="/review">Send a review</a>
   </div>
 </header>
 
 <main>
 <section class="hero">
   <div class="wrap">
-    <div>
-      <span class="eyebrow">Early testers wanted · Android</span>
-      <h1>Hear your mix from where the <em>church</em> sits.</h1>
-      <p class="lede">Etí listens from the seats and tells you exactly what to change on your mixer, one step at a time. Then it checks that it worked.</p>
+    <div class="copy">
+      <p class="label">Early testers · Android</p>
+      <h1 class="word">Et<span class="i">í</span></h1>
+      <p class="tag">Listens to the room from the seats. <span>Tells the volunteer what to change.</span></p>
+      <p class="lede">Hold a phone where the church sits. Etí hears what they hear, gives one plain step at a time for your mixer, and checks that the step worked.</p>
       <div class="cta">
-        <a class="btn" href="/download/eti.apk" data-download>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg>
-          Download Etí
+        <a class="btn" href="/download/eti.apk" download="Eti.apk">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11" /><path d="m7 10 5 5 5-5" /><path d="M5 20h14" /></svg>
+          Download for Android
         </a>
-        <a class="ghost" href="#test">How to test</a>
+        <a class="btn light" href="#try">How to test it</a>
       </div>
-      <p class="fine" style="margin-top:14px">Free · Android 7 or newer · about 75 MB</p>
-      <div class="trust"><span>Audio stays on your phone</span><span>Updates itself</span><span>No account needed</span></div>
+      <p class="meta">Free · 74 MB · Android 7 or newer · Updates itself</p>
     </div>
-
     <div class="stage" aria-hidden="true">
-      <div class="rings"><i></i><i></i><i></i></div>
-      <div class="phone">
-        <div class="screen">
-          <div class="s-top">
-            <div>Sunday service<b>Worship</b></div>
-            <div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          </div>
-          <div class="panes">
-            <div class="pane">
-              <div class="tag">Listening</div>
-              <div class="big">Hearing the room from the seats.</div>
-              <div class="kv"><span>Where</span><div>Middle of the hall, where people sit</div><span>Now</span><div>Worship, the band and the voice</div></div>
-            </div>
-            <div class="pane">
-              <div class="tag">Do this now</div>
-              <div class="big">Bring the keyboard down a little.</div>
-              <div class="kv"><span>Where</span><div>Channel 1, Keyboard: the fader, about two finger-widths</div><span>Why</span><div>It is covering the voice</div></div>
-              <div class="sbtn">I did it</div>
-            </div>
-            <div class="pane">
-              <div class="ok"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" /></svg></div>
-              <div class="big">That helped.</div>
-              <div class="kv"><span>Now</span><div>The voice sits on top again</div></div>
-              <div class="sbtn alt">Keep listening</div>
-            </div>
-          </div>
-          <div class="hears">
-            <div class="tag"><span>What Etí hears</span><span>How sure</span></div>
-            <div class="row"><span>Drum kit</span><div class="m"><i style="--w:94%"></i></div><b>94%</b></div>
-            <div class="row"><span>Bass guitar</span><div class="m"><i style="--w:90%"></i></div><b>90%</b></div>
-            <div class="row"><span>Lead vocal</span><div class="m"><i style="--w:86%"></i></div><b>86%</b></div>
-            <div class="row keys"><span>Keyboard</span><div class="m"><i style="--w:88%"></i></div><b>88%</b></div>
-            <div class="row"><span>Electric guitar</span><div class="m"><i style="--w:71%"></i></div><b>71%</b></div>
-          </div>
-        </div>
-      </div>
+      <div class="phone back red"><div class="scr"><div class="sb"><span>10:31</span><i></i><span>5G</span></div><img src="/l/s/feedback.webp" alt="" width="776" height="1368" /></div></div>
+      <div class="phone front"><div class="scr"><div class="sb"><span>10:24</span><i></i><span>5G</span></div><img src="/l/s/livefix.webp" alt="" width="776" height="1368" fetchpriority="high" /><div class="pulse"></div></div></div>
     </div>
   </div>
-</section>
-
-<div class="mixers reveal">
   <div class="wrap">
-    <p>Works with</p>
-    <span>Behringer X Air and X32</span><span>Behringer Wing</span><span>Allen &amp; Heath</span><span>Yamaha</span><span>Any analog desk</span>
-  </div>
-</div>
-
-<section>
-  <div class="wrap how">
-    <div class="reveal">
-      <span class="eyebrow">How it works</span>
-      <h2>The mix your congregation hears is not the one at the desk.</h2>
-      <p class="lede">The desk is often in a corner, under a balcony or beside a speaker. Etí sits where the people sit and tells you what they hear.</p>
-      <div class="steps">
-        <div class="step reveal" style="--d:.1s"><div class="n">01</div><div><h3>It listens from the seats</h3><p>Put your phone where the congregation sits. Etí hears the voice, the band and the room the way they do.</p></div></div>
-        <div class="step reveal" style="--d:.2s"><div class="n">02</div><div><h3>It gives you one clear step</h3><p>Which channel, which knob, how far. In plain words, for your exact mixer.</p></div></div>
-        <div class="step reveal" style="--d:.3s"><div class="n">03</div><div><h3>It checks that it worked</h3><p>After you make the change, it listens again and tells you if it helped.</p></div></div>
-      </div>
-    </div>
-    <div class="card reveal" style="--d:.15s">
-      <svg class="diagram" viewBox="0 0 480 420" role="img" aria-label="A church from above: sound travels from the speakers to a phone in the seats, and Etí sends one step back to the mixer.">
-        <rect x="140" y="20" width="200" height="56" rx="12" fill="#27251f" stroke="#36332c" />
-        <text x="240" y="54" fill="#b1a99c" font-size="14" text-anchor="middle" font-family="Geist Mono, monospace">STAGE</text>
-        <rect x="70" y="30" width="44" height="64" rx="8" fill="#1b1a18" stroke="#ffb23e" />
-        <rect x="366" y="30" width="44" height="64" rx="8" fill="#1b1a18" stroke="#ffb23e" />
-        <circle cx="92" cy="62" r="12" fill="none" stroke="#ffb23e" /><circle cx="388" cy="62" r="12" fill="none" stroke="#ffb23e" />
-        <g fill="#27251f">
-          <rect x="70" y="140" width="340" height="14" rx="7" /><rect x="70" y="170" width="340" height="14" rx="7" /><rect x="70" y="200" width="340" height="14" rx="7" />
-          <rect x="70" y="230" width="340" height="14" rx="7" /><rect x="70" y="260" width="340" height="14" rx="7" /><rect x="70" y="290" width="340" height="14" rx="7" />
-        </g>
-        <path class="wave-line" d="M100 96 C 150 150, 200 190, 236 214" />
-        <path class="wave-line" d="M380 96 C 330 150, 280 190, 246 214" />
-        <circle class="ping" cx="240" cy="222" r="16" fill="none" stroke="#ffb23e" stroke-width="2" />
-        <rect x="226" y="204" width="28" height="44" rx="7" fill="#0f0f0e" stroke="#f3eee4" stroke-width="2.5" />
-        <path class="wave-line" d="M240 250 C 240 300, 300 330, 340 356" />
-        <rect x="300" y="350" width="150" height="50" rx="10" fill="#1b1a18" stroke="#36332c" />
-        <g fill="#3a372f"><rect x="314" y="362" width="6" height="26" rx="3" /><rect x="330" y="362" width="6" height="26" rx="3" /><rect x="346" y="362" width="6" height="26" rx="3" /><rect x="362" y="362" width="6" height="26" rx="3" /><rect x="378" y="362" width="6" height="26" rx="3" /></g>
-        <rect x="312" y="374" width="10" height="6" rx="2" fill="#ffb23e" />
-        <text x="420" y="380" fill="#b1a99c" font-size="11" text-anchor="middle" font-family="Geist Mono, monospace">DESK</text>
-        <g class="tip">
-          <rect x="30" y="322" width="230" height="64" rx="12" fill="#ffb23e" />
-          <text x="46" y="348" fill="#1b1305" font-size="15" font-weight="700" font-family="Bricolage Grotesque, sans-serif">Bring the keyboard down</text>
-          <text x="46" y="370" fill="#1b1305" font-size="12.5" font-family="Geist Mono, monospace">CH 1 · FADER · TWO FINGERS</text>
-        </g>
-      </svg>
-    </div>
+    <div class="meter" id="meter" aria-hidden="true"></div>
+    <div class="strip"><span>Live mix assistant</span><span>Any mixer</span><span>Audio stays on the phone</span></div>
   </div>
 </section>
 
-<section style="padding-top:0">
+<section class="sec" id="how">
   <div class="wrap">
-    <div class="reveal">
-      <span class="eyebrow">What it catches</span>
-      <h2>The things a volunteer can fix, said in words they can act on.</h2>
+    <div class="head reveal">
+      <div><p class="label">How it works</p><h2>It listens, tells you one thing, then checks.</h2></div>
+      <p>Etí does not guess and move on. After you change something, it listens again and says whether the change helped. If it did not, it tries again.</p>
     </div>
-    <div class="grid">
-      <div class="card catch alarm reveal" style="--d:.05s">
-        <div class="sym"><i style="--h:20%"></i><i style="--h:30%"></i><i style="--h:26%"></i><i class="hot" style="--h:100%;--dl:-.4s"></i><i style="--h:24%"></i><i style="--h:18%"></i></div>
-        <div class="say">Feedback before it rings out</div>
-        <p>It hears a tone starting to grow and tells you which mic to pull down before the whole church hears it.</p>
-      </div>
-      <div class="card catch reveal" style="--d:.15s">
-        <div class="sym"><i style="--h:80%"></i><i style="--h:86%"></i><i class="hot" style="--h:40%;--dl:-.8s"></i><i style="--h:78%"></i><i style="--h:84%"></i><i style="--h:74%"></i></div>
-        <div class="say">A voice buried under the band</div>
-        <p>When the keys or guitars cover the singer, it tells you which one to bring down and by how much.</p>
-      </div>
-      <div class="card catch reveal" style="--d:.25s">
-        <div class="sym"><i class="hot" style="--h:96%;--dl:-1.1s"></i><i class="hot" style="--h:88%;--dl:-.6s"></i><i style="--h:50%"></i><i style="--h:40%"></i><i style="--h:30%"></i><i style="--h:22%"></i></div>
-        <div class="say">Too much low end in the room</div>
-        <p>Boomy bass or a kick that swamps everything, told apart, because the fix is different.</p>
-      </div>
+    <div class="loop reveal" id="loop">
+      <div class="fill" id="fill"></div>
+      <div class="step"><div class="n">01</div><div class="dot"></div><div class="nm">Listen</div><div class="d">The phone mic, from the seats.</div></div>
+      <div class="step"><div class="n">02</div><div class="dot"></div><div class="nm">Measure</div><div class="d">Level, tone, feedback, clarity.</div></div>
+      <div class="step"><div class="n">03</div><div class="dot"></div><div class="nm">Recognise</div><div class="d">Voice, keys, guitars, drums.</div></div>
+      <div class="step"><div class="n">04</div><div class="dot"></div><div class="nm">Moment</div><div class="d">Praise, worship or speaking.</div></div>
+      <div class="step"><div class="n">05</div><div class="dot"></div><div class="nm">Decide</div><div class="d">The one change that matters most.</div></div>
+      <div class="step tell"><div class="n">06</div><div class="dot"></div><div class="nm">Tell</div><div class="d">The channel, the knob, how far.</div></div>
+      <div class="step"><div class="n">07</div><div class="dot"></div><div class="nm">Check</div><div class="d">Did it help? It listens again.</div></div>
+      <div class="again" id="again"><span>not yet: try again</span></div>
     </div>
+    <p class="offline reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>Every step runs on the phone. Nothing in this loop needs the internet, and no sound is sent anywhere.</p>
   </div>
 </section>
 
-<section id="test" style="padding-top:0">
-  <div class="wrap test">
-    <div class="reveal">
-      <span class="eyebrow">How to test</span>
-      <h2>Five minutes before service. Then just listen.</h2>
-      <p class="lede">Use it for one real service, trust your ears over the app, and tell us honestly how it went.</p>
-      <div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg><span>Etí never uploads what it hears. Listening happens on your phone, and the sound is never recorded or sent anywhere.</span></div>
-    </div>
-    <ol class="list">
-      <li class="reveal" style="--d:.05s"><b>Install it</b><span>Tap Download, open the file when it finishes, and allow installs from your browser when Android asks. You only do this once; after that it updates itself.</span></li>
-      <li class="reveal" style="--d:.1s"><b>Set up your church</b><span>Name it, pick your mixer, and tell Etí what is on your stage.</span></li>
-      <li class="reveal" style="--d:.15s"><b>Do the room check</b><span>About five minutes, best before people arrive. Etí learns how your room sounds.</span></li>
-      <li class="reveal" style="--d:.2s"><b>Listen during service</b><span>Put the phone where the congregation sits, facing the stage, and tap Start listening. Make a change only if your ears agree.</span></li>
-      <li class="reveal" style="--d:.25s"><b>Tell us what you noticed</b><span>What it got right, what it got wrong, what confused you. Type it or send a voice note. <a class="link" href="/review">Send your review</a></span></li>
-    </ol>
-  </div>
-</section>
-
-<section class="close" style="padding-top:0">
+<section class="sec" id="screens">
   <div class="wrap">
-    <div class="card reveal">
-      <span class="eyebrow">Early access</span>
-      <h2>Be one of the first churches to mix with Etí.</h2>
-      <p class="lede">Free while we test it with real churches. Your honest feedback decides what gets fixed first.</p>
-      <div class="cta">
-        <a class="btn" href="/download/eti.apk" data-download>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg>
-          Download Etí
-        </a>
-        <a class="ghost" href="/review">Send a review</a>
+    <div class="head reveal">
+      <div><p class="label">On a Sunday</p><h2>What your volunteer sees.</h2></div>
+      <p>These are the app's real screens. Big words, one step at a time, readable at arm's length in a dim hall.</p>
+    </div>
+    <div class="screens">
+      <figure class="shot reveal" style="--d:0s"><div class="phone"><div class="scr"><div class="sb"><span>08:41</span><i></i><span>5G</span></div><img src="/l/s/soundcheck.webp" alt="The soundcheck screen: check the phone, then learn the room" width="776" height="1368" loading="lazy" /></div></div><figcaption><span class="k">01</span><h3>Check the room</h3><p>Before the service: the phone, the speakers, then the band.</p></figcaption></figure>
+      <figure class="shot reveal" style="--d:0.08s"><div class="phone"><div class="scr"><div class="sb"><span>10:24</span><i></i><span>5G</span></div><img src="/l/s/livefix.webp" alt="Do this now: bring the keyboard down a little, channel 7, minus 3 dB" width="776" height="1368" loading="lazy" /></div></div><figcaption><span class="k">02</span><h3>One thing to change</h3><p>The channel, the knob and how far, on your church's mixer.</p></figcaption></figure>
+      <figure class="shot reveal" style="--d:0.16s"><div class="phone red"><div class="scr"><div class="sb"><span>10:31</span><i></i><span>5G</span></div><img src="/l/s/feedback.webp" alt="Feedback at 2.5 kHz: turn down the main voice now" width="776" height="1368" loading="lazy" /></div></div><figcaption><span class="k">03</span><h3>Feedback comes first</h3><p>A ring is caught while it builds and goes ahead of everything.</p></figcaption></figure>
+      <figure class="shot reveal" style="--d:0.24s"><div class="phone"><div class="scr"><div class="sb"><span>12:05</span><i></i><span>5G</span></div><img src="/l/s/report.webp" alt="Service report: a steady service, voice was clear" width="776" height="1368" loading="lazy" /></div></div><figcaption><span class="k">04</span><h3>A report after</h3><p>What happened, what was fixed and what to try next Sunday.</p></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="try">
+  <div class="wrap">
+    <div class="head reveal">
+      <div><p class="label">Testing it</p><h2>Three things we ask.</h2></div>
+      <p>You do not need to know sound. Etí is built for the volunteer who got handed the mixer.</p>
+    </div>
+    <div class="asks reveal">
+      <div class="ask"><div class="k">01</div><h3>Install it once</h3><p>Open the file after it downloads. Android asks once to allow installs from your browser: allow it. After that, Etí updates itself.</p></div>
+      <div class="ask"><div class="k">02</div><h3>Use it on a Sunday</h3><p>Stand in the middle seats, about two thirds of the way back, phone at head height. Do the soundcheck, then leave it listening through the service.</p></div>
+      <div class="ask"><div class="k">03</div><h3>Tell us how it went</h3><p>What it got right and what it got wrong. Type it or send a voice note. It takes two minutes.</p></div>
+    </div>
+
+    <div class="now reveal">
+      <div class="top"><span>Do this now</span><span>1 of 2</span></div>
+      <h2>Put Etí on your phone before Sunday.</h2>
+      <div class="rule"></div>
+      <div class="fader">
+        <svg viewBox="0 0 34 72" aria-hidden="true"><path d="M17 4v64" stroke="#1b1305" stroke-width="2.5" stroke-linecap="round" /><path d="M4 12h6M4 24h6M4 36h6M4 48h6M4 60h6" stroke="#1b130566" stroke-width="2" /><rect x="7" y="14" width="20" height="10" rx="2" fill="#1b1305" /></svg>
+        <div><b>Android</b><span>74 MB. Free for testers.</span></div>
       </div>
+      <div class="acts">
+        <a class="btn" href="/download/eti.apk" download="Eti.apk">Download Etí</a>
+        <a class="btn light" href="/review">Send a review</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec last">
+  <div class="wrap faq reveal">
+    <div>
+      <details><summary>Does it work with our mixer?</summary><p>Yes. Etí tells you which channel and which knob in plain words, so it works with any desk, digital or analogue. You tell it your channels once during setup.</p></details>
+      <details><summary>Does it record the service?</summary><p>No. The sound is measured on the phone and never leaves it. Nothing is uploaded.</p></details>
+    </div>
+    <div>
+      <details><summary>Is there an iPhone version?</summary><p>Not yet. Testing starts on Android. If your team uses iPhones, say so in a review.</p></details>
+      <details><summary>Will I have to reinstall for updates?</summary><p>No. Each time you open Etí, it fetches any newer version in the background and uses it the next time you open it.</p></details>
     </div>
   </div>
 </section>
@@ -330,36 +283,56 @@
 
 <footer class="foot">
   <div class="wrap">
-    <a class="brand" href="/tester"><svg class="mark" width="28" height="28" viewBox="0 0 512 512" aria-hidden="true"><path d="M176 360V188a80 80 0 0 1 160 0v28" /><path d="M336 216c0 56-40 64-40 112a56 56 0 0 1-56 56" /><path d="M256 188v68" /></svg>Etí</a>
-    <p>Made in Lagos by Tesh Labs.</p>
+    <a class="brand" href="/tester" aria-label="Etí by Tesh Labs"><svg class="mark" width="26" height="26" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="120" /><path d="M176 360V188a80 80 0 0 1 160 0v28" /><path d="M336 216c0 56-40 64-40 112a56 56 0 0 1-56 56" /><path d="M256 188v68" /></svg>Etí</a>
+    <p>Made in Lagos by Tesh Labs. Audio stays on the phone.</p>
   </div>
 </footer>
 
-<div class="toast" role="status" aria-live="polite" hidden>
-  <button type="button" aria-label="Close">×</button>
-  <b>Etí is downloading</b>
-  <ol>
-    <li>When it finishes, tap the file to open it.</li>
-    <li>If Android asks, allow installs from this browser.</li>
-    <li>Open Etí and set up your church.</li>
-  </ol>
-  <span class="bar-dl"></span>
-</div>
-
 <script>
-  // Sections rise in as they reach the screen; with reduced motion the CSS shows them at once.
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
-  }, { rootMargin: "0px 0px -8% 0px" });
+(() => {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const bar = document.getElementById("bar");
+  addEventListener("scroll", () => bar.classList.toggle("scrolled", scrollY > 8), { passive: true });
+
+  // The meter: heights follow a soft curve like a mix's spectrum, each bar moving at its own pace.
+  const meter = document.getElementById("meter");
+  const n = innerWidth < 600 ? 44 : 96;
+  for (let i = 0; i < n; i++) {
+    const x = i / n;
+    const shape = 0.35 + 0.65 * Math.exp(-Math.pow((x - 0.32) / 0.28, 2)) * (0.75 + 0.25 * Math.sin(i * 1.7));
+    const b = document.createElement("b");
+    if (x > 0.86) b.className = "q";
+    b.style.setProperty("--h", Math.round(18 + shape * 46) + "px");
+    b.style.setProperty("--t", (0.55 + ((i * 37) % 11) / 14).toFixed(2) + "s");
+    b.style.setProperty("--dl", (-((i * 53) % 17) / 10).toFixed(2) + "s");
+    meter.appendChild(b);
+  }
+
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
   document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
 
-  // The download starts in the browser by itself; this only tells the tester what to do with it.
-  const toast = document.querySelector(".toast");
-  document.querySelectorAll("[data-download]").forEach((a) => a.addEventListener("click", () => {
-    toast.hidden = false;
-    requestAnimationFrame(() => toast.classList.add("show"));
-  }));
-  toast.querySelector("button").addEventListener("click", () => toast.classList.remove("show"));
+  // The loop walks the seven steps; every other pass, Check sends it back to Tell, as a fix that did
+  // not help does in the app.
+  const steps = [...document.querySelectorAll(".step")];
+  const fill = document.getElementById("fill");
+  const again = document.getElementById("again");
+  let at = 0, retried = false, timer = 0;
+  const show = () => {
+    steps.forEach((s, i) => { s.classList.toggle("on", i === at); s.classList.toggle("done", i < at); });
+    fill.style.width = (at / 6) * 86 + "%";
+    again.classList.toggle("on", at === 6 && !retried);
+  };
+  const tick = () => {
+    if (at === 6) {
+      if (!retried) { retried = true; at = 5; } else { retried = false; at = 0; }
+    } else at++;
+    show();
+    timer = setTimeout(tick, at === 6 ? 2200 : 1300);
+  };
+  show();
+  if (still) steps.forEach((s) => s.classList.add("on"));
+  else new IntersectionObserver((es) => es.forEach((e) => { clearTimeout(timer); if (e.isIntersecting) timer = setTimeout(tick, 900); })).observe(document.getElementById("loop"));
+})();
 </script>
 </body>
 </html>

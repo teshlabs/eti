@@ -6,6 +6,18 @@ import inboxHtml from "./pages/inbox.html";
 import { launchCss } from "./pages/launch-css";
 import reviewHtml from "./pages/review.html";
 import testerHtml from "./pages/tester.html";
+import shotFeedback from "./assets/screens/feedback.webp";
+import shotLiveFix from "./assets/screens/livefix.webp";
+import shotReport from "./assets/screens/report.webp";
+import shotSoundcheck from "./assets/screens/soundcheck.webp";
+
+// Real app screens, photographed from the fixtures sheet in the Light theme at twice size.
+const SCREENS: Record<string, ArrayBuffer> = {
+  "/l/s/livefix.webp": shotLiveFix,
+  "/l/s/feedback.webp": shotFeedback,
+  "/l/s/soundcheck.webp": shotSoundcheck,
+  "/l/s/report.webp": shotReport,
+};
 
 /**
  * The front of eti.teshlabs.workers.dev for people who do not have Etí yet: the early-tester page,
@@ -47,6 +59,9 @@ const DEFAULT_APK = "https://github.com/teshlabs/eti/releases/download/latest-de
 // A voice note of about three minutes at the browser's usual 32 to 48 kbit/s opus, with room to spare.
 const MAX_AUDIO_BYTES = 2_500_000;
 const MAX_TEXT = 4000;
+// A tester may say several things across a few notes; this caps one review at about ten minutes of voice.
+const MAX_VOICE_NOTES = 6;
+const MAX_MESSAGES = 40;
 
 const fileResponse = (body: ArrayBuffer | string, type: string, cache = "public, max-age=31536000, immutable"): Response =>
   new Response(body, { headers: { "content-type": type, "cache-control": cache } });
@@ -126,21 +141,22 @@ async function authorised(request: Request, env: Env): Promise<boolean> {
   return checkPassword(password, await inboxHash(env));
 }
 
+/** One line of the review chat: something the tester typed, or a voice note they recorded or attached. */
+export type Message =
+  | { kind: "text"; text: string }
+  | { kind: "voice"; n: number; type: string; bytes: number; seconds: number | null; transcript: string | null };
+
 export interface Feedback {
   id: string;
   at: string;
-  name: string;
-  venue: string;
-  mixer: string;
-  right: string;
-  wrong: string;
-  other: string;
+  messages: Message[];
   rating: number | null;
+  mixer: string;
+  /** Their name and church, as they typed it. */
+  who: string;
   whatsapp: string;
   appVersion: string;
   device: string;
-  audio: { type: string; bytes: number; seconds: number | null } | null;
-  transcript: string | null;
 }
 
 const field = (form: FormData, name: string, max = MAX_TEXT): string => {
@@ -163,43 +179,67 @@ export async function receive(request: Request, env: Env, ctx: Ctx, now = Date.n
   if (field(form, "website")) return json({ ok: true });
   const ratingText = field(form, "rating", 2);
   const rating = /^[1-5]$/.test(ratingText) ? Number(ratingText) : null;
-  const audioPart = form.get("audio");
-  const audio = audioPart instanceof File && audioPart.size > 0 ? audioPart : null;
-  if (audio && audio.size > MAX_AUDIO_BYTES) return json({ error: "audio-too-long" }, 413);
-  const text = ["right", "wrong", "other"].map((n) => field(form, n)).join("");
-  if (!text && !audio && rating === null) return json({ error: "empty" }, 400);
+
+  // The chat arrives as an ordered list; each voice note in it points at a file field voice0, voice1...
+  let raw: unknown;
+  try {
+    raw = JSON.parse(field(form, "messages", 200_000) || "[]");
+  } catch {
+    return json({ error: "bad-form" }, 400);
+  }
+  if (!Array.isArray(raw)) return json({ error: "bad-form" }, 400);
+  const messages: Message[] = [];
+  const notes: ArrayBuffer[] = [];
+  for (const item of raw.slice(0, MAX_MESSAGES) as unknown[]) {
+    if (!item || typeof item !== "object") continue;
+    const m = item as Record<string, unknown>;
+    if (m.kind === "text" && typeof m.text === "string" && m.text.trim()) {
+      messages.push({ kind: "text", text: m.text.trim().slice(0, MAX_TEXT) });
+    } else if (m.kind === "voice") {
+      if (notes.length >= MAX_VOICE_NOTES) return json({ error: "too-many-notes" }, 413);
+      const file = form.get(`voice${notes.length}`);
+      if (!(file instanceof File) || file.size === 0) continue;
+      if (file.size > MAX_AUDIO_BYTES) return json({ error: "audio-too-long" }, 413);
+      const seconds = Number(m.seconds);
+      messages.push({
+        kind: "voice",
+        n: notes.length,
+        type: (file.type || "audio/webm").slice(0, 60),
+        bytes: file.size,
+        seconds: Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 10) / 10 : null,
+        transcript: null,
+      });
+      notes.push(await file.arrayBuffer());
+    }
+  }
+  if (!messages.length && rating === null) return json({ error: "empty" }, 400);
 
   const id = `${sortKey(now)}-${crypto.randomUUID().slice(0, 8)}`;
-  const seconds = Number(field(form, "seconds", 8));
   const entry: Feedback = {
     id,
     at: new Date(now).toISOString(),
-    name: field(form, "name", 120),
-    venue: field(form, "venue", 200),
-    mixer: field(form, "mixer", 120),
-    right: field(form, "right"),
-    wrong: field(form, "wrong"),
-    other: field(form, "other"),
+    messages,
     rating,
+    mixer: field(form, "mixer", 120),
+    who: field(form, "who", 200),
     whatsapp: field(form, "whatsapp", 40),
     appVersion: field(form, "appVersion", 60),
     device: field(form, "device", 200),
-    audio: audio ? { type: audio.type || "audio/webm", bytes: audio.size, seconds: Number.isFinite(seconds) && seconds > 0 ? seconds : null } : null,
-    transcript: null,
   };
-  const audioBytes = audio ? await audio.arrayBuffer() : null;
-  if (audioBytes) await env.FEEDBACK.put(`audio:${id}`, audioBytes);
+  for (const [n, bytes] of notes.entries()) await env.FEEDBACK.put(`audio:${id}:${n}`, bytes);
   await env.FEEDBACK.put(`fb:${id}`, JSON.stringify(entry));
-  // The voice note is written out after the tester is thanked, so they never wait on it.
-  if (audioBytes && env.AI) ctx.waitUntil(transcribe(env, entry, audioBytes));
+  // Voice notes are written out after the tester is thanked, so they never wait on it.
+  if (notes.length && env.AI) ctx.waitUntil(transcribe(env, entry, notes));
   return json({ ok: true, id });
 }
 
-async function transcribe(env: Env, entry: Feedback, audio: ArrayBuffer): Promise<void> {
+async function transcribe(env: Env, entry: Feedback, notes: ArrayBuffer[]): Promise<void> {
   if (!env.AI || !env.FEEDBACK) return;
-  const text = await whisper(env.AI, audio);
-  if (!text) return;
-  await env.FEEDBACK.put(`fb:${entry.id}`, JSON.stringify({ ...entry, transcript: text }));
+  const ai = env.AI;
+  const texts = await Promise.all(notes.map((bytes) => whisper(ai, bytes)));
+  if (!texts.some(Boolean)) return;
+  const messages = entry.messages.map((m) => (m.kind === "voice" && texts[m.n] ? { ...m, transcript: texts[m.n] ?? null } : m));
+  await env.FEEDBACK.put(`fb:${entry.id}`, JSON.stringify({ ...entry, messages }));
 }
 
 /** Workers AI's Whisper, on the account's free daily allowance. Empty when it cannot read the note. */
@@ -236,19 +276,23 @@ async function list(env: Env): Promise<Feedback[]> {
 async function inbox(request: Request, env: Env, url: URL): Promise<Response> {
   if (!(await authorised(request, env))) return json({ error: "password" }, 401);
   if (request.method === "GET" && url.pathname === "/api/feedback") return json({ entries: await list(env) });
-  const audioMatch = /^\/api\/feedback\/audio\/([0-9a-f-]+)$/.exec(url.pathname);
+  const audioMatch = /^\/api\/feedback\/audio\/([0-9a-f-]+)\/(\d)$/.exec(url.pathname);
   if (request.method === "GET" && audioMatch) {
-    const bytes = await env.FEEDBACK?.get(`audio:${audioMatch[1]}`, "arrayBuffer");
+    const [, id, n] = audioMatch;
+    const bytes = await env.FEEDBACK?.get(`audio:${id}:${n}`, "arrayBuffer");
     if (!bytes) return json({ error: "not-found" }, 404);
-    const meta = await env.FEEDBACK?.get(`fb:${audioMatch[1]}`, "text");
-    const type = meta ? ((JSON.parse(meta) as Feedback).audio?.type ?? "audio/webm") : "audio/webm";
+    const meta = await env.FEEDBACK?.get(`fb:${id}`, "text");
+    const note = meta ? (JSON.parse(meta) as Feedback).messages.find((m) => m.kind === "voice" && m.n === Number(n)) : undefined;
+    const type = note && note.kind === "voice" ? note.type : "audio/webm";
     return new Response(bytes, { headers: { "content-type": type, "cache-control": "private, no-store" } });
   }
   const deleteMatch = /^\/api\/feedback\/([0-9a-f-]+)$/.exec(url.pathname);
   if (request.method === "DELETE" && deleteMatch && env.FEEDBACK) {
     // Tests and spam can be cleared from the inbox; the voice note goes with its review.
-    await env.FEEDBACK.delete(`fb:${deleteMatch[1]}`);
-    await env.FEEDBACK.delete(`audio:${deleteMatch[1]}`);
+    const kv = env.FEEDBACK;
+    const notes = await kv.list({ prefix: `audio:${deleteMatch[1]}:` });
+    await Promise.all(notes.keys.map((k) => kv.delete(k.name)));
+    await kv.delete(`fb:${deleteMatch[1]}`);
     return json({ ok: true });
   }
   if (request.method === "POST" && url.pathname === "/api/feedback/password") {
@@ -277,6 +321,8 @@ export async function handle(request: Request, env: Env, ctx: Ctx): Promise<Resp
     if (path === "/l/bricolage.woff2") return fileResponse(bricolage, "font/woff2");
     if (path === "/l/geist-mono.woff2") return fileResponse(geist, "font/woff2");
     // Link previews are fetched by WhatsApp's servers; a day's cache keeps them cheap and fresh enough.
+    const shot = SCREENS[path];
+    if (shot) return fileResponse(shot, "image/webp", "public, max-age=86400");
     if (path === "/l/og-tester.png") return fileResponse(ogTester, "image/png", "public, max-age=86400");
     if (path === "/l/og-review.png") return fileResponse(ogReview, "image/png", "public, max-age=86400");
   }

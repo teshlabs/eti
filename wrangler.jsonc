@@ -21,7 +21,7 @@
   // so none of them ride along in the app's self-update bundle.
   "rules": [
     { "type": "Text", "globs": ["**/*.html"], "fallthrough": true },
-    { "type": "Data", "globs": ["**/*.png", "**/*.woff2"], "fallthrough": true }
+    { "type": "Data", "globs": ["**/*.png", "**/*.webp", "**/*.woff2"], "fallthrough": true }
   ],
   "kv_namespaces": [{ "binding": "FEEDBACK" }],
   // Workers AI writes out voice-note reviews, within the free daily allowance.

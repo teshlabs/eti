@@ -2,20 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#0f0f0e" />
-<title>Review Etí: tell us what you noticed</title>
-<meta name="description" content="Used Etí at a service? Tell us honestly what it got right and what it got wrong. Type it or send a voice note. Takes about a minute." />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+<meta name="theme-color" content="#f3efe7" />
+<title>Tell us how Etí did</title>
+<meta name="description" content="Tested Etí at your church? Tell us what it got right and what it got wrong. Type it or send a voice note." />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Etí by Tesh Labs" />
-<meta property="og:title" content="Review Etí: tell us what you noticed" />
-<meta property="og:description" content="Used Etí at a service? Tell us honestly what it got right and what it got wrong. Type it or send a voice note." />
+<meta property="og:title" content="How did Etí do on Sunday?" />
+<meta property="og:description" content="Tell us what it got right and what it got wrong. Type it or send a voice note. Two minutes." />
 <meta property="og:url" content="{{ORIGIN}}/review" />
 <meta property="og:image" content="{{ORIGIN}}/l/og-review.png" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Etí's review page, with a voice note button and a rating" />
+<meta property="og:image:alt" content="A chat with Etí asking how Sunday went, with a voice note as the answer" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="/icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -23,333 +23,421 @@
 <style>
 /*{{STYLE}}*/
 
-.top { padding: clamp(32px, 6vw, 64px) 0 24px; }
-.top .wrap { max-width: 720px; }
-.top h1 { font-size: clamp(38px, 6.6vw, 64px); animation: rise 1s 0.15s var(--ease) both; }
-.top .lede { animation: rise 1s 0.3s var(--ease) both; }
-.top .eyebrow { animation: rise 1s 0.05s var(--ease) both; }
-@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
-form { width: min(100% - 40px, 720px); margin: 0 auto 80px; display: grid; gap: 16px; animation: rise 1s 0.45s var(--ease) both; }
-fieldset { border: 1px solid var(--line); border-radius: 24px; background: linear-gradient(180deg, #1f1e1b, #181715); padding: 24px; margin: 0; min-width: 0; }
-legend { padding: 0; font: 600 12px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); float: left; width: 100%; margin-bottom: 16px; }
-legend + * { clear: both; }
-label { display: block; font-weight: 600; margin: 0 0 8px; }
-label small { font-weight: 400; color: var(--faint); }
-.field + .field { margin-top: 18px; }
-input[type="text"], input[type="tel"], textarea {
-  width: 100%; min-height: 52px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: #121110; color: var(--text);
-  font: 17px/1.4 "Bricolage Grotesque", system-ui, sans-serif; transition: border-color 0.2s, box-shadow 0.2s;
-}
-textarea { min-height: 110px; resize: vertical; }
-input:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px #ffb23e22; }
-::placeholder { color: #7d766b; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-@media (max-width: 560px) { .two { grid-template-columns: 1fr; } }
-.two .field + .field { margin-top: 0; }
+/* The page is one chat: header, the conversation, and a composer that stays above the keyboard. */
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+.bar { position: relative; flex: none; border-bottom-color: var(--line); }
+.who { display: flex; align-items: center; gap: 12px; }
+.who .t { font-weight: 600; font-size: 17px; line-height: 1.2; }
+.who .s { font: 500 12px/1.3 var(--mono); color: var(--faint); letter-spacing: 0.04em; display: flex; align-items: center; gap: 6px; }
+.who .s::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
+.log { flex: 1; overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth; }
+.col { width: min(100% - 32px, 640px); margin-inline: auto; }
+.log .col { display: flex; flex-direction: column; gap: 4px; padding: 28px 0 20px; min-height: 100%; justify-content: flex-end; }
+.day { align-self: center; margin: 0 0 18px; font: 500 12px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }
 
-/* Talk or type */
-.switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 16px; background: #121110; border: 1px solid var(--line); margin-bottom: 20px; }
-.switch button { position: relative; z-index: 1; min-height: 48px; border: 0; background: none; color: var(--dim); font: 600 16px/1 "Bricolage Grotesque", sans-serif; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; justify-content: center; transition: color 0.3s; }
-.switch button[aria-pressed="true"] { color: var(--onAccent); }
-.switch .thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 12px; background: var(--accent); transition: transform 0.45s var(--ease); }
-.switch[data-mode="type"] .thumb { transform: translateX(100%); }
-.mode[hidden] { display: none; }
+.row { display: flex; align-items: flex-end; gap: 10px; animation: pop 0.42s var(--ease) both; }
+.row.me { justify-content: flex-end; }
+.row + .row.me, .row.me + .row:not(.me) { margin-top: 12px; }
+.av { flex: none; width: 30px; height: 30px; visibility: hidden; }
+.row.last .av { visibility: visible; }
+.b { max-width: min(82%, 460px); padding: 12px 16px; border-radius: 22px; font-size: 17px; line-height: 1.42; overflow-wrap: anywhere; white-space: pre-wrap; }
+.row:not(.me) .b { background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 8px; }
+.row.me .b { background: var(--text); color: var(--surface); border-bottom-right-radius: 8px; }
+.b small { display: block; margin-top: 4px; color: var(--faint); font-size: 14px; }
+@keyframes pop { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
 
-/* The voice note */
-.talk { display: grid; justify-items: center; text-align: center; gap: 14px; padding: 8px 0 4px; }
-.rec { position: relative; width: 120px; height: 120px; border-radius: 50%; border: 0; cursor: pointer; background: var(--accent); color: var(--onAccent); display: grid; place-items: center; box-shadow: 0 16px 40px -14px #ffb23eaa; transition: transform 0.3s var(--ease), background 0.3s; -webkit-tap-highlight-color: transparent; }
-.rec:active { transform: scale(0.95); }
-.rec svg { width: 40px; height: 40px; position: relative; z-index: 1; }
-.rec .halo { position: absolute; inset: 0; border-radius: 50%; background: #ffb23e40; transform: scale(var(--lvl, 1)); transition: transform 0.08s linear; }
-.rec.on { background: var(--danger); box-shadow: 0 16px 40px -14px #ff6a5caa; }
-.rec.on .halo { background: #ff6a5c40; }
-.rec:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
-.clock { font: 500 28px/1 var(--mono); letter-spacing: 0.04em; color: var(--text); }
-.hint { margin: 0; color: var(--dim); max-width: 28em; }
-.bars { display: flex; gap: 3px; align-items: center; height: 36px; }
-.bars i { width: 4px; border-radius: 2px; background: #3a372f; height: 8px; transition: height 0.08s linear, background 0.2s; }
-.rec.on ~ .bars i { background: var(--danger); }
-.played { display: none; width: 100%; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
-.played.show { display: flex; }
-.played audio { width: min(100%, 320px); height: 44px; }
-.small { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 600 15px/1 "Bricolage Grotesque", sans-serif; cursor: pointer; }
-.pick { margin: 4px 0 0; font-weight: 500; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; color: var(--dim); text-decoration: underline; text-decoration-color: #ffb23e88; text-underline-offset: 4px; }
-.prompts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 4px; }
-.prompts span { font-size: 14px; color: var(--dim); border: 1px dashed var(--line); padding: 8px 12px; border-radius: 999px; }
+.typing .b { display: flex; gap: 5px; padding: 17px 18px; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); animation: blink 1.1s infinite; }
+.typing i:nth-child(2) { animation-delay: 0.15s; }
+.typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes blink { 0%, 60%, 100% { opacity: 0.25; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
 
-/* Rating */
-.stars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.stars input { position: absolute; opacity: 0; pointer-events: none; }
-.stars label { margin: 0; min-height: 64px; border-radius: 14px; border: 1px solid var(--line); background: #121110; display: grid; place-items: center; gap: 2px; cursor: pointer; font: 600 20px/1 var(--mono); color: var(--dim); transition: all 0.25s var(--ease); }
-.stars label small { font: 500 10px/1 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--faint); }
-.stars input:checked + label { background: var(--accent); border-color: var(--accent); color: var(--onAccent); transform: translateY(-3px); box-shadow: 0 10px 24px -12px #ffb23eaa; }
-.stars input:checked + label small { color: var(--onAccent); }
-.stars input:focus-visible + label { outline: 3px solid var(--text); outline-offset: 2px; }
-.scale { display: flex; justify-content: space-between; margin-top: 8px; font: 500 12px/1 var(--mono); color: var(--faint); }
+/* A voice note: play, its own waveform, its length. */
+.voice { display: flex; align-items: center; gap: 12px; min-width: 220px; white-space: normal; }
+.voice button { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--surface); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+.voice button svg { width: 16px; height: 16px; fill: currentColor; }
+.voice .w { flex: 1; display: flex; align-items: center; gap: 2px; height: 30px; }
+.voice .w b { flex: 1; min-width: 2px; border-radius: 2px; background: #fffdf966; height: var(--h); transition: background 0.15s; }
+.voice .w b.p { background: var(--act); }
+.voice .len { flex: none; font: 500 13px/1 var(--mono); color: #fffdf9b3; }
 
+/* Quick replies sit right above the composer, like a messaging app's suggestions. */
+.dock { flex: none; padding: 8px 0 max(12px, env(safe-area-inset-bottom)); background: linear-gradient(#f3efe700, var(--base) 18px); }
+.chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-bottom: 10px; }
+.chips:empty { display: none; }
+.chip { min-height: 44px; padding: 0 18px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 600 16px/1 "Bricolage Grotesque", system-ui, sans-serif; cursor: pointer; animation: pop 0.4s var(--ease) both; transition: background 0.15s, border-color 0.15s, transform 0.15s; -webkit-tap-highlight-color: transparent; }
+.chip:hover { border-color: var(--dim); }
+.chip:active { transform: scale(0.97); }
+.chip.go { background: var(--text); color: var(--surface); border-color: var(--text); }
+.chip.num { min-width: 52px; padding: 0; font-family: var(--mono); font-weight: 500; }
+a.chip { display: inline-flex; align-items: center; text-decoration: none; }
+
+.comp { display: flex; align-items: flex-end; gap: 8px; padding: 6px; border-radius: 28px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 30px -20px #5b452255; transition: border-color 0.2s; }
+.comp:focus-within { border-color: var(--dim); }
+.ib { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--dim); display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ib svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ib.main { background: var(--text); color: var(--surface); transition: transform 0.2s var(--ease); }
+.ib.main:active { transform: scale(0.92); }
+.ib[hidden] { display: none; }
+textarea { flex: 1; min-width: 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--text); font: 17px/1.4 "Bricolage Grotesque", system-ui, sans-serif; padding: 11px 4px; max-height: 148px; }
+textarea::placeholder { color: var(--faint); }
+
+/* Recording takes over the composer: a red dot, the time, the sound as it comes in. */
+.rec { flex: 1; display: none; align-items: center; gap: 12px; min-width: 0; height: 44px; }
+.comp.recording .rec { display: flex; }
+.comp.recording textarea, .comp.recording #attach, .comp.recording #mic { display: none; }
+.rec .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--alarm); animation: rec 1.2s ease-in-out infinite; }
+@keyframes rec { 50% { opacity: 0.3; } }
+.rec .time { flex: none; font: 500 15px/1 var(--mono); }
+.rec canvas { flex: 1; min-width: 0; height: 32px; }
+.ib.bin { color: var(--danger); }
+.note { margin: 8px 4px 0; font-size: 13px; color: var(--faint); text-align: center; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-.send { width: 100%; min-height: 60px; font-size: 19px; }
-.send[disabled] { opacity: 0.7; cursor: progress; }
-.err { color: var(--danger); margin: 0; min-height: 1.5em; text-align: center; }
-.auto { font: 500 12px/1.5 var(--mono); color: var(--faint); text-align: center; margin: 0; }
-
-/* Thank you */
-.done { display: none; width: min(100% - 40px, 560px); margin: 8vh auto 80px; text-align: center; }
-.done.show { display: block; animation: rise 0.9s var(--ease) both; }
-.done svg { margin: 0 auto 24px; width: 120px; height: 120px; }
-.done circle { fill: none; stroke: var(--good); stroke-width: 4; stroke-dasharray: 340; stroke-dashoffset: 340; animation: drawc 0.9s var(--ease) forwards; }
-.done path { fill: none; stroke: var(--good); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 80; stroke-dashoffset: 80; animation: drawc 0.6s 0.6s var(--ease) forwards; }
-@keyframes drawc { to { stroke-dashoffset: 0; } }
-.done .cta { justify-content: center; }
 </style>
 </head>
 <body>
-<div class="glow"></div><div class="grain"></div>
-
 <header class="bar">
-  <div class="wrap">
-    <a class="brand" href="/tester">
-      <svg class="mark" width="34" height="34" viewBox="0 0 512 512" aria-hidden="true"><path d="M176 360V188a80 80 0 0 1 160 0v28" /><path d="M336 216c0 56-40 64-40 112a56 56 0 0 1-56 56" /><path d="M256 188v68" /></svg>
-      Etí <small>by Tesh Labs</small>
-    </a>
-    <span class="pill">Tester review</span>
+  <div class="wrap col">
+    <div class="who">
+      <svg class="mark" width="40" height="40" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="120" /><path d="M176 360V188a80 80 0 0 1 160 0v28" /><path d="M336 216c0 56-40 64-40 112a56 56 0 0 1-56 56" /><path d="M256 188v68" /></svg>
+      <div><div class="t">Etí</div><div class="s">The Tesh Labs team reads every review</div></div>
+    </div>
+    <a class="toplink" href="/tester">Get Etí</a>
   </div>
 </header>
 
-<main id="main">
-<div class="top">
-  <div class="wrap">
-    <span class="eyebrow">About a minute</span>
-    <h1>What did Etí get right, and what did it get wrong?</h1>
-    <p class="lede">Honest is more useful than nice. Talk it through in a voice note, or type it. Every review is read.</p>
-  </div>
-</div>
-
-<form id="review" novalidate>
-  <fieldset>
-    <legend>Your review</legend>
-    <div class="switch" data-mode="talk" role="group" aria-label="How to send your review">
-      <span class="thumb"></span>
-      <button type="button" data-mode="talk" aria-pressed="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>Talk
-      </button>
-      <button type="button" data-mode="type" aria-pressed="false">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /></svg>Type
-      </button>
-    </div>
-
-    <div class="mode talk" data-for="talk">
-      <button class="rec" type="button" aria-label="Start recording">
-        <span class="halo"></span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
-      </button>
-      <div class="bars" aria-hidden="true"></div>
-      <div class="clock" aria-live="polite">0:00</div>
-      <p class="hint">Tap to start, tap again to stop. Up to three minutes.</p>
-      <div class="prompts" aria-hidden="true"><span>What did it get right?</span><span>What did it get wrong?</span><span>Anything confusing?</span></div>
-      <div class="played"><audio controls preload="metadata"></audio><button type="button" class="small" data-again>Record again</button></div>
-      <label class="pick"><input type="file" accept="audio/*" hidden data-pick /><span>Or send a voice note you already recorded</span></label>
-    </div>
-
-    <div class="mode" data-for="type" hidden>
-      <div class="field"><label for="right">What did it get right?</label><textarea id="right" name="right" placeholder="It caught the keyboard covering the singer before I did."></textarea></div>
-      <div class="field"><label for="wrong">What did it get wrong, or what confused you?</label><textarea id="wrong" name="wrong" placeholder="It said trumpet when there was no trumpet."></textarea></div>
-      <div class="field"><label for="other">Anything else? <small>(optional)</small></label><textarea id="other" name="other" placeholder="What would make you use it every Sunday?"></textarea></div>
-    </div>
-  </fieldset>
-
-  <fieldset>
-    <legend>How useful was it at your service?</legend>
-    <div class="stars">
-      <input type="radio" name="rating" id="r1" value="1" /><label for="r1">1<small>Not</small></label>
-      <input type="radio" name="rating" id="r2" value="2" /><label for="r2">2<small>A bit</small></label>
-      <input type="radio" name="rating" id="r3" value="3" /><label for="r3">3<small>Fair</small></label>
-      <input type="radio" name="rating" id="r4" value="4" /><label for="r4">4<small>Very</small></label>
-      <input type="radio" name="rating" id="r5" value="5" /><label for="r5">5<small>Must have</small></label>
-    </div>
-  </fieldset>
-
-  <fieldset>
-    <legend>About you <small style="text-transform:none;letter-spacing:0;color:var(--faint);font-family:inherit;font-weight:400">all optional</small></legend>
-    <div class="two">
-      <div class="field"><label for="name">Your name</label><input type="text" id="name" name="name" autocomplete="name" /></div>
-      <div class="field"><label for="whatsapp">WhatsApp number <small>(for a follow-up)</small></label><input type="tel" id="whatsapp" name="whatsapp" autocomplete="tel" inputmode="tel" placeholder="+234" /></div>
-    </div>
-    <div class="two" style="margin-top:18px">
-      <div class="field"><label for="venue">Church or venue</label><input type="text" id="venue" name="venue" /></div>
-      <div class="field"><label for="mixer">Mixer</label><input type="text" id="mixer" name="mixer" list="mixers" placeholder="Behringer XR18" /></div>
-    </div>
-    <datalist id="mixers"><option>Behringer XR18</option><option>Behringer X32</option><option>Behringer Wing</option><option>Allen &amp; Heath ZED</option><option>Allen &amp; Heath QU</option><option>Yamaha MG</option><option>Yamaha TF</option><option>Soundcraft</option><option>Analog, other</option></datalist>
-  </fieldset>
-
-  <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off" /></div>
-  <p class="err" role="alert"></p>
-  <button class="btn send" type="submit">Send review</button>
-  <p class="auto">Your phone model and the app version are added so we can match what you saw. Voice notes are kept for the Etí team and written out as text.</p>
-</form>
-
-<div class="done" tabindex="-1">
-  <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" /><path d="M38 62l15 15 30-33" /></svg>
-  <h2>Thank you. That helps a lot.</h2>
-  <p class="lede" style="margin:0 auto">Used it at another service? Tell us again any time; every service teaches us something.</p>
-  <div class="cta"><a class="ghost" href="/review">Send another review</a><a class="ghost" href="/tester">Back to Etí</a></div>
-</div>
+<main class="log" id="log" role="log" aria-live="polite">
+  <div class="col" id="chat"><p class="day">Your review</p></div>
 </main>
 
-<footer class="foot">
-  <div class="wrap">
-    <a class="brand" href="/tester"><svg class="mark" width="28" height="28" viewBox="0 0 512 512" aria-hidden="true"><path d="M176 360V188a80 80 0 0 1 160 0v28" /><path d="M336 216c0 56-40 64-40 112a56 56 0 0 1-56 56" /><path d="M256 188v68" /></svg>Etí</a>
-    <p>Don't have Etí yet? <a class="link" href="/tester">Become an early tester</a></p>
+<footer class="dock">
+  <div class="col">
+    <div class="chips" id="chips"></div>
+    <form class="comp" id="comp" autocomplete="off">
+      <label class="hp" aria-hidden="true">Website <input name="website" id="website" tabindex="-1" /></label>
+      <button class="ib" type="button" id="attach" aria-label="Attach a voice note you already recorded">
+        <svg viewBox="0 0 24 24"><path d="m21 11-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9" /></svg>
+      </button>
+      <input type="file" id="file" accept="audio/*,.opus,.ogg,.m4a,.mp3,.aac,.wav,.amr" hidden />
+      <button class="ib bin" type="button" id="bin" hidden aria-label="Delete this recording"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg></button>
+      <div class="rec" aria-live="off"><span class="dot"></span><span class="time" id="time">0:00</span><canvas id="wave" width="600" height="64"></canvas></div>
+      <textarea id="text" rows="1" placeholder="Message" aria-label="Your message"></textarea>
+      <button class="ib main" type="button" id="mic" aria-label="Record a voice note">
+        <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+      </button>
+      <button class="ib main" type="submit" id="send" hidden aria-label="Send">
+        <svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+      </button>
+    </form>
+    <p class="note" id="foot">Voice notes are written out as text for the team. Nothing else on your phone is read.</p>
   </div>
 </footer>
 
 <script>
-  const form = document.getElementById("review");
-  const sw = form.querySelector(".switch");
-  const err = form.querySelector(".err");
-  let mode = "talk";
-  sw.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
-    mode = b.dataset.mode;
-    sw.dataset.mode = mode;
-    sw.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-    form.querySelectorAll(".mode").forEach((m) => (m.hidden = m.dataset.for !== mode));
-  }));
-
-  // Phones without a microphone, or browsers that cannot record, open straight on typing.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const chat = $("chat"), log = $("log"), chips = $("chips"), comp = $("comp"), text = $("text");
+  const mic = $("mic"), send = $("send"), bin = $("bin"), attach = $("attach"), file = $("file");
+  const MARK = '<svg class="mark av" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="120" /><path d="M176 360V188a80 80 0 0 1 160 0v28" /><path d="M336 216c0 56-40 64-40 112a56 56 0 0 1-56 56" /><path d="M256 188v68" /></svg>';
+  const MAX_NOTES = 6, MAX_SECONDS = 300;
   const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
-  if (!canRecord) sw.querySelector('[data-mode="type"]').click();
 
-  const rec = form.querySelector(".rec");
-  const clock = form.querySelector(".clock");
-  const hint = form.querySelector(".hint");
-  const bars = form.querySelector(".bars");
-  const played = form.querySelector(".played");
-  const audioEl = played.querySelector("audio");
-  for (let i = 0; i < 24; i++) bars.appendChild(document.createElement("i"));
-  const barEls = [...bars.children];
-  let recorder = null, stream = null, chunks = [], blob = null, started = 0, timer = 0, raf = 0, seconds = 0;
-  const LIMIT = 180;
-  const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  // What gets sent: the chat in order, plus the short answers.
+  const review = { messages: [], notes: [], rating: "", mixer: "", who: "", whatsapp: "" };
+  let step = "story";
 
-  async function start() {
-    err.textContent = "";
+  const scroll = () => requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  function bubble(html, me) {
+    const row = document.createElement("div");
+    row.className = "row" + (me ? " me" : " last");
+    if (!me) {
+      const prev = chat.lastElementChild;
+      if (prev && prev.classList.contains("row") && !prev.classList.contains("me")) prev.classList.remove("last");
+    }
+    row.innerHTML = (me ? "" : MARK) + '<div class="b">' + html + "</div>";
+    chat.appendChild(row);
+    scroll();
+    return row;
+  }
+
+  // Etí "types" for a moment, sized to the line, so the conversation reads at a human pace.
+  function eti(lines) {
+    return lines.reduce((p, line) => p.then(() => new Promise((done) => {
+      const t = bubble("<i></i><i></i><i></i>");
+      t.classList.add("typing");
+      setTimeout(() => {
+        t.remove();
+        bubble(line);
+        done();
+      }, Math.min(1100, 420 + line.length * 9));
+    })), Promise.resolve());
+  }
+
+  function setChips(list) {
+    chips.innerHTML = "";
+    list.forEach(([label, fn, cls], i) => {
+      const b = document.createElement(fn === "link" ? "a" : "button");
+      b.className = "chip" + (cls ? " " + cls : "");
+      b.textContent = label;
+      b.style.animationDelay = i * 0.04 + "s";
+      if (fn === "link") b.href = "/tester";
+      else { b.type = "button"; b.onclick = fn; }
+      chips.appendChild(b);
+    });
+  }
+
+  function placeholder(p, mode) {
+    text.placeholder = p;
+    text.inputMode = mode || "text";
+  }
+
+  // The conversation itself.
+  const ASK = {
+    story: () => { setChips([]); placeholder("What happened on Sunday?"); },
+    more: () => { setChips([["That's all", () => answer("That's all", () => go("rating")), "go"]]); placeholder("Add more, or tap That's all"); },
+    rating: () => eti(["Out of 5, how useful was Etí on Sunday?<small>1 is not useful at all. 5 is very useful.</small>"]).then(() => {
+      setChips(["1", "2", "3", "4", "5"].map((n) => [n, () => { review.rating = n; answer(n + " out of 5", () => go("mixer")); }, "num"]));
+      placeholder("Or say why", "text");
+    }),
+    mixer: () => eti(["Which mixer does your church use?"]).then(() => {
+      const pick = (m) => () => { review.mixer = m; answer(m, () => go("who")); };
+      setChips([["Behringer X32", pick("Behringer X32")], ["Behringer XR18", pick("Behringer XR18")], ["Yamaha", pick("Yamaha")], ["Allen & Heath", pick("Allen & Heath")], ["Soundcraft", pick("Soundcraft")], ["Skip", () => answer("Skip", () => go("who"))]]);
+      placeholder("Or type its name");
+    }),
+    who: () => eti(["What's your name, and which church?"]).then(() => {
+      setChips([["Skip", () => answer("Skip", () => go("whatsapp"))]]);
+      placeholder("For example: Ada, Grace Chapel Ikeja");
+    }),
+    whatsapp: () => eti(["Can we message you on WhatsApp if we have a question?"]).then(() => {
+      setChips([["No, thanks", () => answer("No, thanks", () => go("ready"))]]);
+      placeholder("Your WhatsApp number", "tel");
+    }),
+    ready: () => eti(["Thank you. That's everything I need."]).then(() => {
+      setChips([["Add something", () => answer("Add something", () => eti(["Go ahead."]).then(() => go("adding")))], ["Send review", () => submit(false), "go"]]);
+      placeholder("Add anything else");
+    }),
+    adding: () => { setChips([["Send review", () => submit(false), "go"]]); placeholder("Message"); },
+  };
+  function go(next) { step = next; ASK[next](); }
+
+  function answer(label, then) {
+    setChips([]);
+    bubble(esc(label), true);
+    setTimeout(then, 250);
+  }
+
+  // A typed line answers the open question, or joins the review when no question is open.
+  function sayText(value) {
+    const v = value.trim();
+    if (!v) return;
+    bubble(esc(v), true);
+    if (step === "mixer") { review.mixer = v; return setTimeout(() => go("who"), 250); }
+    if (step === "who") { review.who = v; return setTimeout(() => go("whatsapp"), 250); }
+    if (step === "whatsapp") { review.whatsapp = v; return setTimeout(() => go("ready"), 250); }
+    review.messages.push({ kind: "text", text: v });
+    afterMessage();
+  }
+
+  function afterMessage() {
+    if (step !== "story") return;
+    step = "more";
+    eti(["Got it. Anything else it got right or wrong? Add as much as you like."]).then(() => { if (step === "more") ASK.more(); });
+  }
+
+  // Composer: the mic sits where send would be, and turns into send as soon as there is text.
+  function sync() {
+    text.style.height = "auto";
+    text.style.height = Math.min(text.scrollHeight, 148) + "px";
+    const has = text.value.trim().length > 0;
+    send.hidden = !has && !recording;
+    mic.hidden = has || recording || !canRecord || review.notes.length >= MAX_NOTES;
+    if (!has && !recording && !canRecord) send.hidden = false;
+  }
+  text.addEventListener("input", sync);
+  text.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !matchMedia("(pointer: coarse)").matches) { e.preventDefault(); comp.requestSubmit(); }
+  });
+  comp.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (recording) return stopRecording(true);
+    const v = text.value;
+    text.value = "";
+    sync();
+    sayText(v);
+  });
+
+  // Voice notes. Levels are sampled while recording so each note gets its own waveform.
+  let recorder = null, stream = null, chunks = [], levels = [], started = 0, raf = 0, clock = 0, recording = false, keep = false;
+  const canvas = $("wave"), g = canvas.getContext("2d");
+
+  mic.addEventListener("click", startRecording);
+  bin.addEventListener("click", () => stopRecording(false));
+
+  async function startRecording() {
+    if (recording) return;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     } catch {
-      err.textContent = "The browser could not use the microphone. Allow it, or switch to Type.";
+      eti(["I can't use your mic. You can type instead, or attach a voice note you already recorded with the clip button."]);
       return;
     }
-    const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
-    recorder = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 48000 } : undefined);
-    chunks = [];
-    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/webm"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
+    recorder = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined);
+    chunks = []; levels = []; keep = false;
+    recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     recorder.onstop = () => {
-      blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
-      audioEl.src = URL.createObjectURL(blob);
-      played.classList.add("show");
-      hint.textContent = "Listen back if you like, then send it below.";
+      stream.getTracks().forEach((t) => t.stop());
+      const seconds = (performance.now() - started) / 1000;
+      if (keep && chunks.length && seconds >= 0.8) {
+        addNote(new Blob(chunks, { type: recorder.mimeType || "audio/webm" }), seconds, levels.slice());
+      }
     };
-    recorder.start(1000);
-    started = performance.now();
-    rec.classList.add("on");
-    rec.setAttribute("aria-label", "Stop recording");
-    hint.textContent = "Recording. Tap again when you're done.";
-    played.classList.remove("show");
-    // A live level, so they can see the phone is hearing them.
-    const ctx = new AudioContext();
-    const an = ctx.createAnalyser();
-    an.fftSize = 512;
-    ctx.createMediaStreamSource(stream).connect(an);
-    const data = new Uint8Array(an.fftSize);
-    const draw = () => {
-      an.getByteTimeDomainData(data);
-      let peak = 0;
-      for (const v of data) peak = Math.max(peak, Math.abs(v - 128) / 128);
-      rec.style.setProperty("--lvl", String(1 + Math.min(0.5, peak * 1.2)));
-      barEls.push(barEls.shift());
-      bars.appendChild(barEls[barEls.length - 1]);
-      barEls[barEls.length - 1].style.height = `${6 + Math.min(30, peak * 90)}px`;
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const an = ac.createAnalyser();
+    an.fftSize = 1024;
+    ac.createMediaStreamSource(stream).connect(an);
+    const buf = new Float32Array(an.fftSize);
+    let last = 0;
+    const draw = (t) => {
+      an.getFloatTimeDomainData(buf);
+      let sum = 0;
+      for (const v of buf) sum += v * v;
+      const rms = Math.min(1, Math.sqrt(sum / buf.length) * 5);
+      if (t - last > 90) { levels.push(rms); last = t; }
+      const W = canvas.width, H = canvas.height, bars = 60, bw = W / bars;
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = getComputedStyle(document.body).color;
+      const tail = levels.slice(-bars);
+      tail.forEach((l, i) => {
+        const h = Math.max(4, l * H);
+        g.fillRect((bars - tail.length + i) * bw + 1, (H - h) / 2, bw - 3, h);
+      });
       raf = requestAnimationFrame(draw);
     };
-    draw();
-    timer = setInterval(() => {
-      seconds = (performance.now() - started) / 1000;
-      clock.textContent = fmt(seconds);
-      if (seconds >= LIMIT) stop();
+    recorder.start(250);
+    started = performance.now();
+    recording = true;
+    comp.classList.add("recording");
+    bin.hidden = false;
+    raf = requestAnimationFrame(draw);
+    clock = setInterval(() => {
+      const s = Math.floor((performance.now() - started) / 1000);
+      $("time").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+      if (s >= MAX_SECONDS) stopRecording(true);
     }, 250);
-    rec._ctx = ctx;
+    sync();
+    recorder._ac = ac;
   }
-  function stop() {
-    if (!recorder) return;
-    clearInterval(timer);
+
+  function stopRecording(save) {
+    if (!recording) return;
+    keep = save;
+    recording = false;
     cancelAnimationFrame(raf);
-    rec.style.setProperty("--lvl", "1");
+    clearInterval(clock);
+    $("time").textContent = "0:00";
+    comp.classList.remove("recording");
+    bin.hidden = true;
     recorder.stop();
-    stream.getTracks().forEach((t) => t.stop());
-    rec._ctx && rec._ctx.close();
-    recorder = null;
-    rec.classList.remove("on");
-    rec.setAttribute("aria-label", "Start recording");
+    recorder._ac.close();
+    sync();
   }
-  rec.addEventListener("click", () => (recorder ? stop() : start()));
-  // A note recorded earlier, in WhatsApp or the phone's recorder, goes in the same way.
-  form.querySelector("[data-pick]").addEventListener("change", (e) => {
-    const f = e.target.files && e.target.files[0];
+
+  attach.addEventListener("click", () => file.click());
+  file.addEventListener("change", async () => {
+    const f = file.files && file.files[0];
+    file.value = "";
     if (!f) return;
-    if (recorder) stop();
-    blob = f;
-    seconds = 0;
-    audioEl.src = URL.createObjectURL(f);
-    audioEl.onloadedmetadata = () => { if (isFinite(audioEl.duration)) { seconds = audioEl.duration; clock.textContent = fmt(seconds); } };
-    played.classList.add("show");
-    hint.textContent = `${f.name} is ready to send.`;
-  });
-  played.querySelector("[data-again]").addEventListener("click", () => {
-    blob = null; seconds = 0; clock.textContent = "0:00"; played.classList.remove("show"); start();
-  });
-
-  // The app opens this page with ?v= and its version; a browser visit records the phone model only.
-  const params = new URLSearchParams(location.search);
-  const device = navigator.userAgentData && navigator.userAgentData.getHighEntropyValues
-    ? navigator.userAgentData.getHighEntropyValues(["model", "platformVersion"]).then((d) => `${d.model || "Android"} (Android ${d.platformVersion || "?"})`).catch(() => navigator.userAgent)
-    : Promise.resolve(navigator.userAgent);
-
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    err.textContent = "";
-    if (recorder) stop();
-    const fd = new FormData(form);
-    if (mode === "talk") { fd.delete("right"); fd.delete("wrong"); fd.delete("other"); }
-    const typed = ["right", "wrong", "other"].some((n) => (fd.get(n) || "").toString().trim());
-    if (mode === "talk" && blob) {
-      const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : blob.type.includes("mpeg") ? "mp3" : "webm";
-      fd.append("audio", blob, blob.name || `review.${ext}`);
-      fd.append("seconds", String(Math.round(seconds)));
+    if (f.size > 2_500_000) { eti(["That file is too long for me. Please send a note under about three minutes."]); return; }
+    let seconds = 0, peaks = [];
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const decoded = await ac.decodeAudioData(await f.arrayBuffer());
+      seconds = decoded.duration;
+      const d = decoded.getChannelData(0), step = Math.floor(d.length / 40) || 1;
+      for (let i = 0; i < d.length; i += step) {
+        let m = 0;
+        for (let j = i; j < Math.min(d.length, i + step); j += 16) m = Math.max(m, Math.abs(d[j]));
+        peaks.push(m);
+      }
+      ac.close();
+    } catch {
+      // Some phones cannot decode their own voice-note format here; the note is still sent as it is.
     }
-    if (!typed && !(mode === "talk" && blob) && !fd.get("rating")) {
-      err.textContent = mode === "talk" ? "Record a voice note, or switch to Type." : "Write a line or two about what you noticed.";
+    addNote(f, seconds, peaks);
+  });
+
+  function addNote(blob, seconds, lv) {
+    if (review.notes.length >= MAX_NOTES) return;
+    review.notes.push(blob);
+    review.messages.push({ kind: "voice", seconds: Math.round(seconds * 10) / 10 });
+    // Squeeze the levels into 36 bars, normalised so a quiet speaker still shows a shape.
+    const n = 36, out = [];
+    const peak = Math.max(0.05, ...lv);
+    for (let i = 0; i < n; i++) {
+      const a = Math.floor((i * lv.length) / n), b = Math.max(a + 1, Math.floor(((i + 1) * lv.length) / n));
+      const v = lv.length ? Math.max(...lv.slice(a, b)) / peak : 0.3;
+      out.push(Math.round(12 + v * 88));
+    }
+    const len = seconds ? Math.floor(seconds / 60) + ":" + String(Math.round(seconds % 60)).padStart(2, "0") : "";
+    const row = bubble('<div class="voice"><button type="button" aria-label="Play your voice note"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" /></svg></button><div class="w">' + out.map((h) => '<b style="--h:' + h + '%"></b>').join("") + '</div><span class="len">' + len + "</span></div>", true);
+    const audio = new Audio(URL.createObjectURL(blob));
+    const btn = row.querySelector("button"), bars = [...row.querySelectorAll(".w b")];
+    const PLAY = '<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" /></svg>', PAUSE = '<svg viewBox="0 0 16 16"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" /></svg>';
+    btn.onclick = () => (audio.paused ? audio.play() : audio.pause());
+    audio.onplay = () => { btn.innerHTML = PAUSE; };
+    audio.onpause = audio.onended = () => { btn.innerHTML = PLAY; };
+    audio.ontimeupdate = () => {
+      const f = audio.duration && isFinite(audio.duration) ? audio.currentTime / audio.duration : 0;
+      bars.forEach((b, i) => b.classList.toggle("p", i / bars.length < f));
+    };
+    sync();
+    afterMessage();
+  }
+
+  let sending = false;
+  async function submit(retry) {
+    if (sending) return;
+    if (!review.messages.length && !review.rating) {
+      setChips([]);
+      eti(["Tell me one thing first: what did it get right, or what did it get wrong?"]).then(() => go("story"));
       return;
     }
-    fd.append("appVersion", params.get("v") || "");
-    fd.append("device", await device);
-    const btn = form.querySelector(".send");
-    btn.disabled = true;
-    btn.textContent = "Sending…";
+    sending = true;
+    setChips([]);
+    if (retry !== true) bubble("Send review", true);
+    const t = bubble("<i></i><i></i><i></i>");
+    t.classList.add("typing");
+    const fd = new FormData();
+    fd.append("messages", JSON.stringify(review.messages));
+    review.notes.forEach((b, i) => fd.append("voice" + i, b, "note-" + i + "." + ((b.type.split("/")[1] || "webm").split(";")[0])));
+    for (const k of ["rating", "mixer", "who", "whatsapp"]) fd.append(k, review[k]);
+    fd.append("website", $("website").value);
+    fd.append("device", navigator.userAgent.slice(0, 200));
+    fd.append("appVersion", new URLSearchParams(location.search).get("v") || "");
     try {
       const r = await fetch("/api/feedback", { method: "POST", body: fd });
+      t.remove();
       if (!r.ok) throw new Error(String(r.status));
-      form.style.display = "none";
-      document.querySelector(".top").style.display = "none";
-      const done = document.querySelector(".done");
-      done.classList.add("show");
-      done.focus();
-      scrollTo({ top: 0, behavior: "smooth" });
+      comp.hidden = true;
+      $("foot").hidden = true;
+      await eti(["Sent. Thank you.", "The team reads every review, and what you said goes into the next update of Etí."]);
+      setChips([["Back to Etí", "link"]]);
     } catch {
-      err.textContent = "That did not send. Check your connection and try again; nothing you wrote is lost.";
-      btn.disabled = false;
-      btn.textContent = "Send review";
+      t.remove();
+      sending = false;
+      await eti(["That did not send. Check your connection, then try again. Nothing you wrote is lost."]);
+      setChips([["Try again", () => submit(true), "go"]]);
     }
-  });
+  }
+
+  sync();
+  eti(["Thanks for testing Etí.", "How did it go on Sunday? Tell me what it got right and what it got wrong. Type it, or tap the mic and just talk."]).then(() => ASK.story());
+  if (!canRecord) $("foot").textContent = "This browser cannot record here, but you can attach a voice note with the clip button.";
+})();
 </script>
 </body>
 </html>

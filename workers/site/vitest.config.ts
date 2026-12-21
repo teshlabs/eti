@@ -7,7 +7,7 @@ const raw: Plugin = {
   enforce: "pre",
   load(id) {
     if (/\.html$/.test(id)) return `export default ${JSON.stringify(readFileSync(id, "utf8"))};`;
-    if (/\.(png|woff2)$/.test(id)) return `export default new Uint8Array(${JSON.stringify([...readFileSync(id)])}).buffer;`;
+    if (/\.(png|webp|woff2)$/.test(id)) return `export default new Uint8Array(${JSON.stringify([...readFileSync(id)])}).buffer;`;
     return null;
   },
 };

@@ -49,7 +49,8 @@ describe("pages", () => {
       expect(html).not.toContain("{{ORIGIN}}");
       // The shared style sheet is inlined, so a page is one request on a slow connection.
       expect(html).not.toContain("/*{{STYLE}}*/");
-      expect(html).toContain("--accent: #ffb23e");
+      // The pages wear the app's Light theme, as the README screens do.
+      expect(html).toContain("--base: #f3efe7");
     }
   });
 
@@ -60,6 +61,19 @@ describe("pages", () => {
     expect([...bytes.slice(1, 4)].map((c) => String.fromCharCode(c)).join("")).toBe("PNG");
     // WhatsApp drops the picture from a preview when it is too heavy.
     expect(bytes.length).toBeLessThan(300_000);
+  });
+
+  it("serves every app screen the tester page shows", async () => {
+    const e = await env();
+    const html = await (await handle(new Request("https://eti.teshlabs.workers.dev/tester"), e, ctx)).text();
+    const shots = [...new Set([...html.matchAll(/\/l\/s\/[a-z]+\.webp/g)].map((m) => m[0]))];
+    expect(shots.length).toBe(4);
+    for (const shot of shots) {
+      const r = await handle(new Request(`https://eti.teshlabs.workers.dev${shot}`), e, ctx);
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      expect(r.headers.get("content-type")).toBe("image/webp");
+      expect(String.fromCharCode(...bytes.slice(8, 12))).toBe("WEBP");
+    }
   });
 
   it("leaves the app and its self-update files to the static assets", async () => {
@@ -99,69 +113,103 @@ describe("download", () => {
   });
 });
 
-function reviewForm(fields: Record<string, string>, audio?: Blob): FormData {
+type Line = { text: string } | { voice: Blob; seconds?: number };
+
+/** The form the review chat sends: its lines in order, each voice note as voice0, voice1... */
+function reviewForm(lines: Line[], fields: Record<string, string> = {}): FormData {
   const fd = new FormData();
+  const messages: unknown[] = [];
+  let n = 0;
+  for (const line of lines) {
+    if ("text" in line) messages.push({ kind: "text", text: line.text });
+    else {
+      messages.push({ kind: "voice", seconds: line.seconds ?? 0 });
+      fd.append(`voice${n++}`, line.voice, "note.webm");
+    }
+  }
+  fd.append("messages", JSON.stringify(messages));
   for (const [k, v] of Object.entries(fields)) fd.append(k, v);
-  if (audio) fd.append("audio", audio, "review.webm");
   return fd;
 }
+
+const PW = { authorization: "Bearer correct horse battery" };
+const post = (e: Env, fd: FormData) => handle(new Request("https://eti.teshlabs.workers.dev/api/feedback", { method: "POST", body: fd }), e, ctx);
 
 describe("reviews", () => {
   it("keeps a typed review and shows it, newest first, only with the inbox password", async () => {
     const e = await env();
-    const post = (fields: Record<string, string>) => handle(new Request("https://eti.teshlabs.workers.dev/api/feedback", { method: "POST", body: reviewForm(fields) }), e, ctx);
-    expect((await post({ right: "Caught the keys", rating: "4", venue: "Grace Chapel", mixer: "Behringer XR18" })).status).toBe(200);
+    expect((await post(e, reviewForm([{ text: "Caught the keys" }, { text: "Missed the bass once" }], { rating: "4", who: "Ada, Grace Chapel", mixer: "Behringer XR18" }))).status).toBe(200);
     await new Promise((r) => setTimeout(r, 5));
-    expect((await post({ wrong: "Said trumpet with no trumpet", rating: "2" })).status).toBe(200);
+    expect((await post(e, reviewForm([{ text: "Said trumpet with no trumpet" }], { rating: "2" }))).status).toBe(200);
 
     const denied = await handle(new Request("https://eti.teshlabs.workers.dev/api/feedback"), e, ctx);
     expect(denied.status).toBe(401);
     const wrongPw = await handle(new Request("https://eti.teshlabs.workers.dev/api/feedback", { headers: { authorization: "Bearer guess" } }), e, ctx);
     expect(wrongPw.status).toBe(401);
 
-    const r = await handle(new Request("https://eti.teshlabs.workers.dev/api/feedback", { headers: { authorization: "Bearer correct horse battery" } }), e, ctx);
+    const r = await handle(new Request("https://eti.teshlabs.workers.dev/api/feedback", { headers: PW }), e, ctx);
     const { entries } = (await r.json()) as { entries: Feedback[] };
     expect(entries.map((x) => x.rating)).toEqual([2, 4]);
-    expect(entries[1]).toMatchObject({ right: "Caught the keys", venue: "Grace Chapel", mixer: "Behringer XR18", audio: null });
+    expect(entries[1]).toMatchObject({
+      who: "Ada, Grace Chapel",
+      mixer: "Behringer XR18",
+      messages: [
+        { kind: "text", text: "Caught the keys" },
+        { kind: "text", text: "Missed the bass once" },
+      ],
+    });
   });
 
-  it("keeps a voice note, writes it out when it can, and plays it back only with the password", async () => {
-    const run = vi.fn(async () => ({ text: "  It caught the keyboard.  " }));
+  it("keeps several voice notes in chat order, writes each out, and plays each back only with the password", async () => {
+    const run = vi.fn(async (_model: string, input: Record<string, unknown>) => ({ text: String(input.audio).length > 10 ? "  Second note.  " : "  It caught the keyboard.  " }));
     const e = await env({ AI: { run } });
-    const voice = new Blob([new Uint8Array([1, 2, 3, 4])], { type: "audio/webm" });
-    const r = await handle(new Request("https://eti.teshlabs.workers.dev/api/feedback", { method: "POST", body: reviewForm({ seconds: "42" }, voice) }), e, ctx);
+    const a = new Blob([new Uint8Array([1, 2, 3, 4])], { type: "audio/webm" });
+    const b = new Blob([new Uint8Array([5, 6, 7, 8, 9, 10, 11, 12])], { type: "audio/ogg" });
+    const r = await post(e, reviewForm([{ voice: a, seconds: 42 }, { text: "and one more thing" }, { voice: b, seconds: 7.25 }]));
     const { id } = (await r.json()) as { id: string };
     await Promise.all(waits);
     const saved = JSON.parse(e.FEEDBACK.data.get(`fb:${id}`) as string) as Feedback;
-    expect(saved.audio).toEqual({ type: "audio/webm", bytes: 4, seconds: 42 });
-    expect(saved.transcript).toBe("It caught the keyboard.");
+    expect(saved.messages).toEqual([
+      { kind: "voice", n: 0, type: "audio/webm", bytes: 4, seconds: 42, transcript: "It caught the keyboard." },
+      { kind: "text", text: "and one more thing" },
+      { kind: "voice", n: 1, type: "audio/ogg", bytes: 8, seconds: 7.3, transcript: "Second note." },
+    ]);
 
-    expect((await handle(new Request(`https://eti.teshlabs.workers.dev/api/feedback/audio/${id}`), e, ctx)).status).toBe(401);
-    const audio = await handle(new Request(`https://eti.teshlabs.workers.dev/api/feedback/audio/${id}`, { headers: { authorization: "Bearer correct horse battery" } }), e, ctx);
-    expect(audio.headers.get("content-type")).toBe("audio/webm");
-    expect([...new Uint8Array(await audio.arrayBuffer())]).toEqual([1, 2, 3, 4]);
+    expect((await handle(new Request(`https://eti.teshlabs.workers.dev/api/feedback/audio/${id}/1`), e, ctx)).status).toBe(401);
+    const audio = await handle(new Request(`https://eti.teshlabs.workers.dev/api/feedback/audio/${id}/1`, { headers: PW }), e, ctx);
+    expect(audio.headers.get("content-type")).toBe("audio/ogg");
+    expect([...new Uint8Array(await audio.arrayBuffer())]).toEqual([5, 6, 7, 8, 9, 10, 11, 12]);
   });
 
-  it("lets the inbox delete a review and its voice note, and nobody else", async () => {
+  it("lets the inbox delete a review and all its voice notes, and nobody else", async () => {
     const e = await env();
-    const voice = new Blob([new Uint8Array([9])], { type: "audio/ogg" });
-    const r = await handle(new Request("https://eti.teshlabs.workers.dev/api/feedback", { method: "POST", body: reviewForm({ right: "test" }, voice) }), e, ctx);
+    const note = new Blob([new Uint8Array([9])], { type: "audio/ogg" });
+    const r = await post(e, reviewForm([{ voice: note }, { voice: note }, { text: "test" }]));
     const { id } = (await r.json()) as { id: string };
     const del = (auth?: string) => handle(new Request(`https://eti.teshlabs.workers.dev/api/feedback/${id}`, { method: "DELETE", headers: auth ? { authorization: auth } : {} }), e, ctx);
     expect((await del()).status).toBe(401);
-    expect(e.FEEDBACK.data.size).toBe(2);
-    expect((await del("Bearer correct horse battery")).status).toBe(200);
+    expect(e.FEEDBACK.data.size).toBe(3);
+    expect((await del(PW.authorization)).status).toBe(200);
     expect(e.FEEDBACK.data.size).toBe(0);
   });
 
-  it("turns away an empty review, an over-long voice note and a robot, keeping none of them", async () => {
+  it("turns away an empty review, an over-long voice note, too many notes and a robot, keeping none of them", async () => {
     const e = await env();
-    const post = (fd: FormData) => handle(new Request("https://eti.teshlabs.workers.dev/api/feedback", { method: "POST", body: fd }), e, ctx);
-    expect((await post(reviewForm({ name: "Ada" }))).status).toBe(400);
-    expect((await post(reviewForm({ rating: "3" }, new Blob([new Uint8Array(2_600_000)])))).status).toBe(413);
+    expect((await post(e, reviewForm([{ text: "   " }], { who: "Ada" }))).status).toBe(400);
+    expect((await post(e, reviewForm([{ voice: new Blob([new Uint8Array(2_600_000)]) }]))).status).toBe(413);
+    const tiny = new Blob([new Uint8Array([1])]);
+    expect((await post(e, reviewForm(Array.from({ length: 7 }, () => ({ voice: tiny }))))).status).toBe(413);
+    const broken = new FormData();
+    broken.append("messages", "{not json");
+    expect((await post(e, broken)).status).toBe(400);
     // The robot is thanked so it does not try again, but nothing is written.
-    expect((await post(reviewForm({ right: "buy now", website: "http://spam.example" }))).status).toBe(200);
+    expect((await post(e, reviewForm([{ text: "buy now" }], { website: "http://spam.example" }))).status).toBe(200);
     expect(e.FEEDBACK.data.size).toBe(0);
+  });
+
+  it("keeps a review that is only a rating", async () => {
+    const e = await env();
+    expect((await post(e, reviewForm([], { rating: "5" }))).status).toBe(200);
   });
 
   it("lets Daniel change the inbox password, after which only the new one opens it", async () => {
