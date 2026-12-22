@@ -93,7 +93,7 @@ describe("pages", () => {
     const tests = html.match(/<li(?: class="[^"]*")?><h3>/g) ?? [];
     expect(tests.length).toBeGreaterThanOrEqual(15);
     expect((html.match(/<dt>Do<\/dt>/g) ?? []).length).toBe(tests.length);
-    expect((html.match(/<dt>Tell us<\/dt>/g) ?? []).length).toBe(tests.length);
+    expect((html.match(/<dt>Tell me<\/dt>/g) ?? []).length).toBe(tests.length);
     // The feedback test must carry the ear and speaker warning, and only for rehearsal.
     expect(html).toContain("Rehearsal only, never in a service.");
     expect(html).toContain("a second pair of ears out in the seats");

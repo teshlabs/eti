@@ -4,12 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <meta name="theme-color" content="#f3efe7" />
-<title>Tell us how Etí did</title>
-<meta name="description" content="Tested Etí at your church? Tell us what it got right and what it got wrong. Type it or send a voice note." />
+<title>Tell me how Etí did</title>
+<meta name="description" content="Tested Etí at your church? Tell me what it got right and what it got wrong. Type it or send a voice note." />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Etí by Tesh Labs" />
 <meta property="og:title" content="How did Etí do on Sunday?" />
-<meta property="og:description" content="Tell us what it got right and what it got wrong. Type it or send a voice note. Two minutes." />
+<meta property="og:description" content="Tell me what it got right and what it got wrong. Type it or send a voice note. Two minutes." />
 <meta property="og:url" content="{{ORIGIN}}/review" />
 <meta property="og:image" content="{{ORIGIN}}/l/og-review.png" />
 <meta property="og:image:type" content="image/png" />
@@ -228,7 +228,7 @@ textarea::placeholder { color: var(--faint); }
       setChips([["Skip", () => answer("Skip", () => go("whatsapp"))]]);
       placeholder("For example: Ada, Grace Chapel Ikeja");
     }),
-    whatsapp: () => eti(["Can we message you on WhatsApp if we have a question?"]).then(() => {
+    whatsapp: () => eti(["Can I message you on WhatsApp if I have a question?"]).then(() => {
       setChips([["No, thanks", () => answer("No, thanks", () => go("ready"))]]);
       placeholder("Your WhatsApp number", "tel");
     }),
@@ -447,7 +447,7 @@ textarea::placeholder { color: var(--faint); }
       if (!r.ok) throw new Error(String(r.status));
       comp.hidden = true;
       $("foot").hidden = true;
-      await eti(["Sent. Thank you.", "The team reads every review, and what you said goes into the next update of Etí."]);
+      await eti(["Sent. Thank you.", "Tesh reads every review, and what you said goes into the next update of Etí."]);
       setChips([["Back to Etí", "link"]]);
     } catch {
       t.remove();
