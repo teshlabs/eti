@@ -96,7 +96,7 @@ describe("pages", () => {
     expect((html.match(/<dt>Tell us<\/dt>/g) ?? []).length).toBe(tests.length);
     // The feedback test must carry the ear and speaker warning, and only for rehearsal.
     expect(html).toContain("Rehearsal only, never in a service.");
-    expect(html).toContain("It never touches the mixer");
+    expect(html).toContain("a second pair of ears out in the seats");
   });
 
   it("serves every app screen the tester page shows", async () => {
