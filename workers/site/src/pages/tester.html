@@ -21,8 +21,20 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="preload" href="/l/bricolage.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/l/s/livefix.webp" as="image" type="image/webp" />
+<script>
+  // iPhone and iPad get the web app; iPadOS reports itself as a Mac, so touch support tells them apart.
+  // ?os=ios or ?os=android forces one view, so both can be checked from any device.
+  (() => {
+    const forced = new URLSearchParams(location.search).get("os");
+    const ua = navigator.userAgent;
+    const ios = forced ? forced === "ios" : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    document.documentElement.classList.add(ios ? "ios" : "android");
+  })();
+</script>
 <style>
 /*{{STYLE}}*/
+/* One page, two ways in: the APK for Android, the web app for iPhone. */
+html.ios .for-android, html.android .for-ios { display: none !important; }
 
 /* Hero: the wordmark and promise from the README banner, with the app itself beside it. */
 .hero { position: relative; padding: clamp(24px, 5vw, 64px) 0 0; overflow: hidden; }
@@ -36,6 +48,11 @@
 .lede { margin: 20px 0 0; color: var(--dim); font-size: 18px; max-width: 30em; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .meta { margin: 14px 0 0; font: 500 13px/1.4 var(--mono); color: var(--faint); }
+.meta a { color: var(--accent); text-underline-offset: 3px; }
+.iossteps { margin: 22px 0 0; padding: 18px 20px 18px 42px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); max-width: 32em; color: var(--dim); font-size: 16px; }
+.iossteps li { padding-left: 4px; }
+.iossteps li + li { margin-top: 8px; }
+.iossteps b { color: var(--text); font-weight: 600; }
 .copy > * { animation: rise 1.1s var(--ease) both; }
 .copy > :nth-child(2) { animation-delay: 0.06s; }
 .copy > :nth-child(3) { animation-delay: 0.16s; }
@@ -181,18 +198,28 @@
 <section class="hero">
   <div class="wrap">
     <div class="copy">
-      <p class="label">Early testers · Android</p>
+      <p class="label">Early testers · <span class="for-android">Android</span><span class="for-ios">iPhone, on the web</span></p>
       <h1 class="word">Et<span class="i">í</span></h1>
       <p class="tag">Listens to the room from the seats. <span>Tells the volunteer what to change.</span></p>
       <p class="lede">Hold a phone where the church sits. Etí hears what they hear, gives one plain step at a time for your mixer, and checks that the step worked.</p>
       <div class="cta">
-        <a class="btn" href="/download/eti.apk" download="Eti.apk">
+        <a class="btn for-android" href="/download/eti.apk" download="Eti.apk">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11" /><path d="m7 10 5 5 5-5" /><path d="M5 20h14" /></svg>
           Download for Android
         </a>
+        <a class="btn for-ios" href="/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+          Open Etí on the web
+        </a>
         <a class="btn light" href="#try">How to test it</a>
       </div>
-      <p class="meta">Free · 74 MB · Android 7 or newer · Updates itself</p>
+      <p class="meta for-android">Free · 74 MB · Android 7 or newer · Updates itself · <a href="?os=ios">On an iPhone?</a></p>
+      <p class="meta for-ios">Free · Runs in Safari · Nothing to install · <a href="?os=android">On Android?</a></p>
+      <ol class="iossteps for-ios" aria-label="Keep Etí on your home screen">
+        <li><b>Open Etí on the web</b> in Safari. If the link opened inside WhatsApp, open it in Safari first.</li>
+        <li>Tap <b>Share</b>, then <b>Add to Home Screen</b>. It then opens full screen, like an app.</li>
+        <li>Allow the microphone when Etí asks, and keep Etí on screen while it listens. iPhone stops the mic when the screen locks or you switch apps.</li>
+      </ol>
     </div>
     <div class="stage" aria-hidden="true">
       <div class="phone back red"><div class="scr"><div class="sb"><span>10:31</span><i></i><span>5G</span></div><img src="/l/s/feedback.webp" alt="" width="776" height="1368" /></div></div>
@@ -248,7 +275,8 @@
       <p>You do not need to know sound. Etí is built for the volunteer who got handed the mixer.</p>
     </div>
     <div class="asks reveal">
-      <div class="ask"><div class="k">01</div><h3>Install it once</h3><p>Open the file after it downloads. Android asks once to allow installs from your browser: allow it. After that, Etí updates itself.</p></div>
+      <div class="ask for-android"><div class="k">01</div><h3>Install it once</h3><p>Open the file after it downloads. Android asks once to allow installs from your browser: allow it. After that, Etí updates itself.</p></div>
+      <div class="ask for-ios"><div class="k">01</div><h3>Add it to your home screen</h3><p>Open Etí on the web in Safari, tap Share, then Add to Home Screen. The first open downloads the listening models, about 44 MB, so use Wi-Fi.</p></div>
       <div class="ask"><div class="k">02</div><h3>Use it on a Sunday</h3><p>Stand in the middle seats, about two thirds of the way back, phone at head height. Do the soundcheck, then leave it listening through the service.</p></div>
       <div class="ask"><div class="k">03</div><h3>Tell us how it went</h3><p>What it got right and what it got wrong. Type it or send a voice note. It takes two minutes.</p></div>
     </div>
@@ -259,10 +287,12 @@
       <div class="rule"></div>
       <div class="fader">
         <svg viewBox="0 0 34 72" aria-hidden="true"><path d="M17 4v64" stroke="#1b1305" stroke-width="2.5" stroke-linecap="round" /><path d="M4 12h6M4 24h6M4 36h6M4 48h6M4 60h6" stroke="#1b130566" stroke-width="2" /><rect x="7" y="14" width="20" height="10" rx="2" fill="#1b1305" /></svg>
-        <div><b>Android</b><span>74 MB. Free for testers.</span></div>
+        <div class="for-android"><b>Android</b><span>74 MB. Free for testers.</span></div>
+        <div class="for-ios"><b>iPhone</b><span>In Safari. Free for testers.</span></div>
       </div>
       <div class="acts">
-        <a class="btn" href="/download/eti.apk" download="Eti.apk">Download Etí</a>
+        <a class="btn for-android" href="/download/eti.apk" download="Eti.apk">Download Etí</a>
+        <a class="btn for-ios" href="/">Open Etí on the web</a>
         <a class="btn light" href="/review">Send a review</a>
       </div>
     </div>
@@ -276,7 +306,7 @@
       <details><summary>Does it record the service?</summary><p>No. The sound is measured on the phone and never leaves it. Nothing is uploaded.</p></details>
     </div>
     <div>
-      <details><summary>Is there an iPhone version?</summary><p>Not yet. Testing starts on Android. If your team uses iPhones, say so in a review.</p></details>
+      <details><summary>Does it work on iPhone?</summary><p>Yes, in Safari, with the same screens and steps. There is no App Store app yet, so add it to your home screen from Safari. Keep Etí on screen while it listens, because iPhone stops the mic when the screen locks or you switch apps. Some iPhones clean up the mic sound a little; the phone check at soundcheck tests for it.</p></details>
       <details><summary>Will I have to reinstall for updates?</summary><p>No. Each time you open Etí, it fetches any newer version in the background and uses it the next time you open it.</p></details>
     </div>
   </div>

@@ -72,6 +72,19 @@ describe("pages", () => {
     expect(bytes.length).toBeLessThan(300_000);
   });
 
+  it("offers iPhones the web app in place of the APK, and lets either view be forced", async () => {
+    const html = await (await handle(new Request("https://eti.teshlabs.workers.dev/tester"), await env(), ctx)).text();
+    // The view is picked before the first paint, so neither button flashes up on the wrong phone.
+    expect(html.indexOf("classList.add(ios ?")).toBeLessThan(html.indexOf("<body>"));
+    expect(html).toContain('class="btn for-ios" href="/"');
+    expect(html).toContain('class="btn for-android" href="/download/eti.apk"');
+    expect(html).toContain("html.ios .for-android, html.android .for-ios { display: none !important; }");
+    expect(html).toContain('href="?os=ios"');
+    expect(html).toContain('href="?os=android"');
+    // The label above the wordmark once said Android on the iPhone view too.
+    expect(html).toContain('<span class="for-android">Android</span><span class="for-ios">iPhone, on the web</span>');
+  });
+
   it("serves every app screen the tester page shows", async () => {
     const e = await env();
     const html = await (await handle(new Request("https://eti.teshlabs.workers.dev/tester"), e, ctx)).text();
