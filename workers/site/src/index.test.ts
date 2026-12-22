@@ -85,6 +85,20 @@ describe("pages", () => {
     expect(html).toContain('<span class="for-android">Android</span><span class="for-ios">iPhone, on the web</span>');
   });
 
+  it("lists what to test, step by step, and says plainly what Etí does", async () => {
+    const html = await (await handle(new Request("https://eti.teshlabs.workers.dev/tester"), await env(), ctx)).text();
+    expect(html).toContain('<section class="sec" id="test">');
+    expect(html).toContain('href="#test">What to test</a>');
+    // Testers act on these; each test needs all three parts or it is not testable.
+    const tests = html.match(/<li(?: class="[^"]*")?><h3>/g) ?? [];
+    expect(tests.length).toBeGreaterThanOrEqual(15);
+    expect((html.match(/<dt>Do<\/dt>/g) ?? []).length).toBe(tests.length);
+    expect((html.match(/<dt>Tell me<\/dt>/g) ?? []).length).toBe(tests.length);
+    // The feedback test must carry the ear and speaker warning, and only for rehearsal.
+    expect(html).toContain("Rehearsal only, never in a service.");
+    expect(html).toContain("a second pair of ears out in the seats");
+  });
+
   it("serves every app screen the tester page shows", async () => {
     const e = await env();
     const html = await (await handle(new Request("https://eti.teshlabs.workers.dev/tester"), e, ctx)).text();
