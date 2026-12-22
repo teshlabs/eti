@@ -75,8 +75,8 @@ function page(html: string, origin: string): Response {
   return new Response(body, {
     headers: {
       "content-type": "text/html; charset=utf-8",
-      // Short, so a change shows up the next time someone opens the link.
-      "cache-control": "public, max-age=300",
+      // Checked on every open, so a tester never sees an older copy of the page after a change.
+      "cache-control": "no-cache",
       "x-content-type-options": "nosniff",
       "referrer-policy": "strict-origin-when-cross-origin",
     },

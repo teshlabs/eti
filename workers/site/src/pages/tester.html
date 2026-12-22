@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#f3efe7" />
 <title>Etí: be one of the first churches to test it</title>
-<meta name="description" content="Etí listens from the seats and suggests what to change on the mixer, one step at a time, then checks it worked. Built for new volunteers and trained engineers alike. Free for early testers on Android and iPhone." />
+<meta name="description" content="Etí listens from the seats and suggests what to change on the mixer, one step at a time, then checks it worked. Built for anyone at the mixer. Free for early testers on Android and iPhone." />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Etí by Tesh Labs" />
 <meta property="og:title" content="Test Etí at your church this Sunday" />
-<meta property="og:description" content="Listens to the room from the seats. Helps you get the mix right. Free for early testers on Android and iPhone." />
+<meta property="og:description" content="Listens to the room from the seats. Tells you what to change. Free for early testers on Android and iPhone." />
 <meta property="og:url" content="{{ORIGIN}}/tester" />
 <meta property="og:image" content="{{ORIGIN}}/l/og-tester.png" />
 <meta property="og:image:type" content="image/png" />
@@ -199,9 +199,106 @@ html.ios .for-android, html.android .for-ios { display: none !important; }
 .tests .care { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--danger); background: var(--raised); border-radius: 0 10px 10px 0; font-size: 15px; color: var(--text); }
 .tests .aside { margin: 0 0 24px; color: var(--dim); font-size: 16px; }
 @media (max-width: 520px) { .tests dl { grid-template-columns: 1fr; gap: 2px; } .tests dd + dt { margin-top: 8px; } }
+
+/* Polish: a launch page that feels alive. Warm light drifts behind the content, shapes are round, and
+   the hero answers the visitor's hand. Everything still reads with motion turned off. */
+.aura { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.aura i { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; opacity: 0.55; animation: drift 22s ease-in-out infinite alternate; }
+.aura i:nth-child(1) { left: 45%; top: -35vmax; background: radial-gradient(closest-side, #ffcf7a, #ffcf7a00); }
+.aura i:nth-child(2) { left: -30vmax; top: 25%; background: radial-gradient(closest-side, #f7b998, #f7b99800); animation-duration: 28s; animation-delay: -9s; }
+.aura i:nth-child(3) { left: 60%; top: 70%; background: radial-gradient(closest-side, #ffe2a8, #ffe2a800); animation-duration: 25s; animation-delay: -4s; }
+@keyframes drift { to { transform: translate(-8vmax, 6vmax) scale(1.12); } }
+
+.bar { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 0; padding-top: 10px; }
+.bar.scrolled { border-bottom-color: transparent; }
+.bar .wrap { height: 60px; padding: 0 8px 0 14px; border-radius: 999px; background: #fffdf9cc; border: 1px solid #dcd4c5aa; backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3); box-shadow: 0 12px 30px -22px #5b4522aa; transition: box-shadow 0.4s var(--ease); }
+.bar.scrolled .wrap { box-shadow: 0 18px 40px -20px #5b4522aa; }
+.mark rect { rx: 140; }
+.toplink { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--text); color: var(--surface); transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease); }
+.toplink:hover { border: 0; transform: translateY(-1px); box-shadow: 0 10px 22px -12px #16140fcc; }
+
+.btn { border-radius: 999px; overflow: hidden; background: linear-gradient(180deg, #2c271e, #16140f); box-shadow: inset 0 1px 0 #ffffff26, 0 16px 32px -18px #16140fcc; transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), translate 0.25s var(--ease); }
+.btn::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; background: linear-gradient(100deg, #ffffff00, #ffffff40, #ffffff00); transform: skewX(-20deg); transition: left 0.8s var(--ease); pointer-events: none; }
+.btn:hover::after { left: 120%; }
+.btn:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 #ffffff26, 0 22px 40px -18px #16140fcc; }
+.btn.light { background: #fffdf9; box-shadow: inset 0 0 0 1px var(--line), 0 12px 26px -20px #5b4522aa; }
+.btn.light::after { background: linear-gradient(100deg, #ffb23e00, #ffb23e33, #ffb23e00); }
+
+.hero::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(560px circle at var(--mx, 72%) var(--my, 34%), #ffb23e30, #ffb23e00 62%); }
+.hero .wrap { position: relative; z-index: 1; }
+.word .i { background: linear-gradient(170deg, #ffb23e 0%, #c47410 45%, #8a4f00 80%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.iossteps { border-radius: 24px; background: #fffdf9d9; box-shadow: 0 20px 40px -32px #5b4522aa; }
+
+.stage { transform: perspective(1400px) translateY(var(--sy, 0px)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-style: preserve-3d; transition: transform 0.7s var(--ease); }
+.stage::before { content: ""; position: absolute; left: 10%; right: 0; bottom: 6%; height: 70%; border-radius: 50%; background: radial-gradient(closest-side, #ffb23e66, #ffb23e00); animation: glow 5s ease-in-out infinite alternate; }
+@keyframes glow { from { opacity: 0.55; transform: scale(0.92); } to { opacity: 1; transform: scale(1.05); } }
+.stage .front { animation: phoneIn 1.4s var(--ease) 0.2s both, float 7s ease-in-out 1.6s infinite; }
+.stage .back { animation: phoneBack 1.6s var(--ease) 0.45s both, float 8s ease-in-out 2s infinite reverse; }
+@keyframes float { 50% { translate: 0 -12px; } }
+.phone { box-shadow: 0 50px 90px -40px #5b452288, 0 20px 40px -24px #16140f66; }
+
+.hero .wrap.base { margin-top: 0; padding: 18px 22px 20px; border-radius: 32px; background: #fffdf9; border: 1px solid #dcd4c5aa; box-shadow: 0 30px 70px -44px #5b4522aa; z-index: 3; }
+.meter { border-top: 0; padding-top: 0; background: transparent; height: 58px; }
+.meter b { border-radius: 99px; background: linear-gradient(180deg, #ffc35e, #f08a3c); }
+.meter b.q { background: #ecdcc0; }
+.strip { justify-content: flex-start; gap: 10px; padding-top: 16px; }
+.strip span { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; background: var(--base); border: 1px solid var(--line); }
+.strip span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--act); box-shadow: 0 0 0 4px #ffb23e33; }
+
+/* Sections sit on soft paper panels, so the page reads as a few calm cards instead of long rules. */
+#how > .wrap, #test > .wrap, .sec.last > .wrap { background: #fffdf9; border: 1px solid #dcd4c5aa; border-radius: clamp(28px, 4vw, 44px); padding: clamp(24px, 5vw, 60px); box-shadow: 0 40px 90px -60px #5b4522aa; }
+.offline { background: #f7f1e6; border: 0; border-radius: 999px; }
+.again span { background: #fffdf9; }
+.loop::before { border-radius: 2px; }
+.loop .fill { height: 3px; border-radius: 3px; background: linear-gradient(90deg, #16140f, #c47410 70%, #ffb23e); }
+.step.on .dot { box-shadow: 0 0 0 6px #16140f14; animation: beat 1.3s ease-out infinite; }
+.step.tell.on .dot { box-shadow: 0 0 0 6px #ffb23e40; }
+@keyframes beat { 0% { box-shadow: 0 0 0 0 #16140f30; } 100% { box-shadow: 0 0 0 14px #16140f00; } }
+@media (max-width: 760px) { .step { padding: 0 6px; border-radius: 16px; transition: background 0.4s; } .step.on { background: #f7f1e6; } }
+
+.shot .phone { transition: transform 0.7s var(--ease), box-shadow 0.7s var(--ease); }
+.shot:hover .phone { transform: translateY(-12px) rotate(-1.5deg); box-shadow: 0 60px 90px -40px #5b452299, 0 24px 44px -24px #16140f77; }
+.screens .shot:nth-child(even):hover .phone { transform: translateY(-12px) rotate(1.5deg); }
+
+.asks { border-top: 0; gap: 16px; }
+.ask, .ask + .ask { padding: 26px; border: 1px solid #dcd4c5aa; border-radius: 28px; background: #fffdf9; box-shadow: 0 26px 56px -44px #5b4522aa; transition: transform 0.5s var(--ease), box-shadow 0.5s var(--ease); }
+.ask:hover { transform: translateY(-6px); box-shadow: 0 36px 70px -44px #5b4522cc; }
+.ask .k { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(140deg, #ffd27a, #ffb23e); color: var(--onAct); font-weight: 600; box-shadow: 0 8px 18px -8px #c9831799; }
+
+.now { position: relative; overflow: hidden; border-radius: clamp(32px, 4vw, 44px); background: linear-gradient(135deg, #ffc867 0%, #ffb23e 48%, #ff9d3c 100%); box-shadow: 0 50px 90px -50px #c98317cc; }
+.now > * { position: relative; z-index: 1; }
+.now::before { content: ""; position: absolute; z-index: 0; width: 60%; aspect-ratio: 1; right: -18%; top: -40%; border-radius: 50%; background: radial-gradient(closest-side, #fff3d699, #fff3d600); animation: drift 14s ease-in-out infinite alternate; }
+
+.tests { border-top: 0; }
+.tests details { margin-top: 12px; padding: 0 clamp(14px, 3vw, 22px); border: 1px solid #dcd4c5aa; border-radius: 26px; background: #f8f3ea; border-bottom: 1px solid #dcd4c5aa; transition: background 0.4s; }
+.tests details[open] { background: #fdf6ea; }
+.tests summary { min-height: 68px; }
+.tests li { background: #fffdf9; border-radius: 20px; }
+.tests details[open] li { animation: rise 0.7s var(--ease) both; }
+.tests details[open] li:nth-child(2) { animation-delay: 0.05s; }
+.tests details[open] li:nth-child(3) { animation-delay: 0.1s; }
+.tests details[open] li:nth-child(4) { animation-delay: 0.15s; }
+.tests details[open] li:nth-child(n+5) { animation-delay: 0.2s; }
+.tests .care { border-radius: 14px; border-left: 0; background: #fbe6e2; }
+
+.faq { gap: 12px 16px; }
+.faq > div { display: grid; gap: 12px; align-content: start; }
+.faq details { padding: 0 20px; border: 1px solid #dcd4c5aa; border-radius: 22px; background: #f8f3ea; transition: background 0.4s; }
+.faq details[open] { background: #fdf6ea; }
+
+/* Reveals arrive softly, from a blur, so each card seems to come into focus. */
+.reveal { transform: translateY(36px) scale(0.985); filter: blur(6px); transition: opacity 1s var(--ease), transform 1.1s var(--ease), filter 1s var(--ease); transition-delay: var(--d, 0s); }
+.reveal.in { filter: none; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .aura i, .stage::before, .stage .front, .stage .back, .now::before, .step.on .dot, .tests details[open] li { animation: none !important; }
+  .stage { transform: none; }
+  .reveal { filter: none; }
+}
 </style>
 </head>
 <body>
+<div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
 <header class="bar" id="bar">
   <div class="wrap">
     <a class="brand" href="/tester" aria-label="Etí by Tesh Labs">
@@ -218,8 +315,8 @@ html.ios .for-android, html.android .for-ios { display: none !important; }
     <div class="copy">
       <p class="label">Early testers · <span class="for-android">Android</span><span class="for-ios">iPhone, on the web</span></p>
       <h1 class="word">Et<span class="i">í</span></h1>
-      <p class="tag">Listens to the room from the seats. <span>Helps you get the mix right.</span></p>
-      <p class="lede">I'm Tesh, and I built Etí for whoever is at the mixer. If you are new to sound, it tells you what to change, one step at a time. If you have mixed for years, it is a second pair of ears out in the seats. It is still early, and I would be grateful for your help testing it and showing me where it can do better.</p>
+      <p class="tag">Listens to the room from the seats. <span>Tells you what to change.</span></p>
+      <p class="lede">I'm Tesh, and I built Etí for whoever is at the mixer, new to sound or many years in. Hold your phone where the church sits. Etí hears what you hear, gives you one plain step at a time for your mixer, and checks that the step worked. It is still early, and I would be grateful for your help testing it and showing me where it can do better.</p>
       <div class="cta">
         <a class="btn for-android" href="/download/eti.apk" download="Eti.apk">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11" /><path d="m7 10 5 5 5-5" /><path d="M5 20h14" /></svg>
@@ -405,6 +502,37 @@ html.ios .for-android, html.android .for-ios { display: none !important; }
     b.style.setProperty("--t", (0.55 + ((i * 37) % 11) / 14).toFixed(2) + "s");
     b.style.setProperty("--dl", (-((i * 53) % 17) / 10).toFixed(2) + "s");
     meter.appendChild(b);
+  }
+
+  // The hero leans toward the visitor's hand and a warm light follows it, so the page answers a touch.
+  // On a phone there is no hover, so the phones drift with the scroll instead.
+  const hero = document.querySelector(".hero");
+  const stage = document.querySelector(".stage");
+  if (!still && hero && stage) {
+    if (matchMedia("(pointer: fine)").matches) {
+      hero.addEventListener("pointermove", (e) => {
+        const r = hero.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        hero.style.setProperty("--mx", (x * 100).toFixed(1) + "%");
+        hero.style.setProperty("--my", (y * 100).toFixed(1) + "%");
+        stage.style.setProperty("--ry", ((x - 0.5) * 10).toFixed(2) + "deg");
+        stage.style.setProperty("--rx", ((0.5 - y) * 6).toFixed(2) + "deg");
+      });
+      hero.addEventListener("pointerleave", () => { stage.style.setProperty("--rx", "0deg"); stage.style.setProperty("--ry", "0deg"); });
+      document.querySelectorAll(".btn").forEach((b) => {
+        b.addEventListener("pointermove", (e) => {
+          const r = b.getBoundingClientRect();
+          b.style.translate = (((e.clientX - r.left) / r.width - 0.5) * 8).toFixed(1) + "px " + (((e.clientY - r.top) / r.height - 0.5) * 6).toFixed(1) + "px";
+        });
+        b.addEventListener("pointerleave", () => { b.style.translate = ""; });
+      });
+    }
+    let queued = false;
+    addEventListener("scroll", () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { stage.style.setProperty("--sy", (Math.min(scrollY, 900) * -0.08).toFixed(1) + "px"); queued = false; });
+    }, { passive: true });
   }
 
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
