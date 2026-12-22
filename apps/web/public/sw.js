@@ -8,11 +8,20 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
 
+// The tester, review and inbox pages, their API, the APK download and their fonts belong to the site,
+// not the app. Served from this cache they showed testers a copy from their last visit after the page
+// had changed, and the inbox showed an old list. They always go to the network now.
+const SITE_PATHS = ["/tester", "/review", "/inbox", "/api/", "/download/", "/l/"];
+const sitePage = (pathname) => SITE_PATHS.some((p) => pathname === p || pathname.startsWith(p.endsWith("/") ? p : p + "/") || pathname.startsWith(p + "."));
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // Clear site pages an earlier worker saved, without dropping the large models people already have.
+      .then(() => caches.open(CACHE))
+      .then((cache) => cache.keys().then((requests) => Promise.all(requests.filter((r) => sitePage(new URL(r.url).pathname)).map((r) => cache.delete(r)))))
       .then(() => self.clients.claim()),
   );
 });
@@ -20,7 +29,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (request.method !== "GET" || url.origin !== self.location.origin || sitePage(url.pathname)) return;
 
   // The recognition model and the runtime are about 30 MB between them and never change under
   // the same name (the model has a version in its file name when it does), so once saved they are
