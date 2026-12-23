@@ -42,6 +42,11 @@ export const LINE_FEATURES = [
   "presence10",
   "presence20",
   "max10",
+  // A loop near its limit keeps a pitch ringing after the music stops: after each phrase ends, how much less
+  // the line fell than the whole spectrum, per second (the last, and the middle of the last six).
+  "hangLast",
+  "hangMedian",
+  "hangCount",
 ] as const;
 
 export interface Line {
@@ -104,6 +109,8 @@ interface Followed {
   firstLook: number;
   lastLook: number;
   raw: number[];
+  /** The line's hang after each recent phrase end (see hangLast), newest last. */
+  hangs: number[];
 }
 
 export function createLineWatcher(options: LineWatcherOptions): LineWatcher {
@@ -128,6 +135,11 @@ export function createLineWatcher(options: LineWatcherOptions): LineWatcher {
   const db = new Float64Array(bins);
   const history: Float64Array[] = Array.from({ length: floorLooks }, () => new Float64Array(bins));
   const broadband: number[] = [];
+  // Every frame's whole-spectrum level, dB, for finding where phrases end.
+  const bbFrames: number[] = [];
+  const dropFrames = Math.max(1, Math.round(0.3 / dt));
+  const decayFrames = Math.max(2, Math.round(0.5 / dt));
+  let lastOffset = -Infinity;
   let frames = 0;
   let look = 0;
   let followed: Followed[] = [];
@@ -219,6 +231,9 @@ export function createLineWatcher(options: LineWatcherOptions): LineWatcher {
       presence(c, Math.round(10 / lookDt)),
       presence(c, longLooks),
       Math.max(...c.long.filter((x) => look - x.look < Math.round(10 / lookDt)).map((x) => x.height)),
+      c.hangs.length ? (c.hangs[c.hangs.length - 1] as number) : 0,
+      c.hangs.length ? median(c.hangs) : 0,
+      c.hangs.length,
     ]);
     return { frequency: c.bin * binHz, features };
   }
@@ -261,7 +276,7 @@ export function createLineWatcher(options: LineWatcherOptions): LineWatcher {
         while (c.long.length > 0 && look - (c.long[0] as { look: number }).look >= longLooks) c.long.shift();
         c.lastLook = look;
       } else {
-        followed.push({ bin: f.bin, heights: [f.height], long: [{ look, height: f.height }], firstLook: look, lastLook: look, raw: [] });
+        followed.push({ bin: f.bin, heights: [f.height], long: [{ look, height: f.height }], firstLook: look, lastLook: look, raw: [], hangs: [] });
       }
     }
     followed = followed.filter((c) => look - c.lastLook <= forgetLooks);
@@ -284,6 +299,26 @@ export function createLineWatcher(options: LineWatcherOptions): LineWatcher {
         c.raw.push(Math.max(power[k - 1] as number, power[k] as number, power[k + 1] as number));
         if (c.raw.length > rawFrames) c.raw.shift();
       }
+      let sum = 0;
+      for (let k = lo; k <= hi; k++) sum += power[k] as number;
+      bbFrames.push(10 * Math.log10(sum + 1e-20));
+      if (bbFrames.length > rawFrames) bbFrames.shift();
+      // A phrase ended decayFrames ago if the whole spectrum fell 6 dB within dropFrames there, and none ended in the second before.
+      const j = bbFrames.length - 1 - decayFrames;
+      if (j - dropFrames >= 0 && frames - decayFrames - lastOffset > Math.round(1 / dt) && (bbFrames[j - dropFrames] as number) - (bbFrames[j] as number) >= 6) {
+        lastOffset = frames - decayFrames;
+        // From just before the fall to the end of the decay: how far the whole spectrum fell, and how far the line did.
+        const from = j - dropFrames;
+        const span = (bbFrames.length - 1 - from) * dt;
+        const bbFall = (bbFrames[from] as number) - (bbFrames[bbFrames.length - 1] as number);
+        for (const c of followed) {
+          const start = c.raw.length - 1 - decayFrames - dropFrames;
+          if (start < 0) continue;
+          const lineFall = 10 * Math.log10(((c.raw[start] as number) + 1e-20) / ((c.raw[c.raw.length - 1] as number) + 1e-20));
+          c.hangs.push((bbFall - lineFall) / span);
+          if (c.hangs.length > 6) c.hangs.shift();
+        }
+      }
       if (frames % lookFrames !== 0) return null;
       look++;
       return lookNow();
@@ -292,6 +327,8 @@ export function createLineWatcher(options: LineWatcherOptions): LineWatcher {
       average.fill(0);
       for (const h of history) h.fill(0);
       broadband.length = 0;
+      bbFrames.length = 0;
+      lastOffset = -Infinity;
       frames = 0;
       look = 0;
       followed = [];

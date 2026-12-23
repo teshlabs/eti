@@ -50,11 +50,14 @@ def load(data_dir):
     return runs, {k: np.concatenate(v) for k, v in cols.items()}
 
 
-def labels(runs, d):
+def labels(runs, d, past_limit=False):
+    """past_limit: the positives are lines whose loop is already past its limit and growing, before the ring
+    is plain to hear. That is still a warning before the ring is plain, which is the bar, and it asks the model
+    for growth, which the phone can see, rather than for a boost under the limit, which it mostly cannot."""
     audible = np.array([r["audibleSeconds"] if r["audibleSeconds"] is not None else np.inf for r in runs])
     before = d["t"] < audible[d["run"]]
     y = np.full(len(d["t"]), -1, np.int8)
-    y[before & (d["boost"] >= POSITIVE_DB)] = 1
+    y[before & (d["boost"] >= (39.5 if past_limit else POSITIVE_DB))] = 1
     y[before & (d["boost"] < NEGATIVE_DB)] = 0
     return y
 
@@ -180,9 +183,10 @@ def summary(rows):
 
 def main():
     data_dir, out_dir = sys.argv[1], sys.argv[2]
+    past_limit = "--past-limit" in sys.argv
     os.makedirs(out_dir, exist_ok=True)
     runs, d = load(data_dir)
-    y = labels(runs, d)
+    y = labels(runs, d, past_limit)
     is_train = np.array([r["set"] == "train" for r in runs])
     room = np.array([r["run"]["room"]["seed"] for r in runs])
     train_rows = is_train[d["run"]] & (y >= 0)

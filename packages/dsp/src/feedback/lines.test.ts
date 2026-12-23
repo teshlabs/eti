@@ -34,7 +34,7 @@ function feed(levelDb: (t: number) => number, seconds: number, bin = 300, wobble
 
 describe("the line watcher", () => {
   it("describes every line with the same numbers, in order", () => {
-    expect(LINE_FEATURES.length).toBe(23);
+    expect(LINE_FEATURES.length).toBe(26);
     const seen = feed(() => 15, 8);
     expect(seen.length).toBeGreaterThan(0);
   });
@@ -103,5 +103,25 @@ describe("the line watcher's slow view", () => {
     expect(at("slope20")).toBeLessThan(0.6);
     expect(at("rise20")).toBeGreaterThan(7);
     expect(at("presence10")).toBeGreaterThan(0.95);
+  });
+});
+
+describe("the line watcher's hang after a phrase", () => {
+  it("reads a line that keeps ringing after the music stops as hanging on", () => {
+    const watcher = createLineWatcher({ sampleRate: SR, fftSize: FFT, frameIntervalSeconds: 0.1 });
+    let last: Float64Array | null = null;
+    for (let f = 0; f * 0.1 < 20; f++) {
+      const t = f * 0.1;
+      // Phrases of 1.5 s with 1 s gaps; in the gaps the spectrum falls 20 dB at once, the line only 4 dB a second.
+      const phase = t % 2.5;
+      const inGap = phase >= 1.5;
+      const floor = inGap ? 1e-8 : 1e-6;
+      const power = new Float64Array(BINS).fill(floor);
+      power[300] = 1e-6 * 10 ** (12 / 10) * (inGap ? 10 ** ((-4 * (phase - 1.5)) / 10) : 1);
+      for (const l of watcher.update(power) ?? []) if (Math.abs(l.frequency - 300 * BIN_HZ) < 2 * BIN_HZ) last = l.features;
+    }
+    const at = (name: (typeof LINE_FEATURES)[number]): number => last?.[LINE_FEATURES.indexOf(name)] as number;
+    expect(at("hangCount")).toBeGreaterThan(2);
+    expect(at("hangMedian")).toBeGreaterThan(10);
   });
 });
