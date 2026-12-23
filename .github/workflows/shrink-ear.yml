@@ -1,0 +1,61 @@
+name: Shrink the ear
+
+# Gives the retrained ear 8-bit weights and measures what that costs on the OpenMIC test songs
+# (training/scripts/shrink_ear.py). Run by a push to shrink-ear-run; .github/shrink-ear.env names the
+# results branch to read. The small file and its report go to shrink-ear-results, never to main.
+on:
+  push:
+    branches: ["shrink-ear-run"]
+
+permissions:
+  contents: write
+
+jobs:
+  shrink:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Settings
+        run: cat .github/shrink-ear.env >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy pyarrow soundfile huggingface_hub onnx onnxruntime
+      - name: The ear to shrink
+        run: |
+          mkdir -p ~/ear
+          git fetch -q --depth 1 origin "$FROM"
+          for f in hear-all.onnx hear-all-classes.json; do git show FETCH_HEAD:$f > ~/ear/$f; done
+          ls -la ~/ear
+      - name: Fetch OpenMIC-2018 and ChurchIR
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import hf_hub_download, list_repo_files
+          folder = os.path.expanduser("~/openmic")
+          os.makedirs(folder, exist_ok=True)
+          for f in list_repo_files("CPJKU/openmic", repo_type="dataset"):
+              if f.endswith(".parquet") and "test" in f:
+                  p = hf_hub_download("CPJKU/openmic", f, repo_type="dataset", local_dir=folder)
+                  os.replace(p, os.path.join(folder, os.path.basename(f)))
+          PY
+          mkdir -p ~/rirs/churchir
+          curl -sSfL -o /tmp/churchir.zip "https://zenodo.org/records/14901751/files/ChurchIR.zip?download=1" && unzip -q -o /tmp/churchir.zip -d ~/rirs/churchir || echo "::warning::ChurchIR missing; synthetic rooms"
+      - name: Shrink and measure
+        run: python training/scripts/shrink_ear.py ~/ear ~/openmic out --rirs ~/rirs --limit "${LIMIT:-0}"
+      - name: Commit the results to the shrink-ear-results branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out && cd out
+          git init -q
+          git checkout -q -b shrink-ear-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          echo "from ${FROM}" > run.txt
+          git add -A
+          git commit -qm "Shrunk ear from ${FROM}"
+          git push -q -f origin shrink-ear-results
