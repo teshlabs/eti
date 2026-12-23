@@ -118,19 +118,7 @@ def sample_scenario(seed: int, kind: Optional[str] = None) -> Scenario:
         treatment = _pick(rng, TREATED_WALLS + DRAPED_WALLS)
     stage_depth = float(np.clip(rng.uniform(0.15, 0.25) * length, 2.0, 10.0))
     stage_height = float(rng.uniform(0.0, 1.2))
-    # The phone sits in the crowd area, never on stage, at seated or standing ear height.
-    zone = _pick(rng, ["front", "middle", "middle", "back", "side", "near a speaker"])
-    crowd_len = length - stage_depth - 1.0
-    x0 = stage_depth + 1.0
-    fx = {"front": (0.0, 0.25), "middle": (0.3, 0.7), "back": (0.75, 0.95), "side": (0.2, 0.9), "near a speaker": (0.02, 0.15)}[zone]
-    sx = x0 + crowd_len * float(rng.uniform(*fx))
-    if zone == "side":
-        sy = float(rng.choice([rng.uniform(0.6, 1.5), width - rng.uniform(0.6, 1.5)]))
-    elif zone == "near a speaker":
-        sy = float(rng.choice([rng.uniform(1.0, 2.5), width - rng.uniform(1.0, 2.5)]))
-    else:
-        sy = float(rng.uniform(0.25, 0.75) * width)
-    sz = float(rng.uniform(1.0, 1.7))
+    (sx, sy, sz), zone = sample_seat(rng, shape, length, width, stage_depth)
     return Scenario(
         seed=seed,
         kind=hk.name,
@@ -140,15 +128,40 @@ def sample_scenario(seed: int, kind: Optional[str] = None) -> Scenario:
         floor=_pick(rng, hk.floors),
         ceiling=_pick(rng, hk.ceilings),
         treatment=treatment,
-        crowd_share=float(rng.uniform(0.1, 0.9)),
+        # From a rehearsal in an empty hall to a full service.
+        crowd_share=float(rng.uniform(0.0, 0.9)),
         open_share=round(_u(rng, hk.open_share), 3),
         scattering=round(float(rng.uniform(0.1, 0.6)), 2),
         pa_layout=_pick(rng, PA_LAYOUTS),
         stage_depth=round(stage_depth, 2),
         stage_height=round(stage_height, 2),
-        seat=(round(sx, 2), round(sy, 2), round(sz, 2)),
+        seat=(sx, sy, sz),
         seat_zone=zone,
     )
+
+
+def sample_seat(rng: np.random.Generator, shape: str, length: float, width: float, stage_depth: float) -> Tuple[Tuple[float, float, float], str]:
+    """Where the phone is: in the crowd area, never on stage, at seated or standing ear height."""
+    zone = _pick(rng, ["front", "middle", "middle", "back", "side", "near a speaker"])
+    crowd_len = length - stage_depth - 1.0
+    x0 = stage_depth + 1.0
+    fx = {"front": (0.0, 0.25), "middle": (0.3, 0.7), "back": (0.75, 0.95), "side": (0.2, 0.9), "near a speaker": (0.02, 0.15)}[zone]
+    frac = float(rng.uniform(*fx))
+    sx = x0 + crowd_len * frac
+    # In a fan-shaped hall the side walls close in towards the stage, so a seat's width depends on depth.
+    lo, hi = 0.0, width
+    if shape == "fan":
+        open_frac = 0.6 + 0.4 * sx / length
+        lo, hi = width * (1 - open_frac) / 2, width * (1 + open_frac) / 2
+    w = hi - lo
+    if zone == "side":
+        sy = float(rng.choice([lo + rng.uniform(0.6, 1.5), hi - rng.uniform(0.6, 1.5)]))
+    elif zone == "near a speaker":
+        sy = float(rng.choice([lo + rng.uniform(1.0, 2.5), hi - rng.uniform(1.0, 2.5)]))
+    else:
+        sy = lo + float(rng.uniform(0.25, 0.75) * w)
+    sz = float(rng.uniform(1.0, 1.7))
+    return (round(sx, 2), round(sy, 2), round(sz, 2)), zone
 
 
 def _corners(sc: Scenario) -> np.ndarray:
@@ -242,11 +255,17 @@ def sources(sc: Scenario, rng: np.random.Generator) -> Dict[str, List[Tuple[Tupl
         "voice": [((sd - 0.3, mid, sh + 0.3), (180.0, 30.0))],
         "other": [((max(0.5, sd * 0.6), mid + 0.1 * w, z), None)],
     }
-    return {"pa": pa, **stage}
+    # An omni source mid-stage, used only to measure the hall the way measured sets are recorded
+    # (an omni speaker where the preacher stands), so simulated and measured halls compare like for like.
+    probe = [((max(1.0, sd * 0.6), mid, sh + 1.5), None)]
+    return {"pa": pa, **stage, "probe": probe}
 
 
-def build_responses(sc: Scenario, max_seconds: Optional[float] = None) -> Tuple[Dict[str, List[np.ndarray]], dict]:
-    """The room response from every source to the seat, and the hall's measured traits for reporting."""
+def build_responses(sc: Scenario, max_seconds: Optional[float] = None, extra_seats: int = 0):
+    """The room response from every source to the seat, and the hall's measured traits for reporting.
+
+    With extra_seats, more seats in the same hall are computed in the same pass (the image sources and
+    rays are shared), and a list of (seat, zone, responses, traits) is returned instead of one pair."""
     import pyroomacoustics as pra
     from pyroomacoustics.directivities import Cardioid, DirectionVector
 
@@ -280,16 +299,26 @@ def build_responses(sc: Scenario, max_seconds: Optional[float] = None) -> Tuple[
                 d = Cardioid(DirectionVector(azimuth=aim[0], colatitude=90.0 - aim[1], degrees=True), gain=1.0)
                 room.add_source(list(pos), directivity=d)
             order.append(part)
-    room.add_microphone(np.array(sc.seat)[:, None])
+    seats = [(tuple(sc.seat), sc.seat_zone)]
+    srng = np.random.default_rng(sc.seed + 11)
+    for _ in range(extra_seats):
+        seats.append(sample_seat(srng, sc.shape, sc.size[0], sc.size[1], sc.stage_depth))
+    room.add_microphone(np.array([s[0] for s in seats]).T)
     room.compute_rir()
-    out: Dict[str, List[np.ndarray]] = {}
     n_max = int(max_seconds * RATE)
-    for i, part in enumerate(order):
-        h = np.asarray(room.rir[0][i], dtype=np.float32)[:n_max]
-        out.setdefault(part, []).append(h)
-    traits = hall_traits(np.sum([np.pad(h, (0, n_max - len(h))) for h in out["pa"]], axis=0), RATE)
-    traits["volume_m3"] = float(room.get_volume())
-    return out, traits
+    results = []
+    for m, (seat, zone) in enumerate(seats):
+        out: Dict[str, List[np.ndarray]] = {}
+        for i, part in enumerate(order):
+            h = np.asarray(room.rir[m][i], dtype=np.float32)[:n_max]
+            out.setdefault(part, []).append(h)
+        traits = hall_traits(out.pop("probe")[0], RATE)
+        traits["pa"] = hall_traits(np.sum([np.pad(h, (0, n_max - len(h))) for h in out["pa"]], axis=0), RATE)
+        traits["volume_m3"] = float(room.get_volume())
+        results.append((seat, zone, out, traits))
+    if extra_seats == 0:
+        return results[0][2], results[0][3]
+    return results
 
 
 def _schroeder_db(h: np.ndarray) -> np.ndarray:

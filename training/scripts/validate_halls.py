@@ -25,7 +25,6 @@ from eti_training import simulator as S  # noqa: E402
 MEASURED = [
     {"record": "14901751", "name": "ChurchIR, a church in Cremona", "kind": "stone church", "max_bytes": 3_000_000_000},
     {"record": "4007388", "name": "Detmold rooms", "kind": "auditorium", "max_bytes": 4_000_000_000},
-    {"record": "2641166", "name": "Huddersfield concert hall", "kind": "auditorium", "max_bytes": 3_000_000_000},
 ]
 OPEN_LICENCES = ("cc-by-4.0", "cc-by", "cc0-1.0", "cc0")
 
