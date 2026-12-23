@@ -354,11 +354,13 @@ export function runBench(run: BenchRun): BenchResult {
   const hp = biquad("highpass", 100, 0.707);
   for (let i = 0; i < n; i++) phone[i] = Math.max(-1, Math.min(1, scale * hp((heard[i] as number) + noiseRms * testing.gaussian(rng))));
 
-  // The lines are read from the same 8192-point spectra, a new one every 20 ms, that the detector reads.
+  // The lines are read from 32768-point spectra (1.5 Hz bins), a new one every 0.1 s. A loop close to its
+  // limit boosts a band only a few Hz wide: at the detector's 8192 points (5.9 Hz bins) the boost is spread
+  // over a bin and its leakage and stands only 8 to 15 dB clear of speech, against 10 to 27 dB here.
   let benchLines: BenchLine[] | undefined;
   if (run.lineFeatures) {
-    const fftSize = 8192;
-    const hop = 960;
+    const fftSize = 32768;
+    const hop = 4800;
     const analyser = createSpectrumAnalyser(fftSize);
     const watcher = createLineWatcher({ sampleRate: SR, fftSize, frameIntervalSeconds: hop / SR });
     const loop = loopComplex(roomToMic);
