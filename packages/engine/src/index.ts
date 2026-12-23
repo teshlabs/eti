@@ -20,6 +20,8 @@ export { BALANCE_CONFIDENCE_MIN, BALANCE_FRAME_RATE, BALANCE_WINDOW_SECONDS, cre
 export type { BalanceReading, BalanceTemplates, BalanceTracker, TaughtInput } from "./balance";
 export { NO_VOICE_RANGE, PART_CONFIDENCE_MIN, PART_GROUP, SPLIT_PARTS, judgeBuiltIn } from "./builtin-balance";
 export type { PartLevel, PartLevels, SplitPart } from "./builtin-balance";
+export { SAFE_MARGIN_DB, WHO_LAEQ_15_DB, WHO_WINDOW_SECONDS, createSafeListening } from "./safe-listening";
+export type { SafeListeningReading, SafeListeningTracker } from "./safe-listening";
 export { TOLERANCE_DB, ZONES, kickWord, toneView } from "./tone";
 export type { KickWord, ToneView, ZoneDef, ZoneName, ZoneReading, ZoneStatus } from "./tone";
 export { createSituationBuilder, dominantRole } from "./situation";
