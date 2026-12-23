@@ -533,6 +533,7 @@ def main(argv=None):
     ap.add_argument("--rirs")
     ap.add_argument("--irmas")
     ap.add_argument("--musdb")
+    ap.add_argument("--init", help="an ear.pt from an earlier run to go on training from, instead of the AudioSet weights alone")
     ap.add_argument("--solos", help="folder fetch_solos.py filled: solos are mixed into songs to train and measured on held-back ones")
     ap.add_argument("--minutes", type=float, default=200)
     ap.add_argument("--batch", type=int, default=12)
@@ -553,6 +554,10 @@ def main(argv=None):
     global RIRS
     rirs = RIRS = load_rirs(args.rirs) if args.rirs else None
     ear = Ear(args.repo, args.weights)
+    if args.init and os.path.exists(args.init):
+        # Going on from an earlier run keeps what it learned; the new run adds passes and solos.
+        ear.model.load_state_dict(torch.load(args.init, map_location="cpu"))
+        print(f"going on from {args.init}", flush=True)
     solos = sm.load_solos(args.solos, RATE, "train") if args.solos else None
     solo_valid = sm.load_solos(args.solos, RATE, "valid") if args.solos else []
     solo_test = sm.load_solos(args.solos, RATE, "test") if args.solos else []

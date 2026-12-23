@@ -10,8 +10,8 @@ Sources, every clip's licence and uploader kept in OUT_DIR/solos.json:
   a talking drum, and Daniel named it on 23 Dec 2026. CC0 and CC BY may train; CC BY-SA is measured only.
 
 Each clip is saved as OUT_DIR/<label>/<id>.wav at its own rate, first 10 seconds. The split is by
-uploader: one uploader in five (in sorted order) sets the thresholds and another one in five is kept back
-for measuring, so a voice or an instrument
+uploader: one uploader in five sets the thresholds and another one in five is kept back for measuring
+(an uploader keeps its split across fetches), so a voice or an instrument
 the ear trained on never shows up in its test.
 """
 
@@ -145,10 +145,19 @@ def main(argv=None):
                            "title": r["title"], "page": r.get("page"), "train_ok": r.get("use") == "train-or-eval"})
     for r in archive_talking_drums(args.out, args.commons, have):
         record.append(r)
-    uploaders = sorted({r["uploader"] for r in record})
-    test, valid = set(uploaders[4::5]), set(uploaders[2::5])
+    # An uploader keeps the split it was first given, so a later, larger fetch never moves a recording an
+    # earlier run trained on into the clips that measure it. New uploaders are placed by a stable hash.
+    import hashlib
+
+    given = {r["uploader"]: r["split"] for r in record if r.get("split") in ("train", "valid", "test") and r["train_ok"]}
     for r in record:
-        r["split"] = "test" if r["uploader"] in test or not r["train_ok"] else "valid" if r["uploader"] in valid else "train"
+        if not r["train_ok"]:
+            r["split"] = "test"
+            continue
+        if r["uploader"] not in given:
+            h = int(hashlib.sha1(r["uploader"].encode("utf-8")).hexdigest(), 16) % 5
+            given[r["uploader"]] = "test" if h == 4 else "valid" if h == 2 else "train"
+        r["split"] = given[r["uploader"]]
     json.dump(record, open(record_path, "w"), indent=1)
     counts = {}
     for r in record:

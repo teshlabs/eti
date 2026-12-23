@@ -92,10 +92,16 @@ jobs:
       - name: Fetch solo recordings
         if: env.SOLOS == '1'
         run: python training/scripts/fetch_solos.py ~/hear-data/solos --per-label "${PER_LABEL:-80}"
+      - name: An earlier ear to go on from
+        if: env.INIT_FROM != ''
+        run: |
+          git fetch -q --depth 1 origin "$INIT_FROM"
+          git show FETCH_HEAD:ear.pt > ~/init-ear.pt && ls -la ~/init-ear.pt
       - name: Train and measure
         run: |
           extra=""
-          if [ "$SOLOS" = "1" ]; then extra="--solos $HOME/hear-data/solos"; fi
+          if [ -n "$INIT_FROM" ]; then extra="--init $HOME/init-ear.pt"; fi
+          if [ "$SOLOS" = "1" ]; then extra="$extra --solos $HOME/hear-data/solos"; fi
           python training/scripts/hear_all.py ~/hear-data hear-out --repo ~/efficientat --weights ~/mn10_as.pt --openmic ~/hear-data/openmic --rirs ~/hear-data/rirs --irmas ~/hear-data/irmas1.zip --musdb ~/hear-data/musdb --minutes "$MINUTES" --limit "$LIMIT" $extra
       - uses: actions/cache/save@v4
         if: always()
