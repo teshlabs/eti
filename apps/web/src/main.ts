@@ -24,6 +24,9 @@ watchVisibility();
 const target = document.getElementById("app") as HTMLElement;
 if (location.hash === "#/design-check" && !Capacitor.isNativePlatform()) {
   void import("./DesignCheck.svelte").then(({ default: DesignCheck }) => mount(DesignCheck, { target }));
+} else if (location.hash === "#/speed-test" && !Capacitor.isNativePlatform()) {
+  // A preview-only page that times candidate splitters on the phone it is opened on.
+  void import("./SpeedTest.svelte").then(({ default: SpeedTest }) => mount(SpeedTest, { target }));
 } else if (Capacitor.isNativePlatform()) {
   // Confirms this bundle's JavaScript loaded and ran, as early as possible: the native plugin
   // rolls back to the last working bundle on its own if this is never reached in time, and an

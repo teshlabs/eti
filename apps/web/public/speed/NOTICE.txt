@@ -1,0 +1,4 @@
+full-part.onnx holds the weights of one part of Spleeter's 4-stem model (Deezer, 2019), MIT licence:
+Copyright (c) 2019-present, Deezer SA. https://github.com/deezer/spleeter
+Its weights are stored at 16-bit and cast back to 32-bit when loaded. It is here only to time it on phones.
+light.onnx and light-wide.onnx are Etí's own candidate light splitters, used here only for timing.
