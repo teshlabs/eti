@@ -1,0 +1,183 @@
+"""Training and test scenes for the light splitter: church songs heard by a phone in a simulated hall.
+
+Each scene is a composed song (render.py) whose parts are rendered on their own from open-licence sample
+banks, mixed at known levels on a mixer, sent through a PA into a hall from simulator.py, joined there by
+the band's own stage sound (drums, amps and wedges that never go through the PA) and the crowd, and
+heard by a phone microphone. Because every part travels on its own up to the seat, the answer key is
+exactly how loud each part is where the congregation sits, before the phone colours it.
+
+Etí reports six parts: voice, keys, guitar, drums, bass and other. Every entry the renderer knows
+belongs to one of them; people in the room (crowd, congregation singing) are noise, never a part.
+"""
+
+from __future__ import annotations
+
+from typing import Dict, List, Optional, Tuple
+
+import numpy as np
+from scipy.signal import fftconvolve, resample_poly
+
+from . import augment, church, church_path, render, simulator
+
+RATE = 16000
+N_FFT = 1024
+HOP = 256
+N_MELS = 96
+# Truth is kept per block of frames: about a quarter second, enough to follow a part coming and going.
+BLOCK = 16
+PARTS = ["voice", "keys", "guitar", "drums", "bass", "other"]
+
+VOICE = {"lead-vocal", "backing-vocals", "choir", "speech"}
+KEYS = {"acoustic-piano", "electric-piano", "organ", "synth-pad", "synth-lead", "accordion"}
+GUITAR = {"acoustic-guitar", "electric-guitar"}
+BASS = {"electric-bass", "double-bass", "synth-bass"}
+OTHER = {"trumpet", "trombone", "saxophone", "flugelhorn", "flute", "clarinet", "violin", "viola", "cello", "harmonica", "playback", "gong"}
+ROOM_NOISE = {"crowd", "congregation-singing"}
+
+STYLES = ["worship-ballad", "praise", "afro-gospel", "hymn", "choir-piece", "strings-and-winds", "praise", "afro-gospel", "worship-ballad"]
+
+# Where each part is heard from on stage without the PA, and how loud that is, in dB against what the
+# same part sends through the PA. Drums are loud acoustically; amps less; wedges leak the least.
+STAGE_DB = {"drums": (-10.0, 6.0), "bass": (-24.0, -2.0), "guitar": (-24.0, -2.0), "keys": (-34.0, -12.0), "voice": (-34.0, -12.0), "other": (-30.0, -6.0)}
+
+
+def part_of(entry: str) -> Optional[str]:
+    if entry in ROOM_NOISE:
+        return None
+    for name, group in (("voice", VOICE), ("keys", KEYS), ("guitar", GUITAR), ("bass", BASS), ("other", OTHER)):
+        if entry in group:
+            return name
+    # Kit pieces (kick, snare, hats) and every hand drum and shaker.
+    return "drums"
+
+
+_MEL = None
+
+
+def mel_filters() -> np.ndarray:
+    global _MEL
+    if _MEL is None:
+        import librosa
+
+        _MEL = librosa.filters.mel(sr=RATE, n_fft=N_FFT, n_mels=N_MELS, fmin=40, fmax=8000).astype(np.float32)
+    return _MEL
+
+
+def mel_power(x: np.ndarray) -> np.ndarray:
+    """Mel band power per frame, [bands, frames], with the same framing as the phone model's input."""
+    x = np.asarray(x, dtype=np.float32)
+    n = 1 + (len(x) - N_FFT) // HOP
+    idx = np.arange(N_FFT)[None, :] + HOP * np.arange(n)[:, None]
+    frames = x[idx] * np.hanning(N_FFT + 1)[:-1].astype(np.float32)
+    spec = np.abs(np.fft.rfft(frames, axis=1)) ** 2
+    return (mel_filters() @ spec.T).astype(np.float32)
+
+
+def blocks(p: np.ndarray) -> np.ndarray:
+    n = p.shape[-1] // BLOCK
+    return p[..., : n * BLOCK].reshape(*p.shape[:-1], n, BLOCK).sum(-1)
+
+
+def group_parts(stems: Dict[str, np.ndarray], rate_in: int) -> Tuple[Dict[str, np.ndarray], np.ndarray]:
+    """Sum the renderer's stems into Etí's six parts at RATE, and the people in the room as noise."""
+    out: Dict[str, np.ndarray] = {}
+    noise = None
+    for entry, x in stems.items():
+        y = resample_poly(np.asarray(x, dtype=np.float64), RATE, rate_in)
+        p = part_of(entry)
+        if p is None:
+            noise = y if noise is None else noise + y
+        else:
+            out[p] = out.get(p, 0) + y
+    n = max(len(v) for v in out.values())
+    return out, (noise if noise is not None else np.zeros(n))
+
+
+def _conv(x: np.ndarray, hs: List[np.ndarray], n: int) -> np.ndarray:
+    y = np.zeros(n)
+    for h in hs:
+        y += fftconvolve(x, h)[:n]
+    return y
+
+
+def hear(parts: Dict[str, np.ndarray], noise: np.ndarray, resp: Dict[str, List[np.ndarray]], rng: np.random.Generator, settings: dict):
+    """The parts through the mixer, PA and hall, plus the stage sound and the crowd, at one seat.
+
+    Returns the phone's audio and each part as heard at the seat (before the phone colours it).
+    """
+    n = len(noise)
+    speaker = settings["speaker"]
+    pa_ir = augment.speaker_response(speaker, RATE)
+    feeds = {p: fftconvolve(x, pa_ir)[:n] * 10 ** (settings["fader_db"][p] / 20) for p, x in parts.items()}
+    total = sum(feeds.values())
+    # The PA limiter squeezes the sum; the same gain is applied to every part, so the parts still add up.
+    limited = church_path.pa_limiter(total, rng, drive_db=settings["limiter_db"])
+    gain = np.divide(limited, total, out=np.ones_like(total), where=np.abs(total) > 1e-9)
+    heard: Dict[str, np.ndarray] = {}
+    pa_level = augment.rms(limited) + 1e-12
+    for p, f in feeds.items():
+        via_pa = _conv(f * gain, resp["pa"], n)
+        # The stage sound is set against the part's own PA feed, so a quiet fader does not quieten the kit.
+        dry = parts[p] / (augment.rms(parts[p]) + 1e-12) * augment.rms(f * gain) if settings["fader_db"][p] > -60 else parts[p] * 0
+        stage = _conv(dry * 10 ** (settings["stage_db"][p] / 20), resp[p], n)
+        heard[p] = via_pa + stage
+    room = sum(heard.values())
+    people = _conv(noise / (augment.rms(noise) + 1e-12) * pa_level * 10 ** (settings["people_db"] / 20), resp["pa"][:1], n) if np.any(noise) else 0
+    at_seat = church_path.congregation(room + people, RATE, rng, snr_db=settings["snr_db"])
+    # Everything at the seat that is not a part: the crowd, people singing along, fans, a generator.
+    heard["rest"] = at_seat - room
+    y = church_path.phone_mic(at_seat, RATE, rng)
+    return y.astype(np.float32), heard
+
+
+def make_settings(rng: np.random.Generator, present: List[str], no_voice: bool) -> dict:
+    fader = {}
+    for p in PARTS:
+        if p not in present:
+            continue
+        # Most parts sit near a sensible mix; a share are badly off, which is what Etí must catch.
+        off = rng.uniform(-14, 10) if rng.random() < 0.6 else rng.normal(0, 2.5)
+        fader[p] = float(off)
+    if no_voice and "voice" in fader:
+        fader["voice"] = -120.0
+    return {
+        "fader_db": fader,
+        "stage_db": {p: float(rng.uniform(*STAGE_DB[p])) for p in PARTS},
+        "limiter_db": float(rng.uniform(-6, 8)),
+        "speaker": str(rng.choice(["small-pa", "church-tops", "tops-and-sub"])),
+        "people_db": float(rng.uniform(-30, -8)),
+        "snr_db": float(rng.uniform(8, 35)),
+        "no_voice": bool(no_voice),
+    }
+
+
+def scene(song_seed: int, banks_for, resp: Dict[str, List[np.ndarray]], seconds: float = 6.0, no_voice_share: float = 0.25):
+    """One scene: log-mel of the phone [bands, frames]; truth in dB [six parts, the rest of the room, the
+    phone's own sound][bands, blocks]; and what the scene was built from."""
+    rng = np.random.default_rng(song_seed)
+    style = STYLES[int(rng.integers(len(STYLES)))]
+    song = render.compose(style, rng, seconds=max(seconds + 4, 14.0))
+    stems, used = render.render_stems(song, banks_for, rng)
+    parts, noise = group_parts(stems, render.RATE)
+    # A window from the middle of the song, where most parts are in.
+    total_n = min(len(v) for v in parts.values())
+    need = int(seconds * RATE)
+    start = int(rng.integers(0, max(1, total_n - need)))
+    parts = {p: v[start : start + need] for p, v in parts.items()}
+    noise = np.resize(noise[start : start + need], need)
+    present = [p for p, v in parts.items() if augment.rms(v) > 1e-6]
+    no_voice = "voice" in present and rng.random() < no_voice_share
+    settings = make_settings(rng, present, no_voice)
+    y, heard = hear(parts, noise, resp, rng, settings)
+    m = mel_power(y)
+    logmel = np.log10(m + 1e-10)
+    logmel = (logmel - logmel.mean()).astype(np.float16)
+    nb = m.shape[1] // BLOCK
+    # Truth in dB per band and block: each part at the seat, then the rest of the room, then the phone.
+    truth = np.full((len(PARTS) + 2, N_MELS, nb), -120.0, dtype=np.float32)
+    for k, p in enumerate(PARTS + ["rest"]):
+        if p in heard:
+            truth[k] = 10 * np.log10(blocks(mel_power(heard[p]))[:, :nb] + 1e-12)
+    truth[-1] = 10 * np.log10(blocks(m)[:, :nb] + 1e-12)
+    info = {"style": style, "tempo": round(song.tempo, 1), "settings": settings, "banks": used, "present": present}
+    return logmel, truth.astype(np.float16), info

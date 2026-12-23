@@ -571,10 +571,11 @@ class Piece:
     settings: dict
 
 
-def play(song, banks_for, rng, rate=RATE, rt60=None, snr_db=None, speaker=None, choir_size=(4, 9)):
-    """Render a Song to one simulated church recording with its answer key.
+def render_stems(song, banks_for, rng, rate=RATE, choir_size=(4, 9)):
+    """Every part of a Song rendered dry and on its own, keyed by entry (drum parts as their own keys).
 
     `banks_for(entry)` returns the banks this split may use for an entry (an empty list drops the part).
+    Returns the stems and the bank used for each entry.
     """
     n = int(song.seconds * rate)
     stems = {}
@@ -615,6 +616,16 @@ def play(song, banks_for, rng, rate=RATE, rt60=None, snr_db=None, speaker=None, 
         used[track.entry] = bank.bank_id
     if not stems:
         raise ValueError("nothing in this song has a bank in this split")
+    return stems, used
+
+
+def play(song, banks_for, rng, rate=RATE, rt60=None, snr_db=None, speaker=None, choir_size=(4, 9)):
+    """Render a Song to one simulated church recording with its answer key.
+
+    `banks_for(entry)` returns the banks this split may use for an entry (an empty list drops the part).
+    """
+    n = int(song.seconds * rate)
+    stems, used = render_stems(song, banks_for, rng, rate, choir_size)
 
     rt60 = float(rt60 if rt60 is not None else rng.uniform(0.6, 2.6))
     snr_db = float(snr_db if snr_db is not None else rng.uniform(6, 30))

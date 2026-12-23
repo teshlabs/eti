@@ -1,0 +1,149 @@
+name: Light splitter
+
+# Trains and measures Etí's light splitter (training/eti_training/splitter.py): how loud each part is in
+# the room, from the phone's sound. Songs are composed and played from open-licence sample libraries
+# (CC0 and CC BY only, each library's licence in banks.json) and real singing from VocalSet (used only if
+# Zenodo lists it as CC BY or CC0), placed in simulated halls (simulator.py). Bands, halls and PA layouts
+# are held apart for the test. Audio never enters the repository; the report and the ONNX model go to the
+# splitter-results branch, never to main. Runs on a push to the splitter-run branch, or by hand.
+on:
+  push:
+    branches: ["splitter-run"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  BANKS_KEY: splitter-banks-v1
+
+jobs:
+  banks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy soundfile pyarrow huggingface_hub
+      - id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /mnt/banks
+          key: ${{ env.BANKS_KEY }}
+      - name: Make room on the large disk
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: sudo mkdir -p /mnt/banks /mnt/libs /mnt/hf /mnt/work && sudo chown -R "$USER" /mnt/banks /mnt/libs /mnt/hf /mnt/work
+      # Each library is cloned, turned into banks and deleted before the next, so the disk never holds them all.
+      - name: Build instrument banks from the open libraries
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          cd training
+          python3 - <<'PY' > /mnt/work/libs.txt
+          import sys; sys.path.insert(0, "scripts"); sys.path.insert(0, ".")
+          import build_banks as b
+          for lib, folder, lic, origin, rules in b.CATALOGUE:
+              print(lib, folder, origin)
+          PY
+          while read lib folder origin; do
+            git clone -q --depth 1 "$origin" "/mnt/libs/$folder" || { echo "::warning::$origin could not be cloned"; continue; }
+            python3 scripts/build_banks.py /mnt/libs /mnt/hf /mnt/banks --only "$lib" --workers 4 || echo "::warning::$lib did not build"
+            rm -rf "/mnt/libs/$folder"
+          done < /mnt/work/libs.txt
+      - name: NSynth and LibriSpeech
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python3 training/scripts/fetch_hf.py /mnt/hf || echo "::warning::Hugging Face files could not be fetched"
+          python3 training/scripts/build_banks.py /mnt/libs /mnt/hf /mnt/banks --only nsynth || true
+          python3 training/scripts/build_banks.py /mnt/libs /mnt/hf /mnt/banks --only librispeech || true
+      - name: Real singing from VocalSet
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: python3 training/scripts/fetch_singing.py /mnt/work/vocalset /mnt/banks --per-singer 40 || echo "::warning::VocalSet could not be used"
+      - name: Real singing from FSD50K (CC0 and CC BY clips)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python3 training/scripts/fetch_sources.py /mnt/work/fsd --entries lead-vocal,choir --per-entry 120 --min-seconds 4 || echo "::warning::FSD50K could not be fetched"
+          python3 training/scripts/build_clip_banks.py /mnt/banks --fsd /mnt/work/fsd || echo "::warning::FSD50K banks did not build"
+      - name: What the banks hold
+        run: python3 -c "import json,collections; r=json.load(open('/mnt/banks/banks.json')); c=collections.Counter(b['entry'] for b in r['banks'].values()); print(len(r['banks']), 'banks'); print(dict(sorted(c.items())))"
+      - uses: actions/cache/save@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: /mnt/banks
+          key: ${{ env.BANKS_KEY }}
+
+  scenes:
+    needs: banks
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        job:
+          - { split: train, shards: "0 1", halls: 150 }
+          - { split: train, shards: "2 3", halls: 150 }
+          - { split: train, shards: "4 5", halls: 150 }
+          - { split: train, shards: "6 7", halls: 150 }
+          - { split: train, shards: "8 9", halls: 150 }
+          - { split: train, shards: "10 11", halls: 150 }
+          - { split: train, shards: "12 13", halls: 150 }
+          - { split: train, shards: "14 15", halls: 150 }
+          - { split: val, shards: "0 1", halls: 40 }
+          - { split: test, shards: "0 1 2", halls: 60 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy soundfile librosa pyroomacoustics
+      - run: sudo mkdir -p /mnt/banks /mnt/scenes && sudo chown -R "$USER" /mnt/banks /mnt/scenes
+      - uses: actions/cache/restore@v4
+        with:
+          path: /mnt/banks
+          key: ${{ env.BANKS_KEY }}
+          fail-on-cache-miss: true
+      - name: Render scenes
+        run: for s in ${{ matrix.job.shards }}; do python3 training/scripts/splitter_scenes.py /mnt/banks /mnt/scenes --split ${{ matrix.job.split }} --shard $s --halls ${{ matrix.job.halls }} --workers 4; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scenes-${{ matrix.job.split }}-${{ strategy.job-index }}
+          path: /mnt/scenes/*-*.*
+          retention-days: 7
+          compression-level: 0
+
+  train:
+    needs: scenes
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy onnx torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: sudo mkdir -p /mnt/scenes && sudo chown -R "$USER" /mnt/scenes
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: scenes-*
+          path: /mnt/scenes
+          merge-multiple: true
+      - name: Train and measure
+        run: python3 training/scripts/train_splitter.py /mnt/scenes splitter-out --steps 60000 --minutes 300 --threads 4
+      - name: Commit the results to the splitter-results branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p splitter-out && cd splitter-out
+          rm -f splitter.pt
+          cp /mnt/scenes/splits.json . 2>/dev/null || true
+          echo "${GITHUB_SHA}" > commit.txt
+          git init -q
+          git checkout -q -b splitter-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "Light splitter for ${GITHUB_SHA::7}"
+          git push -q -f origin splitter-results
