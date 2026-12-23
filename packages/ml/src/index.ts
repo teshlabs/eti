@@ -29,3 +29,5 @@ export { ACTIVITY_FRAMES, ACTIVITY_WORDS, MUSIC_OFF, MUSIC_ON, SPEECH_OFF, SPEEC
 export type { Activity, ActivityGate, ActivityReading } from "./activity";
 export { createSteadyHearing } from "./steady-hearing";
 export type { SteadyHearing, SteadyHearingOptions } from "./steady-hearing";
+export { WHOLE_EAR_NODES, WHOLE_EAR_RATE, WHOLE_EAR_SECONDS, WHOLE_EAR_STEADY, createWholeEar, frameFromScores, parseWholeEarConfig } from "./whole-ear";
+export type { WholeEar, WholeEarConfig } from "./whole-ear";

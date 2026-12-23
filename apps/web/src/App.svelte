@@ -63,7 +63,8 @@
   import Profile from "./Profile.svelte";
   import Home from "./Home.svelte";
   import Report from "./Report.svelte";
-  import { createSteadyHearing, type InstrumentFrame, type Moment } from "@eti/ml";
+  import { WHOLE_EAR_STEADY, createSteadyHearing, frameFromScores, type Activity, type InstrumentFrame, type Moment } from "@eti/ml";
+  import { startWholeEar, wholeEarSwitchOn, type WholeEarRun } from "./lib/whole-ear";
   import { steadyHearingOn } from "./lib/steady-switch";
   import { startRecognition, type Recognition, type RecognitionStatus } from "./lib/recognition";
   import type { CalibrationRecord } from "./lib/calibration";
@@ -490,6 +491,12 @@
   const steadyHearing = createSteadyHearing();
   const steadyOn = steadyHearingOn(typeof localStorage === "undefined" ? null : localStorage);
   let stopRecognition: Array<() => void> = [];
+  // The retrained ear (lib/whole-ear.ts). Once it gives readings, the part list comes from it; the
+  // recogniser still gives the moment and says whether the room holds music at all.
+  let wholeEar: WholeEarRun | null = null;
+  let wholeEarHeard = false;
+  let lastActivity: Activity | undefined;
+  const wholeEarSteady = createSteadyHearing(WHOLE_EAR_STEADY);
 
   // The service so far, kept outside the Live screen so a restart of the screen or the engine does not lose it.
   let serviceLog = $state.raw<ServiceLog | null>(null);
@@ -565,6 +572,8 @@
     momentTracker.reset();
     instrumentTracker.reset();
     steadyHearing.reset();
+    wholeEarSteady.reset();
+    wholeEarHeard = false;
     try {
       recognition = await startRecognition(live);
     } catch {
@@ -576,11 +585,35 @@
       recognition.onStatus((next) => (recognitionStatus = next)),
       recognition.onResult((summary) => {
         momentState = momentTracker.update(summary.timeSeconds, summary.moment);
+        lastActivity = summary.instrumentFrame.heard;
+        if (wholeEarHeard) return;
         instrumentState = instrumentTracker.update(summary.timeSeconds, summary.instrumentFrame);
         heardFrame = summary.instrumentFrame;
         shownFrame = steadyOn ? steadyHearing.update(summary.instrumentFrame) : summary.instrumentFrame;
       }),
     ];
+    if (wholeEarSwitchOn(localStorage)) void startWholeEarFor(live);
+  }
+
+  async function startWholeEarFor(live: LiveCapture): Promise<void> {
+    try {
+      wholeEar = await startWholeEar(live);
+    } catch {
+      return;
+    }
+    stopRecognition.push(
+      wholeEar.onScores((scores, timeSeconds, config) => {
+        wholeEarHeard = true;
+        // The recogniser's room gate still decides whether there is music at all: in room noise or
+        // silence the ear's readings (each brought up to full level) name nothing.
+        const music = lastActivity === undefined || lastActivity === "music";
+        const read = music ? frameFromScores(scores, config, timeSeconds) : { ...frameFromScores([], config, timeSeconds), unknown: false };
+        const next: InstrumentFrame = { ...read, ...(lastActivity ? { heard: lastActivity } : {}) };
+        instrumentState = instrumentTracker.update(timeSeconds, next);
+        heardFrame = next;
+        shownFrame = wholeEarSteady.update(next);
+      }),
+    );
   }
 
   function stopListening(): void {
@@ -590,6 +623,9 @@
     stopRecognition = [];
     recognition?.stop();
     recognition = null;
+    wholeEar?.stop();
+    wholeEar = null;
+    wholeEarHeard = false;
   }
 
   function pickMoment(moment: Moment): void {
