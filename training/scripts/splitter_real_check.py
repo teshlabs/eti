@@ -118,6 +118,9 @@ def main(argv=None):
         p = r["read"]["voice"] - max(v for k, v in r["read"].items() if k != "voice") < -6
         agree.append(t == p)
     report["singer_under_band_call_right"] = round(float(np.mean(agree)), 3)
+    # How often the truth itself says the singer is buried, so the call rate above can be read against
+    # what always answering "fine" would score.
+    report["singer_truly_under_band_share"] = round(float(np.mean([r["true"]["voice"] - max(v for k, v in r["true"].items() if k != "voice") < -6 for r in full])), 3)
     for part in ("voice", "drums", "bass"):
         gaps = [r["read"][part] - max(v for k, v in r["read"].items() if k != part) for r in rows if r["without"] == part]
         kept = [r["read"][part] - max(v for k, v in r["read"].items() if k != part) for r in full]
