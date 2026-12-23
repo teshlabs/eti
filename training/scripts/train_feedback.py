@@ -29,7 +29,7 @@ import torch
 POSITIVE_DB = 12.0
 NEGATIVE_DB = 8.0
 SEMITONE_CENTS = 100.0
-HIDDEN = 24
+HIDDEN = 32
 LOOK_SECONDS = 0.25
 
 
@@ -197,8 +197,8 @@ def main():
     # The rule is chosen on the training rooms alone: the most slow build-ups warned early, with false
     # warnings on the training rooms' safe runs at half the bar or under, to leave room on new rooms.
     best = None
-    for hold in (1, 2, 3, 4, 6, 8):
-        for thr in (0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.93, 0.95, 0.97, 0.98, 0.99, 0.995):
+    for hold in (1, 2, 3, 4, 6, 8, 12, 16):
+        for thr in (0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.93, 0.95, 0.97, 0.98, 0.99, 0.995, 0.998):
             w = warnings(runs, d, track, s, thr, hold)
             m = summary(measure(runs, train_runs, w))
             ok = m["false_per_hour"] <= 0.5
