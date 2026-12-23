@@ -1,0 +1,41 @@
+name: Hall check
+
+# Compares Etí's simulated halls (training/eti_training/simulator.py) with measured halls whose room
+# responses are published under CC BY 4.0 on Zenodo: decay per octave, early decay and clarity. The
+# measured audio is fetched here and never enters the repository; only the numbers go to the
+# hall-validate-results branch, never to main. Runs on a push to the hall-validate-run branch, or by hand.
+on:
+  push:
+    branches: ["hall-validate-run"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy soundfile h5py pyroomacoustics
+      - name: Measure simulated and measured halls
+        run: python3 training/scripts/validate_halls.py ~/halls hall-out --sims-per-kind 120
+      - name: Commit the results to the hall-validate-results branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p hall-out && cd hall-out
+          echo "${GITHUB_SHA}" > commit.txt
+          git init -q
+          git checkout -q -b hall-validate-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "Hall check for ${GITHUB_SHA::7}"
+          git push -q -f origin hall-validate-results
