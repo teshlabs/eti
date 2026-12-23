@@ -69,7 +69,7 @@ def main(argv=None):
         seed = ha.SEEDS["test"] + ha.HOW.index(how) * 100_000
         jobs = [(r[1], how, seed + j) for j, r in enumerate(rows)]
         with mp.get_context("fork").Pool(3) as pool:
-            big, sm = scores([big_s, small_s], pool.imap(ha._heard_row, jobs, chunksize=4))
+            big, sm = scores([big_s, small_s], ha.bounded(pool, ha._heard_row, jobs))
         y = np.stack([(r[2] >= 0.5).astype(np.float32) for r in rows])
         k = np.stack([r[3] for r in rows])
         report["how"][how] = {}

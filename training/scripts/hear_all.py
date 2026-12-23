@@ -25,7 +25,9 @@ Rules for the figures, so each one can be checked:
 - Found when playing = recall over clips where the label says it plays. Named when not playing = the
   share of clips without it that still name it. Right when named = precision. Only clips where the
   dataset asked about that instrument count.
-- "Before" is the same ear unchanged, reading its own AudioSet classes, thresholds set the same way.
+- "AudioSet outputs" are the retrained network's original AudioSet classes, which were not trained here but
+  read the retrained features; thresholds are set the same way. They are not the app's ear before this
+  work: that is the round 6 reader, measured in docs/church-bench/band-head.md.
 """
 
 import argparse
@@ -295,6 +297,8 @@ def train(ear, rows, rirs, minutes, batch, out_dir, solos=None):
             if step % 1000 == 0:
                 torch.save(m.state_dict(), os.path.join(out_dir, "ear.pt"))
     torch.save(m.state_dict(), os.path.join(out_dir, "ear.pt"))
+    # The loader's three workers would otherwise keep their memory and CPU through the measuring.
+    del loader
     return {"steps": step, "epochs": epoch, "minutes": round((time.time() - start) / 60, 1)}
 
 
@@ -334,13 +338,20 @@ def _heard_row(job):
 RIRS = None
 
 
+def bounded(pool, fn, jobs, chunk=48):
+    """pool.imap with a cap on clips waiting: the workers make clips faster than the network scores them,
+    and an unbounded queue of 1.3 MB clips filled a runner's memory until it stopped answering (23 Dec 2026)."""
+    for i in range(0, len(jobs), chunk):
+        yield from pool.map(fn, jobs[i : i + chunk])
+
+
 def heard_set(ear, rows, how, seed):
     """Scores for every row heard one way; the hearing runs in three processes beside the network."""
     import multiprocessing as mp
 
     jobs = [(r[1], how, seed + j) for j, r in enumerate(rows)]
     with mp.get_context("fork").Pool(3) as pool:
-        n, o = score(ear, pool.imap(_heard_row, jobs, chunksize=4))
+        n, o = score(ear, bounded(pool, _heard_row, jobs))
     return n, o, np.stack([(r[2] >= 0.5).astype(np.float32) for r in rows]), np.stack([r[3] for r in rows])
 
 
@@ -382,7 +393,7 @@ def solo_set(ear, how, seed, alone, solos, songs):
             yield a
 
     with mp.get_context("fork").Pool(3) as pool:
-        n, o = score(ear, clips(pool.imap(_solo_row, jobs, chunksize=4)))
+        n, o = score(ear, clips(bounded(pool, _solo_row, jobs)))
     return n, o, np.stack(ys), np.stack(ks), labels
 
 
@@ -490,7 +501,7 @@ def musdb_set(folder, how, seed, rirs):
 
 def table(results, title):
     lines = [f"### {title}", "",
-             "| Instrument | Heard | Before: found / named when not | After: found / named when not | After: right when named | Ranking before / after |",
+             "| Instrument | Heard | AudioSet outputs: found / named when not | New outputs: found / named when not | New outputs: right when named | Ranking AudioSet / new |",
              "| --- | --- | --- | --- | --- | --- |"]
 
     def cell(m):
