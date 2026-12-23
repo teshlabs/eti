@@ -35,4 +35,4 @@ export const ASSET_FILE_LIMIT_BYTES = 25 * 1024 * 1024;
  * reads the file list fetches it; one that takes only the zip runs the YAMNet head instead,
  * which is the worker's existing fallback when the second ear cannot be loaded.
  */
-export const ZIP_SKIP_FILES: readonly string[] = ["models/mn04.onnx", "models/mn05.onnx", "models/mn10.onnx"];
+export const ZIP_SKIP_FILES: readonly string[] = ["models/mn04.onnx", "models/mn05.onnx", "models/mn10.onnx", "speed/full-part.onnx", "speed/light.onnx", "speed/light-wide.onnx"];
