@@ -449,7 +449,9 @@ def irmas_set(zip_path, how, seed, rirs, limit=0):
 
 
 def musdb_set(folder, how, seed, rirs):
-    """MUSDB18 7 s previews: singing, drums and bass are playing when their stem is within 30 dB of the mix."""
+    """MUSDB18 7 s previews, each heard four times: the full mix, then the mix with the singer, the drums
+    or the bass taken out. The stems are real recordings, so taking one out gives a real song in which
+    that part is known not to play."""
     import subprocess
 
     import soundfile as sf
@@ -458,7 +460,7 @@ def musdb_set(folder, how, seed, rirs):
     names = sorted(f for f in os.listdir(folder) if f.endswith(".stem.mp4"))
     tmp = os.path.join(folder, "_wav")
     os.makedirs(tmp, exist_ok=True)
-    stems = {0: "mix", 1: "drums", 2: "bass", 3: "other", 4: "voice"}
+    stems = {1: "drums", 2: "bass", 3: "other", 4: "voice"}
     for j, name in enumerate(names):
         got = {}
         for s, what in stems.items():
@@ -467,20 +469,22 @@ def musdb_set(folder, how, seed, rirs):
                 subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", os.path.join(folder, name), "-map", f"0:{s}", "-ac", "1", w], check=False)
             if os.path.exists(w):
                 x, sr = sf.read(w, dtype="float32")
-                got[what] = to_rate(x, sr)
-        if "mix" not in got:
+                got[what] = fit(to_rate(x, sr))
+        if len(got) < 4:
             continue
-        mix = got["mix"]
-        y = np.zeros(len(CLASSES), np.float32)
-        k = np.zeros(len(CLASSES), np.float32)
-        for what, cls in (("voice", "voice"), ("drums", "drums"), ("bass", "bass")):
-            if what in got:
-                ratio = 10 * np.log10((np.mean(got[what] ** 2) + 1e-12) / (np.mean(mix**2) + 1e-12))
-                y[CLASSES.index(cls)] = float(ratio > -30)
-                k[CLASSES.index(cls)] = 1
-        clips.append(hear(fit(mix), how, np.random.default_rng(seed + j), rirs))
-        ys.append(y)
-        ks.append(k)
+        full = sum(got.values())
+        for idx, out in enumerate((None, "voice", "drums", "bass")):
+            mix = full - got[out] if out else full
+            y = np.zeros(len(CLASSES), np.float32)
+            k = np.zeros(len(CLASSES), np.float32)
+            for what in ("voice", "drums", "bass"):
+                # A part counts as playing when its stem is within 30 dB of the mix it is in.
+                on = what != out and 10 * np.log10((np.mean(got[what] ** 2) + 1e-12) / (np.mean(mix**2) + 1e-12)) > -30
+                y[CLASSES.index(what)] = float(on)
+                k[CLASSES.index(what)] = 1
+            clips.append(hear(mix, how, np.random.default_rng(seed + j * 4 + idx), rirs))
+            ys.append(y)
+            ks.append(k)
     return clips, np.stack(ys), np.stack(ks)
 
 
@@ -502,7 +506,8 @@ def table(results, title):
             if not a or not a.get("playing"):
                 continue
             ra = f"{a['right_when_named']:.0%} ({a['playing']} playing)" if a.get("passes") else f"- ({a['playing']} playing)"
-            ap = f"{(b or {}).get('ap') or 0:.2f} / {a.get('ap') or 0:.2f}"
+            fmt = lambda v: "-" if v is None else f"{v:.2f}"  # noqa: E731
+            ap = f"{fmt((b or {}).get('ap'))} / {fmt(a.get('ap'))}"
             lines.append(f"| {SAY[c]} | {how} | {cell(b)} | {cell(a)} | {ra} | {ap} |")
     return "\n".join(lines) + "\n"
 
@@ -602,7 +607,7 @@ def main(argv=None):
           "Ranking is average precision (1.00 is perfect): how well the scores separate clips with the instrument from clips without it, at any bar.", ""]
     md.append(table(report["openmic_test"], "OpenMIC-2018 test (real songs, never trained or tuned on)"))
     if report["musdb"]:
-        md.append(table(report["musdb"], "MUSDB18 previews (real songs; singing, drums and bass from the stems)"))
+        md.append(table(report["musdb"], "MUSDB18 previews (real songs, as mixed and with the singer, drums or bass taken out of the stems)"))
     if report["solo_in_song"]:
         md.append(table(report["solo_in_song"], "Held-back solo recordings and pads added to real test songs (talking drum and pads have no labelled song set)"))
         md.append(table(report["solo_alone"], "Held-back solo recordings heard alone (named when not = another instrument called this one)"))

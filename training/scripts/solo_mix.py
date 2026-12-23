@@ -102,7 +102,10 @@ def load_solos(folder, rate, split):
                 continue
         x = x.mean(axis=1)
         g = np.gcd(int(sr), rate)
-        x = resample_poly(x[: int(sr) * 30], rate // g, int(sr) // g)
+        # Thirty seconds from the middle: a long field recording or album track often starts with talk or silence.
+        keep = int(sr) * 30
+        mid = max(0, (len(x) - keep) // 2)
+        x = resample_poly(x[mid : mid + keep], rate // g, int(sr) // g)
         # Under two seconds is too little to tell an instrument by, and lets silence carry a label.
         if len(x) >= 2 * rate and np.max(np.abs(x)) > 1e-4:
             # Half precision: thousands of clips must sit in memory beside the songs.
