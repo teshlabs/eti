@@ -10,6 +10,11 @@ export interface RoomRecord {
   silenceDbfs?: number | null;
   /** Speech transmission index measured at the seat by the speech test. Missing in rooms saved before the test, and null when it was not played. */
   speechClarity?: number | null;
+  /**
+   * The stage check in rehearsal (engine stage-check.ts): the PA's share of what the seats hear, 0 to 1, and
+   * when it was measured. Missing until it is done. The band's stage volume can change, so it is dated.
+   */
+  stage?: { paShare: number; measuredAt: number } | null;
 }
 
 export const ROOM_KEY = "room";
@@ -27,4 +32,10 @@ export function roomStatus(record: RoomRecord | null): string {
   if (!record) return "No room check yet";
   if (record.skipped || !record.summary) return "Room check skipped";
   return record.summary.reliable ? "Room checked" : "Room checked, results uncertain";
+}
+
+/** The room with a stage check added; everything else as it was. A check that could not be read leaves it unchanged. */
+export function withStageCheck(record: RoomRecord | null, paShare: number, now = Date.now()): RoomRecord {
+  const base = record ?? skippedRoom(now);
+  return Number.isFinite(paShare) ? { ...base, stage: { paShare, measuredAt: now } } : base;
 }

@@ -1,4 +1,4 @@
-import { BALANCE_GROUPS, createBalanceTracker, createDecider, createProgramGate, createSituationBuilder, dominantRole, heardGroups, voiceHeard, type AmbientFloor, type GuardIssue, type ProgramGateState, type BalanceGroup, type BalanceMethod, type BalanceReading, type BalanceTemplates, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider } from "@eti/engine";
+import { BALANCE_GROUPS, STAGE_SHARE, createBalanceTracker, createDecider, createProgramGate, createSituationBuilder, dominantRole, heardGroups, voiceHeard, type AmbientFloor, type GuardIssue, type ProgramGateState, type BalanceGroup, type BalanceMethod, type BalanceReading, type BalanceTemplates, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider } from "@eti/engine";
 import { canonicalRole, ROLE_GROUPS, type MixContext } from "@eti/knowledge";
 import { profileFor, type MixerRecord } from "./mixer-setup";
 import type { RoomRecord } from "./room-store";
@@ -58,6 +58,17 @@ export function balanceGroupOf(role: string): BalanceGroup | null {
  * 60%, so drums wait. Every other part waits too until it is measured.
  */
 export const CALL_GROUPS: readonly BalanceGroup[] = ["keys", "bass"];
+
+/**
+ * The stage check in rehearsal (lib/stage-check-run.ts) showed most of what the seats hear comes straight off
+ * the stage, so a room too loud for the moment is sent to the monitors and the drummer before the main. One
+ * live main move is measured too (engine measure-move.ts) but never decides this: on the church simulator a
+ * song moves 3 to 4 dB by itself within seconds, as much as the move.
+ */
+export function stageDominant(room: RoomRecord | null): boolean {
+  const share = room?.stage?.paShare;
+  return typeof share === "number" && share <= STAGE_SHARE;
+}
 const CALL_MOMENTS: readonly Moment[] = ["praise", "worship"];
 
 /**
@@ -198,6 +209,8 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
         mixerKind: context.profile.kind,
         gearGeq: input.mixer.gear.geq,
         programPresent: program.programPresent,
+        // Measuring the move: the stage check in rehearsal showed the loudness comes off the stage.
+        stageDominant: stageDominant(input.room),
       });
       lastMetrics = situation.metrics;
       // Low thumps with no voice and no kit to explain them are a hand on the phone: the guard's call, "Try not to knock the phone".

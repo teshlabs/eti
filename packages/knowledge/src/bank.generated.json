@@ -3292,11 +3292,32 @@
    },
    "causes": [
     {
+     "id": "stage-loud",
+     "label": "Most of the loudness comes straight off the stage",
+     "when": {
+      "flag": "level.stage_dominant"
+     }
+    },
+    {
      "id": "whole-room-loud",
      "label": "The whole system is louder than this moment needs"
     }
    ],
    "fixes": {
+    "stage-loud": [
+     {
+      "control": "channel.monitor_send",
+      "channel_of": "dominant_instrument",
+      "action": "down",
+      "amount_db": 3,
+      "hint": "The stage check showed most of the sound comes straight off the stage. Turn the loudest monitor mix down a little."
+     },
+     {
+      "control": "physical.room",
+      "action": "ask",
+      "hint": "Ask the drummer and the guitar amps to play a little softer. The main fader cannot reach sound that comes straight off the stage."
+     }
+    ],
     "whole-room-loud": [
      {
       "control": "main.fader",

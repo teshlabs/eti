@@ -3,7 +3,8 @@
   import { reliabilityNote, roomFindings, type PhoneCheckResult } from "@eti/engine";
   import { startCapture, failureMessage, type LiveCapture } from "./lib/capture";
   import { runPhoneCheck, type PhoneCheckStep } from "./lib/phone-check-run";
-  import { measuredRoom, roomStatus, skippedRoom, type RoomRecord } from "./lib/room-store";
+  import { measuredRoom, roomStatus, skippedRoom, withStageCheck, type RoomRecord } from "./lib/room-store";
+  import { runStageCheck, type StagePhase } from "./lib/stage-check-run";
   import { createWorkerMeasure } from "./lib/room-worker-client";
   import { runListening, runSelfPlayed, type SoundcheckOutcome, type SoundcheckProgress } from "./lib/soundcheck-flow";
   import { soundcheckWav } from "./lib/soundcheck-file";
@@ -91,6 +92,52 @@
     roomRun = "idle";
     onResult(record);
   }
+
+  let stagePhase = $state<StagePhase | null>(null);
+  let stageNote = $state("");
+
+  async function checkStage(): Promise<void> {
+    problem = "";
+    stageNote = "";
+    const c = await ensureCapture();
+    if (!c) return;
+    stagePhase = { kind: "steady", secondsLeft: 5 };
+    const result = await runStageCheck(c, (phase) => (stagePhase = phase), record?.silenceDbfs ?? null);
+    stagePhase = null;
+    if (!result.playing) {
+      stageNote = "The band was not playing loud enough to read. Try again in the middle of a song.";
+      return;
+    }
+    if (result.verdict === "unclear") {
+      stageNote = "The music moved too much to read. Try again during a steady part of a song.";
+      return;
+    }
+    record = withStageCheck(record, result.paShare);
+    onResult(record);
+  }
+
+  const stageShare = $derived(record?.stage?.paShare ?? null);
+  const stageWord = $derived(stageShare === null ? "Optional" : stageShare >= 0.75 ? "Mostly speakers" : stageShare <= 0.4 ? "Mostly stage" : "Both");
+  const stageResult = $derived(
+    stageShare === null
+      ? ""
+      : stageShare >= 0.75
+        ? `The speakers carry most of what the seats hear, about ${Math.round(stageShare * 100)}%. Turning the main down works in this room.`
+        : stageShare <= 0.4
+          ? `Most of what the seats hear comes straight off the stage. The speakers carry about ${Math.round(stageShare * 100)}%. When it is too loud, lower the monitors or ask the drummer to play softer before you touch the main.`
+          : `The speakers carry about ${Math.round(stageShare * 100)}% of what the seats hear, and the stage the rest. Turning the main down helps, but less than the fader says.`,
+  );
+  const stagePrompt = $derived(
+    stagePhase === null
+      ? ""
+      : stagePhase.kind === "steady"
+        ? `Leave the main where it is. ${stagePhase.secondsLeft}`
+        : stagePhase.kind === "down"
+          ? `Pull the main all the way down now. ${stagePhase.secondsLeft}`
+          : stagePhase.kind === "up"
+            ? `Bring the main back up. ${stagePhase.mute < 3 ? `Next one in ${stagePhase.secondsLeft}` : "Listening"}`
+            : "Reading",
+  );
 
   function saveToneFile(): void {
     const { bytes } = soundcheckWav(48000);
@@ -237,6 +284,21 @@
     <p class="dim">Each part plays alone for a few seconds. Then Etí can say which part is too loud or too quiet. Without it, the band tile says Not sure.</p>
     <Button variant="secondary" onclick={onTeach}>Teach Etí your band</Button>
   </section>
+
+  <section class="panel block">
+    <div class="line">
+      <h2 class="t-card">4. Stage check</h2>
+      <span class="state dim">{stageWord}</span>
+    </div>
+    <p class="dim">Do this in rehearsal, with the band playing a song. It tells you how much of what the seats hear comes straight off the stage, from drums, amps and monitors the main fader cannot reach. You pull the main all the way down three times, for about 3 seconds each. It takes under a minute.</p>
+    {#if stagePhase}
+      <p class="prompt t-card" class:act={stagePhase.kind === "down"} aria-live="assertive">{stagePrompt}</p>
+    {:else if stageResult}
+      <p class="t-body">{stageResult}</p>
+    {/if}
+    {#if stageNote}<Banner tone="warn">{stageNote}</Banner>{/if}
+    <Button variant="secondary" onclick={checkStage} disabled={stagePhase !== null}>{stagePhase ? "Checking" : stageShare === null ? "Start the stage check" : "Check again"}</Button>
+  </section>
 </div>
 
 <ActionBar>
@@ -276,5 +338,8 @@
   .found:last-child { border-bottom: 0; }
   .result { font-weight: 600; }
   .result.flag { color: var(--warn); }
+  .prompt { min-height: 48px; display: flex; align-items: center; }
+  /* The one moment in the check that needs a hand on the desk. */
+  .prompt.act { color: var(--accent); }
   @media (prefers-reduced-motion: reduce) { .barfill { transition: none; } }
 </style>

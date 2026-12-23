@@ -35,3 +35,13 @@ describe("the balance calls Etí makes by default", () => {
     expect(clearCalls(null, "praise")).toBeNull();
   });
 });
+
+describe("the stage check in live advice", () => {
+  it("sends a room too loud to the stage only when the stage check said so", async () => {
+    const { stageDominant } = await import("./advisor");
+    expect(stageDominant(null)).toBe(false);
+    expect(stageDominant({ measuredAt: 0, skipped: false, summary: null })).toBe(false);
+    expect(stageDominant({ measuredAt: 0, skipped: false, summary: null, stage: { paShare: 0.3, measuredAt: 0 } })).toBe(true);
+    expect(stageDominant({ measuredAt: 0, skipped: false, summary: null, stage: { paShare: 0.6, measuredAt: 0 } })).toBe(false);
+  });
+});

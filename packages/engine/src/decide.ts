@@ -21,6 +21,7 @@ import {
   relevance,
 } from "@eti/knowledge";
 import { OPEN_AFTER_SECONDS } from "./program-gate";
+import { measureMove, type MoveMeasure } from "./measure-move";
 
 /**
  * Layer 5, decide. From the problems the bank says are happening, pick the one thing to tell the
@@ -57,6 +58,8 @@ export interface Card {
   doneAt: number | null;
   /** While checking: how long the listening lasts, from the tap, in seconds. Null otherwise. */
   windowSeconds: number | null;
+  /** After the main fader came down: how much of the room's sound came through the PA, measured from the room's fall. */
+  move?: MoveMeasure | null;
 }
 
 export interface DecisionState {
@@ -130,6 +133,11 @@ export interface Decider {
   skip(problemId: string, timeSeconds: number): DecisionState;
   state(): DecisionState;
   reset(): void;
+  /**
+   * The last main fader move measured in the current moment (measure-move.ts), or null. Its verdict tells
+   * the situation whether the loudness comes off the stage, where the main fader cannot reach.
+   */
+  move(): MoveMeasure | null;
 }
 
 /** A move at least this big, or any change of a fader, counts as big for the cool-down. */
@@ -215,6 +223,8 @@ interface InFlight {
   programLost: boolean;
   /** Overall level before the change, to notice the music getting louder or softer. */
   levelBefore: number | null;
+  /** How far the overall level moved within the before window, dB: what the music alone does. */
+  levelSwing: number | null;
 }
 
 export function createDecider(options: DeciderOptions = {}): Decider {
@@ -228,6 +238,8 @@ export function createDecider(options: DeciderOptions = {}): Decider {
   // Each feedback problem's last active time and the input numbers its fixes touch, kept for the no-raise-after-ring rule.
   let rang = new Map<string, { last: number; channels: Set<number> }>();
   let heldSince = new Map<string, number>();
+  // The last readable main fader move, and the moment it was measured in.
+  let lastMove: { measure: MoveMeasure; moment: string | null } | null = null;
   // When the program gate last opened, or null while it is closed.
   let gateOpenedAt: number | null = null;
   // Fixes that did nothing or made it worse, so the next one is tried. Key: problem, cause, fix index.
@@ -265,6 +277,24 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     return reading(metric, frontSince);
   }
 
+  /** Highest less lowest of a metric over the same stretch a before reading uses. */
+  function beforeSwing(metric: string, tapAt: number): number | null {
+    const upFor = tapAt - frontSince;
+    const at = upFor >= TAP_LAG_SECONDS ? tapAt - TAP_LAG_SECONDS : frontSince;
+    const from = upFor >= TAP_LAG_SECONDS ? frontSince : frontSince - READING_SECONDS;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const h of history) {
+      if (h.t < from || h.t > at) continue;
+      const v = h.metrics[metric];
+      if (typeof v === "number" && Number.isFinite(v)) {
+        lo = Math.min(lo, v);
+        hi = Math.max(hi, v);
+      }
+    }
+    return hi >= lo ? hi - lo : null;
+  }
+
   function reading(metric: string, at: number, from = at - READING_SECONDS): number | null {
     const values: number[] = [];
     for (const h of history) {
@@ -293,9 +323,17 @@ export function createDecider(options: DeciderOptions = {}): Decider {
     const levelMoved = !ownLevel && f.levelBefore !== null && levelAfter !== null && Math.abs(levelAfter - f.levelBefore) > LEVEL_MOVE_DB;
     if (f.momentChanged || f.programLost || levelMoved) kind = "unclear";
     const inverse = kind === "worse" ? inverseFix(f.fix) : null;
+    // Measuring the move: the main fader reaches only what goes through the PA, so how far the room fell
+    // against how far the fader came down says how much of the sound comes straight off the stage.
+    let move: MoveMeasure | null = null;
+    if (f.fix.control === "main.fader" && f.fix.action === "down" && f.fix.amount_db !== undefined && !f.momentChanged && !f.programLost && f.levelBefore !== null && levelAfter !== null) {
+      move = measureMove(f.fix.amount_db, f.levelBefore, levelAfter, f.levelSwing ?? 0);
+      lastMove = move.verdict === "unclear" ? lastMove : { measure: move, moment: f.moment };
+    }
     return {
       ...f.card,
       state: kind as CardState,
+      ...(move ? { move } : {}),
       before,
       after,
       undo: inverse ? buildAdvice(f.problem, f.card.advice.causeId, inverse, ctxRef!, 0) : null,
@@ -599,6 +637,7 @@ export function createDecider(options: DeciderOptions = {}): Decider {
         momentChanged: false,
         programLost: false,
         levelBefore: beforeReading("level.dbfs", timeSeconds),
+        levelSwing: beforeSwing("level.dbfs", timeSeconds),
       };
       coolingUntil = Math.max(coolingUntil, timeSeconds + window);
       log.push({ timeSeconds, kind: "done", problemId: card.problemId, text: card.advice.instruction });
@@ -626,7 +665,10 @@ export function createDecider(options: DeciderOptions = {}): Decider {
       return last;
     },
     state: () => last,
+    // A new moment is a new band sound, so what the last move showed no longer holds.
+    move: () => (lastMove && lastMove.moment === knownMoment ? lastMove.measure : null),
     reset() {
+      lastMove = null;
       heldSince = new Map();
       gateOpenedAt = null;
       rang = new Map();
