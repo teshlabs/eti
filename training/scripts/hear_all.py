@@ -337,15 +337,29 @@ def pick(p, y, known):
     return float(p[order][ok[-1]])
 
 
+def ranking(p, y, known):
+    """Average precision: how well the scores put clips with the instrument above clips without it, at every bar."""
+    k = known > 0
+    p, y = p[k], y[k]
+    if y.sum() == 0 or y.sum() == len(y):
+        return None
+    order = np.argsort(-p)
+    hits = y[order]
+    return round(float((np.cumsum(hits) / np.arange(1, len(hits) + 1))[hits > 0].mean()), 3)
+
+
 def measure(p, y, known, t):
     k = known > 0
-    if t is None or k.sum() == 0:
+    if k.sum() == 0:
         return None
+    if t is None:
+        return {"playing": int((y[k] > 0).sum()), "not_playing": int((y[k] == 0).sum()), "passes": False, "ap": ranking(p, y, known)}
     named = p[k] >= t
     on = y[k] > 0
     tp = int((named & on).sum())
     return {"playing": int(on.sum()), "not_playing": int((~on).sum()), "found": round(tp / max(1, on.sum()), 3),
-            "named_when_not": round(int((named & ~on).sum()) / max(1, (~on).sum()), 3), "right_when_named": round(tp / max(1, named.sum()), 3)}
+            "named_when_not": round(int((named & ~on).sum()) / max(1, (~on).sum()), 3), "right_when_named": round(tp / max(1, named.sum()), 3),
+            "passes": True, "ap": ranking(p, y, known)}
 
 
 def irmas_set(zip_path, how, seed, rirs, limit=0):
@@ -409,16 +423,25 @@ def musdb_set(folder, how, seed, rirs):
 
 
 def table(results, title):
-    lines = [f"### {title}", "", "| Instrument | Heard | Before: found / named when not | After: found / named when not | After: right when named |", "| --- | --- | --- | --- | --- |"]
+    lines = [f"### {title}", "",
+             "| Instrument | Heard | Before: found / named when not | After: found / named when not | After: right when named | Ranking before / after |",
+             "| --- | --- | --- | --- | --- | --- |"]
+
+    def cell(m):
+        if not m:
+            return "not asked"
+        if not m.get("passes"):
+            return "does not pass"
+        return f"{m['found']:.0%} / {m['named_when_not']:.0%}"
+
     for c in CLASSES:
         for how in results:
             b, a = results[how]["before"].get(c), results[how]["after"].get(c)
-            if b is None and a is None:
+            if not a or not a.get("playing"):
                 continue
-            fb = f"{b['found']:.0%} / {b['named_when_not']:.0%}" if b else "does not pass"
-            fa = f"{a['found']:.0%} / {a['named_when_not']:.0%}" if a else "does not pass"
-            ra = f"{a['right_when_named']:.0%} of {a['playing']} playing" if a else "-"
-            lines.append(f"| {SAY[c]} | {how} | {fb} | {fa} | {ra} |")
+            ra = f"{a['right_when_named']:.0%} ({a['playing']} playing)" if a.get("passes") else f"- ({a['playing']} playing)"
+            ap = f"{(b or {}).get('ap') or 0:.2f} / {a.get('ap') or 0:.2f}"
+            lines.append(f"| {SAY[c]} | {how} | {cell(b)} | {cell(a)} | {ra} | {ap} |")
     return "\n".join(lines) + "\n"
 
 
@@ -463,9 +486,12 @@ def main(argv=None):
     t_new = {c: pick(vp_new[:, i], vy[:, i], vk[:, i]) for i, c in enumerate(CLASSES)}
     t_old = {c: pick(vp_old[:, i], vy[:, i], vk[:, i]) for i, c in enumerate(CLASSES)}
 
+    keep = {"valid_new": vp_new, "valid_old": vp_old, "valid_y": vy, "valid_known": vk}
     report = {"run": run, "thresholds": t_new, "before_thresholds": t_old, "openmic_test": {}, "irmas": {}, "musdb": {}}
     for how in HOW:
         n, o, y, k = heard_set(ear, test_rows, how, SEEDS["test"] + HOW.index(how) * 100_000)
+        tag = how.replace(" ", "_")
+        keep.update({f"test_{tag}_new": n, f"test_{tag}_old": o, f"test_{tag}_y": y, f"test_{tag}_known": k})
         report["openmic_test"][how] = {"after": {c: measure(n[:, i], y[:, i], k[:, i], t_new[c]) for i, c in enumerate(CLASSES)},
                                        "before": {c: measure(o[:, i], y[:, i], k[:, i], t_old[c]) for i, c in enumerate(CLASSES)}}
         print(f"OpenMIC test, {how}: done", flush=True)
@@ -487,10 +513,13 @@ def main(argv=None):
             report["musdb"][how] = {"after": {c: measure(n[:, i], y[:, i], k[:, i], t_new[c]) for i, c in enumerate(CLASSES)},
                                     "before": {c: measure(o[:, i], y[:, i], k[:, i], t_old[c]) for i, c in enumerate(CLASSES)}}
 
+    # Every score kept, so a bar can be re-chosen or a figure re-checked without training again.
+    np.savez_compressed(os.path.join(args.out, "scores.npz"), **keep)
     with open(os.path.join(args.out, "hear-all.json"), "w") as f:
         json.dump(report, f, indent=1)
     md = ["# Hear everything: the ear retrained on real songs", "", f"Trained {run['minutes']} minutes, {run['steps']} steps.", "",
-          "Found = found when playing. Named when not = share of clips without it that still name it.", ""]
+          "Found = found when playing. Named when not = share of clips without it that still name it.",
+          "Ranking is average precision (1.00 is perfect): how well the scores separate clips with the instrument from clips without it, at any bar.", ""]
     md.append(table(report["openmic_test"], "OpenMIC-2018 test (real songs, never trained or tuned on)"))
     if report["musdb"]:
         md.append(table(report["musdb"], "MUSDB18 previews (real songs; singing, drums and bass from the stems)"))
