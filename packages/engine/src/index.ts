@@ -18,6 +18,8 @@ export { BALANCE_GROUPS, BALANCE_TARGETS, MOMENT_LOUDNESS, SAFETY_CEILING_DB, ba
 export type { BalanceGroup, BalanceRange, LoudnessRange, MomentLoudness } from "./targets";
 export { BALANCE_CONFIDENCE_MIN, BALANCE_FRAME_RATE, BALANCE_WINDOW_SECONDS, createBalanceTracker, emptyTemplates, hasFrameShapes, teachTemplates, type BalanceMethod } from "./balance";
 export type { BalanceReading, BalanceTemplates, BalanceTracker, TaughtInput } from "./balance";
+export { NO_VOICE_RANGE, PART_CONFIDENCE_MIN, PART_GROUP, SPLIT_PARTS, judgeBuiltIn } from "./builtin-balance";
+export type { PartLevel, PartLevels, SplitPart } from "./builtin-balance";
 export { TOLERANCE_DB, ZONES, kickWord, toneView } from "./tone";
 export type { KickWord, ToneView, ZoneDef, ZoneName, ZoneReading, ZoneStatus } from "./tone";
 export { createSituationBuilder, dominantRole } from "./situation";
