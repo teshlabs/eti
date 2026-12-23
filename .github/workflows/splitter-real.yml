@@ -1,0 +1,51 @@
+name: Splitter on real songs
+
+# Checks the light splitter from the splitter-results branch on real songs (MUSDB18 7-second previews,
+# measuring only), whose stems give each part's true level (training/scripts/splitter_real_check.py).
+# Run by a push to the splitter-real-run branch. Results go to splitter-real-results, never to main.
+on:
+  push:
+    branches: ["splitter-real-run"]
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy soundfile onnxruntime
+      - name: The splitter
+        run: |
+          git fetch -q --depth 1 origin splitter-results
+          git show FETCH_HEAD:splitter.onnx > ~/splitter.onnx
+          ls -la ~/splitter.onnx
+      - name: Fetch MUSDB18 previews and ChurchIR
+        run: |
+          mkdir -p ~/musdb ~/rirs/churchir
+          url=$(curl -sSf https://zenodo.org/api/records/3270814 | python -c "import json,sys; f=json.load(sys.stdin)['files']; print(next(x['links']['self'] for x in f if x['key'].endswith('.zip')))")
+          curl -sSfL -o /tmp/musdb7.zip "$url" && unzip -q -o -j /tmp/musdb7.zip "*.stem.mp4" -d ~/musdb
+          curl -sSfL -o /tmp/churchir.zip "https://zenodo.org/records/14901751/files/ChurchIR.zip?download=1" && unzip -q -o /tmp/churchir.zip -d ~/rirs/churchir || echo "::warning::ChurchIR missing; synthetic rooms"
+          ls ~/musdb | wc -l
+      - name: Check
+        run: python training/scripts/splitter_real_check.py ~/splitter.onnx ~/musdb out --rirs ~/rirs
+      - name: Commit the results to the splitter-real-results branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out && cd out && rm -rf _wav
+          git init -q
+          git checkout -q -b splitter-real-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "Splitter on real songs for ${GITHUB_SHA::7}"
+          git push -q -f origin splitter-real-results
