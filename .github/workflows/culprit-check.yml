@@ -1,0 +1,100 @@
+name: Culprit check
+
+# Can Etí tell which part is making the sound harsh or muddy? Songs composed from the open sample
+# libraries (validation and test libraries only), one part's band boosted, played through a PA, a room
+# and a phone; the shipped ear says what plays and the culprit finder's rule is judged against the
+# answer (training/scripts/culprit_check.py). Audio never enters the repository; the report goes to the
+# culprit-results branch. Runs on a push to culprit-check-run.
+on:
+  push:
+    branches: ["culprit-check-run"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  BANKS_KEY: splitter-banks-v1
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy soundfile pyarrow huggingface_hub
+      - id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /mnt/banks
+          key: ${{ env.BANKS_KEY }}
+      - name: Make room on the large disk
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: sudo mkdir -p /mnt/banks /mnt/libs /mnt/hf /mnt/work && sudo chown -R "$USER" /mnt/banks /mnt/libs /mnt/hf /mnt/work
+      # Each library is cloned, turned into banks and deleted before the next, so the disk never holds them all.
+      - name: Build instrument banks from the open libraries
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          cd training
+          python3 - <<'PY' > /mnt/work/libs.txt
+          import sys; sys.path.insert(0, "scripts"); sys.path.insert(0, ".")
+          import build_banks as b
+          for lib, folder, lic, origin, rules in b.CATALOGUE:
+              print(lib, folder, origin)
+          PY
+          while read lib folder origin; do
+            git clone -q --depth 1 "$origin" "/mnt/libs/$folder" || { echo "::warning::$origin could not be cloned"; continue; }
+            python3 scripts/build_banks.py /mnt/libs /mnt/hf /mnt/banks --only "$lib" --workers 4 || echo "::warning::$lib did not build"
+            rm -rf "/mnt/libs/$folder"
+          done < /mnt/work/libs.txt
+      - name: NSynth and LibriSpeech
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python3 training/scripts/fetch_hf.py /mnt/hf || echo "::warning::Hugging Face files could not be fetched"
+          python3 training/scripts/build_banks.py /mnt/libs /mnt/hf /mnt/banks --only nsynth || true
+          python3 training/scripts/build_banks.py /mnt/libs /mnt/hf /mnt/banks --only librispeech || true
+      - name: Real singing from VocalSet
+        if: steps.cache.outputs.cache-hit != 'true'
+        timeout-minutes: 60
+        continue-on-error: true
+        run: python3 training/scripts/fetch_singing.py /mnt/work/vocalset /mnt/banks --per-singer 40 || echo "::warning::VocalSet could not be used"
+      - name: Real singing from FSD50K (CC0 and CC BY clips)
+        if: steps.cache.outputs.cache-hit != 'true'
+        timeout-minutes: 60
+        continue-on-error: true
+        run: |
+          python3 training/scripts/fetch_sources.py /mnt/work/fsd --entries lead-vocal,choir --per-entry 120 --min-seconds 4 || echo "::warning::FSD50K could not be fetched"
+          python3 training/scripts/build_clip_banks.py /mnt/banks --fsd /mnt/work/fsd || echo "::warning::FSD50K banks did not build"
+      - name: What the banks hold
+        run: python3 -c "import json,collections; r=json.load(open('/mnt/banks/banks.json')); c=collections.Counter(b['entry'] for b in r['banks'].values()); print(len(r['banks']), 'banks'); print(dict(sorted(c.items())))"
+      - uses: actions/cache/save@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: /mnt/banks
+          key: ${{ env.BANKS_KEY }}
+      - run: pip install onnxruntime
+      - name: The ear the app ships
+        run: |
+          git fetch -q --depth 1 origin hear-everything
+          git show FETCH_HEAD:apps/web/public/models/whole-ear.onnx > ~/whole-ear.onnx
+          git show FETCH_HEAD:apps/web/public/models/whole-ear.json > ~/whole-ear.json
+      - name: Play the songs and judge the finder
+        run: |
+          set -a; . .github/culprit-check.env; set +a
+          python3 training/scripts/culprit_check.py /mnt/banks culprit-out --ear ~/whole-ear.onnx --ear-json ~/whole-ear.json --songs "$SONGS" --workers 4
+      - name: Commit the results to the culprit-results branch
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [ -d culprit-out ] || exit 0
+          mkdir -p /tmp/res && cp -r culprit-out/* /tmp/res/
+          cd /tmp/res
+          git init -q -b culprit-results
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Culprit check results from ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" culprit-results
