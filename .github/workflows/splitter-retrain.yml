@@ -1,0 +1,52 @@
+name: Light splitter, train again
+
+# Trains the light splitter again on the scenes an earlier "Light splitter" run already rendered
+# (its artifacts, named by run id in .github/splitter-retrain.env), so a lost model does not cost the hour
+# of rendering. Keeps the PyTorch weights and the validation readings beside the phone model.
+# Run by a push to splitter-retrain-run. Results go to splitter-results, never to main.
+on:
+  push:
+    branches: ["splitter-retrain-run"]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Settings
+        run: cat .github/splitter-retrain.env >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # librosa builds the mel filters the phone model carries; the first run failed at export without it.
+      - run: pip install numpy scipy onnx onnxruntime librosa torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: sudo mkdir -p /mnt/scenes && sudo chown -R "$USER" /mnt/scenes
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: scenes-*
+          path: /mnt/scenes
+          merge-multiple: true
+          run-id: ${{ env.SCENES_RUN }}
+          github-token: ${{ github.token }}
+      - name: Train and measure
+        run: python3 training/scripts/train_splitter.py /mnt/scenes splitter-out --steps 60000 --minutes "$MINUTES" --threads 4
+      - name: Commit the results to the splitter-results branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p splitter-out && cd splitter-out
+          echo "${GITHUB_SHA} scenes from run ${SCENES_RUN}" > commit.txt
+          git init -q
+          git checkout -q -b splitter-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "Light splitter for ${GITHUB_SHA::7}, scenes from run ${SCENES_RUN}"
+          git push -q -f origin splitter-results

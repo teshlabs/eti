@@ -192,6 +192,10 @@ def main():
             break
     model.load_state_dict(best_state)
     torch.save(model.state_dict(), os.path.join(args.out, "splitter.pt"))
+    # The validation readings at the kept checkpoint, so how sure a call must be can be chosen on them
+    # afterwards without touching the test halls.
+    est_va, _, _ = predict(model, xva, tva)
+    np.savez(os.path.join(args.out, "val-levels.npz"), est=est_va, truth=S.true_levels(tva), play=play_va)
     del xtr
     xte, tte, ite = load(args.scenes, "test")
     report = {"width": width, "weights": int(sum(p.numel() for p in model.parameters())), "steps_run": history[-1]["step"], "history": history[-5:]}
