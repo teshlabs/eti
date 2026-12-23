@@ -25,7 +25,7 @@ export interface LearnTopic {
 
 /** Which problem explains a meter row in each state. Rows that cannot be judged have none. */
 const ROW_PROBLEMS: Record<string, Partial<Record<RowState, string>>> = {
-  subs: { "Too loud": "sub-too-heavy", "Too quiet": "sub-too-light" },
+  subs: { "Too loud": "low-end-too-heavy", "Too quiet": "low-end-too-light" },
   kick: { "Too quiet": "kick-buried" },
 };
 

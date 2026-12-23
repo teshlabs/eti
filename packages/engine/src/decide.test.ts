@@ -36,7 +36,7 @@ describe("deciding what to say", () => {
     expect(run(d, 0, 6, () => heavySub()).cards).toHaveLength(0);
     const state = run(d, 6, 6, () => heavySub());
     expect(state.status).toBe("advice");
-    expect(state.cards[0]?.problemId).toBe("sub-too-heavy");
+    expect(state.cards[0]?.problemId).toBe("low-end-too-heavy");
     expect(state.cards[0]?.advice.instruction).toBe("Reduce the sub a little.");
   });
 
@@ -119,7 +119,7 @@ describe("deciding what to say", () => {
   it("stays quiet about a problem the volunteer skipped", () => {
     const d = createDecider();
     run(d, 0, 12, () => heavySub());
-    d.skip("sub-too-heavy", 12);
+    d.skip("low-end-too-heavy", 12);
     expect(run(d, 12, 60, () => heavySub()).cards).toEqual([]);
   });
 });
@@ -129,7 +129,7 @@ describe("before and after", () => {
     const d = createDecider();
     run(d, 0, 12, () => heavySub(6));
     d.didIt(12);
-    // Listening window for sub-too-heavy is 15 s.
+    // Listening window for low-end-too-heavy is 15 s.
     const state = run(d, 12, 20, (t) => sit({ "zone.boom.dev_db": metric(t) }));
     return { d, state };
   }
@@ -156,7 +156,10 @@ describe("before and after", () => {
     expect(state.cards[0]?.state).toBe("no-change");
     const next = run(d, 45, 20, () => heavySub(6));
     const card = next.cards.find((c) => c.state === "todo");
-    expect(card?.advice.fix.control).toBe("main.geq");
+    // The low end's fixes go subs, then the bass guitar's fader, then the kick, then low cuts. This desk
+    // has no bass guitar channel, so after the subs comes the kit.
+    expect(card?.advice.fix.control).toBe("channel.fader");
+    expect(card?.advice.fix.channel_of).toBe("kit");
   });
 
   it("calls it Worse when it moved the wrong way and offers the move back", () => {
@@ -166,7 +169,7 @@ describe("before and after", () => {
     expect(card.undo?.fix.action).toBe("up");
     expect(card.undo?.instruction).toMatch(/up|Lift/i);
     const after = d.undone(40);
-    expect(after.cards.find((c) => c.problemId === "sub-too-heavy")?.state).toBe("undone");
+    expect(after.cards.find((c) => c.problemId === "low-end-too-heavy")?.state).toBe("undone");
   });
 
   it("does not say Helped when it could not measure", () => {
@@ -185,7 +188,7 @@ describe("the before reading", () => {
     const d = createDecider();
     // Too heavy at 8 from the start; the volunteer turns the sub down at 25 (still above the line, so the card stays) and taps at 30.
     run(d, 0, 30, (t) => heavySub(t < 25 ? 8 : 5));
-    expect(d.state().cards[0]?.problemId).toBe("sub-too-heavy");
+    expect(d.state().cards[0]?.problemId).toBe("low-end-too-heavy");
     d.didIt(30);
     const state = run(d, 30, 20, () => heavySub(5));
     const card = state.cards[0]!;
@@ -197,7 +200,7 @@ describe("the before reading", () => {
     const d = createDecider();
     // The card reaches the front at 8. The volunteer changes the sub at 12 (still above the line) and taps at 16.
     run(d, 0, 16, (t) => heavySub(t < 12 ? 8 : 5));
-    expect(d.state().cards[0]?.problemId).toBe("sub-too-heavy");
+    expect(d.state().cards[0]?.problemId).toBe("low-end-too-heavy");
     d.didIt(16);
     expect(d.state().cards[0]?.before).toBeCloseTo(8, 0);
   });
@@ -295,7 +298,7 @@ describe("feedback while a fix is being checked", () => {
     const s = d.didIt(15);
     expect(s.cards[0]?.problemId).toBe("feedback-active");
     expect(s.cards[0]?.state).toBe("checking");
-    expect(s.cards.find((c) => c.problemId === "sub-too-heavy")?.state).toBe("unclear");
+    expect(s.cards.find((c) => c.problemId === "low-end-too-heavy")?.state).toBe("unclear");
     // Not tried: after the ring is dealt with, the same sub fix is offered again.
     const later = run(d, 15, 60, () => heavySub(6));
     expect(later.cards.find((c) => c.state === "todo")?.advice.fix.control).toBe("sub.level");
@@ -323,7 +326,7 @@ describe("while the phone is clipping", () => {
     const d = createDecider();
     const state = run(d, 0, 20, () => sit({ "zone.boom.dev_db": 8 }, { "level.clipping": true }), clip);
     // Only the distortion advice itself comes through; the heavy sub reading is not trusted.
-    expect(state.cards.map((c) => c.problemId)).not.toContain("sub-too-heavy");
+    expect(state.cards.map((c) => c.problemId)).not.toContain("low-end-too-heavy");
   });
 
   it("stays off for everything when something else is wrong with the listening too", () => {
@@ -336,15 +339,20 @@ describe("while the phone is clipping", () => {
 
 describe("fixes that did not help", () => {
   /** Two fixes for a heavy sub, both tried and neither moved the reading. Returns the time after the second check. */
+  /** Every fix in the low end's list is tried in turn and none helps. Returns the time after the last check. */
   function bothFail(d: Decider, moment: Situation["moment"] = "speaking"): number {
     const heavy = () => sit({ "zone.boom.dev_db": 6 }, {}, { moment });
-    run(d, 0, 12, heavy);
-    d.didIt(12);
-    run(d, 12, 20, heavy);
-    run(d, 32, 15, heavy);
-    d.didIt(47);
-    run(d, 47, 20, heavy);
-    return 67;
+    let t = 0;
+    let state = run(d, t, 12, heavy);
+    t += 12;
+    for (let i = 0; i < 12 && state.cards.some((c) => c.state === "todo"); i++) {
+      d.didIt(t);
+      run(d, t, 20, heavy);
+      t += 20;
+      state = run(d, t, 15, heavy);
+      t += 15;
+    }
+    return t;
   }
 
   it("are not offered again straight away, and nothing is left to offer", () => {
@@ -423,7 +431,7 @@ describe("what comes first", () => {
   it("ranks by what matters in the moment: a harsh voice outranks a heavy sub while speaking", () => {
     const state = run(createDecider(), 0, 12, () => sit({ ...harsh, ...sub }, { }, { moment: "speaking", instruments: { speech: true } }));
     const todo = state.cards.filter((c) => c.state === "todo").map((c) => c.problemId);
-    expect(todo.indexOf("harsh-upper-mids")).toBeLessThan(todo.indexOf("sub-too-heavy"));
+    expect(todo.indexOf("harsh-upper-mids")).toBeLessThan(todo.indexOf("low-end-too-heavy"));
   });
 
   it("scores the same problem differently in different moments", () => {
@@ -435,13 +443,13 @@ describe("what comes first", () => {
     const d = createDecider();
     // The sub is alone first and takes the front.
     const first = run(d, 0, 12, () => sit(sub, {}, { moment: "speaking" }));
-    expect(first.cards[0]?.problemId).toBe("sub-too-heavy");
+    expect(first.cards[0]?.problemId).toBe("low-end-too-heavy");
     const subScore = first.cards[0]!.score;
     // A harsh voice arrives. It may outscore the sub, but only by less than 25%, so the sub stays.
     const next = run(d, 12, 12, () => sit({ ...sub, ...harsh }, {}, { moment: "speaking", instruments: { speech: true } }));
     const harshCard = next.cards.find((c) => c.problemId === "harsh-upper-mids")!;
     const ratio = harshCard.score / subScore;
-    if (ratio < 1.25) expect(next.cards[0]?.problemId).toBe("sub-too-heavy");
+    if (ratio < 1.25) expect(next.cards[0]?.problemId).toBe("low-end-too-heavy");
     else expect(next.cards[0]?.problemId).toBe("harsh-upper-mids");
     expect(ratio).toBeGreaterThan(0);
   });
@@ -535,7 +543,7 @@ describe("combinations that keep advice from contradicting itself", () => {
     const d = createDecider();
     // Too quiet and boomy together: raising the main would lift the boom, so only the boom is raised.
     const state = run(d, 0, 14, () => sit({ "zone.boom.dev_db": 6 }, quiet));
-    expect(state.cards[0]?.problemId).toBe("sub-too-heavy");
+    expect(state.cards[0]?.problemId).toBe("low-end-too-heavy");
     expect(state.cards.some((c) => c.problemId === "too-quiet-for-moment")).toBe(false);
     // Once the low end is fine, the quiet room is raised.
     const later = run(d, 14, 14, () => sit({ "zone.boom.dev_db": 0 }, quiet));
@@ -600,7 +608,7 @@ describe("while nothing is playing", () => {
     // The gate closes for a second, then opens with the same sound. The seven seconds do not count.
     run(d, 7, 1, () => sit({ "zone.boom.dev_db": 6 }, {}, idle));
     expect(run(d, 8, 4, () => heavySub()).cards).toEqual([]);
-    expect(run(d, 12, 12, () => heavySub()).cards[0]?.problemId).toBe("sub-too-heavy");
+    expect(run(d, 12, 12, () => heavySub()).cards[0]?.problemId).toBe("low-end-too-heavy");
   });
 
   it("calls a check Couldn't tell, and does not count the fix as tried, when the room goes quiet during it", () => {
@@ -608,9 +616,9 @@ describe("while nothing is playing", () => {
     run(d, 0, 12, () => heavySub());
     d.didIt(12);
     const state = run(d, 12, 12, () => sit({ "zone.boom.dev_db": 0 }, {}, idle));
-    expect(state.cards.find((c) => c.problemId === "sub-too-heavy")?.state).toBe("unclear");
+    expect(state.cards.find((c) => c.problemId === "low-end-too-heavy")?.state).toBe("unclear");
     // Played again, the same fix is offered, not skipped as one that failed.
-    expect(run(d, 24, 20, () => heavySub()).cards.find((c) => c.state === "todo")?.problemId).toBe("sub-too-heavy");
+    expect(run(d, 24, 20, () => heavySub()).cards.find((c) => c.state === "todo")?.problemId).toBe("low-end-too-heavy");
   });
 });
 

@@ -1,8 +1,10 @@
-id: sub-too-light
-name: Subwoofers are too light
+id: low-end-too-light
+name: Too little low end
 family: low-end
 status: draft-needs-daniel-review
 measurable: true
+# The same whole-room view as low-end-too-heavy, the other way. The fixes go in the same order:
+# subs first, then the bass guitar, then the kick.
 detect:
   all:
     - { metric: zone.boom.dev_db, lt: -5 }
@@ -15,11 +17,13 @@ severity:
     - { moment: [praise] }
 causes:
   - id: sub-level-low
-    label: The sub is turned down or off
+    label: The low end is turned down too far
 fixes:
   sub-level-low:
     - { control: sub.level, action: up, amount_db: 3 }
     - { control: physical.speaker, action: check, hint: "Check that the sub is switched on and plugged in." }
+    - { control: channel.fader, channel_of: bass, action: up, amount_db: 2 }
+    - { control: channel.fader, channel_of: kit, action: up, amount_db: 2 }
 avoid:
   - { control: sub.level, action: down }
 verify:
@@ -27,8 +31,8 @@ verify:
   expect: rise
   by: 2
 words:
-  symptom: "The bass feels thin"
+  symptom: "The low end feels thin"
   why: "There is little deep bass, so the music lacks weight."
   means: "The low end is quieter than it should be for this music. Drums and bass sound small."
   matters: "Praise needs a solid base to feel full. Without it the room feels flat and people join in less."
-  careful: "Bring the sub up slowly. Stop when the weight is there but the words stay clear."
+  careful: "Bring it up slowly. Stop when the weight is there but the words stay clear."

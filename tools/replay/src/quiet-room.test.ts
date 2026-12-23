@@ -60,7 +60,7 @@ describe("a silent room, five minutes", () => {
   it("is a real trap: judged as music, the same room gets fix cards", () => {
     const old = runChain({ signal, ...quietScript, gated: false });
     // The cards the volunteer would have been given: the sub reads heavy because mic self-noise falls 6 dB an octave, and a 50 Hz hum reads as a buzz.
-    expect(old.cards.map((c) => c.problemId)).toContain("sub-too-heavy");
+    expect(old.cards.map((c) => c.problemId)).toContain("low-end-too-heavy");
     expect(old.cards.length).toBeGreaterThan(0);
   }, 120_000);
 

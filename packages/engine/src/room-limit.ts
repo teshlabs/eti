@@ -40,7 +40,7 @@ const SAME_BAND_RATIO = 2 ** (1 / 3);
 const ECHO_PROBLEMS = ["too-much-echo-for-speech", "pastor-speech-unclear", "choir-unclear", "room-ringing-after-notes"];
 /** These name the room as the cause on their own, so they count even when no room check was done. */
 const ECHO_ROOM_NAMED = ["too-much-echo-for-speech", "room-ringing-after-notes"];
-const BASS_PROBLEMS = ["boomy-room-mode", "lowmid-buildup", "sub-too-heavy", "kick-bass-fight"];
+const BASS_PROBLEMS = ["boomy-room-mode", "lowmid-buildup", "low-end-too-heavy"];
 
 /** A problem counts for a service when it was held a minute or more, or for a tenth of the service. */
 function held(service: ServiceProblems, ids: string[]): boolean {

@@ -57,7 +57,7 @@ describe("advisor on the phone", () => {
     const state = run();
     expect(state.status).toBe("advice");
     const card = state.cards[0];
-    expect(card?.problemId).toBe("sub-too-heavy");
+    expect(card?.problemId).toBe("low-end-too-heavy");
     expect(card?.advice.instruction).toMatch(/sub/i);
     expect(card?.advice.instruction.length).toBeLessThanOrEqual(170);
   });
@@ -148,7 +148,7 @@ describe("advisor in a quiet room", () => {
     // The same low end, with a service playing over it.
     for (let t = 60; t < 90; t++) state = advisor.update({ frame: frame(t, 12), moment: speech, instruments: SPEAKERS, offsetDb: 100, doseFraction: 0, room: null, mixer });
     expect(advisor.program().programPresent).toBe(true);
-    expect(state.cards[0]?.problemId).toBe("sub-too-heavy");
+    expect(state.cards[0]?.problemId).toBe("low-end-too-heavy");
   });
 
   it("calls thumps with no voice a handled phone", () => {

@@ -44,7 +44,7 @@ describe("the problem bank", () => {
   it("names every entry in the catalogue of docs/problem-bank.md", () => {
     const wanted = [
       "feedback-active", "feedback-building", "monitor-feedback", "room-ringing-after-notes",
-      "sub-too-heavy", "sub-too-light", "boomy-room-mode", "kick-bass-fight", "kick-buried", "bass-guitar-too-loud", "low-end-rumble", "wind-or-pop-on-mic",
+      "low-end-too-heavy", "low-end-too-light", "boomy-room-mode", "kick-buried", "low-end-rumble", "wind-or-pop-on-mic",
       "lowmid-buildup", "boxy-mids", "harsh-upper-mids", "too-bright-hissy", "dull-lacking-air", "thin-overall", "nasal-vocal",
       "lead-vocal-buried", "lead-vocal-too-loud", "backing-overpowering-lead", "choir-unclear", "pastor-speech-unclear", "pastor-level-swings", "sibilance", "plosives", "voice-distorting",
       "instrument-dominating", "keys-covering-vocals", "drums-dominating", "talking-drum-too-loud", "talking-drum-too-soft", "guitar-or-violin-lost", "organ-swamping",
@@ -76,7 +76,7 @@ describe("the problem bank", () => {
 });
 
 describe("the validator", () => {
-  const good = (): Problem => structuredClone(getProblem("sub-too-heavy") as Problem);
+  const good = (): Problem => structuredClone(getProblem("low-end-too-heavy") as Problem);
   it("accepts a bank entry", () => expect(validateProblem(good())).toEqual([]));
   it("catches an unknown metric, a missing fallback cause and a raising feedback fix", () => {
     const a = good();
@@ -123,7 +123,7 @@ describe("the validator", () => {
 });
 
 describe("evaluating what was measured", () => {
-  const sub = getProblem("sub-too-heavy") as Problem;
+  const sub = getProblem("low-end-too-heavy") as Problem;
   const s = (metrics: Situation["metrics"], extra: Partial<Situation> = {}): Situation => ({ ...empty, metrics, ...extra });
 
   it("fires on a measured excess and waits out the persistence time", () => {
@@ -288,7 +288,7 @@ describe("the sentence builder", () => {
     });
     it("the sub's level is where the volunteer said it is fed from", () => {
       const sub = { control: "sub.level" as const, action: "down" as const, amount_db: 3 };
-      const problem = getProblem("sub-too-heavy") as Problem;
+      const problem = getProblem("low-end-too-heavy") as Problem;
       const base = ctxFor("behringer-xr18");
       expect(buildAdvice(problem, "sub-level", sub, { ...base, subFeed: { kind: "bus", send: "bus6" } }).where).toBe("Bus 6 (Sub): the fader.");
       expect(buildAdvice(problem, "sub-level", sub, { ...base, subFeed: { kind: "own-knob" } }).where).toBe("The level knob on the sub itself.");
@@ -296,7 +296,7 @@ describe("the sentence builder", () => {
       expect(buildAdvice(problem, "sub-level", sub, base).where).not.toMatch(/send or bus/);
     });
     it("a sub run from the main output has no level of its own, so the next fix is used", () => {
-      const problem = getProblem("sub-too-heavy") as Problem;
+      const problem = getProblem("low-end-too-heavy") as Problem;
       const ctx = { ...ctxFor("behringer-xr18"), subFeed: { kind: "main" as const } };
       expect(checkFix({ control: "sub.level", action: "down", amount_db: 3 }, ctx).available).toBe(false);
       const fixes = problem.fixes["sub-level"] as NonNullable<Problem["fixes"][string]>;
@@ -365,8 +365,8 @@ describe("the combination validator", () => {
     for (const c of COMBINATIONS) expect(validateCombination(c, ids), c.id).toEqual([]);
   });
   it("checks the any-of and after-a-ring rules", () => {
-    expect(validateCombination({ id: "x", kind: "suppress", note: "n", when_any_active: ["sub-too-heavy"], suppress: ["too-quiet-for-moment"] }, ids)).toEqual([]);
-    expect(validateCombination({ id: "x", kind: "suppress", note: "n", when_active: ["sub-too-heavy"], when_any_active: ["sub-too-heavy"], suppress: ["too-quiet-for-moment"] }, ids).join()).toMatch(/not both/);
+    expect(validateCombination({ id: "x", kind: "suppress", note: "n", when_any_active: ["low-end-too-heavy"], suppress: ["too-quiet-for-moment"] }, ids)).toEqual([]);
+    expect(validateCombination({ id: "x", kind: "suppress", note: "n", when_active: ["low-end-too-heavy"], when_any_active: ["low-end-too-heavy"], suppress: ["too-quiet-for-moment"] }, ids).join()).toMatch(/not both/);
     expect(validateCombination({ id: "x", kind: "no_raise_after_ring", note: "n", after_clears: ["feedback-active"], for_s: 30 }, ids)).toEqual([]);
     expect(validateCombination({ id: "x", kind: "no_raise_after_ring", note: "n", after_clears: ["feedback-active"], for_s: 0 }, ids).join()).toMatch(/for_s/);
     expect(validateCombination({ id: "x", kind: "no_raise_after_ring", note: "n", after_clears: ["nonsense"], for_s: 30 }, ids).join()).toMatch(/not a problem/);

@@ -21,13 +21,14 @@ describe("evaluation situations", () => {
     }
   });
 
+  // e31 now follows his later order for the low end (trained-ear plan, 23 Dec): subs first.
   it("holds Daniel's four decisions from answers.md item 10, with their source, and the engine agrees with each", () => {
-    const decided = { e19: ["choir-unclear", "channel.eq", "cut"], e31: ["bass-guitar-too-loud", "channel.fader", "down"], e43: ["monitor-feedback", "channel.monitor_send", "down"], e56: ["ear-exposure-high", "main.fader", "down"] } as const;
+    const decided = { e19: ["choir-unclear", "channel.eq", "cut"], e31: ["low-end-too-heavy", "sub.level", "down"], e43: ["monitor-feedback", "channel.monitor_send", "down"], e56: ["ear-exposure-high", "main.fader", "down"] } as const;
     for (const [id, [problem, control, action]] of Object.entries(decided)) {
       const s = situations.find((x) => x.id === id)!;
       expect(s.expected, id).toEqual({ problem, control, action });
       expect(s.daniel, id).toEqual(s.expected);
-      expect(s.source, id).toBe("answers.md item 10");
+      expect(s.source, id).toMatch(/answers\.md item 10/);
       const got = runSituation(s).answer;
       expect([got?.problem, got?.control, got?.action], id).toEqual([problem, control, action]);
     }
@@ -95,16 +96,16 @@ describe("scoring the reasoner", () => {
     const { askBrain, brainRequestFor } = await import("./eval-brain");
     const s = situations.find((x) => x.id === "e02") as EvalSituation;
     const request = brainRequestFor(s, "device-0123456789abcdef") as { active: Array<{ problem: string }>; mixer: { channels: Array<Record<string, unknown>> } };
-    expect(request.active.map((a) => a.problem)).toContain("sub-too-heavy");
+    expect(request.active.map((a) => a.problem)).toContain("low-end-too-heavy");
     // Only a number and a role go, never a name.
     expect(Object.keys(request.mixer.channels[0] ?? {}).sort()).toEqual(["n", "role"]);
     const seen: string[] = [];
     const outcome = await askBrain(s, "https://brain.test/", async (url) => {
       seen.push(url);
-      return { ok: true, status: 200, json: async () => ({ recommendations: [{ problem: "sub-too-heavy", control: "sub.level", action: "down", amountDb: 3, instruction: "x" }] }) };
+      return { ok: true, status: 200, json: async () => ({ recommendations: [{ problem: "low-end-too-heavy", control: "sub.level", action: "down", amountDb: 3, instruction: "x" }] }) };
     });
     expect(seen).toEqual(["https://brain.test/advise"]);
-    expect(outcome.answer?.problem).toBe("sub-too-heavy");
+    expect(outcome.answer?.problem).toBe("low-end-too-heavy");
     const refused = await askBrain(s, "https://brain.test", async () => ({ ok: false, status: 429, json: async () => ({}) }));
     expect(refused.answer).toBeNull();
   });
