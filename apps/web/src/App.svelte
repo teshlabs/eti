@@ -39,6 +39,7 @@
     roomLimitAdvice,
     ROOM_LIMIT_WINDOW,
     type AnalysisFrame,
+    type BalanceReading,
     type InstrumentState,
     type MomentState,
     type ServiceLog,
@@ -66,6 +67,7 @@
   import { createSteadyHearing, type InstrumentFrame, type Moment } from "@eti/ml";
   import { steadyHearingOn } from "./lib/steady-switch";
   import { startRecognition, type Recognition, type RecognitionStatus } from "./lib/recognition";
+  import { builtInBalance, momentFrom, splitterSwitchOn, startSplitter, type Splitter } from "./lib/splitter";
   import type { CalibrationRecord } from "./lib/calibration";
   import { openDb } from "./lib/db";
   import Setup from "./Setup.svelte";
@@ -490,6 +492,9 @@
   const steadyHearing = createSteadyHearing();
   const steadyOn = steadyHearingOn(typeof localStorage === "undefined" ? null : localStorage);
   let stopRecognition: Array<() => void> = [];
+  // The light splitter, only when its switch is on (lib/splitter.ts); its balance is used when no band was taught.
+  let splitter: Splitter | null = null;
+  let builtIn = $state<BalanceReading | null>(null);
 
   // The service so far, kept outside the Live screen so a restart of the screen or the engine does not lose it.
   let serviceLog = $state.raw<ServiceLog | null>(null);
@@ -581,6 +586,25 @@
         shownFrame = steadyOn ? steadyHearing.update(summary.instrumentFrame) : summary.instrumentFrame;
       }),
     ];
+    if (splitterSwitchOn(localStorage)) void startSplitterFor(live);
+  }
+
+  async function startSplitterFor(live: LiveCapture): Promise<void> {
+    builtIn = null;
+    try {
+      splitter = await startSplitter(live);
+    } catch {
+      return;
+    }
+    const running = splitter;
+    stopRecognition.push(
+      running.onReading(() => {
+        const readings = running.readings();
+        // A moment the volunteer picked or the recogniser confirmed leads; else the splitter's own, when it is sure.
+        const settled = momentState?.status === "confirmed" || momentState?.status === "manual" ? momentState.moment : null;
+        builtIn = builtInBalance(readings, settled ?? momentFrom(readings));
+      }),
+    );
   }
 
   function stopListening(): void {
@@ -590,6 +614,9 @@
     stopRecognition = [];
     recognition?.stop();
     recognition = null;
+    splitter?.stop();
+    splitter = null;
+    builtIn = null;
   }
 
   function pickMoment(moment: Moment): void {
@@ -1080,6 +1107,7 @@
         balance={current?.balance ?? null}
         {balanceAdvice}
         {balanceMethod}
+        {builtIn}
         onBalanceLearned={(templates) => current && commit({ ...current, balance: templates })}
         onWrong={(entry) => void keepWrong(entry)}
         microphone={microphoneLine(report)}

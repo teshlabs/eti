@@ -24,7 +24,7 @@
   import { createMotionWindow, watchMotion } from "./lib/motion";
   import Readings from "./Readings.svelte";
   import Learn from "./Learn.svelte";
-  import { clarityAdvice, createClarityTracker, type BalanceMethod, type BalanceTemplates, type ClarityReading } from "@eti/engine";
+  import { clarityAdvice, createClarityTracker, type BalanceMethod, type BalanceReading, type BalanceTemplates, type ClarityReading } from "@eti/engine";
   import { createAdvisor } from "./lib/advisor";
   import { fixHeadline, fixViews } from "./lib/fixes";
   import { learnFromCard, learnFromNoKnob, learnFromRow, type LearnTopic } from "./lib/learn";
@@ -49,6 +49,7 @@
     balance = null,
     balanceAdvice = false,
     balanceMethod = "fine",
+    builtIn = null,
     onBalanceLearned,
     showNumbers,
     onShowNumbers,
@@ -88,6 +89,8 @@
     balance?: BalanceTemplates | null;
     balanceAdvice?: boolean;
     balanceMethod?: BalanceMethod;
+    /** Balance with nothing taught, from the light splitter when its switch is on. */
+    builtIn?: BalanceReading | null;
     onBalanceLearned?: (templates: BalanceTemplates) => void;
     /** One switch for the whole phone; numbers stay behind it. */
     showNumbers: boolean;
@@ -179,7 +182,7 @@
       shownDose = dose;
     }
     // The advisor goes first: its gate feeds the ambient floor that the words measure reads.
-    decision = advisor.update({ frame, moment, instruments, heard: heardFrame?.heard ?? null, offsetDb, doseFraction: dose, room, mixer, mainWord, balance, balanceAdvice, balanceMethod });
+    decision = advisor.update({ frame, moment, instruments, heard: heardFrame?.heard ?? null, offsetDb, doseFraction: dose, room, mixer, mainWord, balance, balanceAdvice, balanceMethod, builtIn });
     programPresent = advisor.program().programPresent;
     if (preview) {
       decision = preview.decision;
