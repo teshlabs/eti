@@ -43,16 +43,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 from eti_training import augment, church_path  # noqa: E402
+import solo_mix as sm  # noqa: E402
 
 RATE = 32000
 CLIP = 10 * RATE
 CLASSES = ["accordion", "banjo", "bass", "cello", "clarinet", "cymbals", "drums", "flute", "guitar", "mallet_percussion", "mandolin",
-           "organ", "piano", "saxophone", "synthesizer", "trombone", "trumpet", "ukulele", "violin", "voice"]
+           "organ", "piano", "saxophone", "synthesizer", "trombone", "trumpet", "ukulele", "violin", "voice", "talking_drum"]
+# OpenMIC asks about the first 20. A talking drum is taken as absent from its songs (Free Music Archive
+# songs, where one is rare); the ear learns it from solo recordings mixed into those songs.
+OPENMIC = 20
 # What each OpenMIC class is called to a volunteer. Synthesizer is the nearest label OpenMIC has to a pad.
 SAY = {"voice": "singing", "piano": "piano", "synthesizer": "synth or pad", "organ": "organ", "guitar": "guitar", "bass": "bass guitar",
        "drums": "drums", "cymbals": "cymbals", "saxophone": "saxophone", "trumpet": "trumpet", "trombone": "trombone", "flute": "flute",
        "clarinet": "clarinet", "violin": "violin", "cello": "cello", "accordion": "accordion", "banjo": "banjo", "mandolin": "mandolin",
-       "ukulele": "ukulele", "mallet_percussion": "mallets"}
+       "ukulele": "ukulele", "mallet_percussion": "mallets", "talking_drum": "talking drum"}
 # The unchanged ear's AudioSet classes read as each instrument, by their names in AudioSet's ontology.
 AUDIOSET = {"voice": ["Singing", "Choir", "Male singing", "Female singing", "Child singing", "Synthetic singing", "Rapping", "Humming", "Yodeling", "Chant"],
             "piano": ["Piano", "Electric piano"], "synthesizer": ["Synthesizer", "Sampler"], "organ": ["Organ", "Electronic organ", "Hammond organ"],
@@ -61,7 +65,7 @@ AUDIOSET = {"voice": ["Singing", "Choir", "Male singing", "Female singing", "Chi
             "cymbals": ["Cymbal", "Hi-hat", "Crash cymbal"], "saxophone": ["Saxophone", "Alto saxophone", "Soprano saxophone"], "trumpet": ["Trumpet"],
             "trombone": ["Trombone"], "flute": ["Flute"], "clarinet": ["Clarinet"], "violin": ["Violin, fiddle", "Pizzicato"], "cello": ["Cello"],
             "accordion": ["Accordion"], "banjo": ["Banjo"], "mandolin": ["Mandolin"], "ukulele": ["Ukulele"],
-            "mallet_percussion": ["Mallet percussion", "Marimba, xylophone", "Glockenspiel", "Vibraphone", "Steelpan"]}
+            "mallet_percussion": ["Mallet percussion", "Marimba, xylophone", "Glockenspiel", "Vibraphone", "Steelpan"], "talking_drum": []}
 PRECISION = 0.85
 MIN_RIGHT = 10
 HOW = ["as recorded", "phone speaker", "church"]
@@ -123,7 +127,9 @@ def openmic_rows(path):
     out = []
     for batch in pq.ParquetFile(path).iter_batches(batch_size=256, columns=["filename", "mp3_bytes", "true", "mask"]):
         for r in batch.to_pylist():
-            out.append((str(r["filename"]), r["mp3_bytes"], np.asarray(r["true"], np.float32), np.asarray(r["mask"], np.float32)))
+            true = np.append(np.asarray(r["true"], np.float32), np.zeros(len(CLASSES) - OPENMIC, np.float32))
+            mask = np.append(np.asarray(r["mask"], np.float32), np.ones(len(CLASSES) - OPENMIC, np.float32))
+            out.append((str(r["filename"]), r["mp3_bytes"], true, mask))
     return out
 
 
@@ -226,7 +232,21 @@ class Ear:
         self.audioset = audioset_index(repo)
 
 
-def train(ear, rows, rirs, minutes, batch, out_dir):
+def with_solo(x, y, mask, solos, rng):
+    """A training clip changed by a solo: added to the song (30%), heard alone (10%), or left as it is."""
+    r = rng.random()
+    if solos is None or r >= 0.4:
+        return x, y, mask
+    solo, label, tags = sm.draw(solos, CLIP, RATE, rng)
+    sy, sk = sm.solo_labels(label, tags, CLASSES)
+    if r < 0.1:
+        return solo, sy, sk
+    # The song's own labels stand, except where the solo makes them unknowable; the solo's instrument is now on.
+    on = sy > 0
+    return sm.mix(x, solo, rng), np.maximum(y, sy), np.where(on, 1.0, mask * sk).astype(np.float32)
+
+
+def train(ear, rows, rirs, minutes, batch, out_dir, solos=None):
     """Masked binary cross-entropy over the asked labels; each clip heard a random way each time."""
     import torch
     from torch.utils.data import DataLoader, Dataset
@@ -238,12 +258,12 @@ def train(ear, rows, rirs, minutes, batch, out_dir):
         def __getitem__(self, i):
             rng = np.random.default_rng((SEEDS["train"] + i) * 7919 + int(time.time() * 1e6) % 100000)
             x = decode(rows[i][1])
-            # A random 0 to 6 dB gain and a small time shift, so neither is a clue.
+            # A small time shift, so where a clip starts is no clue.
             x = np.roll(x, int(rng.integers(0, RATE)))
+            x, y, mask = with_solo(x, (rows[i][2] >= 0.5).astype(np.float32), rows[i][3], solos, rng)
             how = rng.choice(HOW, p=[0.3, 0.25, 0.45])
             x = hear(x, how, rng, rirs)
-            y = (rows[i][2] >= 0.5).astype(np.float32)
-            return torch.from_numpy(x), torch.from_numpy(y), torch.from_numpy(rows[i][3])
+            return torch.from_numpy(x), torch.from_numpy(y), torch.from_numpy(np.asarray(mask, np.float32))
 
     loader = DataLoader(Clips(), batch_size=batch, shuffle=True, num_workers=3, drop_last=True, persistent_workers=True, prefetch_factor=4)
     m = ear.model
@@ -322,6 +342,48 @@ def heard_set(ear, rows, how, seed):
     with mp.get_context("fork").Pool(3) as pool:
         n, o = score(ear, pool.imap(_heard_row, jobs, chunksize=4))
     return n, o, np.stack([(r[2] >= 0.5).astype(np.float32) for r in rows]), np.stack([r[3] for r in rows])
+
+
+SOLO_TEST, SONGS = [], None
+TEST_PADS = 80
+
+
+def _solo_row(job):
+    i, how, seed, alone = job
+    rng = np.random.default_rng(seed)
+    if i < len(SOLO_TEST):
+        x, label, tags, _ = SOLO_TEST[i]
+        solo = sm.segment(x, CLIP, rng)
+    else:
+        solo, label, tags = sm.pad(CLIP, RATE, rng), "Pad", []
+    sy, sk = sm.solo_labels(label, tags, CLASSES)
+    if alone:
+        clip, y, k = solo, sy, sk
+    else:
+        r = SONGS[(i * 7919) % len(SONGS)]
+        clip = sm.mix(decode(r[1]), solo, rng)
+        y = np.maximum((r[2] >= 0.5).astype(np.float32), sy)
+        k = np.where(sy > 0, 1.0, r[3] * sk).astype(np.float32)
+    return hear(clip, how, rng, RIRS), y, k, label
+
+
+def solo_set(ear, how, seed, alone, solos, songs):
+    """Solos (and synthesised pads) heard alone or mixed into a real song, one way."""
+    import multiprocessing as mp
+
+    global SOLO_TEST, SONGS
+    SOLO_TEST, SONGS = solos, songs
+    jobs = [(i, how, seed + i, alone) for i in range(len(SOLO_TEST) + TEST_PADS)]
+    ys, ks, labels = [], [], []
+
+    def clips(it):
+        for a, y, k, label in it:
+            ys.append(y), ks.append(k), labels.append(label)
+            yield a
+
+    with mp.get_context("fork").Pool(3) as pool:
+        n, o = score(ear, clips(pool.imap(_solo_row, jobs, chunksize=4)))
+    return n, o, np.stack(ys), np.stack(ks), labels
 
 
 def pick(p, y, known):
@@ -455,6 +517,7 @@ def main(argv=None):
     ap.add_argument("--rirs")
     ap.add_argument("--irmas")
     ap.add_argument("--musdb")
+    ap.add_argument("--solos", help="folder fetch_solos.py filled: solos are mixed into songs to train and measured on held-back ones")
     ap.add_argument("--minutes", type=float, default=200)
     ap.add_argument("--batch", type=int, default=12)
     ap.add_argument("--limit", type=int, default=0, help="rows per set; a small number checks the pipeline")
@@ -474,7 +537,12 @@ def main(argv=None):
     global RIRS
     rirs = RIRS = load_rirs(args.rirs) if args.rirs else None
     ear = Ear(args.repo, args.weights)
-    run = train(ear, fit_rows, rirs, args.minutes, args.batch, args.out)
+    solos = sm.load_solos(args.solos, RATE, "train") if args.solos else None
+    solo_valid = sm.load_solos(args.solos, RATE, "valid") if args.solos else []
+    solo_test = sm.load_solos(args.solos, RATE, "test") if args.solos else []
+    if args.solos:
+        print(f"solos: {len(solos)} to train, {len(solo_valid)} to set thresholds, {len(solo_test)} held back", flush=True)
+    run = train(ear, fit_rows, rirs, args.minutes, args.batch, args.out, solos)
     print("trained", run, flush=True)
 
     # Thresholds from the validation clips, all three ways of hearing together.
@@ -482,12 +550,16 @@ def main(argv=None):
     for how in HOW:
         n, o, y, k = heard_set(ear, valid, how, SEEDS["valid"] + HOW.index(how) * 100_000)
         vp_new.append(n), vp_old.append(o), vy.append(y), vk.append(k)
+        if solo_valid:
+            for alone in (False, True):
+                n, o, y, k, _ = solo_set(ear, how, SEEDS["valid"] + 50_000 + HOW.index(how) * 100_000 + alone * 1_000_000, alone, solo_valid, valid)
+                vp_new.append(n), vp_old.append(o), vy.append(y), vk.append(k)
     vp_new, vp_old, vy, vk = (np.concatenate(a) for a in (vp_new, vp_old, vy, vk))
     t_new = {c: pick(vp_new[:, i], vy[:, i], vk[:, i]) for i, c in enumerate(CLASSES)}
     t_old = {c: pick(vp_old[:, i], vy[:, i], vk[:, i]) for i, c in enumerate(CLASSES)}
 
     keep = {"valid_new": vp_new, "valid_old": vp_old, "valid_y": vy, "valid_known": vk}
-    report = {"run": run, "thresholds": t_new, "before_thresholds": t_old, "openmic_test": {}, "irmas": {}, "musdb": {}}
+    report = {"run": run, "thresholds": t_new, "before_thresholds": t_old, "openmic_test": {}, "irmas": {}, "musdb": {}, "solo_in_song": {}, "solo_alone": {}}
     for how in HOW:
         n, o, y, k = heard_set(ear, test_rows, how, SEEDS["test"] + HOW.index(how) * 100_000)
         tag = how.replace(" ", "_")
@@ -513,6 +585,14 @@ def main(argv=None):
             report["musdb"][how] = {"after": {c: measure(n[:, i], y[:, i], k[:, i], t_new[c]) for i, c in enumerate(CLASSES)},
                                     "before": {c: measure(o[:, i], y[:, i], k[:, i], t_old[c]) for i, c in enumerate(CLASSES)}}
 
+    if solo_test:
+        for name, alone in (("solo_in_song", False), ("solo_alone", True)):
+            for how in HOW:
+                n, o, y, k, labels = solo_set(ear, how, SEEDS["musdb"] + 50_000 + HOW.index(how) * 100_000 + alone * 1_000_000, alone, solo_test, test_rows)
+                tag = f"{name}_{how.replace(' ', '_')}"
+                keep.update({f"{tag}_new": n, f"{tag}_old": o, f"{tag}_y": y, f"{tag}_known": k, f"{tag}_label": np.array(labels)})
+                report[name][how] = {"after": {c: measure(n[:, i], y[:, i], k[:, i], t_new[c]) for i, c in enumerate(CLASSES)},
+                                     "before": {c: measure(o[:, i], y[:, i], k[:, i], t_old[c]) for i, c in enumerate(CLASSES)}}
     # Every score kept, so a bar can be re-chosen or a figure re-checked without training again.
     np.savez_compressed(os.path.join(args.out, "scores.npz"), **keep)
     with open(os.path.join(args.out, "hear-all.json"), "w") as f:
@@ -523,6 +603,9 @@ def main(argv=None):
     md.append(table(report["openmic_test"], "OpenMIC-2018 test (real songs, never trained or tuned on)"))
     if report["musdb"]:
         md.append(table(report["musdb"], "MUSDB18 previews (real songs; singing, drums and bass from the stems)"))
+    if report["solo_in_song"]:
+        md.append(table(report["solo_in_song"], "Held-back solo recordings and pads added to real test songs (talking drum and pads have no labelled song set)"))
+        md.append(table(report["solo_alone"], "Held-back solo recordings heard alone (named when not = another instrument called this one)"))
     if report["irmas"]:
         md.append(table(report["irmas"], "IRMAS test (real recordings; only the leading instruments are labelled, so named when not is an upper bound)"))
     with open(os.path.join(args.out, "hear-all.md"), "w") as f:

@@ -9,7 +9,7 @@ name: Hear all
 # to main.
 on:
   push:
-    branches: ["hear-all-run"]
+    branches: ["hear-all-run", "hear-all-v2-run"]
 
 permissions:
   contents: write
@@ -87,8 +87,16 @@ jobs:
           url=$(gh api repos/fschmid56/EfficientAT/releases --paginate --jq '.[].assets[] | select(.name | test("^mn10_as_mAP_[0-9]+\\.pt$")) | .browser_download_url' | head -1)
           echo "weights: $url"
           curl -sSfL -o ~/mn10_as.pt "$url"
+      # Solo recordings (FSD50K CC0 and CC BY, Commons talking drums) to mix into the songs; only when the
+      # settings ask for them (SOLOS=1), so the first run stays a run on songs alone.
+      - name: Fetch solo recordings
+        if: env.SOLOS == '1'
+        run: python training/scripts/fetch_solos.py ~/hear-data/solos --per-label "${PER_LABEL:-80}"
       - name: Train and measure
-        run: python training/scripts/hear_all.py ~/hear-data hear-out --repo ~/efficientat --weights ~/mn10_as.pt --openmic ~/hear-data/openmic --rirs ~/hear-data/rirs --irmas ~/hear-data/irmas1.zip --musdb ~/hear-data/musdb --minutes "$MINUTES" --limit "$LIMIT"
+        run: |
+          extra=""
+          if [ "$SOLOS" = "1" ]; then extra="--solos $HOME/hear-data/solos"; fi
+          python training/scripts/hear_all.py ~/hear-data hear-out --repo ~/efficientat --weights ~/mn10_as.pt --openmic ~/hear-data/openmic --rirs ~/hear-data/rirs --irmas ~/hear-data/irmas1.zip --musdb ~/hear-data/musdb --minutes "$MINUTES" --limit "$LIMIT" $extra
       - uses: actions/cache/save@v4
         if: always()
         with:
@@ -101,11 +109,14 @@ jobs:
         run: |
           mkdir -p hear-out && cd hear-out
           git init -q
-          git checkout -q -b hear-all-results
+          git checkout -q -b "${RESULTS:-hear-all-results}"
           git config user.name "Daniel Omotesho"
           git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
           git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           echo "${GITHUB_SHA} minutes ${MINUTES} limit ${LIMIT}" > run.txt
           git add -A
           git commit -qm "Hear-all results for ${GITHUB_SHA::7}, minutes ${MINUTES}, limit ${LIMIT}"
-          git push -q -f origin hear-all-results
+          cp ~/hear-data/solos/solos.json . 2>/dev/null || true
+          git add -A
+          git commit -qm "Solo sources" 2>/dev/null || true
+          git push -q -f origin "${RESULTS:-hear-all-results}"
