@@ -58,6 +58,14 @@ export function balanceGroupOf(role: string): BalanceGroup | null {
  * 60%, so drums wait. Every other part waits too until it is measured.
  */
 export const CALL_GROUPS: readonly BalanceGroup[] = ["keys", "bass"];
+
+/**
+ * Whether a main fader move that barely moved the room may send the next fix to the stage (monitors, the
+ * drummer). The move is measured either way (engine measure-move.ts); it speaks only once checked on the
+ * church simulator against real song dynamics, where a quiet verse after a loud chorus can look like a move
+ * that did nothing.
+ */
+export const MEASURE_MOVE_SPEAKS = false;
 const CALL_MOMENTS: readonly Moment[] = ["praise", "worship"];
 
 /**
