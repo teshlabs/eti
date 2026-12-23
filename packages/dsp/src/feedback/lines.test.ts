@@ -34,7 +34,7 @@ function feed(levelDb: (t: number) => number, seconds: number, bin = 300, wobble
 
 describe("the line watcher", () => {
   it("describes every line with the same numbers, in order", () => {
-    expect(LINE_FEATURES.length).toBe(16);
+    expect(LINE_FEATURES.length).toBe(23);
     const seen = feed(() => 15, 8);
     expect(seen.length).toBeGreaterThan(0);
   });
@@ -85,5 +85,23 @@ describe("the line model", () => {
     expect(scoreLine(model, x)).toBeCloseTo(1 / (1 + Math.exp(-1)), 12);
     x[0] = 0;
     expect(scoreLine(model, x)).toBeCloseTo(1 / (1 + Math.exp(2)), 12);
+  });
+});
+
+describe("the line watcher's slow view", () => {
+  it("sees a line creeping up half a dB a second over twenty seconds, which three seconds hide in the noise", () => {
+    const watcher = createLineWatcher({ sampleRate: SR, fftSize: FFT, frameIntervalSeconds: DT });
+    let last: Float64Array | null = null;
+    for (let f = 0; f * DT < 26; f++) {
+      const t = f * DT;
+      const power = new Float64Array(BINS).fill(1e-6);
+      power[300] = 1e-6 * 10 ** ((8 + 0.5 * t) / 10);
+      for (const l of watcher.update(power) ?? []) if (Math.abs(l.frequency - 300 * BIN_HZ) < 2 * BIN_HZ) last = l.features;
+    }
+    const at = (name: (typeof LINE_FEATURES)[number]): number => last?.[LINE_FEATURES.indexOf(name)] as number;
+    expect(at("slope20")).toBeGreaterThan(0.4);
+    expect(at("slope20")).toBeLessThan(0.6);
+    expect(at("rise20")).toBeGreaterThan(7);
+    expect(at("presence10")).toBeGreaterThan(0.95);
   });
 });

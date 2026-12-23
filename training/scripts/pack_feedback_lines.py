@@ -27,7 +27,7 @@ np.savez_compressed(
     t=np.array(t, np.float32),
     hz=np.array(hz, np.float32),
     boost=np.array(boost, np.float32),
-    features=np.array(feats, np.float32).reshape(-1, 16),
+    features=np.array(feats, np.float32).reshape(len(feats), -1),
     runs=np.array(json.dumps(runs)),
 )
 print(f"{len(runs)} runs, {len(t)} rows")

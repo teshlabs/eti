@@ -33,6 +33,15 @@ export const LINE_FEATURES = [
   "ageSeconds",
   "rawSlope1",
   "rawOverFloorDb",
+  // A loop near its limit grows as the volunteer pushes the gain, over tens of seconds, at one pitch,
+  // while notes come and go: these follow the line over 10 and 20 s.
+  "slope10",
+  "rise10",
+  "slope20",
+  "rise20",
+  "presence10",
+  "presence20",
+  "max10",
 ] as const;
 
 export interface Line {
@@ -53,8 +62,10 @@ const FOLLOW_DB = 6;
 const REFERENCE_BINS = 24;
 const SKIRT_BINS = 3;
 const MATCH_BINS = 1.5;
-const FORGET_SECONDS = 1;
+const FORGET_SECONDS = 3;
 const HISTORY_SECONDS = 3;
+/** The longest a line is followed back, for its slow growth. */
+const LONG_SECONDS = 20;
 const RAW_SECONDS = 2;
 const SETTLE_SECONDS = 3;
 
@@ -88,6 +99,8 @@ function fit(ys: number[], n: number, dt: number): { slope: number; r2: number }
 interface Followed {
   bin: number;
   heights: number[];
+  /** Every look's height over the last LONG_SECONDS, with the look it was seen at; gaps where it was not seen. */
+  long: { look: number; height: number }[];
   firstLook: number;
   lastLook: number;
   raw: number[];
@@ -108,6 +121,7 @@ export function createLineWatcher(options: LineWatcherOptions): LineWatcher {
   const forgetLooks = Math.max(1, Math.round(FORGET_SECONDS / lookDt));
   const rawFrames = Math.round(RAW_SECONDS / dt);
   const oneSecondLooks = Math.round(1 / lookDt) + 1;
+  const longLooks = Math.round(LONG_SECONDS / lookDt);
   const twoSecondLooks = Math.round(2 / lookDt) + 1;
 
   const average = new Float64Array(bins);
@@ -136,6 +150,36 @@ export function createLineWatcher(options: LineWatcherOptions): LineWatcher {
       for (let d = -1; d <= 1; d++) best = Math.max(best, heightAt(j + d) - height);
     }
     return Math.max(-40, Math.min(10, best));
+  }
+
+  /** Slope (dB/s) of the line's height over the last n looks it was seen in, and its rise from the first to the last tenth. */
+  function longView(c: Followed, n: number): [number, number] {
+    const seen = c.long.filter((x) => look - x.look < n);
+    if (seen.length < 3) return [0, 0];
+    const t0 = (seen[0] as { look: number }).look;
+    let mx = 0;
+    let my = 0;
+    for (const x of seen) {
+      mx += x.look - t0;
+      my += x.height;
+    }
+    mx /= seen.length;
+    my /= seen.length;
+    let sxy = 0;
+    let sxx = 0;
+    for (const x of seen) {
+      sxy += (x.look - t0 - mx) * (x.height - my);
+      sxx += (x.look - t0 - mx) ** 2;
+    }
+    const tenth = Math.max(1, Math.round(seen.length / 10));
+    const first = seen.slice(0, tenth).reduce((a, x) => a + x.height, 0) / tenth;
+    const last = seen.slice(-tenth).reduce((a, x) => a + x.height, 0) / tenth;
+    return [sxx > 0 ? sxy / sxx / lookDt : 0, last - first];
+  }
+
+  /** Share of the last n looks the line was seen at. A loop's line holds through every note; a note's comes and goes. */
+  function presence(c: Followed, n: number): number {
+    return c.long.filter((x) => look - x.look < n).length / n;
   }
 
   function describe(c: Followed, crowd: number): Line {
@@ -170,6 +214,11 @@ export function createLineWatcher(options: LineWatcherOptions): LineWatcher {
       Math.min(30, (look - c.firstLook) * lookDt),
       rawSlope,
       10 * Math.log10(mean + 1e-20) - (db[k] as number),
+      ...longView(c, Math.round(10 / lookDt)),
+      ...longView(c, longLooks),
+      presence(c, Math.round(10 / lookDt)),
+      presence(c, longLooks),
+      Math.max(...c.long.filter((x) => look - x.look < Math.round(10 / lookDt)).map((x) => x.height)),
     ]);
     return { frequency: c.bin * binHz, features };
   }
@@ -199,15 +248,20 @@ export function createLineWatcher(options: LineWatcherOptions): LineWatcher {
       const c = followed.find((x) => Math.abs(x.bin - f.bin) <= MATCH_BINS);
       if (c) {
         if (c.lastLook === look) {
-          if (f.height > (c.heights[c.heights.length - 1] as number)) c.heights[c.heights.length - 1] = f.height;
+          if (f.height > (c.heights[c.heights.length - 1] as number)) {
+            c.heights[c.heights.length - 1] = f.height;
+            (c.long[c.long.length - 1] as { height: number }).height = f.height;
+          }
           continue;
         }
         c.bin = f.bin;
         c.heights.push(f.height);
         if (c.heights.length > historyLooks) c.heights.shift();
+        c.long.push({ look, height: f.height });
+        while (c.long.length > 0 && look - (c.long[0] as { look: number }).look >= longLooks) c.long.shift();
         c.lastLook = look;
       } else {
-        followed.push({ bin: f.bin, heights: [f.height], firstLook: look, lastLook: look, raw: [] });
+        followed.push({ bin: f.bin, heights: [f.height], long: [{ look, height: f.height }], firstLook: look, lastLook: look, raw: [] });
       }
     }
     followed = followed.filter((c) => look - c.lastLook <= forgetLooks);
