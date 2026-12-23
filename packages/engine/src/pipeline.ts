@@ -82,7 +82,7 @@ const FEEDBACK_HOP_SECONDS = 0.02;
 export const HIGHPASS_HZ = 20;
 const HIGHPASS_QS = [0.5411961, 1.3065630] as const;
 
-export function createAnalysisPipeline(options: { sampleRate: number }): AnalysisPipeline {
+export function createAnalysisPipeline(options: { sampleRate: number; earlyFeedback?: boolean }): AnalysisPipeline {
   const { sampleRate } = options;
   if (!(sampleRate >= 24000)) throw new RangeError("sampleRate must be at least 24000");
 
@@ -126,6 +126,7 @@ export function createAnalysisPipeline(options: { sampleRate: number }): Analysi
         sampleRate,
         fftSize: FEEDBACK_FFT,
         hopSize: Math.round(sampleRate * FEEDBACK_HOP_SECONDS),
+        ...(options.earlyFeedback ? { early: true as const } : {}),
       }),
     };
   }

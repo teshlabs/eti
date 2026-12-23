@@ -48,6 +48,8 @@ export interface BenchRun {
   noiseUnderProgramDb?: number;
   /** Return the phone's signal with the result, for looking into one run. */
   keepPhone?: boolean;
+  /** Run the early warning (packages/dsp/src/feedback/early.ts) as well. */
+  earlyFeedback?: boolean;
 }
 
 export interface BenchTruth {
@@ -322,7 +324,7 @@ export function runBench(run: BenchRun): BenchResult {
   for (let i = 0; i < n; i++) phone[i] = Math.max(-1, Math.min(1, scale * hp((heard[i] as number) + noiseRms * testing.gaussian(rng))));
 
   // Etí's pipeline reads the phone ten frames a second, exactly as the app does.
-  const pipeline = createAnalysisPipeline({ sampleRate: SR });
+  const pipeline = createAnalysisPipeline({ sampleRate: SR, ...(run.earlyFeedback ? { earlyFeedback: true } : {}) });
   const frameEvery = SR / 10;
   let ringingSeconds: number | null = null, ringingHz: number | null = null, watchingSeconds: number | null = null, buildingSeconds: number | null = null;
   let ringingFrames = 0, frames = 0;
