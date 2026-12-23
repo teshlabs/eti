@@ -15,7 +15,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from .splitter_data import BLOCK, N_MELS, PARTS
+from .splitter_data import BLOCK, MOMENTS, N_MELS, PARTS, VOICES
 
 OUT = len(PARTS) + 1  # six parts and the rest of the room
 FLOOR_DB = -40.0  # shares below this are as good as absent; no level call is ever made down there
@@ -52,9 +52,14 @@ class LevelSplitter(nn.Module):
             c = w
         self.share = nn.Conv2d(c, OUT, 1)
         self.eq = nn.Linear(width[-1], N_MELS)
+        # What is happening, from the same ear: the moment, and how many voices sing. Both read the whole
+        # window (tempo, how busy and loud it is, which parts play), so they sit on the pooled bottom layer.
+        self.moment = nn.Linear(width[-1], len(MOMENTS))
+        self.voices = nn.Linear(width[-1], len(VOICES))
 
     def forward(self, logmel):
-        """logmel [batch, bands, frames] -> shares [batch, 7, bands, frames], phone colouring [batch, bands] in dB."""
+        """logmel [batch, bands, frames] -> shares [batch, 7, bands, frames], phone colouring [batch, bands] in dB,
+        moment scores [batch, moments] and voice-count scores [batch, 4] (logits)."""
         t = logmel.shape[-1]
         k = 2 ** (len(self.down) - 1)
         h = F.pad(logmel, (0, (-t) % k)).unsqueeze(1)
@@ -65,13 +70,16 @@ class LevelSplitter(nn.Module):
                 skips.append(h)
                 h = F.max_pool2d(h, 2)
         h = self.context(h)
-        eq = self.eq(h.mean(dim=(2, 3)))
+        pooled = h.mean(dim=(2, 3))
+        eq = self.eq(pooled)
+        moment = self.moment(pooled)
+        voices = self.voices(pooled)
         for up, blk in zip(self.upconv, self.up):
             h = up(h)
             s = skips.pop()
             h = blk(torch.cat([s, h[:, :, : s.shape[2], : s.shape[3]]], dim=1))
         shares = torch.softmax(self.share(h), dim=1)[..., :t]
-        return shares, eq - eq.mean(dim=1, keepdim=True)
+        return shares, eq - eq.mean(dim=1, keepdim=True), moment, voices
 
 
 def phone_power(logmel: torch.Tensor) -> torch.Tensor:
@@ -96,6 +104,16 @@ def targets(truth_db: torch.Tensor):
     room_db = 10 * torch.log10(room[:, 0] + 1e-12)
     eq = (room_db - t[:, -1]).mean(-1)
     return share_db, eq - eq.mean(dim=1, keepdim=True), room_db
+
+
+def label_loss(moment, voices, moment_t, voices_t):
+    """Moment and voice count, each a plain classification; -1 marks a scene without that label."""
+    loss = torch.zeros(())
+    if (moment_t >= 0).any():
+        loss = loss + F.cross_entropy(moment[moment_t >= 0], moment_t[moment_t >= 0])
+    if (voices_t >= 0).any():
+        loss = loss + F.cross_entropy(voices[voices_t >= 0], voices_t[voices_t >= 0])
+    return loss
 
 
 def loss_fn(shares, eq, logmel, truth_db):

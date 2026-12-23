@@ -22,7 +22,7 @@ import torch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from eti_training import splitter as S  # noqa: E402
-from eti_training.splitter_data import PARTS  # noqa: E402
+from eti_training.splitter_data import MOMENTS, PARTS, VOICES  # noqa: E402
 
 CALL_DB = 3.0  # a part this far from where it should sit needs a call
 QUIET_DB = 1.5  # a part this close needs none
@@ -44,14 +44,36 @@ def load(folder, split):
 
 
 def predict(model, x, t, batch=32):
+    """Each part's level, and the moment and voice count the model picks, for every scene."""
     model.eval()
-    out = []
+    out, moments, voices = [], [], []
     with torch.no_grad():
         for i in range(0, len(x), batch):
             xb = torch.tensor(x[i : i + batch].astype(np.float32))
-            sh, eq = model(xb)
+            sh, eq, mo, vo = model(xb)
             out.append(S.levels(sh, eq, xb, t.shape[-1]).numpy())
-    return np.concatenate(out)
+            moments.append(mo.argmax(1).numpy())
+            voices.append(vo.argmax(1).numpy())
+    return np.concatenate(out), np.concatenate(moments), np.concatenate(voices)
+
+
+def labels(infos):
+    m = np.array([MOMENTS.index(i["moment"]) if i.get("moment") in MOMENTS else -1 for i in infos])
+    v = np.array([VOICES.index(i["voices"]) if i.get("voices") in VOICES else -1 for i in infos])
+    return m, v
+
+
+def label_report(pred, truth, names):
+    """Per class: share of its scenes called right, and which class it was mistaken for most."""
+    out = {}
+    for k, name in enumerate(names):
+        idx = truth == k
+        if idx.sum() == 0:
+            continue
+        wrong = pred[idx][pred[idx] != k]
+        out[name] = {"n": int(idx.sum()), "right": float((pred[idx] == k).mean()), "most_confused_with": names[int(np.bincount(wrong, minlength=len(names)).argmax())] if len(wrong) else None}
+    out["called_praise_when_calm"] = float(((pred == names.index("praise")) & np.isin(truth, [names.index(n) for n in ("worship", "solo-keys") if n in names])).sum() / max(1, np.isin(truth, [names.index(n) for n in ("worship", "solo-keys") if n in names]).sum())) if "praise" in names else None
+    return out
 
 
 def playing(t):
@@ -124,6 +146,7 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     xtr, ttr, itr = load(args.scenes, "train")
     xva, tva, iva = load(args.scenes, "val")
+    mtr, vtr = labels(itr)
     print(f"train {len(itr)} scenes, val {len(iva)}", flush=True)
     width = tuple(int(w) for w in args.width.split(","))
     model = S.LevelSplitter(width)
@@ -143,8 +166,11 @@ def main():
         xb = torch.tensor(np.stack([xtr[i][:, b * S.BLOCK : (b + crop_blocks) * S.BLOCK] for i, b in zip(idx, b0)]).astype(np.float32))
         tb = torch.tensor(np.stack([ttr[i][..., b : b + crop_blocks] for i, b in zip(idx, b0)]).astype(np.float32))
         model.train()
-        sh, eq = model(xb)
+        sh, eq, mo, vo = model(xb)
         loss, parts = S.loss_fn(sh, eq, xb, tb)
+        extra = S.label_loss(mo, vo, torch.tensor(mtr[idx]), torch.tensor(vtr[idx]))
+        loss = loss + 0.3 * extra
+        parts["labels"] = float(extra)
         opt.zero_grad()
         loss.backward()
         opt.step()
@@ -153,7 +179,7 @@ def main():
             print(step, round(float(loss), 3), parts, f"{time.time() - started:.0f} s", flush=True)
         last = step == args.steps - 1 or (time.time() - started) / 60 > args.minutes
         if (step % 2000 == 0 and step > 0) or last:
-            est = predict(model, xva, tva)
+            est, _, _ = predict(model, xva, tva)
             rep = score(est, S.true_levels(tva), play_va, iva, tgt_va)
             # Checkpoints are chosen by the weakest part's call accuracy, keys and guitar first among equals.
             rights = [rep["band"][p]["calls_right"] or 0 for p in rep["band"]]
@@ -170,7 +196,10 @@ def main():
     xte, tte, ite = load(args.scenes, "test")
     report = {"width": width, "weights": int(sum(p.numel() for p in model.parameters())), "steps_run": history[-1]["step"], "history": history[-5:]}
     if len(ite):
-        est = predict(model, xte, tte)
+        est, mo_p, vo_p = predict(model, xte, tte)
+        mo_t, vo_t = labels(ite)
+        report["moments"] = label_report(mo_p[mo_t >= 0], mo_t[mo_t >= 0], MOMENTS)
+        report["voices"] = label_report(vo_p[vo_t >= 0], vo_t[vo_t >= 0], VOICES)
         tru = S.true_levels(tte)
         play = playing(tte)
         report["targets"] = tgt_va
@@ -186,7 +215,7 @@ def main():
         np.savez(os.path.join(args.out, "test-levels.npz"), est=est, truth=tru, play=play)
     json.dump(report, open(os.path.join(args.out, "report.json"), "w"), indent=1)
     model.eval()
-    torch.onnx.export(model, torch.zeros(1, 96, 313), os.path.join(args.out, "splitter.onnx"), input_names=["logmel"], output_names=["shares", "eq"], opset_version=17, dynamo=False, dynamic_axes={"logmel": {2: "frames"}, "shares": {3: "frames"}})
+    torch.onnx.export(model, torch.zeros(1, 96, 313), os.path.join(args.out, "splitter.onnx"), input_names=["logmel"], output_names=["shares", "eq", "moment", "voices"], opset_version=17, dynamo=False, dynamic_axes={"logmel": {2: "frames"}, "shares": {3: "frames"}})
     print("done", flush=True)
 
 

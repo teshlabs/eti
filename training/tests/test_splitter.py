@@ -64,6 +64,21 @@ class AnswerKey(unittest.TestCase):
         self.assertEqual(splitter_data.part_of("saxophone"), "other")
         self.assertIsNone(splitter_data.part_of("crowd"))
 
+    def test_a_part_silent_in_the_window_is_left_out_and_never_mixed(self):
+        # A part that only comes in later in the song once made the mixer look up a fader it never had.
+        parts = {"keys": np.ones(RATE) * 0.1, "other": np.zeros(RATE)}
+        kept = splitter_data.audible(parts)
+        self.assertEqual(list(kept), ["keys"])
+        rng = np.random.default_rng(0)
+        settings = splitter_data.make_settings(rng, list(kept), no_voice=False)
+        resp, _ = simulator.build_responses(simulator.sample_scenario(5, "shop church"))
+        y, heard = splitter_data.hear(kept, np.zeros(RATE), resp, rng, settings)
+        self.assertNotIn("other", heard)
+
+    def test_every_style_names_a_moment_eti_knows(self):
+        for style in splitter_data.STYLES:
+            self.assertIn(splitter_data.MOMENT_OF_STYLE[style], splitter_data.MOMENTS)
+
     def test_mel_power_holds_a_tone_in_its_own_band(self):
         t = np.arange(RATE) / RATE
         p = splitter_data.mel_power(np.sin(2 * np.pi * 1000 * t))

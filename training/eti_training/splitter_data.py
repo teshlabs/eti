@@ -34,7 +34,18 @@ BASS = {"electric-bass", "double-bass", "synth-bass"}
 OTHER = {"trumpet", "trombone", "saxophone", "flugelhorn", "flute", "clarinet", "violin", "viola", "cello", "harmonica", "playback", "gong"}
 ROOM_NOISE = {"crowd", "congregation-singing"}
 
-STYLES = ["worship-ballad", "praise", "afro-gospel", "hymn", "choir-piece", "strings-and-winds", "praise", "afro-gospel", "worship-ballad"]
+STYLES = ["worship-ballad", "praise", "afro-gospel", "hymn", "choir-piece", "strings-and-winds", "praise", "afro-gospel", "worship-ballad", "preaching", "solo-keys"]
+
+# The service moment each rendered style stands for, in Etí's own moments. Keys alone is a worship
+# ballad with only its keys and pad kept. Preaching is speech over a soft pad.
+MOMENT_OF_STYLE = {
+    "worship-ballad": "worship", "hymn": "worship", "strings-and-winds": "worship",
+    "praise": "praise", "afro-gospel": "praise",
+    "choir-piece": "choir", "preaching": "speaking", "solo-keys": "solo-keys",
+}
+MOMENTS = ["worship", "praise", "choir", "speaking", "solo-keys"]
+# How many voices are singing: none, one lead, a few (lead and backing), many (a choir or the congregation).
+VOICES = ["none", "one", "few", "many"]
 
 # Where each part is heard from on stage without the PA, and how loud that is, in dB against what the
 # same part sends through the PA. Drums are loud acoustically; amps less; wedges leak the least.
@@ -151,12 +162,32 @@ def make_settings(rng: np.random.Generator, present: List[str], no_voice: bool) 
     }
 
 
+def audible(parts: Dict[str, np.ndarray]) -> Dict[str, np.ndarray]:
+    """The parts that play in the window. One that is silent here (it comes in later in the song) is left out
+    altogether, so it gets no fader and is never mixed."""
+    return {p: v for p, v in parts.items() if augment.rms(v) > 1e-6}
+
+
+def voice_count(song, parts, no_voice: bool) -> str:
+    """How many voices sing in the window, from the song's own tracks."""
+    if no_voice or "voice" not in parts or augment.rms(parts["voice"]) < 1e-6:
+        return "none"
+    entries = {t.entry for t in song.tracks}
+    if entries & {"choir", "congregation-singing"}:
+        return "many"
+    if "backing-vocals" in entries:
+        return "few"
+    return "one"
+
+
 def scene(song_seed: int, banks_for, resp: Dict[str, List[np.ndarray]], seconds: float = 6.0, no_voice_share: float = 0.25):
     """One scene: log-mel of the phone [bands, frames]; truth in dB [six parts, the rest of the room, the
     phone's own sound][bands, blocks]; and what the scene was built from."""
     rng = np.random.default_rng(song_seed)
     style = STYLES[int(rng.integers(len(STYLES)))]
-    song = render.compose(style, rng, seconds=max(seconds + 4, 14.0))
+    song = render.compose("worship-ballad" if style == "solo-keys" else style, rng, seconds=max(seconds + 4, 14.0))
+    if style == "solo-keys":
+        song.tracks = [t for t in song.tracks if part_of(t.entry) == "keys"]
     stems, used = render.render_stems(song, banks_for, rng)
     parts, noise = group_parts(stems, render.RATE)
     # A window from the middle of the song, where most parts are in.
@@ -165,8 +196,12 @@ def scene(song_seed: int, banks_for, resp: Dict[str, List[np.ndarray]], seconds:
     start = int(rng.integers(0, max(1, total_n - need)))
     parts = {p: v[start : start + need] for p, v in parts.items()}
     noise = np.resize(noise[start : start + need], need)
-    present = [p for p, v in parts.items() if augment.rms(v) > 1e-6]
-    no_voice = "voice" in present and rng.random() < no_voice_share
+    parts = audible(parts)
+    if not parts:
+        raise ValueError("nothing plays in this window")
+    present = list(parts)
+    # Preaching and keys alone keep their voice as it is: a sermon without the preacher is not a sermon.
+    no_voice = "voice" in present and style not in ("preaching", "solo-keys") and rng.random() < no_voice_share
     settings = make_settings(rng, present, no_voice)
     y, heard = hear(parts, noise, resp, rng, settings)
     m = mel_power(y)
@@ -179,5 +214,6 @@ def scene(song_seed: int, banks_for, resp: Dict[str, List[np.ndarray]], seconds:
         if p in heard:
             truth[k] = 10 * np.log10(blocks(mel_power(heard[p]))[:, :nb] + 1e-12)
     truth[-1] = 10 * np.log10(blocks(m)[:, :nb] + 1e-12)
-    info = {"style": style, "tempo": round(song.tempo, 1), "settings": settings, "banks": used, "present": present}
+    voices = voice_count(song, parts, no_voice)
+    info = {"style": style, "moment": MOMENT_OF_STYLE[style], "voices": voices, "tempo": round(song.tempo, 1), "settings": settings, "banks": used, "present": present}
     return logmel, truth.astype(np.float16), info
