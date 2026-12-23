@@ -1,3 +1,4 @@
+import type { Moment } from "@eti/ml";
 import type { AnalysisFrame, InstrumentState } from "@eti/engine";
 import { countOf, hasAny, type InputsRecord } from "./setup";
 import { TOLERANCE_DB, kickWord, toneView } from "./tone";
@@ -64,7 +65,7 @@ function presence(def: RowDef, instruments: readonly InstrumentState[] | null): 
   return { ...base, state: "Not playing", note: null };
 }
 
-export function liveRows(input: { setup: InputsRecord; instruments: readonly InstrumentState[] | null; frame: AnalysisFrame | null; programPresent?: boolean }): RowGroup[] {
+export function liveRows(input: { setup: InputsRecord; instruments: readonly InstrumentState[] | null; frame: AnalysisFrame | null; programPresent?: boolean; moment?: Moment | null }): RowGroup[] {
   const { setup, instruments, frame } = input;
   const idle = input.programPresent === false;
   // With nothing playing a row can only say so: not "Not playing" for one input, as if the rest were, and no level.
@@ -76,7 +77,7 @@ export function liveRows(input: { setup: InputsRecord; instruments: readonly Ins
     return def.id === "backing" ? { ...row, name: `Backing voices (${countOf(setup, "backing-voices")})` } : row;
   };
 
-  const tone = frame ? toneView(frame.bands.centres, frame.bands.levelsDb) : null;
+  const tone = frame ? toneView(frame.bands.centres, frame.bands.levelsDb, input.moment ?? null) : null;
   const boom = tone?.zones[0] ?? null;
   const rows: RowGroup[] = [];
 

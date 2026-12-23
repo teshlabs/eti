@@ -55,9 +55,10 @@ describe("situation builder", () => {
   });
 
   it("reads tone zones against target, and a boosted boom as a positive deviation", () => {
+    // The bands are shaped like the music target, so the test reads them in a music moment.
     const b = createSituationBuilder();
-    expect(b.update(input(frame(1)))["metrics"]["zone.boom.dev_db"]).toBeCloseTo(0, 0);
-    const heavy = b.update(input(frame(2, {}, (fc) => (fc < 160 ? 9 : 0))));
+    expect(b.update(input(frame(1), { moment: "worship" }))["metrics"]["zone.boom.dev_db"]).toBeCloseTo(0, 0);
+    const heavy = b.update(input(frame(2, {}, (fc) => (fc < 160 ? 9 : 0)), { moment: "worship" }));
     expect(heavy.metrics["zone.boom.dev_db"]).toBeGreaterThan(7);
     expect(heavy.metrics["zone.warmth.dev_db"] as number).toBeLessThan(2);
   });

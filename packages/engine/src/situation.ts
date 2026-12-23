@@ -174,7 +174,7 @@ export function createSituationBuilder(): SituationBuilder {
       metrics["level.pumping_db"] = null;
 
       // Tone zones against target. Positive is too much.
-      const tone = toneView(frame.bands.centres, frame.bands.levelsDb);
+      const tone = toneView(frame.bands.centres, frame.bands.levelsDb, moment);
       for (const zone of ["boom", "warmth", "body", "clarity", "air"] as const) {
         metrics[`zone.${zone}.dev_db`] = tone?.zones.find((z) => z.name.toLowerCase() === zone)?.deviationDb ?? null;
       }

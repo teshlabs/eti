@@ -1,4 +1,4 @@
-import { testing } from "@eti/dsp";
+import { createFft, testing } from "@eti/dsp";
 import {
   buildReport,
   createAnalysisPipeline,
@@ -106,6 +106,81 @@ function balancedBed(seconds: number, rms: number, seed: number): Float32Array {
   return bed;
 }
 
+/**
+ * The long-term average speech spectrum (Byrne et al. 1994, Table II, men and women together): third-octave
+ * band levels, dB, against the band centres. A speaking scene is noise shaped like it, so its tone reads as
+ * a natural voice does, and not like the music-shaped bed.
+ */
+const LTASS: readonly [number, number][] = [
+  [63, 38.6], [80, 43.5], [100, 54.4], [125, 57.7], [160, 56.8], [200, 60.2], [250, 60.3], [315, 59.0], [400, 62.1], [500, 62.1], [630, 60.5], [800, 56.8],
+  [1000, 53.7], [1250, 53.0], [1600, 52.0], [2000, 48.7], [2500, 48.1], [3150, 46.8], [4000, 45.6], [5000, 44.5], [6300, 44.3], [8000, 43.7], [10000, 43.4], [12500, 41.3], [16000, 40.7],
+];
+
+/** Band level at any frequency, straight between the table's points on a log axis, flat beyond its ends. */
+function ltassAt(hz: number): number {
+  const first = LTASS[0] as [number, number];
+  const last = LTASS[LTASS.length - 1] as [number, number];
+  if (hz <= first[0]) return first[1];
+  if (hz >= last[0]) return last[1];
+  for (let i = 1; i < LTASS.length; i++) {
+    const [f1, l1] = LTASS[i] as [number, number];
+    const [f0, l0] = LTASS[i - 1] as [number, number];
+    if (hz <= f1) return l0 + ((l1 - l0) * Math.log(hz / f0)) / Math.log(f1 / f0);
+  }
+  return last[1];
+}
+
+/** Noise with the speech spectrum, `rms` overall, in blocks of 2^16 samples shaped in the frequency domain. */
+function speechBed(seconds: number, rms: number, seed: number): Float32Array {
+  const n = Math.round(seconds * SAMPLE_RATE);
+  const size = 1 << 16;
+  const fft = createFft(size);
+  const rng = testing.createRng(seed);
+  // A third-octave band's level is its power; its width grows with frequency, so the power per hertz is the
+  // band level less 10 log10 of the width.
+  const gain = new Float64Array(size / 2 + 1);
+  for (let k = 1; k <= size / 2; k++) {
+    const hz = (k * SAMPLE_RATE) / size;
+    gain[k] = Math.pow(10, (ltassAt(hz) - 10 * Math.log10(0.2316 * hz)) / 20);
+  }
+  const out = new Float32Array(n);
+  for (let start = 0; start < n; start += size) {
+    const re = new Float64Array(size);
+    const im = new Float64Array(size);
+    for (let k = 1; k < size / 2; k++) {
+      const a = (gain[k] as number) * testing.gaussian(rng);
+      const b = (gain[k] as number) * testing.gaussian(rng);
+      re[k] = a;
+      im[k] = b;
+      re[size - k] = a;
+      im[size - k] = -b;
+    }
+    // Inverse through the forward transform: conj(FFT(conj(X))) / N; the result is real.
+    for (let k = 0; k < size; k++) im[k] = -(im[k] as number);
+    fft.forward(re, im);
+    for (let i = 0; i < size && start + i < n; i++) out[start + i] = (re[i] as number) / size;
+  }
+  let energy = 0;
+  for (const v of out) energy += v * v;
+  const scale = rms / Math.sqrt(energy / Math.max(1, n));
+  for (let i = 0; i < n; i++) out[i] = (out[i] as number) * scale;
+  return out;
+}
+
+/** The A-weighted level the pipeline reads for the first 5 s of a signal, dBFS. */
+function aLevel(x: Float32Array): number {
+  const p = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
+  p.push(x.subarray(0, Math.min(x.length, 5 * SAMPLE_RATE)));
+  return p.frame().level.aSlowDbfs;
+}
+
+/** `x` scaled so it reads the same A-weighted level as the music-shaped bed at `rms`, which is what a scene's dB sets. */
+function matchA(x: Float32Array, rms: number): Float32Array {
+  const gain = Math.pow(10, (aLevel(balancedBed(5, rms, 1)) - aLevel(x)) / 20);
+  for (let i = 0; i < x.length; i++) x[i] = (x[i] as number) * gain;
+  return x;
+}
+
 /** The phone's calibration: the offset that makes a reference noise read as `knownDb`, found the way the app does it. */
 export function calibrate(knownDb = 80): number {
   const pipeline = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
@@ -162,7 +237,10 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
   const frameSamples = Math.round(SAMPLE_RATE * FRAME_SECONDS);
 
   for (const scene of script.scenes) {
-    const bed = balancedBed(scene.seconds, NOISE_RMS_AT_REFERENCE * gainFor(scene.db), Math.round(t) + 1);
+    // A speaking scene sounds like speech in its tone; at the same A-weighted level, as the level is what it sets.
+    const bed = scene.speech
+      ? matchA(speechBed(scene.seconds, NOISE_RMS_AT_REFERENCE * gainFor(scene.db), Math.round(t) + 1), NOISE_RMS_AT_REFERENCE * gainFor(scene.db))
+      : balancedBed(scene.seconds, NOISE_RMS_AT_REFERENCE * gainFor(scene.db), Math.round(t) + 1);
     // The hum is mixed in frame by frame, so the room can answer the volunteer's change the moment it is made.
     const humPeak = scene.boomDb === undefined ? 0 : NOISE_RMS_AT_REFERENCE * gainFor(scene.db) * Math.pow(10, scene.boomDb / 20) * Math.SQRT2;
     const hum = testing.sine({ sampleRate: SAMPLE_RATE, durationSeconds: scene.seconds, frequency: 80, amplitude: 1 });
