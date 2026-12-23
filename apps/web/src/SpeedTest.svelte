@@ -2,17 +2,12 @@
   import Button from "./ui/Button.svelte";
   import SpeedWorker from "./speed-test-worker.ts?worker";
   import type { SpeedModel, SpeedResult } from "./speed-test-worker";
-  import { resolveTheme } from "./theme/tokens";
 
   /**
    * The hidden route #/speed-test: times the candidate splitters on the phone it is opened on, so the choice of
    * splitter rests on a real phone and not on a bench machine. It only appears on a preview, is never part of
    * the native app (see main.ts), and sends nothing anywhere: the results stay on the screen.
    */
-  $effect(() => {
-    document.documentElement.dataset["theme"] = resolveTheme("Dark", false);
-  });
-
   // The budget from the plan: one update of the last few seconds in under a second.
   const BUDGET_MS = 1000;
   const models: SpeedModel[] = [
