@@ -27,7 +27,7 @@ const repeat = (n: number, make: () => ServiceProblems): ServiceProblems[] => Ar
 
 describe("roomLimitAdvice", () => {
   it("every problem it watches is in the bank, so a renamed problem cannot silently switch the note off", () => {
-    for (const id of ["too-much-echo-for-speech", "pastor-speech-unclear", "choir-unclear", "room-ringing-after-notes", "boomy-room-mode", "lowmid-buildup", "sub-too-heavy", "kick-bass-fight"]) {
+    for (const id of ["too-much-echo-for-speech", "pastor-speech-unclear", "choir-unclear", "room-ringing-after-notes", "boomy-room-mode", "lowmid-buildup", "low-end-too-heavy"]) {
       expect(getProblem(id), id).toBeDefined();
     }
   });

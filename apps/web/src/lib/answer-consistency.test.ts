@@ -83,7 +83,7 @@ describe("the answer and the How loud tile", () => {
   it("with the room too quiet and boomy, fixes the low end first and the tile still says Too quiet", () => {
     const { answer, loud } = play("worship", 70, 9, false);
     expect(loud).toBe("Too quiet");
-    expect(answer.card?.problemId).toBe("sub-too-heavy");
+    expect(answer.card?.problemId).toBe("low-end-too-heavy");
     expect(answer.text).not.toMatch(RAISES);
   });
 });

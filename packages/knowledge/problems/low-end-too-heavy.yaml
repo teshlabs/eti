@@ -1,0 +1,54 @@
+id: low-end-too-heavy
+name: Too much low end
+family: low-end
+status: draft-needs-daniel-review
+measurable: true
+# One call for the whole low end in the room. The phone cannot tell the bass guitar from the kick or
+# the subs, and does not need to: what matters is that the room's bass is too heavy. The fixes come in
+# the order a sound engineer tries them, one at a time, each checked before the next: subs, then the
+# bass guitar, then the kick, then low cuts on the channels that should carry no deep bass.
+detect:
+  all:
+    - { metric: zone.boom.dev_db, gt: 4 }
+    - { persists_s: 8 }
+  confidence_min: 0.7
+severity:
+  base: 2
+  raise_if:
+    - { moment: [speaking, prayer] }
+causes:
+  - id: sub-level
+    label: The low end is turned up too far
+    when: { flag: gear.geq }
+  - id: sub-level-plain
+    label: The low end is turned up too far
+fixes:
+  sub-level:
+    - { control: sub.level, action: down, amount_db: 3 }
+    - { control: channel.fader, channel_of: bass, action: down, amount_db: 3 }
+    - { control: channel.fader, channel_of: kit, action: down, amount_db: 2 }
+    - { control: channel.lowcut, channel_of: keys, action: turn_on }
+    - { control: channel.lowcut, channel_of: guitar, action: turn_on }
+    - { control: channel.lowcut, channel_of: main-voice, action: turn_on }
+    - { control: main.geq, action: cut, freq_hz: 80, amount_db: 3 }
+  sub-level-plain:
+    - { control: sub.level, action: down, amount_db: 3 }
+    - { control: channel.fader, channel_of: bass, action: down, amount_db: 3 }
+    - { control: channel.fader, channel_of: kit, action: down, amount_db: 2 }
+    - { control: channel.lowcut, channel_of: keys, action: turn_on }
+    - { control: channel.lowcut, channel_of: guitar, action: turn_on }
+    - { control: channel.lowcut, channel_of: main-voice, action: turn_on }
+avoid:
+  - { control: sub.level, action: up }
+  - { control: main.geq, action: boost, below_hz: 160 }
+  - { control: channel.eq, action: boost, below_hz: 200 }
+verify:
+  metric: zone.boom.dev_db
+  expect: drop
+  by: 2
+words:
+  symptom: "Too much low end"
+  why: "Too much deep bass covers the words and tires people's ears."
+  means: "The deep sound in the room, from the subs, the bass guitar and the kick together, is heavier than it should be. In the seats it feels like a boom under everything."
+  matters: "Too much bass covers the words and tires people's ears. While someone is speaking, words come first."
+  careful: "One small move at a time, and wait for the check before the next. If the music starts to sound thin, bring it back up a little. The app will tell you."

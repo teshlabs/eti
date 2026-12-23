@@ -427,77 +427,6 @@
    }
   },
   {
-   "id": "bass-guitar-too-loud",
-   "name": "The bass guitar is too loud",
-   "family": "low-end",
-   "status": "draft-needs-daniel-review",
-   "measurable": true,
-   "detect": {
-    "all": [
-     {
-      "instrument": "bass",
-      "present": true
-     },
-     {
-      "metric": "zone.boom.dev_db",
-      "gt": 4
-     },
-     {
-      "metric": "zone.warmth.dev_db",
-      "gt": 1
-     },
-     {
-      "persists_s": 8
-     }
-    ],
-    "confidence_min": 0.6
-   },
-   "severity": {
-    "base": 2
-   },
-   "causes": [
-    {
-     "id": "bass-fader",
-     "label": "The bass guitar is turned up too far"
-    }
-   ],
-   "fixes": {
-    "bass-fader": [
-     {
-      "control": "channel.fader",
-      "channel_of": "bass",
-      "action": "down",
-      "amount_db": 3
-     },
-     {
-      "control": "channel.eq",
-      "channel_of": "bass",
-      "action": "cut",
-      "freq_hz": 100,
-      "amount_db": 3
-     }
-    ]
-   },
-   "avoid": [
-    {
-     "control": "channel.fader",
-     "action": "up"
-    }
-   ],
-   "verify": {
-    "metric": "zone.boom.dev_db",
-    "expect": "drop",
-    "by": 2
-   },
-   "words": {
-    "symptom": "The bass guitar is too loud",
-    "why": "The bass guitar is covering the other instruments.",
-    "means": "The bass guitar rumbles under everything and you hear it more than the voices.",
-    "matters": "A loud bass takes up the space that voices and keys need, and tires the ears.",
-    "careful": "Take it down a little at a time. The bass should be felt more than heard."
-   }
-  },
-  {
    "id": "boomy-room-mode",
    "name": "One bass note booms in the room",
    "family": "low-end",
@@ -580,78 +509,6 @@
     "means": "Some bass notes are much louder than the ones next to them, and the boom changes depending on where you sit.",
     "matters": "It makes the bass muddy and covers the words. Turning everything down loses the weight you want.",
     "careful": "Cut a narrow band, not the whole bass. Walk the room to check it sounds even."
-   }
-  },
-  {
-   "id": "kick-bass-fight",
-   "name": "Kick and bass are fighting",
-   "family": "low-end",
-   "status": "draft-needs-daniel-review",
-   "measurable": true,
-   "detect": {
-    "all": [
-     {
-      "instrument": "kit",
-      "present": true
-     },
-     {
-      "instrument": "bass",
-      "present": true
-     },
-     {
-      "metric": "lowend.sustained_over_punch_db",
-      "gt": 2
-     },
-     {
-      "persists_s": 8
-     }
-    ],
-    "confidence_min": 0.6
-   },
-   "severity": {
-    "base": 2
-   },
-   "causes": [
-    {
-     "id": "bass-heavy",
-     "label": "The bass guitar is filling the space the kick needs"
-    }
-   ],
-   "fixes": {
-    "bass-heavy": [
-     {
-      "control": "channel.eq",
-      "channel_of": "bass",
-      "action": "cut",
-      "freq_hz": 100,
-      "amount_db": 3
-     },
-     {
-      "control": "channel.fader",
-      "channel_of": "bass",
-      "action": "down",
-      "amount_db": 2
-     }
-    ]
-   },
-   "avoid": [
-    {
-     "control": "channel.eq",
-     "action": "boost",
-     "below_hz": 200
-    }
-   ],
-   "verify": {
-    "metric": "lowend.sustained_over_punch_db",
-    "expect": "drop",
-    "by": 1.5
-   },
-   "words": {
-    "symptom": "Kick and bass are fighting",
-    "why": "The bass and the kick fill the same low range.",
-    "means": "The kick drum and the bass guitar play in the same deep range and blur into one lump.",
-    "matters": "A clear kick gives the beat. When it is buried the band feels loose.",
-    "careful": "Take a little off the bass first. Do not boost the kick until the bass is under control."
    }
   },
   {
@@ -795,8 +652,8 @@
    }
   },
   {
-   "id": "sub-too-heavy",
-   "name": "Subwoofers are too heavy",
+   "id": "low-end-too-heavy",
+   "name": "Too much low end",
    "family": "low-end",
    "status": "draft-needs-daniel-review",
    "measurable": true,
@@ -826,14 +683,14 @@
    "causes": [
     {
      "id": "sub-level",
-     "label": "The sub is turned up too far",
+     "label": "The low end is turned up too far",
      "when": {
       "flag": "gear.geq"
      }
     },
     {
      "id": "sub-level-plain",
-     "label": "The sub is turned up too far"
+     "label": "The low end is turned up too far"
     }
    ],
    "fixes": {
@@ -842,6 +699,33 @@
       "control": "sub.level",
       "action": "down",
       "amount_db": 3
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "bass",
+      "action": "down",
+      "amount_db": 3
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "kit",
+      "action": "down",
+      "amount_db": 2
+     },
+     {
+      "control": "channel.lowcut",
+      "channel_of": "keys",
+      "action": "turn_on"
+     },
+     {
+      "control": "channel.lowcut",
+      "channel_of": "guitar",
+      "action": "turn_on"
+     },
+     {
+      "control": "channel.lowcut",
+      "channel_of": "main-voice",
+      "action": "turn_on"
      },
      {
       "control": "main.geq",
@@ -855,6 +739,33 @@
       "control": "sub.level",
       "action": "down",
       "amount_db": 3
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "bass",
+      "action": "down",
+      "amount_db": 3
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "kit",
+      "action": "down",
+      "amount_db": 2
+     },
+     {
+      "control": "channel.lowcut",
+      "channel_of": "keys",
+      "action": "turn_on"
+     },
+     {
+      "control": "channel.lowcut",
+      "channel_of": "guitar",
+      "action": "turn_on"
+     },
+     {
+      "control": "channel.lowcut",
+      "channel_of": "main-voice",
+      "action": "turn_on"
      }
     ]
    },
@@ -867,6 +778,11 @@
      "control": "main.geq",
      "action": "boost",
      "below_hz": 160
+    },
+    {
+     "control": "channel.eq",
+     "action": "boost",
+     "below_hz": 200
     }
    ],
    "verify": {
@@ -875,16 +791,16 @@
     "by": 2
    },
    "words": {
-    "symptom": "The sub is too heavy",
+    "symptom": "Too much low end",
     "why": "Too much deep bass covers the words and tires people's ears.",
-    "means": "The deep bass from the subs is louder than the rest of the sound. In the seats it feels like a boom under everything.",
+    "means": "The deep sound in the room, from the subs, the bass guitar and the kick together, is heavier than it should be. In the seats it feels like a boom under everything.",
     "matters": "Too much bass covers the words and tires people's ears. While someone is speaking, words come first.",
-    "careful": "Small moves, one at a time. If the music starts to sound thin, bring it back up a little. The app will tell you."
+    "careful": "One small move at a time, and wait for the check before the next. If the music starts to sound thin, bring it back up a little. The app will tell you."
    }
   },
   {
-   "id": "sub-too-light",
-   "name": "Subwoofers are too light",
+   "id": "low-end-too-light",
+   "name": "Too little low end",
    "family": "low-end",
    "status": "draft-needs-daniel-review",
    "measurable": true,
@@ -921,7 +837,7 @@
    "causes": [
     {
      "id": "sub-level-low",
-     "label": "The sub is turned down or off"
+     "label": "The low end is turned down too far"
     }
    ],
    "fixes": {
@@ -935,6 +851,18 @@
       "control": "physical.speaker",
       "action": "check",
       "hint": "Check that the sub is switched on and plugged in."
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "bass",
+      "action": "up",
+      "amount_db": 2
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "kit",
+      "action": "up",
+      "amount_db": 2
      }
     ]
    },
@@ -950,11 +878,11 @@
     "by": 2
    },
    "words": {
-    "symptom": "The bass feels thin",
+    "symptom": "The low end feels thin",
     "why": "There is little deep bass, so the music lacks weight.",
     "means": "The low end is quieter than it should be for this music. Drums and bass sound small.",
     "matters": "Praise needs a solid base to feel full. Without it the room feels flat and people join in less.",
-    "careful": "Bring the sub up slowly. Stop when the weight is there but the words stay clear."
+    "careful": "Bring it up slowly. Stop when the weight is there but the words stay clear."
    }
   },
   {
@@ -2466,59 +2394,6 @@
     "means": "A crackly, rough sound on loud words. It is the mixer's input running out of room.",
     "matters": "Distortion cannot be fixed later. It makes every loud word harsh and unclear.",
     "careful": "Fix it at the gain knob, not the fader. Bring the gain down until the red light stops."
-   }
-  },
-  {
-   "id": "bass-too-quiet",
-   "name": "The bass guitar is too quiet",
-   "family": "balance",
-   "status": "draft-needs-daniel-review",
-   "measurable": true,
-   "detect": {
-    "all": [
-     {
-      "metric": "balance.bass_off_db",
-      "lt": -2
-     }
-    ],
-    "confidence_min": 0.6
-   },
-   "severity": {
-    "base": 1
-   },
-   "causes": [
-    {
-     "id": "bass-low",
-     "label": "The bass guitar is turned down too far for the song"
-    }
-   ],
-   "fixes": {
-    "bass-low": [
-     {
-      "control": "channel.fader",
-      "channel_of": "bass",
-      "action": "up",
-      "amount_db": 2
-     }
-    ]
-   },
-   "avoid": [
-    {
-     "control": "channel.fader",
-     "action": "down"
-    }
-   ],
-   "verify": {
-    "metric": "balance.bass_off_db",
-    "expect": "rise",
-    "by": 2
-   },
-   "words": {
-    "symptom": "The bass guitar is too quiet",
-    "why": "The bass sits under the band, so the music has no floor.",
-    "means": "The song feels light and the groove is hard to follow.",
-    "matters": "The bass carries the groove the congregation moves to, above all in praise.",
-    "careful": "Bring it up a little. Too much makes the room boom."
    }
   },
   {
@@ -4238,7 +4113,7 @@
    "kind": "suppress",
    "note": "Bring the low end into line before raising everything; raising the main lifts the boom with it.",
    "when_any_active": [
-    "sub-too-heavy",
+    "low-end-too-heavy",
     "boomy-room-mode",
     "lowmid-buildup"
    ],
@@ -4308,16 +4183,16 @@
     "sub-not-working"
    ],
    "suppress": [
-    "sub-too-light",
+    "low-end-too-light",
     "thin-overall"
    ]
   },
   {
    "id": "bass-is-why-the-kick-is-buried",
    "kind": "suppress",
-   "note": "When the bass is fighting the kick, the bass is the cause; do not also say the kick is quiet.",
+   "note": "When the low end is too heavy, the bass is covering the kick; do not also say the kick is quiet.",
    "when_active": [
-    "kick-bass-fight"
+    "low-end-too-heavy"
    ],
    "suppress": [
     "kick-buried"
@@ -4331,7 +4206,7 @@
     "boomy-room-mode"
    ],
    "suppress": [
-    "sub-too-heavy"
+    "low-end-too-heavy"
    ]
   },
   {
