@@ -1,0 +1,72 @@
+{
+ "float_mb": 16.5,
+ "small_mb": 4.6,
+ "how": {
+  "as recorded": {
+   "synthesizer": {
+    "float": {
+     "playing": 5,
+     "not_playing": 0,
+     "found": 0.8,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": null
+    },
+    "small": {
+     "playing": 5,
+     "not_playing": 0,
+     "found": 0.8,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": null
+    }
+   }
+  },
+  "phone speaker": {
+   "synthesizer": {
+    "float": {
+     "playing": 5,
+     "not_playing": 0,
+     "found": 1.0,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": null
+    },
+    "small": {
+     "playing": 5,
+     "not_playing": 0,
+     "found": 1.0,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": null
+    }
+   }
+  },
+  "church": {
+   "synthesizer": {
+    "float": {
+     "playing": 5,
+     "not_playing": 0,
+     "found": 0.6,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": null
+    },
+    "small": {
+     "playing": 5,
+     "not_playing": 0,
+     "found": 1.0,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": null
+    }
+   }
+  }
+ }
+}
