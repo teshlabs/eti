@@ -30,9 +30,9 @@ export function createArchiver(sourceDir: URL, excludeDir: string, destZipPath: 
 export const ASSET_FILE_LIMIT_BYTES = 25 * 1024 * 1024;
 
 /**
- * The second ear's model is left out of the zip: with it the zip passes Cloudflare's per-file
- * limit and the whole deploy fails. The per-file manifest still lists it, so an updater that
- * reads the file list fetches it; one that takes only the zip runs the YAMNet head instead,
- * which is the worker's existing fallback when the second ear cannot be loaded.
+ * The second ear's model and the retrained ear are left out of the zip: with them the zip passes
+ * Cloudflare's per-file limit and the whole deploy fails. The per-file manifest still lists them, so
+ * an updater that reads the file list fetches them; one that takes only the zip runs the YAMNet head
+ * and the old part list instead, the existing fallbacks when either model cannot be loaded.
  */
-export const ZIP_SKIP_FILES: readonly string[] = ["models/mn04.onnx", "models/mn05.onnx", "models/mn10.onnx"];
+export const ZIP_SKIP_FILES: readonly string[] = ["models/mn04.onnx", "models/mn05.onnx", "models/mn10.onnx", "models/whole-ear.onnx"];
