@@ -31,13 +31,15 @@ def get_json(url):
 
 
 def download(url, path):
-    req = urllib.request.Request(url, headers={"User-Agent": "eti-banks"})
-    with urllib.request.urlopen(req, timeout=1800) as r, open(path, "wb") as fh:
-        while True:
-            chunk = r.read(1 << 22)
-            if not chunk:
-                break
-            fh.write(chunk)
+    """curl, which resumes and reports its speed, so a slow mirror shows in the log instead of hanging."""
+    import subprocess
+
+    for attempt in range(3):
+        done = subprocess.run(["curl", "-sSfL", "-C", "-", "--retry", "3", "--speed-limit", "200000", "--speed-time", "120", "-o", path, url])
+        if done.returncode == 0:
+            return
+        print("download attempt", attempt + 1, "stopped with code", done.returncode, flush=True)
+    raise RuntimeError("VocalSet download did not finish")
 
 
 def main():
@@ -63,8 +65,8 @@ def main():
     files = [f for f in rec.get("files", []) if f["key"].lower().endswith(".zip")]
     files.sort(key=lambda f: -int(f.get("size", 0)))
     zpath = os.path.join(args.work, "vocalset.zip")
-    if not os.path.exists(zpath):
-        download(files[0]["links"]["self"], zpath)
+    print("downloading", files[0]["key"], int(files[0].get("size", 0)) // 1_000_000, "MB", flush=True)
+    download(files[0]["links"]["self"], zpath)
     licence = "CC0" if lic.startswith("cc0") else "CC-BY"
     record_path = os.path.join(args.banks, "banks.json")
     record = json.load(open(record_path)) if os.path.exists(record_path) else {"banks": {}, "problems": []}

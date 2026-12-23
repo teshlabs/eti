@@ -59,9 +59,13 @@ jobs:
           python3 training/scripts/build_banks.py /mnt/libs /mnt/hf /mnt/banks --only librispeech || true
       - name: Real singing from VocalSet
         if: steps.cache.outputs.cache-hit != 'true'
+        timeout-minutes: 60
+        continue-on-error: true
         run: python3 training/scripts/fetch_singing.py /mnt/work/vocalset /mnt/banks --per-singer 40 || echo "::warning::VocalSet could not be used"
       - name: Real singing from FSD50K (CC0 and CC BY clips)
         if: steps.cache.outputs.cache-hit != 'true'
+        timeout-minutes: 60
+        continue-on-error: true
         run: |
           python3 training/scripts/fetch_sources.py /mnt/work/fsd --entries lead-vocal,choir --per-entry 120 --min-seconds 4 || echo "::warning::FSD50K could not be fetched"
           python3 training/scripts/build_clip_banks.py /mnt/banks --fsd /mnt/work/fsd || echo "::warning::FSD50K banks did not build"
