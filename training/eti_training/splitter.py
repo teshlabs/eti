@@ -155,3 +155,46 @@ def relative(lv: np.ndarray, against: str) -> Dict[str, np.ndarray]:
             others = [j for j, q in enumerate(PARTS) if q not in (p, "voice")]
             out[p] = lv[:, k] - 10 * np.log10(power[:, others].sum(1) + 1e-12)
     return out
+
+
+class PhoneSplitter(nn.Module):
+    """What ships to the phone: power spectrum frames in, each part's level and the moment out.
+
+    The phone computes only the power spectrum (1024-point periodic Hann window, 256-sample hop, 16 kHz),
+    which is easy to match exactly in TypeScript. The mel bands, the log, the level of each part and the
+    class probabilities are all inside the model, so the app and the training can never drift apart.
+    """
+
+    def __init__(self, model: LevelSplitter, mel: np.ndarray):
+        super().__init__()
+        self.model = model
+        self.register_buffer("mel", torch.tensor(mel, dtype=torch.float32))
+
+    def forward(self, power):
+        """power [1, 513, frames] -> levels_db [1, 7] (six parts and the rest of the room), moment [1, 5], voices [1, 4]."""
+        m = torch.matmul(self.mel, power)
+        logmel = torch.log10(m + 1e-10)
+        logmel = logmel - logmel.mean(dim=(1, 2), keepdim=True)
+        shares, eq, moment, voices = self.model(logmel)
+        # The same as `levels`, but over the whole window at once, so no frame count has to be a multiple of a block.
+        phone = torch.pow(10.0, logmel)
+        room = phone * torch.pow(10.0, eq / 10).unsqueeze(-1)
+        parts = (shares * room.unsqueeze(1)).sum(dim=(2, 3))
+        levels = 10 * torch.log10(parts + 1e-12)
+        return levels, torch.softmax(moment, dim=1), torch.softmax(voices, dim=1)
+
+
+def export_phone_model(model: LevelSplitter, path: str, frames: int = 313) -> None:
+    from .splitter_data import mel_filters
+
+    wrapped = PhoneSplitter(model, mel_filters()).eval()
+    torch.onnx.export(
+        wrapped,
+        torch.rand(1, 513, frames),
+        path,
+        input_names=["power"],
+        output_names=["levels_db", "moment", "voices"],
+        opset_version=17,
+        dynamo=False,
+        dynamic_axes={"power": {2: "frames"}},
+    )

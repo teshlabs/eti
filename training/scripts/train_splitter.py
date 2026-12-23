@@ -215,7 +215,7 @@ def main():
         np.savez(os.path.join(args.out, "test-levels.npz"), est=est, truth=tru, play=play)
     json.dump(report, open(os.path.join(args.out, "report.json"), "w"), indent=1)
     model.eval()
-    torch.onnx.export(model, torch.zeros(1, 96, 313), os.path.join(args.out, "splitter.onnx"), input_names=["logmel"], output_names=["shares", "eq", "moment", "voices"], opset_version=17, dynamo=False, dynamic_axes={"logmel": {2: "frames"}, "shares": {3: "frames"}})
+    S.export_phone_model(model, os.path.join(args.out, "splitter.onnx"))
     print("done", flush=True)
 
 
