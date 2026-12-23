@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install numpy scipy pyarrow soundfile huggingface_hub onnx onnxruntime torch torchaudio --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: pip install numpy scipy pyarrow soundfile huggingface_hub onnx onnxruntime torch torchaudio torchvision --extra-index-url https://download.pytorch.org/whl/cpu
       - uses: actions/cache/restore@v4
         with:
           path: ~/hear-data
@@ -82,7 +82,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git clone -q --depth 1 https://github.com/fschmid56/EfficientAT ~/efficientat
-          url=$(gh api repos/fschmid56/EfficientAT/releases --paginate --jq '.[].assets[] | select(.name | test("^mn10_as.*\\.pt$")) | .browser_download_url' | head -1)
+          url=$(gh api repos/fschmid56/EfficientAT/releases --paginate --jq '.[].assets[] | select(.name | test("^mn10_as_mAP_[0-9]+\\.pt$")) | .browser_download_url' | head -1)
           echo "weights: $url"
           curl -sSfL -o ~/mn10_as.pt "$url"
       - name: Train and measure
