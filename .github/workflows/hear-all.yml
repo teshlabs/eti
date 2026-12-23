@@ -25,6 +25,8 @@ jobs:
       # The runner's preinstalled toolchains are not used here and take disk the data needs.
       - name: Make room
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      # MUSDB previews are stem MP4 files; ffmpeg pulls each stem out.
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
