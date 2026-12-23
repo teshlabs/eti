@@ -107,15 +107,21 @@ describe("analysis pipeline", () => {
 
   it("runs far faster than real time, which is the budget in plan section 11 on a fast machine", () => {
     const x = pinkNoise({ sampleRate: SR, durationSeconds: 20, rms: 0.1 });
-    // The best of three passes: a shared build machine's other jobs and the first pass's compiling only
-    // ever add time, so the fastest pass is the pipeline's own cost. A single pass read 8.0 to 8.2% on
-    // GitHub's runners on 20 Dec 2026 with no change to the pipeline, against 5% on a quiet machine.
+    // The best of three passes, timed by this process's own processor time, not the clock. The test files
+    // run side by side, so on a shared build machine the clock also counted the other files' work: a single
+    // pass read 8.0 to 8.2% on GitHub's runners on 20 Dec 2026, and the best of three by the clock still read
+    // 8.1 to 8.3% on 23 Dec with no change to the pipeline, while a slow balance test ran beside it.
+    const cpuSeconds = (): number => {
+      // Node's own clock of this process; the engine itself never touches Node, so it is declared here only.
+      const u = (globalThis as unknown as { process: { cpuUsage(): { user: number; system: number } } }).process.cpuUsage();
+      return (u.user + u.system) / 1e6;
+    };
     let elapsed = Infinity;
     for (let pass = 0; pass < 3; pass++) {
       const p = createAnalysisPipeline({ sampleRate: SR });
-      const start = Date.now();
+      const start = cpuSeconds();
       feed(p, x);
-      elapsed = Math.min(elapsed, (Date.now() - start) / 1000);
+      elapsed = Math.min(elapsed, cpuSeconds() - start);
     }
     // The budget is 30% of the audio thread on a mid-range phone. A phone core is several
     // times slower than a build machine, so the build machine must stay well under 10% (it measures about 4.5% at the time of writing).
