@@ -635,3 +635,40 @@ describe("naming a channel", () => {
     expect(state.cards.every((c) => c.advice.channel?.role !== "keys")).toBe(true);
   });
 });
+
+describe("measuring the move", () => {
+  // Too loud for speaking, with the room's own level: before the move, and after it.
+  const loud = (dbfs: number, stage = false) => sit({ "level.over_moment_db": 4, "level.dbfs": dbfs }, { "level.too_loud_for_moment": true, ...(stage ? { "level.stage_dominant": true } : {}) });
+
+  function moveMain(fallDb: number): { d: Decider; card: ReturnType<Decider["state"]>["cards"][number] | undefined } {
+    const d = createDecider();
+    const offered = run(d, 0, 12, () => loud(-20));
+    expect(offered.cards[0]?.problemId).toBe("too-loud-for-moment");
+    expect(offered.cards[0]?.advice.fix.control).toBe("main.fader");
+    d.didIt(12);
+    // The result stays up for 30 s after the check, so it is read while still shown.
+    const after = run(d, 12, 15, () => loud(-20 - fallDb));
+    return { d, card: after.cards.find((c) => c.problemId === "too-loud-for-moment" && c.state !== "todo") };
+  }
+
+  it("says the stage is the problem when 3 dB off the main moves the room by half a dB", () => {
+    const { d, card } = moveMain(0.5);
+    expect(card?.move?.verdict).toBe("stage");
+    expect(card?.move?.paShare).toBeLessThan(0.4);
+    expect(d.move()?.verdict).toBe("stage");
+  });
+
+  it("says the PA was the problem when the room falls the full 3 dB", () => {
+    const { d, card } = moveMain(3);
+    expect(card?.move?.verdict).toBe("pa");
+    expect(d.move()?.verdict).toBe("pa");
+  });
+
+  it("turns to the stage, not the main again, once the move showed the stage is loud", () => {
+    const d = createDecider();
+    const state = run(d, 0, 12, () => loud(-20, true));
+    expect(state.cards[0]?.problemId).toBe("too-loud-for-moment");
+    expect(state.cards[0]?.advice.causeId).toBe("stage-loud");
+    expect(state.cards[0]?.advice.fix.control).not.toBe("main.fader");
+  });
+});

@@ -198,6 +198,8 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
         mixerKind: context.profile.kind,
         gearGeq: input.mixer.gear.geq,
         programPresent: program.programPresent,
+        // Measuring the move: the last main fader move in this moment showed the loudness comes off the stage.
+        stageDominant: MEASURE_MOVE_SPEAKS && decider.move()?.verdict === "stage",
       });
       lastMetrics = situation.metrics;
       // Low thumps with no voice and no kit to explain them are a hand on the phone: the guard's call, "Try not to knock the phone".

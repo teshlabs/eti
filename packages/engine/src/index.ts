@@ -24,6 +24,8 @@ export { createSituationBuilder, dominantRole } from "./situation";
 export type { SituationBuilder, SituationInput } from "./situation";
 export { checkWindow, createDecider, inverseFix, NO_KNOB_NOTE } from "./decide";
 export type { Card, CardState, DecideInput, Decider, DeciderOptions, DecisionState, LogEntry, NoKnob } from "./decide";
+export { measureMove, paShareFromMove, PA_SHARE, SMALLEST_READABLE_MOVE_DB, STAGE_SHARE } from "./measure-move";
+export type { MoveMeasure } from "./measure-move";
 export { createServiceLog, emptySnapshot, rangeFor, BUCKET_SECONDS } from "./service-log";
 export type { ServiceInput, ServiceLog, ServiceSegment, ServiceSnapshot } from "./service-log";
 export { buildReport, formatClock, formatDuration } from "./report";
