@@ -1,0 +1,4022 @@
+{
+ "run": {
+  "steps": 4629,
+  "epochs": 5,
+  "minutes": 215.0
+ },
+ "thresholds": {
+  "accordion": null,
+  "banjo": 0.8025082945823669,
+  "bass": 0.7107276916503906,
+  "cello": 0.6799907684326172,
+  "clarinet": null,
+  "cymbals": 0.18200728297233582,
+  "drums": 0.29021307826042175,
+  "flute": 0.6547351479530334,
+  "guitar": 0.1479954570531845,
+  "mallet_percussion": 0.6981785297393799,
+  "mandolin": 0.6934743523597717,
+  "organ": 0.57669597864151,
+  "piano": 0.41913020610809326,
+  "saxophone": 0.7233989834785461,
+  "synthesizer": 0.40564629435539246,
+  "trombone": 0.7498801946640015,
+  "trumpet": 0.5517827272415161,
+  "ukulele": null,
+  "violin": 0.643560528755188,
+  "voice": 0.2557254731655121,
+  "talking_drum": null
+ },
+ "before_thresholds": {
+  "accordion": 0.05227857083082199,
+  "banjo": 0.14171245694160461,
+  "bass": 0.4106663167476654,
+  "cello": 0.39716771245002747,
+  "clarinet": null,
+  "cymbals": 0.020235778763890266,
+  "drums": 0.0341302715241909,
+  "flute": 0.241751030087471,
+  "guitar": 0.012381884269416332,
+  "mallet_percussion": 0.4317825734615326,
+  "mandolin": 0.2395767718553543,
+  "organ": 0.2354816496372223,
+  "piano": 0.03573571890592575,
+  "saxophone": 0.013232169672846794,
+  "synthesizer": 0.0031325076706707478,
+  "trombone": 0.5575042963027954,
+  "trumpet": 0.05833883211016655,
+  "ukulele": null,
+  "violin": 0.20521266758441925,
+  "voice": 0.01906762830913067,
+  "talking_drum": null
+ },
+ "openmic_test": {
+  "as recorded": {
+   "after": {
+    "accordion": {
+     "playing": 115,
+     "not_playing": 423,
+     "passes": false,
+     "ap": 0.681
+    },
+    "banjo": {
+     "playing": 140,
+     "not_playing": 338,
+     "found": 0.4,
+     "named_when_not": 0.027,
+     "right_when_named": 0.862,
+     "passes": true,
+     "ap": 0.766
+    },
+    "bass": {
+     "playing": 134,
+     "not_playing": 329,
+     "found": 0.455,
+     "named_when_not": 0.03,
+     "right_when_named": 0.859,
+     "passes": true,
+     "ap": 0.805
+    },
+    "cello": {
+     "playing": 226,
+     "not_playing": 259,
+     "found": 0.677,
+     "named_when_not": 0.085,
+     "right_when_named": 0.874,
+     "passes": true,
+     "ap": 0.903
+    },
+    "clarinet": {
+     "playing": 137,
+     "not_playing": 503,
+     "passes": false,
+     "ap": 0.523
+    },
+    "cymbals": {
+     "playing": 297,
+     "not_playing": 139,
+     "found": 0.99,
+     "named_when_not": 0.216,
+     "right_when_named": 0.907,
+     "passes": true,
+     "ap": 0.979
+    },
+    "drums": {
+     "playing": 278,
+     "not_playing": 146,
+     "found": 0.978,
+     "named_when_not": 0.247,
+     "right_when_named": 0.883,
+     "passes": true,
+     "ap": 0.974
+    },
+    "flute": {
+     "playing": 175,
+     "not_playing": 387,
+     "found": 0.451,
+     "named_when_not": 0.047,
+     "right_when_named": 0.814,
+     "passes": true,
+     "ap": 0.721
+    },
+    "guitar": {
+     "playing": 286,
+     "not_playing": 150,
+     "found": 0.997,
+     "named_when_not": 0.367,
+     "right_when_named": 0.838,
+     "passes": true,
+     "ap": 0.994
+    },
+    "mallet_percussion": {
+     "playing": 211,
+     "not_playing": 267,
+     "found": 0.607,
+     "named_when_not": 0.082,
+     "right_when_named": 0.853,
+     "passes": true,
+     "ap": 0.894
+    },
+    "mandolin": {
+     "playing": 193,
+     "not_playing": 434,
+     "found": 0.394,
+     "named_when_not": 0.062,
+     "right_when_named": 0.738,
+     "passes": true,
+     "ap": 0.686
+    },
+    "organ": {
+     "playing": 121,
+     "not_playing": 310,
+     "found": 0.446,
+     "named_when_not": 0.084,
+     "right_when_named": 0.675,
+     "passes": true,
+     "ap": 0.62
+    },
+    "piano": {
+     "playing": 285,
+     "not_playing": 130,
+     "found": 0.979,
+     "named_when_not": 0.123,
+     "right_when_named": 0.946,
+     "passes": true,
+     "ap": 0.994
+    },
+    "saxophone": {
+     "playing": 305,
+     "not_playing": 324,
+     "found": 0.754,
+     "named_when_not": 0.059,
+     "right_when_named": 0.924,
+     "passes": true,
+     "ap": 0.937
+    },
+    "synthesizer": {
+     "playing": 268,
+     "not_playing": 112,
+     "found": 0.948,
+     "named_when_not": 0.402,
+     "right_when_named": 0.849,
+     "passes": true,
+     "ap": 0.966
+    },
+    "trombone": {
+     "playing": 228,
+     "not_playing": 492,
+     "found": 0.57,
+     "named_when_not": 0.063,
+     "right_when_named": 0.807,
+     "passes": true,
+     "ap": 0.788
+    },
+    "trumpet": {
+     "playing": 318,
+     "not_playing": 467,
+     "found": 0.805,
+     "named_when_not": 0.105,
+     "right_when_named": 0.839,
+     "passes": true,
+     "ap": 0.891
+    },
+    "ukulele": {
+     "playing": 182,
+     "not_playing": 408,
+     "passes": false,
+     "ap": 0.785
+    },
+    "violin": {
+     "playing": 394,
+     "not_playing": 237,
+     "found": 0.886,
+     "named_when_not": 0.131,
+     "right_when_named": 0.918,
+     "passes": true,
+     "ap": 0.966
+    },
+    "voice": {
+     "playing": 224,
+     "not_playing": 150,
+     "found": 0.978,
+     "named_when_not": 0.127,
+     "right_when_named": 0.92,
+     "passes": true,
+     "ap": 0.991
+    },
+    "talking_drum": {
+     "playing": 0,
+     "not_playing": 5085,
+     "passes": false,
+     "ap": null
+    }
+   },
+   "before": {
+    "accordion": {
+     "playing": 115,
+     "not_playing": 423,
+     "found": 0.357,
+     "named_when_not": 0.031,
+     "right_when_named": 0.759,
+     "passes": true,
+     "ap": 0.666
+    },
+    "banjo": {
+     "playing": 140,
+     "not_playing": 338,
+     "found": 0.357,
+     "named_when_not": 0.041,
+     "right_when_named": 0.781,
+     "passes": true,
+     "ap": 0.736
+    },
+    "bass": {
+     "playing": 134,
+     "not_playing": 329,
+     "found": 0.276,
+     "named_when_not": 0.024,
+     "right_when_named": 0.822,
+     "passes": true,
+     "ap": 0.721
+    },
+    "cello": {
+     "playing": 226,
+     "not_playing": 259,
+     "found": 0.385,
+     "named_when_not": 0.027,
+     "right_when_named": 0.926,
+     "passes": true,
+     "ap": 0.873
+    },
+    "clarinet": {
+     "playing": 137,
+     "not_playing": 503,
+     "passes": false,
+     "ap": 0.448
+    },
+    "cymbals": {
+     "playing": 297,
+     "not_playing": 139,
+     "found": 0.778,
+     "named_when_not": 0.094,
+     "right_when_named": 0.947,
+     "passes": true,
+     "ap": 0.958
+    },
+    "drums": {
+     "playing": 278,
+     "not_playing": 146,
+     "found": 0.917,
+     "named_when_not": 0.144,
+     "right_when_named": 0.924,
+     "passes": true,
+     "ap": 0.974
+    },
+    "flute": {
+     "playing": 175,
+     "not_playing": 387,
+     "found": 0.28,
+     "named_when_not": 0.039,
+     "right_when_named": 0.766,
+     "passes": true,
+     "ap": 0.695
+    },
+    "guitar": {
+     "playing": 286,
+     "not_playing": 150,
+     "found": 0.986,
+     "named_when_not": 0.153,
+     "right_when_named": 0.925,
+     "passes": true,
+     "ap": 0.993
+    },
+    "mallet_percussion": {
+     "playing": 211,
+     "not_playing": 267,
+     "found": 0.417,
+     "named_when_not": 0.011,
+     "right_when_named": 0.967,
+     "passes": true,
+     "ap": 0.904
+    },
+    "mandolin": {
+     "playing": 193,
+     "not_playing": 434,
+     "found": 0.316,
+     "named_when_not": 0.03,
+     "right_when_named": 0.824,
+     "passes": true,
+     "ap": 0.688
+    },
+    "organ": {
+     "playing": 121,
+     "not_playing": 310,
+     "found": 0.231,
+     "named_when_not": 0.029,
+     "right_when_named": 0.757,
+     "passes": true,
+     "ap": 0.683
+    },
+    "piano": {
+     "playing": 285,
+     "not_playing": 130,
+     "found": 0.968,
+     "named_when_not": 0.085,
+     "right_when_named": 0.962,
+     "passes": true,
+     "ap": 0.99
+    },
+    "saxophone": {
+     "playing": 305,
+     "not_playing": 324,
+     "found": 0.728,
+     "named_when_not": 0.12,
+     "right_when_named": 0.851,
+     "passes": true,
+     "ap": 0.903
+    },
+    "synthesizer": {
+     "playing": 268,
+     "not_playing": 112,
+     "found": 0.933,
+     "named_when_not": 0.089,
+     "right_when_named": 0.962,
+     "passes": true,
+     "ap": 0.987
+    },
+    "trombone": {
+     "playing": 228,
+     "not_playing": 492,
+     "found": 0.158,
+     "named_when_not": 0.004,
+     "right_when_named": 0.947,
+     "passes": true,
+     "ap": 0.769
+    },
+    "trumpet": {
+     "playing": 318,
+     "not_playing": 467,
+     "found": 0.575,
+     "named_when_not": 0.073,
+     "right_when_named": 0.843,
+     "passes": true,
+     "ap": 0.832
+    },
+    "ukulele": {
+     "playing": 182,
+     "not_playing": 408,
+     "passes": false,
+     "ap": 0.808
+    },
+    "violin": {
+     "playing": 394,
+     "not_playing": 237,
+     "found": 0.873,
+     "named_when_not": 0.097,
+     "right_when_named": 0.937,
+     "passes": true,
+     "ap": 0.968
+    },
+    "voice": {
+     "playing": 224,
+     "not_playing": 150,
+     "found": 0.969,
+     "named_when_not": 0.12,
+     "right_when_named": 0.923,
+     "passes": true,
+     "ap": 0.978
+    },
+    "talking_drum": {
+     "playing": 0,
+     "not_playing": 5085,
+     "passes": false,
+     "ap": null
+    }
+   }
+  },
+  "phone speaker": {
+   "after": {
+    "accordion": {
+     "playing": 115,
+     "not_playing": 423,
+     "passes": false,
+     "ap": 0.58
+    },
+    "banjo": {
+     "playing": 140,
+     "not_playing": 338,
+     "found": 0.371,
+     "named_when_not": 0.036,
+     "right_when_named": 0.812,
+     "passes": true,
+     "ap": 0.729
+    },
+    "bass": {
+     "playing": 134,
+     "not_playing": 329,
+     "found": 0.097,
+     "named_when_not": 0.003,
+     "right_when_named": 0.929,
+     "passes": true,
+     "ap": 0.679
+    },
+    "cello": {
+     "playing": 226,
+     "not_playing": 259,
+     "found": 0.465,
+     "named_when_not": 0.035,
+     "right_when_named": 0.921,
+     "passes": true,
+     "ap": 0.865
+    },
+    "clarinet": {
+     "playing": 137,
+     "not_playing": 503,
+     "passes": false,
+     "ap": 0.523
+    },
+    "cymbals": {
+     "playing": 297,
+     "not_playing": 139,
+     "found": 0.987,
+     "named_when_not": 0.237,
+     "right_when_named": 0.899,
+     "passes": true,
+     "ap": 0.978
+    },
+    "drums": {
+     "playing": 278,
+     "not_playing": 146,
+     "found": 0.971,
+     "named_when_not": 0.295,
+     "right_when_named": 0.863,
+     "passes": true,
+     "ap": 0.968
+    },
+    "flute": {
+     "playing": 175,
+     "not_playing": 387,
+     "found": 0.354,
+     "named_when_not": 0.057,
+     "right_when_named": 0.738,
+     "passes": true,
+     "ap": 0.655
+    },
+    "guitar": {
+     "playing": 286,
+     "not_playing": 150,
+     "found": 0.997,
+     "named_when_not": 0.413,
+     "right_when_named": 0.821,
+     "passes": true,
+     "ap": 0.992
+    },
+    "mallet_percussion": {
+     "playing": 211,
+     "not_playing": 267,
+     "found": 0.55,
+     "named_when_not": 0.064,
+     "right_when_named": 0.872,
+     "passes": true,
+     "ap": 0.876
+    },
+    "mandolin": {
+     "playing": 193,
+     "not_playing": 434,
+     "found": 0.326,
+     "named_when_not": 0.067,
+     "right_when_named": 0.685,
+     "passes": true,
+     "ap": 0.652
+    },
+    "organ": {
+     "playing": 121,
+     "not_playing": 310,
+     "found": 0.347,
+     "named_when_not": 0.055,
+     "right_when_named": 0.712,
+     "passes": true,
+     "ap": 0.606
+    },
+    "piano": {
+     "playing": 285,
+     "not_playing": 130,
+     "found": 0.982,
+     "named_when_not": 0.131,
+     "right_when_named": 0.943,
+     "passes": true,
+     "ap": 0.994
+    },
+    "saxophone": {
+     "playing": 305,
+     "not_playing": 324,
+     "found": 0.6,
+     "named_when_not": 0.043,
+     "right_when_named": 0.929,
+     "passes": true,
+     "ap": 0.911
+    },
+    "synthesizer": {
+     "playing": 268,
+     "not_playing": 112,
+     "found": 0.918,
+     "named_when_not": 0.491,
+     "right_when_named": 0.817,
+     "passes": true,
+     "ap": 0.934
+    },
+    "trombone": {
+     "playing": 228,
+     "not_playing": 492,
+     "found": 0.404,
+     "named_when_not": 0.053,
+     "right_when_named": 0.78,
+     "passes": true,
+     "ap": 0.714
+    },
+    "trumpet": {
+     "playing": 318,
+     "not_playing": 467,
+     "found": 0.736,
+     "named_when_not": 0.137,
+     "right_when_named": 0.785,
+     "passes": true,
+     "ap": 0.834
+    },
+    "ukulele": {
+     "playing": 182,
+     "not_playing": 408,
+     "passes": false,
+     "ap": 0.762
+    },
+    "violin": {
+     "playing": 394,
+     "not_playing": 237,
+     "found": 0.83,
+     "named_when_not": 0.105,
+     "right_when_named": 0.929,
+     "passes": true,
+     "ap": 0.952
+    },
+    "voice": {
+     "playing": 224,
+     "not_playing": 150,
+     "found": 0.978,
+     "named_when_not": 0.173,
+     "right_when_named": 0.894,
+     "passes": true,
+     "ap": 0.983
+    },
+    "talking_drum": {
+     "playing": 0,
+     "not_playing": 5085,
+     "passes": false,
+     "ap": null
+    }
+   },
+   "before": {
+    "accordion": {
+     "playing": 115,
+     "not_playing": 423,
+     "found": 0.33,
+     "named_when_not": 0.024,
+     "right_when_named": 0.792,
+     "passes": true,
+     "ap": 0.582
+    },
+    "banjo": {
+     "playing": 140,
+     "not_playing": 338,
+     "found": 0.421,
+     "named_when_not": 0.056,
+     "right_when_named": 0.756,
+     "passes": true,
+     "ap": 0.708
+    },
+    "bass": {
+     "playing": 134,
+     "not_playing": 329,
+     "found": 0.03,
+     "named_when_not": 0.003,
+     "right_when_named": 0.8,
+     "passes": true,
+     "ap": 0.55
+    },
+    "cello": {
+     "playing": 226,
+     "not_playing": 259,
+     "found": 0.071,
+     "named_when_not": 0.004,
+     "right_when_named": 0.941,
+     "passes": true,
+     "ap": 0.858
+    },
+    "clarinet": {
+     "playing": 137,
+     "not_playing": 503,
+     "passes": false,
+     "ap": 0.433
+    },
+    "cymbals": {
+     "playing": 297,
+     "not_playing": 139,
+     "found": 0.495,
+     "named_when_not": 0.079,
+     "right_when_named": 0.93,
+     "passes": true,
+     "ap": 0.919
+    },
+    "drums": {
+     "playing": 278,
+     "not_playing": 146,
+     "found": 0.831,
+     "named_when_not": 0.123,
+     "right_when_named": 0.928,
+     "passes": true,
+     "ap": 0.948
+    },
+    "flute": {
+     "playing": 175,
+     "not_playing": 387,
+     "found": 0.303,
+     "named_when_not": 0.07,
+     "right_when_named": 0.662,
+     "passes": true,
+     "ap": 0.623
+    },
+    "guitar": {
+     "playing": 286,
+     "not_playing": 150,
+     "found": 0.979,
+     "named_when_not": 0.2,
+     "right_when_named": 0.903,
+     "passes": true,
+     "ap": 0.992
+    },
+    "mallet_percussion": {
+     "playing": 211,
+     "not_playing": 267,
+     "found": 0.412,
+     "named_when_not": 0.011,
+     "right_when_named": 0.967,
+     "passes": true,
+     "ap": 0.881
+    },
+    "mandolin": {
+     "playing": 193,
+     "not_playing": 434,
+     "found": 0.13,
+     "named_when_not": 0.021,
+     "right_when_named": 0.735,
+     "passes": true,
+     "ap": 0.65
+    },
+    "organ": {
+     "playing": 121,
+     "not_playing": 310,
+     "found": 0.198,
+     "named_when_not": 0.023,
+     "right_when_named": 0.774,
+     "passes": true,
+     "ap": 0.656
+    },
+    "piano": {
+     "playing": 285,
+     "not_playing": 130,
+     "found": 0.94,
+     "named_when_not": 0.115,
+     "right_when_named": 0.947,
+     "passes": true,
+     "ap": 0.991
+    },
+    "saxophone": {
+     "playing": 305,
+     "not_playing": 324,
+     "found": 0.61,
+     "named_when_not": 0.111,
+     "right_when_named": 0.838,
+     "passes": true,
+     "ap": 0.867
+    },
+    "synthesizer": {
+     "playing": 268,
+     "not_playing": 112,
+     "found": 0.765,
+     "named_when_not": 0.098,
+     "right_when_named": 0.949,
+     "passes": true,
+     "ap": 0.967
+    },
+    "trombone": {
+     "playing": 228,
+     "not_playing": 492,
+     "found": 0.083,
+     "named_when_not": 0.008,
+     "right_when_named": 0.826,
+     "passes": true,
+     "ap": 0.648
+    },
+    "trumpet": {
+     "playing": 318,
+     "not_playing": 467,
+     "found": 0.607,
+     "named_when_not": 0.124,
+     "right_when_named": 0.769,
+     "passes": true,
+     "ap": 0.76
+    },
+    "ukulele": {
+     "playing": 182,
+     "not_playing": 408,
+     "passes": false,
+     "ap": 0.753
+    },
+    "violin": {
+     "playing": 394,
+     "not_playing": 237,
+     "found": 0.876,
+     "named_when_not": 0.127,
+     "right_when_named": 0.92,
+     "passes": true,
+     "ap": 0.962
+    },
+    "voice": {
+     "playing": 224,
+     "not_playing": 150,
+     "found": 0.973,
+     "named_when_not": 0.2,
+     "right_when_named": 0.879,
+     "passes": true,
+     "ap": 0.973
+    },
+    "talking_drum": {
+     "playing": 0,
+     "not_playing": 5085,
+     "passes": false,
+     "ap": null
+    }
+   }
+  },
+  "church": {
+   "after": {
+    "accordion": {
+     "playing": 115,
+     "not_playing": 423,
+     "passes": false,
+     "ap": 0.463
+    },
+    "banjo": {
+     "playing": 140,
+     "not_playing": 338,
+     "found": 0.029,
+     "named_when_not": 0.003,
+     "right_when_named": 0.8,
+     "passes": true,
+     "ap": 0.607
+    },
+    "bass": {
+     "playing": 134,
+     "not_playing": 329,
+     "found": 0.104,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.671
+    },
+    "cello": {
+     "playing": 226,
+     "not_playing": 259,
+     "found": 0.35,
+     "named_when_not": 0.031,
+     "right_when_named": 0.908,
+     "passes": true,
+     "ap": 0.837
+    },
+    "clarinet": {
+     "playing": 137,
+     "not_playing": 503,
+     "passes": false,
+     "ap": 0.417
+    },
+    "cymbals": {
+     "playing": 297,
+     "not_playing": 139,
+     "found": 0.963,
+     "named_when_not": 0.259,
+     "right_when_named": 0.888,
+     "passes": true,
+     "ap": 0.972
+    },
+    "drums": {
+     "playing": 278,
+     "not_playing": 146,
+     "found": 0.982,
+     "named_when_not": 0.363,
+     "right_when_named": 0.837,
+     "passes": true,
+     "ap": 0.961
+    },
+    "flute": {
+     "playing": 175,
+     "not_playing": 387,
+     "found": 0.337,
+     "named_when_not": 0.054,
+     "right_when_named": 0.738,
+     "passes": true,
+     "ap": 0.638
+    },
+    "guitar": {
+     "playing": 286,
+     "not_playing": 150,
+     "found": 0.997,
+     "named_when_not": 0.567,
+     "right_when_named": 0.77,
+     "passes": true,
+     "ap": 0.975
+    },
+    "mallet_percussion": {
+     "playing": 211,
+     "not_playing": 267,
+     "found": 0.408,
+     "named_when_not": 0.06,
+     "right_when_named": 0.843,
+     "passes": true,
+     "ap": 0.799
+    },
+    "mandolin": {
+     "playing": 193,
+     "not_playing": 434,
+     "found": 0.119,
+     "named_when_not": 0.032,
+     "right_when_named": 0.622,
+     "passes": true,
+     "ap": 0.523
+    },
+    "organ": {
+     "playing": 121,
+     "not_playing": 310,
+     "found": 0.298,
+     "named_when_not": 0.103,
+     "right_when_named": 0.529,
+     "passes": true,
+     "ap": 0.5
+    },
+    "piano": {
+     "playing": 285,
+     "not_playing": 130,
+     "found": 0.954,
+     "named_when_not": 0.2,
+     "right_when_named": 0.913,
+     "passes": true,
+     "ap": 0.979
+    },
+    "saxophone": {
+     "playing": 305,
+     "not_playing": 324,
+     "found": 0.492,
+     "named_when_not": 0.056,
+     "right_when_named": 0.893,
+     "passes": true,
+     "ap": 0.861
+    },
+    "synthesizer": {
+     "playing": 268,
+     "not_playing": 112,
+     "found": 0.922,
+     "named_when_not": 0.58,
+     "right_when_named": 0.792,
+     "passes": true,
+     "ap": 0.923
+    },
+    "trombone": {
+     "playing": 228,
+     "not_playing": 492,
+     "found": 0.224,
+     "named_when_not": 0.026,
+     "right_when_named": 0.797,
+     "passes": true,
+     "ap": 0.696
+    },
+    "trumpet": {
+     "playing": 318,
+     "not_playing": 467,
+     "found": 0.692,
+     "named_when_not": 0.161,
+     "right_when_named": 0.746,
+     "passes": true,
+     "ap": 0.806
+    },
+    "ukulele": {
+     "playing": 182,
+     "not_playing": 408,
+     "passes": false,
+     "ap": 0.675
+    },
+    "violin": {
+     "playing": 394,
+     "not_playing": 237,
+     "found": 0.751,
+     "named_when_not": 0.177,
+     "right_when_named": 0.876,
+     "passes": true,
+     "ap": 0.905
+    },
+    "voice": {
+     "playing": 224,
+     "not_playing": 150,
+     "found": 0.973,
+     "named_when_not": 0.313,
+     "right_when_named": 0.823,
+     "passes": true,
+     "ap": 0.971
+    },
+    "talking_drum": {
+     "playing": 0,
+     "not_playing": 5085,
+     "passes": false,
+     "ap": null
+    }
+   },
+   "before": {
+    "accordion": {
+     "playing": 115,
+     "not_playing": 423,
+     "found": 0.096,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.48
+    },
+    "banjo": {
+     "playing": 140,
+     "not_playing": 338,
+     "found": 0.064,
+     "named_when_not": 0.015,
+     "right_when_named": 0.643,
+     "passes": true,
+     "ap": 0.551
+    },
+    "bass": {
+     "playing": 134,
+     "not_playing": 329,
+     "found": 0.022,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.563
+    },
+    "cello": {
+     "playing": 226,
+     "not_playing": 259,
+     "found": 0.084,
+     "named_when_not": 0.004,
+     "right_when_named": 0.95,
+     "passes": true,
+     "ap": 0.816
+    },
+    "clarinet": {
+     "playing": 137,
+     "not_playing": 503,
+     "passes": false,
+     "ap": 0.392
+    },
+    "cymbals": {
+     "playing": 297,
+     "not_playing": 139,
+     "found": 0.313,
+     "named_when_not": 0.036,
+     "right_when_named": 0.949,
+     "passes": true,
+     "ap": 0.924
+    },
+    "drums": {
+     "playing": 278,
+     "not_playing": 146,
+     "found": 0.835,
+     "named_when_not": 0.199,
+     "right_when_named": 0.889,
+     "passes": true,
+     "ap": 0.941
+    },
+    "flute": {
+     "playing": 175,
+     "not_playing": 387,
+     "found": 0.217,
+     "named_when_not": 0.044,
+     "right_when_named": 0.691,
+     "passes": true,
+     "ap": 0.58
+    },
+    "guitar": {
+     "playing": 286,
+     "not_playing": 150,
+     "found": 0.951,
+     "named_when_not": 0.287,
+     "right_when_named": 0.863,
+     "passes": true,
+     "ap": 0.978
+    },
+    "mallet_percussion": {
+     "playing": 211,
+     "not_playing": 267,
+     "found": 0.246,
+     "named_when_not": 0.015,
+     "right_when_named": 0.929,
+     "passes": true,
+     "ap": 0.814
+    },
+    "mandolin": {
+     "playing": 193,
+     "not_playing": 434,
+     "found": 0.036,
+     "named_when_not": 0.002,
+     "right_when_named": 0.875,
+     "passes": true,
+     "ap": 0.524
+    },
+    "organ": {
+     "playing": 121,
+     "not_playing": 310,
+     "found": 0.264,
+     "named_when_not": 0.058,
+     "right_when_named": 0.64,
+     "passes": true,
+     "ap": 0.555
+    },
+    "piano": {
+     "playing": 285,
+     "not_playing": 130,
+     "found": 0.825,
+     "named_when_not": 0.131,
+     "right_when_named": 0.933,
+     "passes": true,
+     "ap": 0.974
+    },
+    "saxophone": {
+     "playing": 305,
+     "not_playing": 324,
+     "found": 0.479,
+     "named_when_not": 0.086,
+     "right_when_named": 0.839,
+     "passes": true,
+     "ap": 0.824
+    },
+    "synthesizer": {
+     "playing": 268,
+     "not_playing": 112,
+     "found": 0.444,
+     "named_when_not": 0.054,
+     "right_when_named": 0.952,
+     "passes": true,
+     "ap": 0.929
+    },
+    "trombone": {
+     "playing": 228,
+     "not_playing": 492,
+     "found": 0.009,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.624
+    },
+    "trumpet": {
+     "playing": 318,
+     "not_playing": 467,
+     "found": 0.403,
+     "named_when_not": 0.064,
+     "right_when_named": 0.81,
+     "passes": true,
+     "ap": 0.767
+    },
+    "ukulele": {
+     "playing": 182,
+     "not_playing": 408,
+     "passes": false,
+     "ap": 0.67
+    },
+    "violin": {
+     "playing": 394,
+     "not_playing": 237,
+     "found": 0.581,
+     "named_when_not": 0.08,
+     "right_when_named": 0.923,
+     "passes": true,
+     "ap": 0.922
+    },
+    "voice": {
+     "playing": 224,
+     "not_playing": 150,
+     "found": 0.938,
+     "named_when_not": 0.213,
+     "right_when_named": 0.868,
+     "passes": true,
+     "ap": 0.961
+    },
+    "talking_drum": {
+     "playing": 0,
+     "not_playing": 5085,
+     "passes": false,
+     "ap": null
+    }
+   }
+  }
+ },
+ "irmas": {
+  "as recorded": {
+   "after": {
+    "accordion": null,
+    "banjo": null,
+    "bass": null,
+    "cello": {
+     "playing": 51,
+     "not_playing": 1372,
+     "found": 0.51,
+     "named_when_not": 0.007,
+     "right_when_named": 0.743,
+     "passes": true,
+     "ap": 0.621
+    },
+    "clarinet": {
+     "playing": 13,
+     "not_playing": 1410,
+     "passes": false,
+     "ap": 0.059
+    },
+    "cymbals": null,
+    "drums": null,
+    "flute": {
+     "playing": 55,
+     "not_playing": 1368,
+     "found": 0.691,
+     "named_when_not": 0.009,
+     "right_when_named": 0.76,
+     "passes": true,
+     "ap": 0.788
+    },
+    "guitar": {
+     "playing": 665,
+     "not_playing": 758,
+     "found": 0.983,
+     "named_when_not": 0.901,
+     "right_when_named": 0.489,
+     "passes": true,
+     "ap": 0.812
+    },
+    "mallet_percussion": null,
+    "mandolin": null,
+    "organ": {
+     "playing": 161,
+     "not_playing": 1262,
+     "found": 0.019,
+     "named_when_not": 0.001,
+     "right_when_named": 0.75,
+     "passes": true,
+     "ap": 0.193
+    },
+    "piano": {
+     "playing": 660,
+     "not_playing": 763,
+     "found": 0.597,
+     "named_when_not": 0.159,
+     "right_when_named": 0.765,
+     "passes": true,
+     "ap": 0.812
+    },
+    "saxophone": {
+     "playing": 313,
+     "not_playing": 1110,
+     "found": 0.923,
+     "named_when_not": 0.132,
+     "right_when_named": 0.663,
+     "passes": true,
+     "ap": 0.764
+    },
+    "synthesizer": null,
+    "trombone": null,
+    "trumpet": {
+     "playing": 143,
+     "not_playing": 1280,
+     "found": 0.979,
+     "named_when_not": 0.258,
+     "right_when_named": 0.298,
+     "passes": true,
+     "ap": 0.507
+    },
+    "ukulele": null,
+    "violin": {
+     "playing": 100,
+     "not_playing": 1323,
+     "found": 0.47,
+     "named_when_not": 0.018,
+     "right_when_named": 0.662,
+     "passes": true,
+     "ap": 0.624
+    },
+    "voice": {
+     "playing": 369,
+     "not_playing": 1054,
+     "found": 0.967,
+     "named_when_not": 0.225,
+     "right_when_named": 0.601,
+     "passes": true,
+     "ap": 0.959
+    },
+    "talking_drum": null
+   },
+   "before": {
+    "accordion": null,
+    "banjo": null,
+    "bass": null,
+    "cello": {
+     "playing": 51,
+     "not_playing": 1372,
+     "found": 0.059,
+     "named_when_not": 0.001,
+     "right_when_named": 0.6,
+     "passes": true,
+     "ap": 0.429
+    },
+    "clarinet": {
+     "playing": 13,
+     "not_playing": 1410,
+     "passes": false,
+     "ap": 0.163
+    },
+    "cymbals": null,
+    "drums": null,
+    "flute": {
+     "playing": 55,
+     "not_playing": 1368,
+     "found": 0.4,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.872
+    },
+    "guitar": {
+     "playing": 665,
+     "not_playing": 758,
+     "found": 0.904,
+     "named_when_not": 0.439,
+     "right_when_named": 0.643,
+     "passes": true,
+     "ap": 0.823
+    },
+    "mallet_percussion": null,
+    "mandolin": null,
+    "organ": {
+     "playing": 161,
+     "not_playing": 1262,
+     "found": 0.043,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.463
+    },
+    "piano": {
+     "playing": 660,
+     "not_playing": 763,
+     "found": 0.332,
+     "named_when_not": 0.047,
+     "right_when_named": 0.859,
+     "passes": true,
+     "ap": 0.82
+    },
+    "saxophone": {
+     "playing": 313,
+     "not_playing": 1110,
+     "found": 0.933,
+     "named_when_not": 0.107,
+     "right_when_named": 0.71,
+     "passes": true,
+     "ap": 0.937
+    },
+    "synthesizer": null,
+    "trombone": null,
+    "trumpet": {
+     "playing": 143,
+     "not_playing": 1280,
+     "found": 0.741,
+     "named_when_not": 0.109,
+     "right_when_named": 0.433,
+     "passes": true,
+     "ap": 0.69
+    },
+    "ukulele": null,
+    "violin": {
+     "playing": 100,
+     "not_playing": 1323,
+     "found": 0.38,
+     "named_when_not": 0.014,
+     "right_when_named": 0.667,
+     "passes": true,
+     "ap": 0.529
+    },
+    "voice": {
+     "playing": 369,
+     "not_playing": 1054,
+     "found": 0.951,
+     "named_when_not": 0.114,
+     "right_when_named": 0.745,
+     "passes": true,
+     "ap": 0.924
+    },
+    "talking_drum": null
+   }
+  },
+  "church": {
+   "after": {
+    "accordion": null,
+    "banjo": null,
+    "bass": null,
+    "cello": {
+     "playing": 51,
+     "not_playing": 1372,
+     "found": 0.118,
+     "named_when_not": 0.034,
+     "right_when_named": 0.115,
+     "passes": true,
+     "ap": 0.098
+    },
+    "clarinet": {
+     "playing": 13,
+     "not_playing": 1410,
+     "passes": false,
+     "ap": 0.011
+    },
+    "cymbals": null,
+    "drums": null,
+    "flute": {
+     "playing": 55,
+     "not_playing": 1368,
+     "found": 0.418,
+     "named_when_not": 0.045,
+     "right_when_named": 0.274,
+     "passes": true,
+     "ap": 0.283
+    },
+    "guitar": {
+     "playing": 665,
+     "not_playing": 758,
+     "found": 0.979,
+     "named_when_not": 0.942,
+     "right_when_named": 0.477,
+     "passes": true,
+     "ap": 0.7
+    },
+    "mallet_percussion": null,
+    "mandolin": null,
+    "organ": {
+     "playing": 161,
+     "not_playing": 1262,
+     "found": 0.037,
+     "named_when_not": 0.012,
+     "right_when_named": 0.286,
+     "passes": true,
+     "ap": 0.118
+    },
+    "piano": {
+     "playing": 660,
+     "not_playing": 763,
+     "found": 0.7,
+     "named_when_not": 0.304,
+     "right_when_named": 0.666,
+     "passes": true,
+     "ap": 0.75
+    },
+    "saxophone": {
+     "playing": 313,
+     "not_playing": 1110,
+     "found": 0.792,
+     "named_when_not": 0.124,
+     "right_when_named": 0.642,
+     "passes": true,
+     "ap": 0.718
+    },
+    "synthesizer": null,
+    "trombone": null,
+    "trumpet": {
+     "playing": 143,
+     "not_playing": 1280,
+     "found": 0.874,
+     "named_when_not": 0.286,
+     "right_when_named": 0.255,
+     "passes": true,
+     "ap": 0.312
+    },
+    "ukulele": null,
+    "violin": {
+     "playing": 100,
+     "not_playing": 1323,
+     "found": 0.41,
+     "named_when_not": 0.222,
+     "right_when_named": 0.122,
+     "passes": true,
+     "ap": 0.115
+    },
+    "voice": {
+     "playing": 369,
+     "not_playing": 1054,
+     "found": 0.959,
+     "named_when_not": 0.519,
+     "right_when_named": 0.393,
+     "passes": true,
+     "ap": 0.916
+    },
+    "talking_drum": null
+   },
+   "before": {
+    "accordion": null,
+    "banjo": null,
+    "bass": null,
+    "cello": {
+     "playing": 51,
+     "not_playing": 1372,
+     "found": 0.02,
+     "named_when_not": 0.001,
+     "right_when_named": 0.5,
+     "passes": true,
+     "ap": 0.064
+    },
+    "clarinet": {
+     "playing": 13,
+     "not_playing": 1410,
+     "passes": false,
+     "ap": 0.015
+    },
+    "cymbals": null,
+    "drums": null,
+    "flute": {
+     "playing": 55,
+     "not_playing": 1368,
+     "found": 0.364,
+     "named_when_not": 0.015,
+     "right_when_named": 0.488,
+     "passes": true,
+     "ap": 0.335
+    },
+    "guitar": {
+     "playing": 665,
+     "not_playing": 758,
+     "found": 0.805,
+     "named_when_not": 0.594,
+     "right_when_named": 0.543,
+     "passes": true,
+     "ap": 0.727
+    },
+    "mallet_percussion": null,
+    "mandolin": null,
+    "organ": {
+     "playing": 161,
+     "not_playing": 1262,
+     "found": 0.025,
+     "named_when_not": 0.003,
+     "right_when_named": 0.5,
+     "passes": true,
+     "ap": 0.199
+    },
+    "piano": {
+     "playing": 660,
+     "not_playing": 763,
+     "found": 0.341,
+     "named_when_not": 0.054,
+     "right_when_named": 0.846,
+     "passes": true,
+     "ap": 0.759
+    },
+    "saxophone": {
+     "playing": 313,
+     "not_playing": 1110,
+     "found": 0.764,
+     "named_when_not": 0.083,
+     "right_when_named": 0.722,
+     "passes": true,
+     "ap": 0.789
+    },
+    "synthesizer": null,
+    "trombone": null,
+    "trumpet": {
+     "playing": 143,
+     "not_playing": 1280,
+     "found": 0.643,
+     "named_when_not": 0.161,
+     "right_when_named": 0.309,
+     "passes": true,
+     "ap": 0.468
+    },
+    "ukulele": null,
+    "violin": {
+     "playing": 100,
+     "not_playing": 1323,
+     "found": 0.15,
+     "named_when_not": 0.063,
+     "right_when_named": 0.153,
+     "passes": true,
+     "ap": 0.117
+    },
+    "voice": {
+     "playing": 369,
+     "not_playing": 1054,
+     "found": 0.951,
+     "named_when_not": 0.215,
+     "right_when_named": 0.607,
+     "passes": true,
+     "ap": 0.896
+    },
+    "talking_drum": null
+   }
+  }
+ },
+ "musdb": {
+  "as recorded": {
+   "after": {
+    "accordion": null,
+    "banjo": null,
+    "bass": {
+     "playing": 429,
+     "not_playing": 147,
+     "found": 0.005,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.812
+    },
+    "cello": null,
+    "clarinet": null,
+    "cymbals": null,
+    "drums": {
+     "playing": 432,
+     "not_playing": 144,
+     "found": 0.796,
+     "named_when_not": 0.118,
+     "right_when_named": 0.953,
+     "passes": true,
+     "ap": 0.972
+    },
+    "flute": null,
+    "guitar": null,
+    "mallet_percussion": null,
+    "mandolin": null,
+    "organ": null,
+    "piano": null,
+    "saxophone": null,
+    "synthesizer": null,
+    "trombone": null,
+    "trumpet": null,
+    "ukulele": null,
+    "violin": null,
+    "voice": {
+     "playing": 432,
+     "not_playing": 144,
+     "found": 0.903,
+     "named_when_not": 0.021,
+     "right_when_named": 0.992,
+     "passes": true,
+     "ap": 0.992
+    },
+    "talking_drum": null
+   },
+   "before": {
+    "accordion": null,
+    "banjo": null,
+    "bass": {
+     "playing": 429,
+     "not_playing": 147,
+     "found": 0.002,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.88
+    },
+    "cello": null,
+    "clarinet": null,
+    "cymbals": null,
+    "drums": {
+     "playing": 432,
+     "not_playing": 144,
+     "found": 0.373,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.975
+    },
+    "flute": null,
+    "guitar": null,
+    "mallet_percussion": null,
+    "mandolin": null,
+    "organ": null,
+    "piano": null,
+    "saxophone": null,
+    "synthesizer": null,
+    "trombone": null,
+    "trumpet": null,
+    "ukulele": null,
+    "violin": null,
+    "voice": {
+     "playing": 432,
+     "not_playing": 144,
+     "found": 0.889,
+     "named_when_not": 0.035,
+     "right_when_named": 0.987,
+     "passes": true,
+     "ap": 0.989
+    },
+    "talking_drum": null
+   }
+  },
+  "phone speaker": {
+   "after": {
+    "accordion": null,
+    "banjo": null,
+    "bass": {
+     "playing": 429,
+     "not_playing": 147,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.789
+    },
+    "cello": null,
+    "clarinet": null,
+    "cymbals": null,
+    "drums": {
+     "playing": 432,
+     "not_playing": 144,
+     "found": 0.424,
+     "named_when_not": 0.042,
+     "right_when_named": 0.968,
+     "passes": true,
+     "ap": 0.934
+    },
+    "flute": null,
+    "guitar": null,
+    "mallet_percussion": null,
+    "mandolin": null,
+    "organ": null,
+    "piano": null,
+    "saxophone": null,
+    "synthesizer": null,
+    "trombone": null,
+    "trumpet": null,
+    "ukulele": null,
+    "violin": null,
+    "voice": {
+     "playing": 432,
+     "not_playing": 144,
+     "found": 0.903,
+     "named_when_not": 0.069,
+     "right_when_named": 0.975,
+     "passes": true,
+     "ap": 0.99
+    },
+    "talking_drum": null
+   },
+   "before": {
+    "accordion": null,
+    "banjo": null,
+    "bass": {
+     "playing": 429,
+     "not_playing": 147,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.813
+    },
+    "cello": null,
+    "clarinet": null,
+    "cymbals": null,
+    "drums": {
+     "playing": 432,
+     "not_playing": 144,
+     "found": 0.169,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.936
+    },
+    "flute": null,
+    "guitar": null,
+    "mallet_percussion": null,
+    "mandolin": null,
+    "organ": null,
+    "piano": null,
+    "saxophone": null,
+    "synthesizer": null,
+    "trombone": null,
+    "trumpet": null,
+    "ukulele": null,
+    "violin": null,
+    "voice": {
+     "playing": 432,
+     "not_playing": 144,
+     "found": 0.873,
+     "named_when_not": 0.139,
+     "right_when_named": 0.95,
+     "passes": true,
+     "ap": 0.976
+    },
+    "talking_drum": null
+   }
+  },
+  "church": {
+   "after": {
+    "accordion": null,
+    "banjo": null,
+    "bass": {
+     "playing": 429,
+     "not_playing": 147,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.821
+    },
+    "cello": null,
+    "clarinet": null,
+    "cymbals": null,
+    "drums": {
+     "playing": 432,
+     "not_playing": 144,
+     "found": 0.627,
+     "named_when_not": 0.278,
+     "right_when_named": 0.871,
+     "passes": true,
+     "ap": 0.892
+    },
+    "flute": null,
+    "guitar": null,
+    "mallet_percussion": null,
+    "mandolin": null,
+    "organ": null,
+    "piano": null,
+    "saxophone": null,
+    "synthesizer": null,
+    "trombone": null,
+    "trumpet": null,
+    "ukulele": null,
+    "violin": null,
+    "voice": {
+     "playing": 432,
+     "not_playing": 144,
+     "found": 0.926,
+     "named_when_not": 0.167,
+     "right_when_named": 0.943,
+     "passes": true,
+     "ap": 0.987
+    },
+    "talking_drum": null
+   },
+   "before": {
+    "accordion": null,
+    "banjo": null,
+    "bass": {
+     "playing": 429,
+     "not_playing": 147,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.851
+    },
+    "cello": null,
+    "clarinet": null,
+    "cymbals": null,
+    "drums": {
+     "playing": 432,
+     "not_playing": 144,
+     "found": 0.178,
+     "named_when_not": 0.035,
+     "right_when_named": 0.939,
+     "passes": true,
+     "ap": 0.887
+    },
+    "flute": null,
+    "guitar": null,
+    "mallet_percussion": null,
+    "mandolin": null,
+    "organ": null,
+    "piano": null,
+    "saxophone": null,
+    "synthesizer": null,
+    "trombone": null,
+    "trumpet": null,
+    "ukulele": null,
+    "violin": null,
+    "voice": {
+     "playing": 432,
+     "not_playing": 144,
+     "found": 0.924,
+     "named_when_not": 0.271,
+     "right_when_named": 0.911,
+     "passes": true,
+     "ap": 0.98
+    },
+    "talking_drum": null
+   }
+  }
+ },
+ "solo_in_song": {
+  "as recorded": {
+   "after": {
+    "accordion": {
+     "playing": 22,
+     "not_playing": 33,
+     "passes": false,
+     "ap": 0.833
+    },
+    "banjo": {
+     "playing": 8,
+     "not_playing": 29,
+     "found": 0.125,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.547
+    },
+    "bass": {
+     "playing": 22,
+     "not_playing": 26,
+     "found": 0.136,
+     "named_when_not": 0.038,
+     "right_when_named": 0.75,
+     "passes": true,
+     "ap": 0.623
+    },
+    "cello": {
+     "playing": 24,
+     "not_playing": 21,
+     "found": 0.292,
+     "named_when_not": 0.143,
+     "right_when_named": 0.7,
+     "passes": true,
+     "ap": 0.758
+    },
+    "clarinet": {
+     "playing": 10,
+     "not_playing": 36,
+     "passes": false,
+     "ap": 0.595
+    },
+    "cymbals": {
+     "playing": 31,
+     "not_playing": 9,
+     "found": 0.968,
+     "named_when_not": 0.111,
+     "right_when_named": 0.968,
+     "passes": true,
+     "ap": 0.991
+    },
+    "drums": {
+     "playing": 34,
+     "not_playing": 12,
+     "found": 0.971,
+     "named_when_not": 0.25,
+     "right_when_named": 0.917,
+     "passes": true,
+     "ap": 0.992
+    },
+    "flute": {
+     "playing": 27,
+     "not_playing": 33,
+     "found": 0.259,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.796
+    },
+    "guitar": {
+     "playing": 84,
+     "not_playing": 8,
+     "found": 0.952,
+     "named_when_not": 0.5,
+     "right_when_named": 0.952,
+     "passes": true,
+     "ap": 0.992
+    },
+    "mallet_percussion": {
+     "playing": 32,
+     "not_playing": 19,
+     "found": 0.625,
+     "named_when_not": 0.053,
+     "right_when_named": 0.952,
+     "passes": true,
+     "ap": 0.914
+    },
+    "mandolin": {
+     "playing": 11,
+     "not_playing": 34,
+     "found": 0.091,
+     "named_when_not": 0.029,
+     "right_when_named": 0.5,
+     "passes": true,
+     "ap": 0.537
+    },
+    "organ": {
+     "playing": 20,
+     "not_playing": 28,
+     "found": 0.4,
+     "named_when_not": 0.107,
+     "right_when_named": 0.727,
+     "passes": true,
+     "ap": 0.682
+    },
+    "piano": {
+     "playing": 36,
+     "not_playing": 9,
+     "found": 0.778,
+     "named_when_not": 0.111,
+     "right_when_named": 0.966,
+     "passes": true,
+     "ap": 0.967
+    },
+    "saxophone": {
+     "playing": 19,
+     "not_playing": 34,
+     "found": 0.684,
+     "named_when_not": 0.059,
+     "right_when_named": 0.867,
+     "passes": true,
+     "ap": 0.914
+    },
+    "synthesizer": {
+     "playing": 103,
+     "not_playing": 10,
+     "found": 0.961,
+     "named_when_not": 0.6,
+     "right_when_named": 0.943,
+     "passes": true,
+     "ap": 0.977
+    },
+    "trombone": {
+     "playing": 22,
+     "not_playing": 33,
+     "found": 0.455,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.898
+    },
+    "trumpet": {
+     "playing": 38,
+     "not_playing": 40,
+     "found": 0.632,
+     "named_when_not": 0.2,
+     "right_when_named": 0.75,
+     "passes": true,
+     "ap": 0.86
+    },
+    "ukulele": {
+     "playing": 12,
+     "not_playing": 28,
+     "passes": false,
+     "ap": 0.765
+    },
+    "violin": {
+     "playing": 36,
+     "not_playing": 18,
+     "found": 0.778,
+     "named_when_not": 0.056,
+     "right_when_named": 0.966,
+     "passes": true,
+     "ap": 0.935
+    },
+    "voice": {
+     "playing": 30,
+     "not_playing": 13,
+     "found": 0.9,
+     "named_when_not": 0.231,
+     "right_when_named": 0.9,
+     "passes": true,
+     "ap": 0.978
+    },
+    "talking_drum": {
+     "playing": 8,
+     "not_playing": 422,
+     "passes": false,
+     "ap": 0.093
+    }
+   },
+   "before": {
+    "accordion": {
+     "playing": 22,
+     "not_playing": 33,
+     "found": 0.409,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.841
+    },
+    "banjo": {
+     "playing": 8,
+     "not_playing": 29,
+     "found": 0.125,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.418
+    },
+    "bass": {
+     "playing": 22,
+     "not_playing": 26,
+     "found": 0.045,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.555
+    },
+    "cello": {
+     "playing": 24,
+     "not_playing": 21,
+     "found": 0.125,
+     "named_when_not": 0.048,
+     "right_when_named": 0.75,
+     "passes": true,
+     "ap": 0.678
+    },
+    "clarinet": {
+     "playing": 10,
+     "not_playing": 36,
+     "passes": false,
+     "ap": 0.628
+    },
+    "cymbals": {
+     "playing": 31,
+     "not_playing": 9,
+     "found": 0.613,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.986
+    },
+    "drums": {
+     "playing": 34,
+     "not_playing": 12,
+     "found": 0.794,
+     "named_when_not": 0.083,
+     "right_when_named": 0.964,
+     "passes": true,
+     "ap": 0.979
+    },
+    "flute": {
+     "playing": 27,
+     "not_playing": 33,
+     "found": 0.148,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.747
+    },
+    "guitar": {
+     "playing": 84,
+     "not_playing": 8,
+     "found": 0.893,
+     "named_when_not": 0.125,
+     "right_when_named": 0.987,
+     "passes": true,
+     "ap": 0.995
+    },
+    "mallet_percussion": {
+     "playing": 32,
+     "not_playing": 19,
+     "found": 0.25,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.912
+    },
+    "mandolin": {
+     "playing": 11,
+     "not_playing": 34,
+     "found": 0.091,
+     "named_when_not": 0.059,
+     "right_when_named": 0.333,
+     "passes": true,
+     "ap": 0.479
+    },
+    "organ": {
+     "playing": 20,
+     "not_playing": 28,
+     "found": 0.15,
+     "named_when_not": 0.071,
+     "right_when_named": 0.6,
+     "passes": true,
+     "ap": 0.642
+    },
+    "piano": {
+     "playing": 36,
+     "not_playing": 9,
+     "found": 0.667,
+     "named_when_not": 0.111,
+     "right_when_named": 0.96,
+     "passes": true,
+     "ap": 0.948
+    },
+    "saxophone": {
+     "playing": 19,
+     "not_playing": 34,
+     "found": 0.842,
+     "named_when_not": 0.118,
+     "right_when_named": 0.8,
+     "passes": true,
+     "ap": 0.919
+    },
+    "synthesizer": {
+     "playing": 103,
+     "not_playing": 10,
+     "found": 0.563,
+     "named_when_not": 0.2,
+     "right_when_named": 0.967,
+     "passes": true,
+     "ap": 0.968
+    },
+    "trombone": {
+     "playing": 22,
+     "not_playing": 33,
+     "found": 0.091,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.842
+    },
+    "trumpet": {
+     "playing": 38,
+     "not_playing": 40,
+     "found": 0.447,
+     "named_when_not": 0.05,
+     "right_when_named": 0.895,
+     "passes": true,
+     "ap": 0.811
+    },
+    "ukulele": {
+     "playing": 12,
+     "not_playing": 28,
+     "passes": false,
+     "ap": 0.681
+    },
+    "violin": {
+     "playing": 36,
+     "not_playing": 18,
+     "found": 0.583,
+     "named_when_not": 0.111,
+     "right_when_named": 0.913,
+     "passes": true,
+     "ap": 0.925
+    },
+    "voice": {
+     "playing": 30,
+     "not_playing": 13,
+     "found": 0.8,
+     "named_when_not": 0.077,
+     "right_when_named": 0.96,
+     "passes": true,
+     "ap": 0.971
+    },
+    "talking_drum": {
+     "playing": 8,
+     "not_playing": 422,
+     "passes": false,
+     "ap": 0.013
+    }
+   }
+  },
+  "phone speaker": {
+   "after": {
+    "accordion": {
+     "playing": 22,
+     "not_playing": 33,
+     "passes": false,
+     "ap": 0.837
+    },
+    "banjo": {
+     "playing": 8,
+     "not_playing": 29,
+     "found": 0.0,
+     "named_when_not": 0.069,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.401
+    },
+    "bass": {
+     "playing": 22,
+     "not_playing": 26,
+     "found": 0.045,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.63
+    },
+    "cello": {
+     "playing": 24,
+     "not_playing": 21,
+     "found": 0.25,
+     "named_when_not": 0.048,
+     "right_when_named": 0.857,
+     "passes": true,
+     "ap": 0.792
+    },
+    "clarinet": {
+     "playing": 10,
+     "not_playing": 36,
+     "passes": false,
+     "ap": 0.431
+    },
+    "cymbals": {
+     "playing": 31,
+     "not_playing": 9,
+     "found": 0.968,
+     "named_when_not": 0.222,
+     "right_when_named": 0.938,
+     "passes": true,
+     "ap": 0.989
+    },
+    "drums": {
+     "playing": 34,
+     "not_playing": 12,
+     "found": 0.971,
+     "named_when_not": 0.25,
+     "right_when_named": 0.917,
+     "passes": true,
+     "ap": 0.964
+    },
+    "flute": {
+     "playing": 27,
+     "not_playing": 33,
+     "found": 0.296,
+     "named_when_not": 0.061,
+     "right_when_named": 0.8,
+     "passes": true,
+     "ap": 0.721
+    },
+    "guitar": {
+     "playing": 84,
+     "not_playing": 8,
+     "found": 0.964,
+     "named_when_not": 0.75,
+     "right_when_named": 0.931,
+     "passes": true,
+     "ap": 0.982
+    },
+    "mallet_percussion": {
+     "playing": 32,
+     "not_playing": 19,
+     "found": 0.656,
+     "named_when_not": 0.158,
+     "right_when_named": 0.875,
+     "passes": true,
+     "ap": 0.91
+    },
+    "mandolin": {
+     "playing": 11,
+     "not_playing": 34,
+     "found": 0.0,
+     "named_when_not": 0.059,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.522
+    },
+    "organ": {
+     "playing": 20,
+     "not_playing": 28,
+     "found": 0.35,
+     "named_when_not": 0.107,
+     "right_when_named": 0.7,
+     "passes": true,
+     "ap": 0.649
+    },
+    "piano": {
+     "playing": 36,
+     "not_playing": 9,
+     "found": 0.75,
+     "named_when_not": 0.111,
+     "right_when_named": 0.964,
+     "passes": true,
+     "ap": 0.965
+    },
+    "saxophone": {
+     "playing": 19,
+     "not_playing": 34,
+     "found": 0.474,
+     "named_when_not": 0.029,
+     "right_when_named": 0.9,
+     "passes": true,
+     "ap": 0.838
+    },
+    "synthesizer": {
+     "playing": 103,
+     "not_playing": 10,
+     "found": 0.961,
+     "named_when_not": 0.8,
+     "right_when_named": 0.925,
+     "passes": true,
+     "ap": 0.978
+    },
+    "trombone": {
+     "playing": 22,
+     "not_playing": 33,
+     "found": 0.318,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.821
+    },
+    "trumpet": {
+     "playing": 38,
+     "not_playing": 40,
+     "found": 0.605,
+     "named_when_not": 0.15,
+     "right_when_named": 0.793,
+     "passes": true,
+     "ap": 0.834
+    },
+    "ukulele": {
+     "playing": 12,
+     "not_playing": 28,
+     "passes": false,
+     "ap": 0.676
+    },
+    "violin": {
+     "playing": 36,
+     "not_playing": 18,
+     "found": 0.694,
+     "named_when_not": 0.111,
+     "right_when_named": 0.926,
+     "passes": true,
+     "ap": 0.915
+    },
+    "voice": {
+     "playing": 30,
+     "not_playing": 13,
+     "found": 0.9,
+     "named_when_not": 0.231,
+     "right_when_named": 0.9,
+     "passes": true,
+     "ap": 0.964
+    },
+    "talking_drum": {
+     "playing": 8,
+     "not_playing": 422,
+     "passes": false,
+     "ap": 0.109
+    }
+   },
+   "before": {
+    "accordion": {
+     "playing": 22,
+     "not_playing": 33,
+     "found": 0.409,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.883
+    },
+    "banjo": {
+     "playing": 8,
+     "not_playing": 29,
+     "found": 0.0,
+     "named_when_not": 0.034,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.386
+    },
+    "bass": {
+     "playing": 22,
+     "not_playing": 26,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.58
+    },
+    "cello": {
+     "playing": 24,
+     "not_playing": 21,
+     "found": 0.042,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.738
+    },
+    "clarinet": {
+     "playing": 10,
+     "not_playing": 36,
+     "passes": false,
+     "ap": 0.455
+    },
+    "cymbals": {
+     "playing": 31,
+     "not_playing": 9,
+     "found": 0.355,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.979
+    },
+    "drums": {
+     "playing": 34,
+     "not_playing": 12,
+     "found": 0.735,
+     "named_when_not": 0.167,
+     "right_when_named": 0.926,
+     "passes": true,
+     "ap": 0.956
+    },
+    "flute": {
+     "playing": 27,
+     "not_playing": 33,
+     "found": 0.185,
+     "named_when_not": 0.091,
+     "right_when_named": 0.625,
+     "passes": true,
+     "ap": 0.693
+    },
+    "guitar": {
+     "playing": 84,
+     "not_playing": 8,
+     "found": 0.845,
+     "named_when_not": 0.25,
+     "right_when_named": 0.973,
+     "passes": true,
+     "ap": 0.982
+    },
+    "mallet_percussion": {
+     "playing": 32,
+     "not_playing": 19,
+     "found": 0.344,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.894
+    },
+    "mandolin": {
+     "playing": 11,
+     "not_playing": 34,
+     "found": 0.0,
+     "named_when_not": 0.029,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.496
+    },
+    "organ": {
+     "playing": 20,
+     "not_playing": 28,
+     "found": 0.15,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.674
+    },
+    "piano": {
+     "playing": 36,
+     "not_playing": 9,
+     "found": 0.528,
+     "named_when_not": 0.111,
+     "right_when_named": 0.95,
+     "passes": true,
+     "ap": 0.953
+    },
+    "saxophone": {
+     "playing": 19,
+     "not_playing": 34,
+     "found": 0.737,
+     "named_when_not": 0.118,
+     "right_when_named": 0.778,
+     "passes": true,
+     "ap": 0.826
+    },
+    "synthesizer": {
+     "playing": 103,
+     "not_playing": 10,
+     "found": 0.534,
+     "named_when_not": 0.2,
+     "right_when_named": 0.965,
+     "passes": true,
+     "ap": 0.975
+    },
+    "trombone": {
+     "playing": 22,
+     "not_playing": 33,
+     "found": 0.091,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.779
+    },
+    "trumpet": {
+     "playing": 38,
+     "not_playing": 40,
+     "found": 0.474,
+     "named_when_not": 0.05,
+     "right_when_named": 0.9,
+     "passes": true,
+     "ap": 0.808
+    },
+    "ukulele": {
+     "playing": 12,
+     "not_playing": 28,
+     "passes": false,
+     "ap": 0.626
+    },
+    "violin": {
+     "playing": 36,
+     "not_playing": 18,
+     "found": 0.611,
+     "named_when_not": 0.111,
+     "right_when_named": 0.917,
+     "passes": true,
+     "ap": 0.919
+    },
+    "voice": {
+     "playing": 30,
+     "not_playing": 13,
+     "found": 0.833,
+     "named_when_not": 0.154,
+     "right_when_named": 0.926,
+     "passes": true,
+     "ap": 0.958
+    },
+    "talking_drum": {
+     "playing": 8,
+     "not_playing": 422,
+     "passes": false,
+     "ap": 0.013
+    }
+   }
+  },
+  "church": {
+   "after": {
+    "accordion": {
+     "playing": 22,
+     "not_playing": 33,
+     "passes": false,
+     "ap": 0.698
+    },
+    "banjo": {
+     "playing": 8,
+     "not_playing": 29,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.384
+    },
+    "bass": {
+     "playing": 22,
+     "not_playing": 26,
+     "found": 0.045,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.655
+    },
+    "cello": {
+     "playing": 24,
+     "not_playing": 21,
+     "found": 0.292,
+     "named_when_not": 0.143,
+     "right_when_named": 0.7,
+     "passes": true,
+     "ap": 0.725
+    },
+    "clarinet": {
+     "playing": 10,
+     "not_playing": 36,
+     "passes": false,
+     "ap": 0.527
+    },
+    "cymbals": {
+     "playing": 31,
+     "not_playing": 9,
+     "found": 1.0,
+     "named_when_not": 0.333,
+     "right_when_named": 0.912,
+     "passes": true,
+     "ap": 0.982
+    },
+    "drums": {
+     "playing": 34,
+     "not_playing": 12,
+     "found": 0.941,
+     "named_when_not": 0.5,
+     "right_when_named": 0.842,
+     "passes": true,
+     "ap": 0.954
+    },
+    "flute": {
+     "playing": 27,
+     "not_playing": 33,
+     "found": 0.185,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.816
+    },
+    "guitar": {
+     "playing": 84,
+     "not_playing": 8,
+     "found": 1.0,
+     "named_when_not": 1.0,
+     "right_when_named": 0.913,
+     "passes": true,
+     "ap": 0.97
+    },
+    "mallet_percussion": {
+     "playing": 32,
+     "not_playing": 19,
+     "found": 0.281,
+     "named_when_not": 0.105,
+     "right_when_named": 0.818,
+     "passes": true,
+     "ap": 0.805
+    },
+    "mandolin": {
+     "playing": 11,
+     "not_playing": 34,
+     "found": 0.091,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.406
+    },
+    "organ": {
+     "playing": 20,
+     "not_playing": 28,
+     "found": 0.35,
+     "named_when_not": 0.107,
+     "right_when_named": 0.7,
+     "passes": true,
+     "ap": 0.638
+    },
+    "piano": {
+     "playing": 36,
+     "not_playing": 9,
+     "found": 0.778,
+     "named_when_not": 0.222,
+     "right_when_named": 0.933,
+     "passes": true,
+     "ap": 0.962
+    },
+    "saxophone": {
+     "playing": 19,
+     "not_playing": 34,
+     "found": 0.421,
+     "named_when_not": 0.118,
+     "right_when_named": 0.667,
+     "passes": true,
+     "ap": 0.66
+    },
+    "synthesizer": {
+     "playing": 103,
+     "not_playing": 10,
+     "found": 0.951,
+     "named_when_not": 0.9,
+     "right_when_named": 0.916,
+     "passes": true,
+     "ap": 0.974
+    },
+    "trombone": {
+     "playing": 22,
+     "not_playing": 33,
+     "found": 0.136,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.79
+    },
+    "trumpet": {
+     "playing": 38,
+     "not_playing": 40,
+     "found": 0.579,
+     "named_when_not": 0.15,
+     "right_when_named": 0.786,
+     "passes": true,
+     "ap": 0.797
+    },
+    "ukulele": {
+     "playing": 12,
+     "not_playing": 28,
+     "passes": false,
+     "ap": 0.543
+    },
+    "violin": {
+     "playing": 36,
+     "not_playing": 18,
+     "found": 0.611,
+     "named_when_not": 0.167,
+     "right_when_named": 0.88,
+     "passes": true,
+     "ap": 0.913
+    },
+    "voice": {
+     "playing": 30,
+     "not_playing": 13,
+     "found": 0.9,
+     "named_when_not": 0.615,
+     "right_when_named": 0.771,
+     "passes": true,
+     "ap": 0.945
+    },
+    "talking_drum": {
+     "playing": 8,
+     "not_playing": 422,
+     "passes": false,
+     "ap": 0.03
+    }
+   },
+   "before": {
+    "accordion": {
+     "playing": 22,
+     "not_playing": 33,
+     "found": 0.091,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.674
+    },
+    "banjo": {
+     "playing": 8,
+     "not_playing": 29,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.294
+    },
+    "bass": {
+     "playing": 22,
+     "not_playing": 26,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.577
+    },
+    "cello": {
+     "playing": 24,
+     "not_playing": 21,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.665
+    },
+    "clarinet": {
+     "playing": 10,
+     "not_playing": 36,
+     "passes": false,
+     "ap": 0.524
+    },
+    "cymbals": {
+     "playing": 31,
+     "not_playing": 9,
+     "found": 0.355,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.962
+    },
+    "drums": {
+     "playing": 34,
+     "not_playing": 12,
+     "found": 0.647,
+     "named_when_not": 0.083,
+     "right_when_named": 0.957,
+     "passes": true,
+     "ap": 0.96
+    },
+    "flute": {
+     "playing": 27,
+     "not_playing": 33,
+     "found": 0.111,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.664
+    },
+    "guitar": {
+     "playing": 84,
+     "not_playing": 8,
+     "found": 0.869,
+     "named_when_not": 0.5,
+     "right_when_named": 0.948,
+     "passes": true,
+     "ap": 0.984
+    },
+    "mallet_percussion": {
+     "playing": 32,
+     "not_playing": 19,
+     "found": 0.094,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.81
+    },
+    "mandolin": {
+     "playing": 11,
+     "not_playing": 34,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.396
+    },
+    "organ": {
+     "playing": 20,
+     "not_playing": 28,
+     "found": 0.3,
+     "named_when_not": 0.071,
+     "right_when_named": 0.75,
+     "passes": true,
+     "ap": 0.617
+    },
+    "piano": {
+     "playing": 36,
+     "not_playing": 9,
+     "found": 0.528,
+     "named_when_not": 0.111,
+     "right_when_named": 0.95,
+     "passes": true,
+     "ap": 0.969
+    },
+    "saxophone": {
+     "playing": 19,
+     "not_playing": 34,
+     "found": 0.421,
+     "named_when_not": 0.176,
+     "right_when_named": 0.571,
+     "passes": true,
+     "ap": 0.571
+    },
+    "synthesizer": {
+     "playing": 103,
+     "not_playing": 10,
+     "found": 0.359,
+     "named_when_not": 0.1,
+     "right_when_named": 0.974,
+     "passes": true,
+     "ap": 0.963
+    },
+    "trombone": {
+     "playing": 22,
+     "not_playing": 33,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.598
+    },
+    "trumpet": {
+     "playing": 38,
+     "not_playing": 40,
+     "found": 0.289,
+     "named_when_not": 0.025,
+     "right_when_named": 0.917,
+     "passes": true,
+     "ap": 0.782
+    },
+    "ukulele": {
+     "playing": 12,
+     "not_playing": 28,
+     "passes": false,
+     "ap": 0.654
+    },
+    "violin": {
+     "playing": 36,
+     "not_playing": 18,
+     "found": 0.444,
+     "named_when_not": 0.111,
+     "right_when_named": 0.889,
+     "passes": true,
+     "ap": 0.918
+    },
+    "voice": {
+     "playing": 30,
+     "not_playing": 13,
+     "found": 0.8,
+     "named_when_not": 0.462,
+     "right_when_named": 0.8,
+     "passes": true,
+     "ap": 0.896
+    },
+    "talking_drum": {
+     "playing": 8,
+     "not_playing": 422,
+     "passes": false,
+     "ap": 0.013
+    }
+   }
+  }
+ },
+ "solo_alone": {
+  "as recorded": {
+   "after": {
+    "accordion": {
+     "playing": 7,
+     "not_playing": 415,
+     "passes": false,
+     "ap": 0.506
+    },
+    "banjo": {
+     "playing": 0,
+     "not_playing": 398,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": null
+    },
+    "bass": {
+     "playing": 16,
+     "not_playing": 390,
+     "found": 0.312,
+     "named_when_not": 0.005,
+     "right_when_named": 0.714,
+     "passes": true,
+     "ap": 0.677
+    },
+    "cello": {
+     "playing": 10,
+     "not_playing": 411,
+     "found": 0.1,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.858
+    },
+    "clarinet": {
+     "playing": 1,
+     "not_playing": 421,
+     "passes": false,
+     "ap": 0.5
+    },
+    "cymbals": {
+     "playing": 5,
+     "not_playing": 402,
+     "found": 0.4,
+     "named_when_not": 0.022,
+     "right_when_named": 0.182,
+     "passes": true,
+     "ap": 0.147
+    },
+    "drums": {
+     "playing": 15,
+     "not_playing": 373,
+     "found": 1.0,
+     "named_when_not": 0.046,
+     "right_when_named": 0.469,
+     "passes": true,
+     "ap": 0.96
+    },
+    "flute": {
+     "playing": 14,
+     "not_playing": 408,
+     "found": 0.071,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.466
+    },
+    "guitar": {
+     "playing": 65,
+     "not_playing": 357,
+     "found": 0.831,
+     "named_when_not": 0.09,
+     "right_when_named": 0.628,
+     "passes": true,
+     "ap": 0.818
+    },
+    "mallet_percussion": {
+     "playing": 13,
+     "not_playing": 409,
+     "found": 0.923,
+     "named_when_not": 0.007,
+     "right_when_named": 0.8,
+     "passes": true,
+     "ap": 0.944
+    },
+    "mandolin": {
+     "playing": 0,
+     "not_playing": 398,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": null
+    },
+    "organ": {
+     "playing": 7,
+     "not_playing": 407,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.271
+    },
+    "piano": {
+     "playing": 17,
+     "not_playing": 397,
+     "found": 0.294,
+     "named_when_not": 0.013,
+     "right_when_named": 0.5,
+     "passes": true,
+     "ap": 0.379
+    },
+    "saxophone": {
+     "playing": 4,
+     "not_playing": 418,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.515
+    },
+    "synthesizer": {
+     "playing": 80,
+     "not_playing": 334,
+     "found": 1.0,
+     "named_when_not": 0.093,
+     "right_when_named": 0.721,
+     "passes": true,
+     "ap": 0.993
+    },
+    "trombone": {
+     "playing": 2,
+     "not_playing": 418,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.611
+    },
+    "trumpet": {
+     "playing": 16,
+     "not_playing": 404,
+     "found": 0.625,
+     "named_when_not": 0.007,
+     "right_when_named": 0.769,
+     "passes": true,
+     "ap": 0.711
+    },
+    "ukulele": {
+     "playing": 0,
+     "not_playing": 398,
+     "passes": false,
+     "ap": null
+    },
+    "violin": {
+     "playing": 6,
+     "not_playing": 415,
+     "found": 0.0,
+     "named_when_not": 0.002,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.122
+    },
+    "voice": {
+     "playing": 14,
+     "not_playing": 408,
+     "found": 0.786,
+     "named_when_not": 0.027,
+     "right_when_named": 0.5,
+     "passes": true,
+     "ap": 0.711
+    },
+    "talking_drum": {
+     "playing": 8,
+     "not_playing": 422,
+     "passes": false,
+     "ap": 0.758
+    }
+   },
+   "before": {
+    "accordion": {
+     "playing": 7,
+     "not_playing": 415,
+     "found": 0.429,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.714
+    },
+    "banjo": {
+     "playing": 0,
+     "not_playing": 398,
+     "found": 0.0,
+     "named_when_not": 0.003,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": null
+    },
+    "bass": {
+     "playing": 16,
+     "not_playing": 390,
+     "found": 0.438,
+     "named_when_not": 0.008,
+     "right_when_named": 0.7,
+     "passes": true,
+     "ap": 0.625
+    },
+    "cello": {
+     "playing": 10,
+     "not_playing": 411,
+     "found": 0.1,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 1.0
+    },
+    "clarinet": {
+     "playing": 1,
+     "not_playing": 421,
+     "passes": false,
+     "ap": 0.5
+    },
+    "cymbals": {
+     "playing": 5,
+     "not_playing": 402,
+     "found": 0.8,
+     "named_when_not": 0.007,
+     "right_when_named": 0.571,
+     "passes": true,
+     "ap": 0.708
+    },
+    "drums": {
+     "playing": 15,
+     "not_playing": 373,
+     "found": 1.0,
+     "named_when_not": 0.04,
+     "right_when_named": 0.5,
+     "passes": true,
+     "ap": 1.0
+    },
+    "flute": {
+     "playing": 14,
+     "not_playing": 408,
+     "found": 0.071,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.744
+    },
+    "guitar": {
+     "playing": 65,
+     "not_playing": 357,
+     "found": 0.923,
+     "named_when_not": 0.073,
+     "right_when_named": 0.698,
+     "passes": true,
+     "ap": 0.888
+    },
+    "mallet_percussion": {
+     "playing": 13,
+     "not_playing": 409,
+     "found": 0.385,
+     "named_when_not": 0.002,
+     "right_when_named": 0.833,
+     "passes": true,
+     "ap": 0.614
+    },
+    "mandolin": {
+     "playing": 0,
+     "not_playing": 398,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": null
+    },
+    "organ": {
+     "playing": 7,
+     "not_playing": 407,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.409
+    },
+    "piano": {
+     "playing": 17,
+     "not_playing": 397,
+     "found": 0.588,
+     "named_when_not": 0.048,
+     "right_when_named": 0.345,
+     "passes": true,
+     "ap": 0.52
+    },
+    "saxophone": {
+     "playing": 4,
+     "not_playing": 418,
+     "found": 0.75,
+     "named_when_not": 0.005,
+     "right_when_named": 0.6,
+     "passes": true,
+     "ap": 0.788
+    },
+    "synthesizer": {
+     "playing": 80,
+     "not_playing": 334,
+     "found": 0.975,
+     "named_when_not": 0.087,
+     "right_when_named": 0.729,
+     "passes": true,
+     "ap": 0.893
+    },
+    "trombone": {
+     "playing": 2,
+     "not_playing": 418,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.45
+    },
+    "trumpet": {
+     "playing": 16,
+     "not_playing": 404,
+     "found": 0.938,
+     "named_when_not": 0.02,
+     "right_when_named": 0.652,
+     "passes": true,
+     "ap": 0.96
+    },
+    "ukulele": {
+     "playing": 0,
+     "not_playing": 398,
+     "passes": false,
+     "ap": null
+    },
+    "violin": {
+     "playing": 6,
+     "not_playing": 415,
+     "found": 0.167,
+     "named_when_not": 0.005,
+     "right_when_named": 0.333,
+     "passes": true,
+     "ap": 0.287
+    },
+    "voice": {
+     "playing": 14,
+     "not_playing": 408,
+     "found": 0.714,
+     "named_when_not": 0.015,
+     "right_when_named": 0.625,
+     "passes": true,
+     "ap": 0.688
+    },
+    "talking_drum": {
+     "playing": 8,
+     "not_playing": 422,
+     "passes": false,
+     "ap": 0.013
+    }
+   }
+  },
+  "phone speaker": {
+   "after": {
+    "accordion": {
+     "playing": 7,
+     "not_playing": 415,
+     "passes": false,
+     "ap": 0.568
+    },
+    "banjo": {
+     "playing": 0,
+     "not_playing": 398,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": null
+    },
+    "bass": {
+     "playing": 16,
+     "not_playing": 390,
+     "found": 0.062,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.493
+    },
+    "cello": {
+     "playing": 10,
+     "not_playing": 411,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.243
+    },
+    "clarinet": {
+     "playing": 1,
+     "not_playing": 421,
+     "passes": false,
+     "ap": 1.0
+    },
+    "cymbals": {
+     "playing": 5,
+     "not_playing": 402,
+     "found": 0.6,
+     "named_when_not": 0.065,
+     "right_when_named": 0.103,
+     "passes": true,
+     "ap": 0.377
+    },
+    "drums": {
+     "playing": 15,
+     "not_playing": 373,
+     "found": 1.0,
+     "named_when_not": 0.075,
+     "right_when_named": 0.349,
+     "passes": true,
+     "ap": 0.935
+    },
+    "flute": {
+     "playing": 14,
+     "not_playing": 408,
+     "found": 0.071,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.429
+    },
+    "guitar": {
+     "playing": 65,
+     "not_playing": 357,
+     "found": 0.877,
+     "named_when_not": 0.143,
+     "right_when_named": 0.528,
+     "passes": true,
+     "ap": 0.793
+    },
+    "mallet_percussion": {
+     "playing": 13,
+     "not_playing": 409,
+     "found": 0.923,
+     "named_when_not": 0.02,
+     "right_when_named": 0.6,
+     "passes": true,
+     "ap": 0.713
+    },
+    "mandolin": {
+     "playing": 0,
+     "not_playing": 398,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": null
+    },
+    "organ": {
+     "playing": 7,
+     "not_playing": 407,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.247
+    },
+    "piano": {
+     "playing": 17,
+     "not_playing": 397,
+     "found": 0.353,
+     "named_when_not": 0.025,
+     "right_when_named": 0.375,
+     "passes": true,
+     "ap": 0.411
+    },
+    "saxophone": {
+     "playing": 4,
+     "not_playing": 418,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.24
+    },
+    "synthesizer": {
+     "playing": 80,
+     "not_playing": 334,
+     "found": 1.0,
+     "named_when_not": 0.096,
+     "right_when_named": 0.714,
+     "passes": true,
+     "ap": 0.983
+    },
+    "trombone": {
+     "playing": 2,
+     "not_playing": 418,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.6
+    },
+    "trumpet": {
+     "playing": 16,
+     "not_playing": 404,
+     "found": 0.875,
+     "named_when_not": 0.01,
+     "right_when_named": 0.778,
+     "passes": true,
+     "ap": 0.801
+    },
+    "ukulele": {
+     "playing": 0,
+     "not_playing": 398,
+     "passes": false,
+     "ap": null
+    },
+    "violin": {
+     "playing": 6,
+     "not_playing": 415,
+     "found": 0.167,
+     "named_when_not": 0.005,
+     "right_when_named": 0.333,
+     "passes": true,
+     "ap": 0.144
+    },
+    "voice": {
+     "playing": 14,
+     "not_playing": 408,
+     "found": 0.786,
+     "named_when_not": 0.025,
+     "right_when_named": 0.524,
+     "passes": true,
+     "ap": 0.673
+    },
+    "talking_drum": {
+     "playing": 8,
+     "not_playing": 422,
+     "passes": false,
+     "ap": 0.722
+    }
+   },
+   "before": {
+    "accordion": {
+     "playing": 7,
+     "not_playing": 415,
+     "found": 0.286,
+     "named_when_not": 0.002,
+     "right_when_named": 0.667,
+     "passes": true,
+     "ap": 0.473
+    },
+    "banjo": {
+     "playing": 0,
+     "not_playing": 398,
+     "found": 0.0,
+     "named_when_not": 0.018,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": null
+    },
+    "bass": {
+     "playing": 16,
+     "not_playing": 390,
+     "found": 0.125,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.555
+    },
+    "cello": {
+     "playing": 10,
+     "not_playing": 411,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.38
+    },
+    "clarinet": {
+     "playing": 1,
+     "not_playing": 421,
+     "passes": false,
+     "ap": 1.0
+    },
+    "cymbals": {
+     "playing": 5,
+     "not_playing": 402,
+     "found": 1.0,
+     "named_when_not": 0.037,
+     "right_when_named": 0.25,
+     "passes": true,
+     "ap": 0.658
+    },
+    "drums": {
+     "playing": 15,
+     "not_playing": 373,
+     "found": 1.0,
+     "named_when_not": 0.056,
+     "right_when_named": 0.417,
+     "passes": true,
+     "ap": 0.996
+    },
+    "flute": {
+     "playing": 14,
+     "not_playing": 408,
+     "found": 0.071,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.626
+    },
+    "guitar": {
+     "playing": 65,
+     "not_playing": 357,
+     "found": 0.923,
+     "named_when_not": 0.134,
+     "right_when_named": 0.556,
+     "passes": true,
+     "ap": 0.786
+    },
+    "mallet_percussion": {
+     "playing": 13,
+     "not_playing": 409,
+     "found": 0.538,
+     "named_when_not": 0.007,
+     "right_when_named": 0.7,
+     "passes": true,
+     "ap": 0.648
+    },
+    "mandolin": {
+     "playing": 0,
+     "not_playing": 398,
+     "found": 0.0,
+     "named_when_not": 0.005,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": null
+    },
+    "organ": {
+     "playing": 7,
+     "not_playing": 407,
+     "found": 0.143,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.415
+    },
+    "piano": {
+     "playing": 17,
+     "not_playing": 397,
+     "found": 0.588,
+     "named_when_not": 0.038,
+     "right_when_named": 0.4,
+     "passes": true,
+     "ap": 0.507
+    },
+    "saxophone": {
+     "playing": 4,
+     "not_playing": 418,
+     "found": 0.75,
+     "named_when_not": 0.007,
+     "right_when_named": 0.5,
+     "passes": true,
+     "ap": 0.7
+    },
+    "synthesizer": {
+     "playing": 80,
+     "not_playing": 334,
+     "found": 0.912,
+     "named_when_not": 0.123,
+     "right_when_named": 0.64,
+     "passes": true,
+     "ap": 0.915
+    },
+    "trombone": {
+     "playing": 2,
+     "not_playing": 418,
+     "found": 0.0,
+     "named_when_not": 0.002,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.417
+    },
+    "trumpet": {
+     "playing": 16,
+     "not_playing": 404,
+     "found": 1.0,
+     "named_when_not": 0.037,
+     "right_when_named": 0.516,
+     "passes": true,
+     "ap": 0.955
+    },
+    "ukulele": {
+     "playing": 0,
+     "not_playing": 398,
+     "passes": false,
+     "ap": null
+    },
+    "violin": {
+     "playing": 6,
+     "not_playing": 415,
+     "found": 0.167,
+     "named_when_not": 0.012,
+     "right_when_named": 0.167,
+     "passes": true,
+     "ap": 0.234
+    },
+    "voice": {
+     "playing": 14,
+     "not_playing": 408,
+     "found": 0.786,
+     "named_when_not": 0.044,
+     "right_when_named": 0.379,
+     "passes": true,
+     "ap": 0.637
+    },
+    "talking_drum": {
+     "playing": 8,
+     "not_playing": 422,
+     "passes": false,
+     "ap": 0.013
+    }
+   }
+  },
+  "church": {
+   "after": {
+    "accordion": {
+     "playing": 7,
+     "not_playing": 415,
+     "passes": false,
+     "ap": 0.299
+    },
+    "banjo": {
+     "playing": 0,
+     "not_playing": 398,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": null
+    },
+    "bass": {
+     "playing": 16,
+     "not_playing": 390,
+     "found": 0.25,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.702
+    },
+    "cello": {
+     "playing": 10,
+     "not_playing": 411,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.096
+    },
+    "clarinet": {
+     "playing": 1,
+     "not_playing": 421,
+     "passes": false,
+     "ap": 0.045
+    },
+    "cymbals": {
+     "playing": 5,
+     "not_playing": 402,
+     "found": 1.0,
+     "named_when_not": 0.062,
+     "right_when_named": 0.167,
+     "passes": true,
+     "ap": 0.463
+    },
+    "drums": {
+     "playing": 15,
+     "not_playing": 373,
+     "found": 1.0,
+     "named_when_not": 0.083,
+     "right_when_named": 0.326,
+     "passes": true,
+     "ap": 0.858
+    },
+    "flute": {
+     "playing": 14,
+     "not_playing": 408,
+     "found": 0.214,
+     "named_when_not": 0.005,
+     "right_when_named": 0.6,
+     "passes": true,
+     "ap": 0.301
+    },
+    "guitar": {
+     "playing": 65,
+     "not_playing": 357,
+     "found": 0.862,
+     "named_when_not": 0.162,
+     "right_when_named": 0.491,
+     "passes": true,
+     "ap": 0.721
+    },
+    "mallet_percussion": {
+     "playing": 13,
+     "not_playing": 409,
+     "found": 0.615,
+     "named_when_not": 0.015,
+     "right_when_named": 0.571,
+     "passes": true,
+     "ap": 0.613
+    },
+    "mandolin": {
+     "playing": 0,
+     "not_playing": 398,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": null
+    },
+    "organ": {
+     "playing": 7,
+     "not_playing": 407,
+     "found": 0.143,
+     "named_when_not": 0.002,
+     "right_when_named": 0.5,
+     "passes": true,
+     "ap": 0.199
+    },
+    "piano": {
+     "playing": 17,
+     "not_playing": 397,
+     "found": 0.471,
+     "named_when_not": 0.045,
+     "right_when_named": 0.308,
+     "passes": true,
+     "ap": 0.401
+    },
+    "saxophone": {
+     "playing": 4,
+     "not_playing": 418,
+     "found": 0.25,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.375
+    },
+    "synthesizer": {
+     "playing": 80,
+     "not_playing": 334,
+     "found": 1.0,
+     "named_when_not": 0.126,
+     "right_when_named": 0.656,
+     "passes": true,
+     "ap": 0.983
+    },
+    "trombone": {
+     "playing": 2,
+     "not_playing": 418,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.077
+    },
+    "trumpet": {
+     "playing": 16,
+     "not_playing": 404,
+     "found": 0.625,
+     "named_when_not": 0.005,
+     "right_when_named": 0.833,
+     "passes": true,
+     "ap": 0.765
+    },
+    "ukulele": {
+     "playing": 0,
+     "not_playing": 398,
+     "passes": false,
+     "ap": null
+    },
+    "violin": {
+     "playing": 6,
+     "not_playing": 415,
+     "found": 0.167,
+     "named_when_not": 0.007,
+     "right_when_named": 0.25,
+     "passes": true,
+     "ap": 0.125
+    },
+    "voice": {
+     "playing": 14,
+     "not_playing": 408,
+     "found": 0.786,
+     "named_when_not": 0.061,
+     "right_when_named": 0.306,
+     "passes": true,
+     "ap": 0.606
+    },
+    "talking_drum": {
+     "playing": 8,
+     "not_playing": 422,
+     "passes": false,
+     "ap": 0.369
+    }
+   },
+   "before": {
+    "accordion": {
+     "playing": 7,
+     "not_playing": 415,
+     "found": 0.143,
+     "named_when_not": 0.002,
+     "right_when_named": 0.5,
+     "passes": true,
+     "ap": 0.27
+    },
+    "banjo": {
+     "playing": 0,
+     "not_playing": 398,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": null
+    },
+    "bass": {
+     "playing": 16,
+     "not_playing": 390,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.58
+    },
+    "cello": {
+     "playing": 10,
+     "not_playing": 411,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.058
+    },
+    "clarinet": {
+     "playing": 1,
+     "not_playing": 421,
+     "passes": false,
+     "ap": 0.167
+    },
+    "cymbals": {
+     "playing": 5,
+     "not_playing": 402,
+     "found": 1.0,
+     "named_when_not": 0.047,
+     "right_when_named": 0.208,
+     "passes": true,
+     "ap": 0.733
+    },
+    "drums": {
+     "playing": 15,
+     "not_playing": 373,
+     "found": 0.933,
+     "named_when_not": 0.054,
+     "right_when_named": 0.412,
+     "passes": true,
+     "ap": 0.875
+    },
+    "flute": {
+     "playing": 14,
+     "not_playing": 408,
+     "found": 0.214,
+     "named_when_not": 0.002,
+     "right_when_named": 0.75,
+     "passes": true,
+     "ap": 0.487
+    },
+    "guitar": {
+     "playing": 65,
+     "not_playing": 357,
+     "found": 0.877,
+     "named_when_not": 0.16,
+     "right_when_named": 0.5,
+     "passes": true,
+     "ap": 0.742
+    },
+    "mallet_percussion": {
+     "playing": 13,
+     "not_playing": 409,
+     "found": 0.385,
+     "named_when_not": 0.01,
+     "right_when_named": 0.556,
+     "passes": true,
+     "ap": 0.624
+    },
+    "mandolin": {
+     "playing": 0,
+     "not_playing": 398,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": null
+    },
+    "organ": {
+     "playing": 7,
+     "not_playing": 407,
+     "found": 0.143,
+     "named_when_not": 0.0,
+     "right_when_named": 1.0,
+     "passes": true,
+     "ap": 0.206
+    },
+    "piano": {
+     "playing": 17,
+     "not_playing": 397,
+     "found": 0.529,
+     "named_when_not": 0.038,
+     "right_when_named": 0.375,
+     "passes": true,
+     "ap": 0.486
+    },
+    "saxophone": {
+     "playing": 4,
+     "not_playing": 418,
+     "found": 0.5,
+     "named_when_not": 0.017,
+     "right_when_named": 0.222,
+     "passes": true,
+     "ap": 0.376
+    },
+    "synthesizer": {
+     "playing": 80,
+     "not_playing": 334,
+     "found": 0.65,
+     "named_when_not": 0.066,
+     "right_when_named": 0.703,
+     "passes": true,
+     "ap": 0.715
+    },
+    "trombone": {
+     "playing": 2,
+     "not_playing": 418,
+     "found": 0.0,
+     "named_when_not": 0.0,
+     "right_when_named": 0.0,
+     "passes": true,
+     "ap": 0.117
+    },
+    "trumpet": {
+     "playing": 16,
+     "not_playing": 404,
+     "found": 0.938,
+     "named_when_not": 0.005,
+     "right_when_named": 0.882,
+     "passes": true,
+     "ap": 0.939
+    },
+    "ukulele": {
+     "playing": 0,
+     "not_playing": 398,
+     "passes": false,
+     "ap": null
+    },
+    "violin": {
+     "playing": 6,
+     "not_playing": 415,
+     "found": 0.167,
+     "named_when_not": 0.01,
+     "right_when_named": 0.2,
+     "passes": true,
+     "ap": 0.204
+    },
+    "voice": {
+     "playing": 14,
+     "not_playing": 408,
+     "found": 0.857,
+     "named_when_not": 0.061,
+     "right_when_named": 0.324,
+     "passes": true,
+     "ap": 0.637
+    },
+    "talking_drum": {
+     "playing": 8,
+     "not_playing": 422,
+     "passes": false,
+     "ap": 0.013
+    }
+   }
+  }
+ }
+}
