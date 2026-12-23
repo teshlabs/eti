@@ -69,3 +69,33 @@ describe("kickWord", () => {
     expect(kickWord(5.9, 3)).toBe("Soft");
   });
 });
+
+describe("tone targets by moment", () => {
+  // The long-term average speech spectrum, men and women together (Byrne et al. 1994, Table II), as
+  // third-octave band levels. A voice heard naturally reads like this.
+  const LTASS: [number, number][] = [
+    [63, 38.6], [80, 43.5], [100, 54.4], [125, 57.7], [160, 56.8], [200, 60.2], [250, 60.3], [315, 59.0], [400, 62.1], [500, 62.1], [630, 60.5], [800, 56.8],
+    [1000, 53.7], [1250, 53.0], [1600, 52.0], [2000, 48.7], [2500, 48.1], [3150, 46.8], [4000, 45.6], [5000, 44.5], [6300, 44.3], [8000, 43.7], [10000, 43.4], [12500, 41.3], [16000, 40.7],
+  ];
+  const centres = LTASS.map(([f]) => f);
+  const levels = LTASS.map(([, l]) => l);
+
+  it("hears a natural voice as right while someone speaks", () => {
+    const view = toneView(centres, levels, "speaking");
+    expect(view?.summary).toBeNull();
+    for (const z of view?.zones ?? []) expect(Math.abs(z.deviationDb)).toBeLessThan(1);
+  });
+
+  it("would have called the same voice dull against the music shape", () => {
+    const view = toneView(centres, levels, "worship");
+    expect(view?.zones.find((z) => z.name === "Clarity")?.status).toBe("low");
+  });
+
+  it("never calls a voice thin in the deep bass, which a woman's voice hardly has", () => {
+    const little = levels.map((l, i) => ((centres[i] as number) < 160 ? l - 16 : l));
+    expect(toneView(centres, little, "prayer")?.zones.find((z) => z.name === "Boom")?.status).toBe("good");
+    // Too much bass in a voice is still called.
+    const heavy = levels.map((l, i) => ((centres[i] as number) < 160 ? l + 12 : l));
+    expect(toneView(centres, heavy, "speaking")?.zones.find((z) => z.name === "Boom")?.status).toBe("high");
+  });
+});

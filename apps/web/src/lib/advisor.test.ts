@@ -8,7 +8,8 @@ import { defaultInputs, withCount } from "./setup";
 import type { MeterRow } from "./rows";
 
 const centres = Array.from({ length: 25 }, (_, i) => Math.round(50 * Math.pow(2, i / 3)));
-const baseLevel = (fc: number): number => (fc < 160 ? 3 : fc < 400 ? 2 : fc < 1000 ? 0 : fc < 5000 ? -2 : -8);
+// A room on target while someone speaks: the speech shape of the tone zones (engine tone.ts).
+const baseLevel = (fc: number): number => (fc < 160 ? -7 : fc < 400 ? -1.5 : fc < 1000 ? 0 : fc < 5000 ? -10 : -18);
 
 /** Ten 100 ms blocks at one level, which is what a frame read once a second carries. */
 const blocks = (db: number): number[] => Array.from({ length: 10 }, () => db);

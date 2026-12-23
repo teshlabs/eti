@@ -272,7 +272,7 @@
   // The word and the figure in Show numbers come from the same place, so they never disagree.
   const confidence = $derived(frame ? confidenceWord(Math.min(frame.guard.confidence, quality?.score ?? 1)) : null);
 
-  const tone = $derived(frame ? toneView(frame.bands.centres, frame.bands.levelsDb) : null);
+  const tone = $derived(frame ? toneView(frame.bands.centres, frame.bands.levelsDb, moment?.moment ?? null) : null);
   // Without the recogniser's own frame, the tracked entries stand in: the deepest playing entry of each chain, as the frame would name it.
   const heardAll = $derived.by((): InstrumentFrame | null => {
     // The line check's taught inputs can settle a family the recogniser left as not sure, at this venue only.
@@ -288,7 +288,7 @@
   });
   // The panel names only families the Setup lists; advice still reads the whole frame.
   const heard = $derived(heardAll ? onlySetupFamilies(heardAll, setup) : null);
-  const groups = $derived(liveRows({ setup, instruments, frame, programPresent }));
+  const groups = $derived(liveRows({ setup, instruments, frame, programPresent, moment: moment?.moment ?? null }));
   const momentNote = $derived(
     moment === null || moment.moment === null
       ? recognition === "failed" ? "Not available right now" : "Listening for it"
