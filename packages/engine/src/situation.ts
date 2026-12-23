@@ -36,10 +36,7 @@ export interface SituationInput {
    * The raw levels, the dose and everything about feedback stay.
    */
   programPresent: boolean;
-  /**
-   * The last main fader move in this moment showed most of the loudness comes straight off the stage
-   * (Decider.move(), verdict "stage"). Missing: not known.
-   */
+  /** The stage check in rehearsal showed most of the loudness comes straight off the stage (stage-check.ts). Missing: not known. */
   stageDominant?: boolean;
 }
 

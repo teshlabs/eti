@@ -3435,7 +3435,7 @@
       "channel_of": "dominant_instrument",
       "action": "down",
       "amount_db": 3,
-      "hint": "Bringing the main down barely changed the room. Turn the loudest monitor mix down a little."
+      "hint": "The stage check showed most of the sound comes straight off the stage. Turn the loudest monitor mix down a little."
      },
      {
       "control": "physical.room",

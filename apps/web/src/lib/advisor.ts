@@ -1,4 +1,4 @@
-import { BALANCE_GROUPS, createBalanceTracker, createDecider, createProgramGate, createSituationBuilder, dominantRole, heardGroups, voiceHeard, type AmbientFloor, type GuardIssue, type ProgramGateState, type BalanceGroup, type BalanceMethod, type BalanceReading, type BalanceTemplates, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider } from "@eti/engine";
+import { BALANCE_GROUPS, STAGE_SHARE, createBalanceTracker, createDecider, createProgramGate, createSituationBuilder, dominantRole, heardGroups, voiceHeard, type AmbientFloor, type GuardIssue, type ProgramGateState, type BalanceGroup, type BalanceMethod, type BalanceReading, type BalanceTemplates, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider } from "@eti/engine";
 import { canonicalRole, ROLE_GROUPS, type MixContext } from "@eti/knowledge";
 import { profileFor, type MixerRecord } from "./mixer-setup";
 import type { RoomRecord } from "./room-store";
@@ -60,12 +60,15 @@ export function balanceGroupOf(role: string): BalanceGroup | null {
 export const CALL_GROUPS: readonly BalanceGroup[] = ["keys", "bass"];
 
 /**
- * Whether a main fader move that barely moved the room may send the next fix to the stage (monitors, the
- * drummer). The move is measured either way (engine measure-move.ts); it speaks only once checked on the
- * church simulator against real song dynamics, where a quiet verse after a loud chorus can look like a move
- * that did nothing.
+ * The stage check in rehearsal (lib/stage-check-run.ts) showed most of what the seats hear comes straight off
+ * the stage, so a room too loud for the moment is sent to the monitors and the drummer before the main. One
+ * live main move is measured too (engine measure-move.ts) but never decides this: on the church simulator a
+ * song moves 3 to 4 dB by itself within seconds, as much as the move.
  */
-export const MEASURE_MOVE_SPEAKS = false;
+export function stageDominant(room: RoomRecord | null): boolean {
+  const share = room?.stage?.paShare;
+  return typeof share === "number" && share <= STAGE_SHARE;
+}
 const CALL_MOMENTS: readonly Moment[] = ["praise", "worship"];
 
 /**
@@ -206,8 +209,8 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
         mixerKind: context.profile.kind,
         gearGeq: input.mixer.gear.geq,
         programPresent: program.programPresent,
-        // Measuring the move: the last main fader move in this moment showed the loudness comes off the stage.
-        stageDominant: MEASURE_MOVE_SPEAKS && decider.move()?.verdict === "stage",
+        // Measuring the move: the stage check in rehearsal showed the loudness comes off the stage.
+        stageDominant: stageDominant(input.room),
       });
       lastMetrics = situation.metrics;
       // Low thumps with no voice and no kit to explain them are a hand on the phone: the guard's call, "Try not to knock the phone".
