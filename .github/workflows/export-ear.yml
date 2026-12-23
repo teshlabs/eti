@@ -1,0 +1,71 @@
+name: Export the ear
+
+# Builds the phone file of the retrained ear from a hear-all results branch (training/scripts/
+# export_mixed_ear.py), then gives it 8-bit weights and measures what that costs on the OpenMIC test
+# songs (training/scripts/shrink_ear.py). Run by a push to export-ear-run; .github/export-ear.env
+# names the results branch. Everything goes to whole-ear-results, never to main.
+on:
+  push:
+    branches: ["export-ear-run"]
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Settings
+        run: cat .github/export-ear.env >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy pyarrow soundfile huggingface_hub onnx onnxruntime torch torchaudio torchvision --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: The trained ear
+        run: |
+          mkdir -p ~/results
+          git fetch -q --depth 1 origin "$FROM"
+          for f in ear.pt scores.npz; do git show FETCH_HEAD:$f > ~/results/$f; done
+          ls -la ~/results
+      - name: Fetch EfficientAT (MIT) and its mn10 AudioSet weights
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone -q --depth 1 https://github.com/fschmid56/EfficientAT ~/efficientat
+          url=$(gh api repos/fschmid56/EfficientAT/releases --paginate --jq '.[].assets[] | select(.name | test("^mn10_as_mAP_[0-9]+\\.pt$")) | .browser_download_url' | head -1)
+          curl -sSfL -o ~/mn10_as.pt "$url"
+      - name: Export
+        run: python training/scripts/export_mixed_ear.py ~/results out --repo ~/efficientat --weights ~/mn10_as.pt
+      - name: Fetch OpenMIC-2018 test songs and ChurchIR
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import hf_hub_download, list_repo_files
+          folder = os.path.expanduser("~/openmic")
+          os.makedirs(folder, exist_ok=True)
+          for f in list_repo_files("CPJKU/openmic", repo_type="dataset"):
+              if f.endswith(".parquet") and "test" in f:
+                  p = hf_hub_download("CPJKU/openmic", f, repo_type="dataset", local_dir=folder)
+                  os.replace(p, os.path.join(folder, os.path.basename(f)))
+          PY
+          mkdir -p ~/rirs/churchir
+          curl -sSfL -o /tmp/churchir.zip "https://zenodo.org/records/14901751/files/ChurchIR.zip?download=1" && unzip -q -o /tmp/churchir.zip -d ~/rirs/churchir || echo "::warning::ChurchIR missing; synthetic rooms"
+      - name: Shrink and measure
+        run: python training/scripts/shrink_ear.py out ~/openmic out/small --rirs ~/rirs
+      - name: Commit the results to the whole-ear-results branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out && cd out
+          git init -q
+          git checkout -q -b whole-ear-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          echo "from ${FROM} at ${GITHUB_SHA}" > run.txt
+          git add -A
+          git commit -qm "Phone ear from ${FROM}"
+          git push -q -f origin whole-ear-results
