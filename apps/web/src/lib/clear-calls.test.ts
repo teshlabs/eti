@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BalanceReading } from "@eti/engine";
-import { CALL_GROUPS, clearCalls } from "./advisor";
+import { BUILTIN_CALL_GROUPS, CALL_GROUPS, clearCalls } from "./advisor";
 
 const reading = (over: Partial<BalanceReading> = {}): BalanceReading => ({
   reference: "main-voice",
@@ -33,6 +33,13 @@ describe("the balance calls Etí makes by default", () => {
     expect(clearCalls(reading(), null)).toBeNull();
     expect(clearCalls(reading({ trusted: false, confidence: 0.4 }), "praise")).toBeNull();
     expect(clearCalls(null, "praise")).toBeNull();
+  });
+
+  it("lets no built-in part speak until it has passed its bar", () => {
+    expect(BUILTIN_CALL_GROUPS).toEqual([]);
+    const calls = clearCalls(reading(), "worship", BUILTIN_CALL_GROUPS);
+    expect(calls?.dominant).toBeNull();
+    expect(Object.values(calls?.offDb ?? {}).every((v) => v === null)).toBe(true);
   });
 });
 

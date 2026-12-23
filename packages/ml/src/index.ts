@@ -29,3 +29,5 @@ export { ACTIVITY_FRAMES, ACTIVITY_WORDS, MUSIC_OFF, MUSIC_ON, SPEECH_OFF, SPEEC
 export type { Activity, ActivityGate, ActivityReading } from "./activity";
 export { createSteadyHearing } from "./steady-hearing";
 export type { SteadyHearing, SteadyHearingOptions } from "./steady-hearing";
+export { PLAYING_FLOOR_DB, SPLITTER_BINS, SPLITTER_FFT, SPLITTER_HOP, SPLITTER_MOMENTS, SPLITTER_PARTS, SPLITTER_RATE, SPLITTER_VOICES, SPLITTER_WINDOW_SECONDS, createSplitterRunner, readingFrom, roomDb, splitterFrames, splitterPower } from "./splitter";
+export type { SplitterMoment, SplitterPart, SplitterReading, SplitterRunner, SplitterVoices } from "./splitter";
