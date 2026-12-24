@@ -31,6 +31,8 @@ STEMS = {1: "drums", 2: "bass", 3: "other", 4: "voice"}
 ZONES = {"boom": (50, 160), "body": (400, 1000), "clarity": (1000, 5000)}
 TARGET = 3.0 - (0.0 + -2.0) / 2  # Boom +3 against the average of Body (0) and Clarity (-2): tone.ts targets
 TOL = 4.0
+# Bass and drums faders moved together, and the sub send, in dB: from a thin room to a very heavy one.
+MOVES = [(-12, -6), (-6, 0), (0, 0), (6, 0), (6, 6), (12, 6), (12, 12), (18, 12), (0, 12), (-6, 18)]
 
 
 def zone_db(x, rate, lo, hi):
@@ -74,15 +76,17 @@ def main():
         if len(stems) < 4:
             continue
         n = min(len(v) for v in stems.values())
-        for low_db in (-12, -6, 0, 6, 12):
-            rng = np.random.default_rng(1000 * j + low_db + 100)
+        for v_i, (low_db, sub_db) in enumerate(MOVES):
+            rng = np.random.default_rng(1000 * j + v_i)
             mix = sum(v[:n] * (10 ** (low_db / 20) if k in ("bass", "drums") else 1.0) for k, v in stems.items())
+            # The sub send: a shelf under 100 Hz on the whole mix, as a sub's level or a main EQ moves it.
+            mix = church_path._filter(mix, RATE, lambda f, g=sub_db: 1.0 + (10 ** (g / 20) - 1.0) / (1.0 + (np.maximum(f, 1e-3) / 100.0) ** 4))
             mix = mix / max(float(np.max(np.abs(mix))), 1e-9) * 0.5
             seat = church_path.room(church_path.pa_speaker(mix, RATE, rng), RATE, rng, rirs)
             low = float(rng.uniform(60.0, 200.0))
             phone = church_path._filter(seat, RATE, lambda f, low=low: 1.0 / np.sqrt(1.0 + (low / np.maximum(f, 1e-3)) ** 4))
             phone = church_path.phone_mic(phone, RATE, rng)
-            rows.append({"song": name, "low_db": low_db, "phone_low_hz": round(low), "truth_dev": round(float(boom_dev(seat, RATE)), 2), "phone_dev": round(float(boom_dev(phone, RATE)), 2)})
+            rows.append({"song": name, "low_db": low_db, "sub_db": sub_db, "phone_low_hz": round(low), "truth_dev": round(float(boom_dev(seat, RATE)), 2), "phone_dev": round(float(boom_dev(phone, RATE)), 2)})
         print(f"{j + 1} of {len(names)}", flush=True)
 
     def score(rs, offset=0.0):
@@ -105,7 +109,16 @@ def main():
     test = [r for r in rows if songs.index(r["song"]) % 2 == 1]
     # One fixed allowance for the phone's low cut, chosen on the fitting half: the median gap between seat and phone.
     allowance = float(np.median([r["truth_dev"] - r["phone_dev"] for r in fit])) if fit else 0.0
+    def by_truth(rs, offset):
+        out = {}
+        for name, want in (("heavy", 1), ("fine", 0), ("light", -1)):
+            sub = [r for r in rs if (1 if r["truth_dev"] > TOL else -1 if r["truth_dev"] < -TOL else 0) == want]
+            calls = [1 if r["phone_dev"] + offset > TOL else -1 if r["phone_dev"] + offset < -TOL else 0 for r in sub]
+            out[name] = {"versions": len(sub), "called_heavy": calls.count(1), "called_fine": calls.count(0), "called_light": calls.count(-1)}
+        return out
+
     report = {"versions": len(rows), "as_read_test": score(test), "allowance_db": round(allowance, 2), "with_allowance_test": score(test, allowance), "by_phone_low_cut_test": {}}
+    report["seat_against_phone_test"] = by_truth(test, allowance)
     for lo, hi in ((60, 100), (100, 150), (150, 201)):
         sub = [r for r in test if lo <= r["phone_low_hz"] < hi]
         report["by_phone_low_cut_test"][f"{lo}-{hi} Hz"] = score(sub, allowance)
