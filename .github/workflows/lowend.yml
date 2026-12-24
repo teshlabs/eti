@@ -1,0 +1,77 @@
+name: Low end against the music
+
+# Checks the low-end call against what a good mix of the same music would have, learned from OpenMIC songs
+# (training/scripts/lowend_expect.py). Run by a push to the lowend-run branch; results go to lowend-results.
+on:
+  push:
+    branches: ["lowend-run"]
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy pyarrow soundfile huggingface_hub
+      - name: Fetch OpenMIC-2018 (CC BY 4.0)
+        run: |
+          python - <<'EOF'
+          import os
+          from huggingface_hub import hf_hub_download, list_repo_files
+          folder = os.path.expanduser("~/hear-data/openmic")
+          os.makedirs(folder, exist_ok=True)
+          have = [f for f in os.listdir(folder) if f.endswith(".parquet")] if os.path.isdir(folder) else []
+          if len(have) < 2:
+              for f in list_repo_files("CPJKU/openmic", repo_type="dataset"):
+                  if f.endswith(".parquet"):
+                      p = hf_hub_download("CPJKU/openmic", f, repo_type="dataset", local_dir=folder)
+                      os.replace(p, os.path.join(folder, os.path.basename(f)))
+          print(sorted(os.listdir(folder)))
+          EOF
+      - name: Fetch measured church rooms (ChurchIR, CC BY 4.0)
+        run: |
+          mkdir -p ~/hear-data/rirs
+          if [ ! -f ~/hear-data/churchir.zip ]; then
+            curl -sSfL -o ~/hear-data/churchir.zip "https://zenodo.org/records/14901751/files/ChurchIR.zip?download=1" || echo "::warning::ChurchIR could not be downloaded; synthetic rooms only"
+          fi
+          if [ -f ~/hear-data/churchir.zip ] && [ ! -d ~/hear-data/rirs/churchir ]; then
+            mkdir -p ~/hear-data/rirs/churchir && unzip -q -o ~/hear-data/churchir.zip -d ~/hear-data/rirs/churchir || true
+          fi
+          echo "WAV files: $(find ~/hear-data/rirs -name '*.wav' | wc -l)"
+      - name: Fetch MUSDB18 7-second previews (measuring only)
+        run: |
+          mkdir -p ~/hear-data/musdb
+          if [ -z "$(ls ~/hear-data/musdb/*.stem.mp4 2>/dev/null)" ]; then
+            url=$(curl -sSf https://zenodo.org/api/records/3270814 | python -c "import json,sys; f=json.load(sys.stdin)['files']; print(next(x['links']['self'] for x in f if x['key'].endswith('.zip')))") || true
+            if [ -n "$url" ]; then
+              curl -sSfL -o /tmp/musdb7.zip "$url" && unzip -q -o -j /tmp/musdb7.zip "*.stem.mp4" -d ~/hear-data/musdb || echo "::warning::MUSDB previews did not unzip"
+              rm -f /tmp/musdb7.zip
+            else
+              echo "::warning::MUSDB previews could not be found"
+            fi
+          fi
+          echo "MUSDB previews: $(ls ~/hear-data/musdb/*.stem.mp4 2>/dev/null | wc -l)"
+      - name: Check
+        run: python training/scripts/lowend_expect.py ~/hear-data/openmic ~/hear-data/musdb out --rirs ~/hear-data/rirs --fit "${FIT:-4000}"
+      - name: Commit the results to the lowend-results branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out && cd out && rm -rf _wav
+          git init -q
+          git checkout -q -b lowend-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          echo "${GITHUB_SHA}" > run.txt
+          git add -A
+          git commit -qm "Low-end results for ${GITHUB_SHA::7}"
+          git push -q -f origin lowend-results
