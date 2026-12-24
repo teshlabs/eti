@@ -46,6 +46,25 @@ def get(url):
         return r.read()
 
 
+def download(url, path):
+    """Streams a file to disk with a progress line every 100 MB, so a slow server shows in the log."""
+    import time
+
+    req = urllib.request.Request(url, headers={"User-Agent": "eti-training"})
+    start, done, mark = time.time(), 0, 0
+    with urllib.request.urlopen(req, timeout=600) as r, open(path + ".part", "wb") as f:
+        while True:
+            chunk = r.read(1 << 20)
+            if not chunk:
+                break
+            f.write(chunk)
+            done += len(chunk)
+            if done - mark >= 100 << 20:
+                mark = done
+                print(f"  {os.path.basename(path)}: {done >> 20} MB at {done / 1e6 / max(1e-3, time.time() - start):.1f} MB/s", flush=True)
+    os.replace(path + ".part", path)
+
+
 def record_for(query, must):
     hits = json.loads(get("https://zenodo.org/api/records?size=20&q=" + urllib.parse.quote(query)))["hits"]["hits"]
     for h in hits:
@@ -116,8 +135,7 @@ def main():
             rows = list(csv.DictReader(io.StringIO(get(files[meta_key]).decode("utf-8"))))
             tar_path = os.path.join(args.out, "_medley.tar.gz")
             if not os.path.exists(tar_path):
-                with open(tar_path, "wb") as f:
-                    f.write(get(files[tar_key]))
+                download(files[tar_key], tar_path)
             by_name = {}
             with tarfile.open(tar_path) as t:
                 for m in t.getmembers():
@@ -150,6 +168,7 @@ def main():
                         counts[(inst, split)] = counts.get((inst, split), 0) + 1
                         added[f"medley {inst}"] = added.get(f"medley {inst}", 0) + 1
             os.remove(tar_path)
+        json.dump(record, open(path, "w"), indent=1)
     else:
         print(f"Medley-solos-DB not used: licence {lic!r}", flush=True)
 
@@ -162,8 +181,7 @@ def main():
             rows = list(csv.DictReader(io.StringIO(get(files[meta_key]).decode("utf-8"))))
             tar_path = os.path.join(args.out, "_tinysol.tar.gz")
             if not os.path.exists(tar_path):
-                with open(tar_path, "wb") as f:
-                    f.write(get(files[tar_key]))
+                download(files[tar_key], tar_path)
             with tarfile.open(tar_path) as t:
                 members = {m.name.split("/", 1)[-1] if m.name.count("/") else m.name: m for m in t.getmembers() if m.isfile()}
                 by_tail = {}

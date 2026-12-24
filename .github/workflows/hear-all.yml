@@ -119,10 +119,17 @@ jobs:
       # settings ask for them (SOLOS=1), so the first run stays a run on songs alone.
       - name: Fetch solo recordings
         if: env.SOLOS == '1'
-        run: |
-          python training/scripts/fetch_solos.py ~/hear-data/solos --per-label "${PER_LABEL:-80}"
-          # Orchestral solo phrases (Medley-solos-DB and TinySOL, used only if Zenodo lists CC BY 4.0 or CC0).
-          python training/scripts/fetch_zenodo_solos.py ~/hear-data/solos --per-instrument "${PER_LABEL:-80}" || echo "::warning::orchestral solos could not be fetched"
+        timeout-minutes: 60
+        continue-on-error: true
+        run: python training/scripts/fetch_solos.py ~/hear-data/solos --per-label "${PER_LABEL:-80}"
+      # Orchestral solo phrases (Medley-solos-DB and TinySOL, used only if Zenodo lists CC BY 4.0 or CC0). On
+      # 24 Dec 2026 this download ran over four hours and the run never trained, so it gets a limit and the run
+      # goes on with whatever came.
+      - name: Fetch orchestral solo phrases
+        if: env.SOLOS == '1'
+        timeout-minutes: 45
+        continue-on-error: true
+        run: python training/scripts/fetch_zenodo_solos.py ~/hear-data/solos --per-instrument "${PER_LABEL:-80}"
       - name: An earlier ear to go on from
         if: env.INIT_FROM != ''
         run: |
@@ -145,7 +152,7 @@ jobs:
           extra=""
           if [ "$SLAKH" = "1" ]; then extra="--slakh $HOME/slakh-ear"; fi
           if [ -n "$INIT_FROM" ]; then extra="--init $HOME/init-ear.pt"; fi
-          if [ "$SOLOS" = "1" ]; then extra="$extra --solos $HOME/hear-data/solos"; fi
+          if [ "$SOLOS" = "1" ] && [ -f "$HOME/hear-data/solos/solos.json" ]; then extra="$extra --solos $HOME/hear-data/solos"; fi
           python training/scripts/hear_all.py ~/hear-data hear-out --repo ~/efficientat --weights ~/mn10_as.pt --openmic ~/hear-data/openmic --rirs ~/hear-data/rirs --irmas ~/hear-data/irmas1.zip --musdb ~/hear-data/musdb --minutes "$MINUTES" --limit "$LIMIT" $extra
       - uses: actions/cache/save@v4
         if: always()
