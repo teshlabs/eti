@@ -26,6 +26,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install numpy scipy soundfile pyarrow huggingface_hub
+      # The disk must be writable before the cache is restored into it, or the restore is lost.
+      - run: sudo mkdir -p /mnt/banks /mnt/libs /mnt/hf /mnt/work && sudo chown -R "$USER" /mnt/banks /mnt/libs /mnt/hf /mnt/work
       - id: cache
         uses: actions/cache/restore@v4
         with:
