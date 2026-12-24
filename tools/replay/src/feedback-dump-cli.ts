@@ -32,7 +32,7 @@ const use = roomsArg ? roomsArg.split(",").map((i) => rooms[Number(i)] as LoopRo
 const index: unknown[] = [];
 let k = 0;
 function save(set: string, run: BenchRun, ramp: string | null): void {
-  const r = runBench({ ...run, keepPhone: true, riseFeedback });
+  const r = runBench({ ...run, keepPhone: true, ...(riseFeedback !== undefined ? { riseFeedback } : {}) });
   const phone = r.phone as Float32Array;
   const pcm = new Int16Array(phone.length);
   let peak = 1e-9;
@@ -48,8 +48,8 @@ function save(set: string, run: BenchRun, ramp: string | null): void {
 // --near: loops held just under take-off. They ring on after each note but do not run away: the state a
 // sound engineer hears as "about to feed back", which an early warning must catch.
 const near = argv.includes("--near");
-// --no-rise: the tracker alone; --rise-gate: unconfirmed tracker rings held back (detector.ts).
-const riseFeedback: boolean | "gate" = argv.includes("--rise-gate") ? "gate" : argv.includes("--no-rise") ? false : true;
+// The app's own setting unless asked: --no-rise for the tracker alone, --rise-all to keep every tracker ring.
+const riseFeedback: boolean | undefined = argv.includes("--rise-all") ? true : argv.includes("--no-rise") ? false : undefined;
 for (const room of use) {
   if (near) {
     for (const source of safeSources) for (const margin of [-0.8, -0.4]) save("near", { room, source, seconds: 30, startMarginDb: margin, endMarginDb: margin, rampStartSeconds: 0 }, null);

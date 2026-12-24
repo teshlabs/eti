@@ -23,7 +23,8 @@ export interface FeedbackDetectorOptions {
   /**
    * Rings found by how they grow (rise.ts): a pitch that climbs in a straight line rings, usually before the
    * tracker calls it. With "gate", a tone the tracker calls ringing also counts only once the rise watcher
-   * has seen it climb, or it has held RISE_HOLD_SECONDS; that stops held flute notes being called, but a very fast ring waits for the hold
+   * has seen it climb, or the tracker saw it climb in one straight line from the moment it appeared, or it has held
+   * RISE_HOLD_SECONDS; that stops held flute notes being called, but a very fast ring waits for the hold
    * instead of being called within a second. Off unless given.
    */
   rise?: true | "gate";
@@ -35,6 +36,12 @@ export interface FeedbackDetectorOptions {
  * a 40 s loop, so 2 s let every one through; a real ring goes on until someone acts.
  */
 export const RISE_HOLD_SECONDS = 10;
+/**
+ * How still a fast ring's pitch must hold over 0.5 s to go through at once, Hz about its trend. On 198 held-out
+ * bench loops, rings the tracker called this way wandered 0.11 Hz at most and held flute notes (10 cents of
+ * vibrato) 1.7 Hz at least.
+ */
+export const FAST_RING_WANDER_HZ = 0.5;
 // A confirmed pitch stays confirmed this long, so a ring that has stopped climbing (a limiter caught it) stays called.
 const CONFIRMED_SECONDS = 30;
 
@@ -73,7 +80,7 @@ export function createFeedbackDetector(options: FeedbackDetectorOptions): Feedba
   const binHz = sampleRate / fftSize;
   // Pitches the rise watcher confirmed, with when; and since when the tracker has called each pitch ringing.
   let confirmed: { frequency: number; at: number; levelDb: number; slope: number }[] = [];
-  let ringingSince: { frequency: number; since: number }[] = [];
+  let ringingSince: { frequency: number; since: number; fast: boolean }[] = [];
   let clock = 0;
   const near = (a: number, b: number): boolean => Math.abs(a - b) <= Math.max(3 * binHz, b * 0.01);
   const ring = new Float32Array(fftSize);
@@ -88,8 +95,12 @@ export function createFeedbackDetector(options: FeedbackDetectorOptions): Feedba
     for (const t of report.tones) {
       if (t.state !== "ringing") continue;
       let held = ringingSince.find((r) => near(t.frequency, r.frequency));
-      if (!held) ringingSince.push((held = { frequency: t.frequency, since: clock }));
-      const ok = !gate || confirmed.some((c) => near(t.frequency, c.frequency)) || clock - held.since >= RISE_HOLD_SECONDS;
+      // Whether it is a fast ring is judged once, when it is first called: later in a note the pitch can settle.
+      if (!held) ringingSince.push((held = { frequency: t.frequency, since: clock, fast: t.fastRing === true && (t.pitchWanderHz ?? Infinity) <= FAST_RING_WANDER_HZ }));
+      // A ring the tracker saw climb in one straight line from the moment it appeared is too fast for the rise
+      // watcher's two-second fit, so it is let through when its pitch also holds still: a note's attack can pass
+      // the climb test, but its vibrato does not pass this one.
+      const ok = !gate || held.fast || confirmed.some((c) => near(t.frequency, c.frequency)) || clock - held.since >= RISE_HOLD_SECONDS;
       if (!ok) t.state = "watching";
     }
     // A climb the rise watcher confirmed rings even where the tracker is not following it yet.

@@ -50,7 +50,7 @@ export interface BenchRun {
   keepPhone?: boolean;
   /** Run the early warning (packages/dsp/src/feedback/early.ts) as well. */
   earlyFeedback?: boolean;
-  /** Rings found by how they grow (packages/dsp/src/feedback/rise.ts); on in the app unless false. "gate" also holds back unconfirmed tracker rings. */
+  /** Rings found by how they grow (packages/dsp/src/feedback/rise.ts): the app's strict setting when left out, false for the tracker alone, true to keep every tracker ring. */
   riseFeedback?: boolean | "gate";
   /**
    * Describe the lines in the phone's spectrum (packages/dsp/src/feedback/lines.ts) at every look, for

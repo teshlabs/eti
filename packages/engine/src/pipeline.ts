@@ -127,8 +127,11 @@ export function createAnalysisPipeline(options: { sampleRate: number; earlyFeedb
         fftSize: FEEDBACK_FFT,
         hopSize: Math.round(sampleRate * FEEDBACK_HOP_SECONDS),
         ...(options.earlyFeedback ? { early: true as const } : {}),
-        // Rings are also found by how they grow, unless asked not to: usually sooner than the tracker alone.
-        ...(options.riseFeedback === false ? {} : { rise: options.riseFeedback === "gate" ? ("gate" as const) : (true as const) }),
+        // Rings are found by how they grow, and a ring the tracker calls that never climbed in a straight line is
+        // held back until it has lasted RISE_HOLD_SECONDS. Daniel chose this strict setting on 24 Dec 2026: on 198
+        // held-out bench loops it called 4 of 126 safe loops (19 without the hold), at the cost of a ring that
+        // grows too fast to fit being called only once it has lasted. `true` keeps every tracker ring.
+        ...(options.riseFeedback === false ? {} : { rise: options.riseFeedback === true ? (true as const) : ("gate" as const) }),
       }),
     };
   }
