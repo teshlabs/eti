@@ -30,6 +30,8 @@ import hear_all as ha  # noqa: E402
 
 VALID_BAR = 0.90
 SHOWN_BAR = 0.85
+JUDGE_PLAYING = 10
+JUDGE_ABSENT = 50
 
 
 def logit(p):
@@ -48,7 +50,15 @@ def mixed(z, prefix, rows=None):
     return out
 
 
+def judged(m):
+    """True when a set can say how often a class is named wrongly: enough clips with it and without it."""
+    return bool(m) and m.get("playing", 0) >= JUDGE_PLAYING and m.get("not_playing", 0) >= JUDGE_ABSENT
+
+
 def choose(z):
+    """Bars and the shown classes. The real OpenMIC test songs decide every class they can judge; a class they
+    cannot (the sections: OpenMIC never says a section is absent) is decided on the held-out Slakh songs,
+    with its bar set on Slakh validation songs alone, so OpenMIC clips that can only be right do not flatter it."""
     n = len(z["valid_known"]) // len(ha.HOW)
     church = (ha.HOW.index("church") * n, (ha.HOW.index("church") + 1) * n)
     ha.PRECISION = VALID_BAR
@@ -56,11 +66,25 @@ def choose(z):
     vy, vk = z["valid_y"][church[0] : church[1]], z["valid_known"][church[0] : church[1]]
     bars = {c: ha.pick(v[:, i], vy[:, i], vk[:, i]) for i, c in enumerate(ha.CLASSES)}
     t = mixed(z, "test_church")
+    has_slakh = "slakh_test_church_y" in z.files
+    if has_slakh:
+        sv, st = mixed(z, "slakh_valid_church"), mixed(z, "slakh_test_church")
     shown, figures = {}, {}
     for i, c in enumerate(ha.CLASSES):
         m = ha.measure(t[:, i], z["test_church_y"][:, i], z["test_church_known"][:, i], bars[c])
-        figures[c] = {"bar": bars[c], "test_church": m}
-        shown[c] = bars[c] if (m and m.get("passes") and m["right_when_named"] >= SHOWN_BAR) else None
+        figures[c] = {"bar": bars[c], "test_church": m, "decided_on": "OpenMIC church test"}
+        if judged(m):
+            shown[c] = bars[c] if (m.get("passes") and m["right_when_named"] >= SHOWN_BAR) else None
+        elif has_slakh:
+            bar = ha.pick(sv[:, i], z["slakh_valid_church_y"][:, i], z["slakh_valid_church_known"][:, i])
+            ms = ha.measure(st[:, i], z["slakh_test_church_y"][:, i], z["slakh_test_church_known"][:, i], bar)
+            figures[c].update({"bar": bar, "slakh_test_church": ms, "decided_on": "Slakh church test"})
+            shown[c] = bar if (judged(ms) and ms.get("passes") and ms["right_when_named"] >= SHOWN_BAR) else None
+        else:
+            figures[c]["decided_on"] = "no set can judge it"
+            shown[c] = None
+        if has_slakh and "slakh_test_church" not in figures[c]:
+            figures[c]["slakh_test_church"] = ha.measure(st[:, i], z["slakh_test_church_y"][:, i], z["slakh_test_church_known"][:, i], bars[c])
     return shown, figures
 
 

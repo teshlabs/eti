@@ -45,12 +45,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 from eti_training import augment, church_path  # noqa: E402
+import slakh_mix as skm  # noqa: E402
 import solo_mix as sm  # noqa: E402
 
 RATE = 32000
 CLIP = 10 * RATE
 CLASSES = ["accordion", "banjo", "bass", "cello", "clarinet", "cymbals", "drums", "flute", "guitar", "mallet_percussion", "mandolin",
-           "organ", "piano", "saxophone", "synthesizer", "trombone", "trumpet", "ukulele", "violin", "voice", "talking_drum"]
+           "organ", "piano", "saxophone", "synthesizer", "trombone", "trumpet", "ukulele", "violin", "voice", "talking_drum",
+           "strings", "brass", "winds", "orchestra"]
 # OpenMIC asks about the first 20. A talking drum is taken as absent from its songs (Free Music Archive
 # songs, where one is rare); the ear learns it from solo recordings mixed into those songs.
 OPENMIC = 20
@@ -58,7 +60,8 @@ OPENMIC = 20
 SAY = {"voice": "singing", "piano": "piano", "synthesizer": "synth or pad", "organ": "organ", "guitar": "guitar", "bass": "bass guitar",
        "drums": "drums", "cymbals": "cymbals", "saxophone": "saxophone", "trumpet": "trumpet", "trombone": "trombone", "flute": "flute",
        "clarinet": "clarinet", "violin": "violin", "cello": "cello", "accordion": "accordion", "banjo": "banjo", "mandolin": "mandolin",
-       "ukulele": "ukulele", "mallet_percussion": "mallets", "talking_drum": "talking drum"}
+       "ukulele": "ukulele", "mallet_percussion": "mallets", "talking_drum": "talking drum", "strings": "string section",
+       "brass": "brass section", "winds": "wind section", "orchestra": "orchestra"}
 # The unchanged ear's AudioSet classes read as each instrument, by their names in AudioSet's ontology.
 AUDIOSET = {"voice": ["Singing", "Choir", "Male singing", "Female singing", "Child singing", "Synthetic singing", "Rapping", "Humming", "Yodeling", "Chant"],
             "piano": ["Piano", "Electric piano"], "synthesizer": ["Synthesizer", "Sampler"], "organ": ["Organ", "Electronic organ", "Hammond organ"],
@@ -67,7 +70,29 @@ AUDIOSET = {"voice": ["Singing", "Choir", "Male singing", "Female singing", "Chi
             "cymbals": ["Cymbal", "Hi-hat", "Crash cymbal"], "saxophone": ["Saxophone", "Alto saxophone", "Soprano saxophone"], "trumpet": ["Trumpet"],
             "trombone": ["Trombone"], "flute": ["Flute"], "clarinet": ["Clarinet"], "violin": ["Violin, fiddle", "Pizzicato"], "cello": ["Cello"],
             "accordion": ["Accordion"], "banjo": ["Banjo"], "mandolin": ["Mandolin"], "ukulele": ["Ukulele"],
-            "mallet_percussion": ["Mallet percussion", "Marimba, xylophone", "Glockenspiel", "Vibraphone", "Steelpan"], "talking_drum": []}
+            "mallet_percussion": ["Mallet percussion", "Marimba, xylophone", "Glockenspiel", "Vibraphone", "Steelpan"], "talking_drum": [],
+            "strings": ["Bowed string instrument", "String section", "Violin, fiddle", "Cello", "Double bass"],
+            "brass": ["Brass instrument", "French horn", "Trumpet", "Trombone"],
+            "winds": ["Wind instrument, woodwind instrument", "Flute", "Clarinet", "Saxophone"],
+            "orchestra": ["Orchestra", "String section", "Bowed string instrument", "Brass instrument", "Wind instrument, woodwind instrument"]}
+# Sections a listener names as one: any of the members playing means the section is playing. Songs labelled
+# only for some instruments (OpenMIC, solos) can say a section is playing, never that it is not, because a
+# viola, horn or oboe has no label of its own there; Slakh songs label every track and say both.
+FAMILY = {"strings": ("violin", "cello"), "brass": ("trumpet", "trombone"), "winds": ("saxophone", "flute", "clarinet"),
+          "orchestra": ("violin", "cello", "trumpet", "trombone", "saxophone", "flute", "clarinet")}
+# Share of training clips drawn from Slakh songs instead of OpenMIC songs, when Slakh is given.
+SLAKH_SHARE = 0.35
+SLAKH_DRAWS = 3
+
+
+def families(y, known):
+    """A partly labelled clip's section labels: playing where a member plays, otherwise unknown."""
+    y, known = y.copy(), known.copy()
+    for f, members in FAMILY.items():
+        i = CLASSES.index(f)
+        on = any(y[CLASSES.index(m)] > 0 and known[CLASSES.index(m)] > 0 for m in members)
+        y[i], known[i] = (1.0, 1.0) if on else (0.0, 0.0)
+    return y, known
 PRECISION = 0.85
 MIN_RIGHT = 10
 HOW = ["as recorded", "phone speaker", "church"]
@@ -131,6 +156,9 @@ def openmic_rows(path):
         for r in batch.to_pylist():
             true = np.append(np.asarray(r["true"], np.float32), np.zeros(len(CLASSES) - OPENMIC, np.float32))
             mask = np.append(np.asarray(r["mask"], np.float32), np.ones(len(CLASSES) - OPENMIC, np.float32))
+            # OpenMIC's true is a probability; sections follow the members it calls playing (>= 0.5).
+            on, mask = families((true >= 0.5).astype(np.float32), mask)
+            true = np.where(on > 0, 1.0, true).astype(np.float32)
             out.append((str(r["filename"]), r["mp3_bytes"], true, mask))
     return out
 
@@ -241,7 +269,7 @@ def with_solo(x, y, mask, solos, rng):
         return x, y, mask
     # Synthesised parts are 40% of solos: half pads, the rest organs and talking drums (solo_mix.draw).
     solo, label, tags = sm.draw(solos, CLIP, RATE, rng, pad_share=0.4)
-    sy, sk = sm.solo_labels(label, tags, CLASSES)
+    sy, sk = solo_families(*sm.solo_labels(label, tags, CLASSES))
     if r < 0.1:
         return solo, sy, sk
     # The song's own labels stand, except where the solo makes them unknowable; the solo's instrument is now on.
@@ -249,7 +277,36 @@ def with_solo(x, y, mask, solos, rng):
     return sm.mix(x, solo, rng), np.maximum(y, sy), np.where(on, 1.0, mask * sk).astype(np.float32)
 
 
-def train(ear, rows, rirs, minutes, batch, out_dir, solos=None):
+def load_grown(model, state):
+    """Load an earlier run's weights; outputs it did not have (new sections) start fresh, the rest carry over."""
+    import torch
+
+    w, b = state.get("head.weight"), state.get("head.bias")
+    if w is not None and w.shape[0] < model.head.weight.shape[0]:
+        hw, hb = model.head.weight.detach().clone(), model.head.bias.detach().clone()
+        hw[: w.shape[0]], hb[: w.shape[0]] = w, b
+        # A section starts from the mean of its members' outputs, a better start than random.
+        for f, members in FAMILY.items():
+            ix = [CLASSES.index(m) for m in members]
+            hw[CLASSES.index(f)], hb[CLASSES.index(f)] = w[ix].mean(0), b[ix].max()
+        state = dict(state, **{"head.weight": hw, "head.bias": hb})
+    model.load_state_dict(state)
+    return model
+
+
+def solo_families(sy, sk):
+    """A solo's section labels: on where its instrument is a member; heard alone, otherwise as the solo says."""
+    sy, sk = sy.copy(), sk.copy()
+    for f, members in FAMILY.items():
+        i = CLASSES.index(f)
+        if any(sy[CLASSES.index(m)] > 0 for m in members):
+            sy[i], sk[i] = 1.0, 1.0
+        elif any(sk[CLASSES.index(m)] == 0 for m in members):
+            sk[i] = 0.0
+    return sy, sk
+
+
+def train(ear, rows, rirs, minutes, batch, out_dir, solos=None, slakh=None):
     """Masked binary cross-entropy over the asked labels; each clip heard a random way each time."""
     import torch
     from torch.utils.data import DataLoader, Dataset
@@ -260,10 +317,14 @@ def train(ear, rows, rirs, minutes, batch, out_dir, solos=None):
 
         def __getitem__(self, i):
             rng = np.random.default_rng((SEEDS["train"] + i) * 7919 + int(time.time() * 1e6) % 100000)
-            x = decode(rows[i][1])
-            # A small time shift, so where a clip starts is no clue.
-            x = np.roll(x, int(rng.integers(0, RATE)))
-            x, y, mask = with_solo(x, (rows[i][2] >= 0.5).astype(np.float32), rows[i][3], solos, rng)
+            if slakh and rng.random() < SLAKH_SHARE:
+                # A fully labelled real arrangement: the ear also learns what is not playing, sections included.
+                x, y, mask = skm.draw(slakh[int(rng.integers(len(slakh)))], CLASSES, CLIP, rng)
+            else:
+                x = decode(rows[i][1])
+                # A small time shift, so where a clip starts is no clue.
+                x = np.roll(x, int(rng.integers(0, RATE)))
+                x, y, mask = with_solo(x, (rows[i][2] >= 0.5).astype(np.float32), rows[i][3], solos, rng)
             how = rng.choice(HOW, p=[0.3, 0.25, 0.45])
             x = hear(x, how, rng, rirs)
             return torch.from_numpy(x), torch.from_numpy(y), torch.from_numpy(np.asarray(mask, np.float32))
@@ -368,7 +429,7 @@ def _solo_row(job):
         solo = sm.segment(x, CLIP, rng)
     else:
         solo, label, tags = sm.pad(CLIP, RATE, rng), "Pad", []
-    sy, sk = sm.solo_labels(label, tags, CLASSES)
+    sy, sk = solo_families(*sm.solo_labels(label, tags, CLASSES))
     if alone:
         clip, y, k = solo, sy, sk
     else:
@@ -396,6 +457,37 @@ def solo_set(ear, how, seed, alone, solos, songs):
     with mp.get_context("fork").Pool(3) as pool:
         n, o = score(ear, clips(bounded(pool, _solo_row, jobs)))
     return n, o, np.stack(ys), np.stack(ks), labels
+
+
+SLAKH_SONGS = []
+
+
+def _slakh_row(job):
+    i, how, seed = job
+    rng = np.random.default_rng(seed)
+    song = SLAKH_SONGS[i // SLAKH_DRAWS]
+    # The first draw of each song is the whole arrangement as rendered; the others are line-ups from it.
+    x, y, k = skm.draw(song, CLASSES, CLIP, rng, keep_all=(i % SLAKH_DRAWS == 0))
+    return hear(x, how, rng, RIRS), y, k
+
+
+def slakh_set(ear, songs, how, seed):
+    """Fixed draws from held-out Slakh songs heard one way, with their full answer key."""
+    import multiprocessing as mp
+
+    global SLAKH_SONGS
+    SLAKH_SONGS = songs
+    jobs = [(i, how, seed + i) for i in range(len(songs) * SLAKH_DRAWS)]
+    ys, ks = [], []
+
+    def clips(it):
+        for a, y, k in it:
+            ys.append(y), ks.append(k)
+            yield a
+
+    with mp.get_context("fork").Pool(3) as pool:
+        n, o = score(ear, clips(bounded(pool, _slakh_row, jobs)))
+    return n, o, np.stack(ys), np.stack(ks)
 
 
 def pick(p, y, known):
@@ -536,6 +628,7 @@ def main(argv=None):
     ap.add_argument("--musdb")
     ap.add_argument("--init", help="an ear.pt from an earlier run to go on training from, instead of the AudioSet weights alone")
     ap.add_argument("--solos", help="folder fetch_solos.py filled: solos are mixed into songs to train and measured on held-back ones")
+    ap.add_argument("--slakh", help="folder fetch_slakh_ear.py filled: fully labelled arrangements to train on, set bars and measure")
     ap.add_argument("--minutes", type=float, default=200)
     ap.add_argument("--batch", type=int, default=12)
     ap.add_argument("--limit", type=int, default=0, help="rows per set; a small number checks the pipeline")
@@ -557,18 +650,26 @@ def main(argv=None):
     ear = Ear(args.repo, args.weights)
     if args.init and os.path.exists(args.init):
         # Going on from an earlier run keeps what it learned; the new run adds passes and solos.
-        ear.model.load_state_dict(torch.load(args.init, map_location="cpu"))
+        load_grown(ear.model, torch.load(args.init, map_location="cpu"))
         print(f"going on from {args.init}", flush=True)
     solos = sm.load_solos(args.solos, RATE, "train") if args.solos else None
     solo_valid = sm.load_solos(args.solos, RATE, "valid") if args.solos else []
     solo_test = sm.load_solos(args.solos, RATE, "test") if args.solos else []
     if args.solos:
         print(f"solos: {len(solos)} to train, {len(solo_valid)} to set thresholds, {len(solo_test)} held back", flush=True)
-    run = train(ear, fit_rows, rirs, args.minutes, args.batch, args.out, solos)
+    slakh_train = skm.load(args.slakh, "train") if args.slakh else []
+    slakh_valid = skm.load(args.slakh, "validation") if args.slakh else []
+    slakh_test = skm.load(args.slakh, "test") if args.slakh else []
+    if args.limit:
+        slakh_train, slakh_valid, slakh_test = slakh_train[: args.limit], slakh_valid[: args.limit // 4 + 1], slakh_test[: args.limit // 4 + 1]
+    if args.slakh:
+        print(f"Slakh songs: {len(slakh_train)} to train, {len(slakh_valid)} to set thresholds, {len(slakh_test)} held back", flush=True)
+    run = train(ear, fit_rows, rirs, args.minutes, args.batch, args.out, solos, slakh_train)
     print("trained", run, flush=True)
 
     # Thresholds from the validation clips, all three ways of hearing together.
     vp_new, vp_old, vy, vk = [], [], [], []
+    slakh_keep = {}
     for how in HOW:
         n, o, y, k = heard_set(ear, valid, how, SEEDS["valid"] + HOW.index(how) * 100_000)
         vp_new.append(n), vp_old.append(o), vy.append(y), vk.append(k)
@@ -576,12 +677,17 @@ def main(argv=None):
             for alone in (False, True):
                 n, o, y, k, _ = solo_set(ear, how, SEEDS["valid"] + 50_000 + HOW.index(how) * 100_000 + alone * 1_000_000, alone, solo_valid, valid)
                 vp_new.append(n), vp_old.append(o), vy.append(y), vk.append(k)
+        if slakh_valid:
+            n, o, y, k = slakh_set(ear, slakh_valid, how, SEEDS["valid"] + 70_000 + HOW.index(how) * 100_000)
+            vp_new.append(n), vp_old.append(o), vy.append(y), vk.append(k)
+            slakh_keep.update({f"slakh_valid_{how.replace(' ', '_')}_{w}": v for w, v in (("new", n), ("old", o), ("y", y), ("known", k))})
     vp_new, vp_old, vy, vk = (np.concatenate(a) for a in (vp_new, vp_old, vy, vk))
     t_new = {c: pick(vp_new[:, i], vy[:, i], vk[:, i]) for i, c in enumerate(CLASSES)}
     t_old = {c: pick(vp_old[:, i], vy[:, i], vk[:, i]) for i, c in enumerate(CLASSES)}
 
     keep = {"valid_new": vp_new, "valid_old": vp_old, "valid_y": vy, "valid_known": vk}
-    report = {"run": run, "thresholds": t_new, "before_thresholds": t_old, "openmic_test": {}, "irmas": {}, "musdb": {}, "solo_in_song": {}, "solo_alone": {}}
+    keep.update(slakh_keep)
+    report = {"run": run, "thresholds": t_new, "before_thresholds": t_old, "openmic_test": {}, "irmas": {}, "musdb": {}, "solo_in_song": {}, "solo_alone": {}, "slakh_test": {}}
     for how in HOW:
         n, o, y, k = heard_set(ear, test_rows, how, SEEDS["test"] + HOW.index(how) * 100_000)
         tag = how.replace(" ", "_")
@@ -589,6 +695,13 @@ def main(argv=None):
         report["openmic_test"][how] = {"after": {c: measure(n[:, i], y[:, i], k[:, i], t_new[c]) for i, c in enumerate(CLASSES)},
                                        "before": {c: measure(o[:, i], y[:, i], k[:, i], t_old[c]) for i, c in enumerate(CLASSES)}}
         print(f"OpenMIC test, {how}: done", flush=True)
+    for how in HOW if slakh_test else ():
+        n, o, y, k = slakh_set(ear, slakh_test, how, SEEDS["test"] + 70_000 + HOW.index(how) * 100_000)
+        tag = f"slakh_test_{how.replace(' ', '_')}"
+        keep.update({f"{tag}_new": n, f"{tag}_old": o, f"{tag}_y": y, f"{tag}_known": k})
+        report["slakh_test"][how] = {"after": {c: measure(n[:, i], y[:, i], k[:, i], t_new[c]) for i, c in enumerate(CLASSES)},
+                                     "before": {c: measure(o[:, i], y[:, i], k[:, i], t_old[c]) for i, c in enumerate(CLASSES)}}
+        print(f"Slakh test, {how}: done", flush=True)
     if args.irmas and os.path.exists(args.irmas):
         for how in ("as recorded", "church"):
             clips, y = irmas_set(args.irmas, how, SEEDS["irmas"] + HOW.index(how) * 100_000, rirs, args.limit)
@@ -625,6 +738,8 @@ def main(argv=None):
     md.append(table(report["openmic_test"], "OpenMIC-2018 test (real songs, never trained or tuned on)"))
     if report["musdb"]:
         md.append(table(report["musdb"], "MUSDB18 previews (real songs, as mixed and with the singer, drums or bass taken out of the stems)"))
+    if report["slakh_test"]:
+        md.append(table(report["slakh_test"], "Slakh2100 test songs (real arrangements rendered with sample libraries; every track labelled, sections included)"))
     if report["solo_in_song"]:
         md.append(table(report["solo_in_song"], "Held-back solo recordings and pads added to real test songs (talking drum and pads have no labelled song set)"))
         md.append(table(report["solo_alone"], "Held-back solo recordings heard alone (named when not = another instrument called this one)"))

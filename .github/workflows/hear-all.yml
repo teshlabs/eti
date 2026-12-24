@@ -9,13 +9,41 @@ name: Hear all
 # to main.
 on:
   push:
-    branches: ["hear-all-run", "hear-all-v2-run"]
+    branches: ["hear-all-run", "hear-all-v2-run", "hear-all-v5-run"]
 
 permissions:
   contents: write
 
 jobs:
+  # Slakh2100 arrangements with every track labelled (CC BY 4.0, checked by the script), read as a stream from
+  # Zenodo, only when the settings ask for them (SLAKH=1). SLAKH_FROM_RUN names an earlier run whose kept songs
+  # are reused instead of streaming the archive again.
+  slakh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Settings
+        run: cat .github/hear-all.env >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        if: env.SLAKH == '1' && env.SLAKH_FROM_RUN == ''
+        with:
+          python-version: "3.12"
+      - if: env.SLAKH == '1' && env.SLAKH_FROM_RUN == ''
+        run: pip install numpy scipy soundfile pyyaml
+      - name: Stream Slakh2100 and keep labelled songs
+        if: env.SLAKH == '1' && env.SLAKH_FROM_RUN == ''
+        run: python training/scripts/fetch_slakh_ear.py ~/slakh-ear --train "${SLAKH_TRAIN:-700}" --validation 120 --test 150 && du -sh ~/slakh-ear
+      - uses: actions/upload-artifact@v4
+        if: env.SLAKH == '1' && env.SLAKH_FROM_RUN == ''
+        with:
+          name: slakh-ear
+          path: ~/slakh-ear
+          retention-days: 60
+          compression-level: 0
+
   train:
+    needs: slakh
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
@@ -30,7 +58,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install numpy scipy pyarrow soundfile huggingface_hub onnx onnxruntime torch torchaudio torchvision --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: pip install numpy scipy pyarrow soundfile pyyaml huggingface_hub onnx onnxruntime torch torchaudio torchvision --extra-index-url https://download.pytorch.org/whl/cpu
       - uses: actions/cache/restore@v4
         with:
           path: ~/hear-data
@@ -100,9 +128,22 @@ jobs:
         run: |
           git fetch -q --depth 1 origin "$INIT_FROM"
           git show FETCH_HEAD:ear.pt > ~/init-ear.pt && ls -la ~/init-ear.pt
+      - uses: actions/download-artifact@v4
+        if: env.SLAKH == '1' && env.SLAKH_FROM_RUN == ''
+        with:
+          name: slakh-ear
+          path: ~/slakh-ear
+      - uses: actions/download-artifact@v4
+        if: env.SLAKH == '1' && env.SLAKH_FROM_RUN != ''
+        with:
+          name: slakh-ear
+          path: ~/slakh-ear
+          run-id: ${{ env.SLAKH_FROM_RUN }}
+          github-token: ${{ github.token }}
       - name: Train and measure
         run: |
           extra=""
+          if [ "$SLAKH" = "1" ]; then extra="--slakh $HOME/slakh-ear"; fi
           if [ -n "$INIT_FROM" ]; then extra="--init $HOME/init-ear.pt"; fi
           if [ "$SOLOS" = "1" ]; then extra="$extra --solos $HOME/hear-data/solos"; fi
           python training/scripts/hear_all.py ~/hear-data hear-out --repo ~/efficientat --weights ~/mn10_as.pt --openmic ~/hear-data/openmic --rirs ~/hear-data/rirs --irmas ~/hear-data/irmas1.zip --musdb ~/hear-data/musdb --minutes "$MINUTES" --limit "$LIMIT" $extra
