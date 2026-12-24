@@ -1,4 +1,4 @@
-name: Light splitter, real recordings added
+name: Light splitter, real recordings and channel EQ
 
 # Trains and measures Etí's light splitter (training/eti_training/splitter.py): how loud each part is in
 # the room, from the phone's sound. Songs are composed and played from open-licence sample libraries
@@ -143,10 +143,10 @@ jobs:
           cp /mnt/scenes/splits.json . 2>/dev/null || true
           echo "${GITHUB_SHA}" > commit.txt
           git init -q
-          git checkout -q -b splitter-v3-results
+          git checkout -q -b splitter-v4-results
           git config user.name "Daniel Omotesho"
           git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
           git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git add -A
-          git commit -qm "Light splitter with real recordings for ${GITHUB_SHA::7}"
-          git push -q -f origin splitter-v3-results
+          git commit -qm "Light splitter with real recordings and channel EQ for ${GITHUB_SHA::7}"
+          git push -q -f origin splitter-v4-results

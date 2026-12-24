@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
-from scipy.signal import fftconvolve, resample_poly
+from scipy.signal import fftconvolve, lfilter, resample_poly
 
 from . import augment, church, church_path, render, simulator
 
@@ -119,7 +119,9 @@ def hear(parts: Dict[str, np.ndarray], noise: np.ndarray, resp: Dict[str, List[n
     n = len(noise)
     speaker = settings["speaker"]
     pa_ir = augment.speaker_response(speaker, RATE)
-    feeds = {p: fftconvolve(x, pa_ir)[:n] * 10 ** (settings["fader_db"][p] / 20) for p, x in parts.items()}
+    # A channel EQ changes only what that channel sends to the PA; the stage sound of the part stays as it was.
+    eqd = {p: channel_eq(x, settings.get("eq", {}).get(p)) for p, x in parts.items()}
+    feeds = {p: fftconvolve(x, pa_ir)[:n] * 10 ** (settings["fader_db"][p] / 20) for p, x in eqd.items()}
     total = sum(feeds.values())
     # The PA limiter squeezes the sum; the same gain is applied to every part, so the parts still add up.
     limited = church_path.pa_limiter(total, rng, drive_db=settings["limiter_db"])
@@ -141,6 +143,23 @@ def hear(parts: Dict[str, np.ndarray], noise: np.ndarray, resp: Dict[str, List[n
     return y.astype(np.float32), heard
 
 
+def peaking(freq: float, gain_db: float, q: float, rate: int = RATE):
+    """RBJ peaking bell, the shape of a channel EQ's mid band."""
+    a = 10 ** (gain_db / 40)
+    w = 2 * np.pi * min(freq, 0.45 * rate) / rate
+    alpha = np.sin(w) / (2 * q)
+    b = np.array([1 + alpha * a, -2 * np.cos(w), 1 - alpha * a])
+    den = np.array([1 + alpha / a, -2 * np.cos(w), 1 - alpha / a])
+    return b / den[0], den / den[0]
+
+
+def channel_eq(x: np.ndarray, band) -> np.ndarray:
+    if not band:
+        return x
+    b, a = peaking(*band)
+    return lfilter(b, a, x)
+
+
 def make_settings(rng: np.random.Generator, present: List[str], no_voice: bool) -> dict:
     fader = {}
     for p in PARTS:
@@ -151,7 +170,16 @@ def make_settings(rng: np.random.Generator, present: List[str], no_voice: bool) 
         fader[p] = float(off)
     if no_voice and "voice" in fader:
         fader["voice"] = -120.0
+    # Channel EQ as churches set it, often badly: about half the parts carry one band pushed or pulled
+    # 3 to 12 dB, so a part's tone in the room is not always its usual tone, and the splitter learns to
+    # follow each part's sound band by band rather than guess it from the part's usual timbre.
+    eq = {}
+    for p in present:
+        if rng.random() < 0.5:
+            gain = float(rng.uniform(3, 12)) * (1 if rng.random() < 0.7 else -1)
+            eq[p] = (float(np.exp(rng.uniform(np.log(120), np.log(6000)))), gain, float(rng.uniform(0.7, 2.5)))
     return {
+        "eq": eq,
         "fader_db": fader,
         "stage_db": {p: float(rng.uniform(*STAGE_DB[p])) for p in PARTS},
         "limiter_db": float(rng.uniform(-6, 8)),
