@@ -81,7 +81,9 @@ jobs:
           git fetch -q --depth 1 origin hear-everything
           git show FETCH_HEAD:apps/web/public/models/whole-ear.onnx > ~/whole-ear.onnx
           git show FETCH_HEAD:apps/web/public/models/whole-ear.json > ~/whole-ear.json
-          git fetch -q --depth 1 origin splitter-results
+          from=$(grep -s '^SPLITTER_FROM=' .github/culprit-check.env | cut -d= -f2); from=${from:-splitter-results}
+          echo "splitter from $from"
+          git fetch -q --depth 1 origin "$from"
           git show FETCH_HEAD:splitter.pt > ~/splitter.pt && ls -la ~/splitter.pt
       - name: Play the songs and judge the finder
         run: |
