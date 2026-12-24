@@ -82,7 +82,7 @@ const FEEDBACK_HOP_SECONDS = 0.02;
 export const HIGHPASS_HZ = 20;
 const HIGHPASS_QS = [0.5411961, 1.3065630] as const;
 
-export function createAnalysisPipeline(options: { sampleRate: number; earlyFeedback?: boolean }): AnalysisPipeline {
+export function createAnalysisPipeline(options: { sampleRate: number; earlyFeedback?: boolean; riseFeedback?: boolean | "gate" }): AnalysisPipeline {
   const { sampleRate } = options;
   if (!(sampleRate >= 24000)) throw new RangeError("sampleRate must be at least 24000");
 
@@ -127,6 +127,8 @@ export function createAnalysisPipeline(options: { sampleRate: number; earlyFeedb
         fftSize: FEEDBACK_FFT,
         hopSize: Math.round(sampleRate * FEEDBACK_HOP_SECONDS),
         ...(options.earlyFeedback ? { early: true as const } : {}),
+        // Rings are also found by how they grow, unless asked not to: usually sooner than the tracker alone.
+        ...(options.riseFeedback === false ? {} : { rise: options.riseFeedback === "gate" ? ("gate" as const) : (true as const) }),
       }),
     };
   }

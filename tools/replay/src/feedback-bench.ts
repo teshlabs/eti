@@ -50,6 +50,8 @@ export interface BenchRun {
   keepPhone?: boolean;
   /** Run the early warning (packages/dsp/src/feedback/early.ts) as well. */
   earlyFeedback?: boolean;
+  /** Rings found by how they grow (packages/dsp/src/feedback/rise.ts); on in the app unless false. "gate" also holds back unconfirmed tracker rings. */
+  riseFeedback?: boolean | "gate";
   /**
    * Describe the lines in the phone's spectrum (packages/dsp/src/feedback/lines.ts) at every look, for
    * training the early warning. The pipeline is not run then, as only the lines are wanted.
@@ -389,7 +391,7 @@ export function runBench(run: BenchRun): BenchResult {
   }
 
   // Etí's pipeline reads the phone ten frames a second, exactly as the app does.
-  const pipeline = createAnalysisPipeline({ sampleRate: SR, ...(run.earlyFeedback ? { earlyFeedback: true } : {}) });
+  const pipeline = createAnalysisPipeline({ sampleRate: SR, ...(run.earlyFeedback ? { earlyFeedback: true } : {}), ...(run.riseFeedback !== undefined ? { riseFeedback: run.riseFeedback } : {}) });
   const frameEvery = SR / 10;
   let ringingSeconds: number | null = null, ringingHz: number | null = null, watchingSeconds: number | null = null, buildingSeconds: number | null = null;
   let ringingFrames = 0, frames = 0;
