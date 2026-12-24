@@ -31,6 +31,7 @@ sys.path.insert(0, HERE)
 from eti_training import augment, church_path  # noqa: E402
 
 RATE = 16000
+MOVES = ({"voice": -9}, {"voice": -15}, {"voice": 6}, {"drums": 8}, {"bass": 8}, {"other": 6}, {"other": -10, "voice": 4})
 PARTS = ["voice", "keys", "guitar", "drums", "bass", "other"]
 STEMS = {1: "drums", 2: "bass", 3: "other", 4: "voice"}
 
@@ -89,25 +90,30 @@ def main(argv=None):
             continue
         n = min(len(v) for v in stems.values())
         h = heard({k: v[:n] for k, v in stems.items()}, 9_000_000 + j, rirs)
-        for out in (None, "voice", "drums", "bass"):
-            parts = {k: v for k, v in h.items() if k != out}
+        # As released, with one stem taken out, and with stems moved by hand so the singer is sometimes truly
+        # buried (the released songs almost never bury it, so they cannot test that call).
+        for out in (None, "voice", "drums", "bass") + MOVES:
+            if isinstance(out, dict):
+                parts = {k: v * 10 ** (out.get(k, 0) / 20) for k, v in h.items()}
+            else:
+                parts = {k: v for k, v in h.items() if k != out}
             mix = sum(parts.values())
             peak = max(1e-9, float(np.max(np.abs(mix))))
             levels = sess.run(["levels_db"], {"power": power_frames((mix / peak * 0.5).astype(np.float32))})[0].reshape(-1)
             read = dict(zip(PARTS, levels[: len(PARTS)].tolist()))
             # MUSDB's "other" is everything that is not singer, drums or bass: the splitter's keys, guitar and other together.
             read["other"] = float(10 * np.log10(sum(10 ** (read[p] / 10) for p in ("keys", "guitar", "other"))))
-            true = {k: db(v / peak * 0.5) for k, v in h.items()}
+            true = {k: db(v / peak * 0.5) for k, v in parts.items()} if isinstance(out, dict) else {k: db(v / peak * 0.5) for k, v in h.items()}
             # The seventh output is the rest of the room (crowd, noise): there is none here, so whatever it takes is
             # sound the splitter failed to give to a part. Kept to see where a missing part went.
             read_rest = float(levels[len(PARTS)])
-            rows.append({"song": name, "without": out, "read": {k: read[k] for k in ("voice", "drums", "bass", "other")}, "read_rest": read_rest, "read_parts": dict(zip(PARTS, levels[: len(PARTS)].tolist())), "true": true})
+            rows.append({"song": name, "without": out if not isinstance(out, dict) else None, "moved": out if isinstance(out, dict) else None, "read": {k: read[k] for k in ("voice", "drums", "bass", "other")}, "read_rest": read_rest, "read_parts": dict(zip(PARTS, levels[: len(PARTS)].tolist())), "true": true})
         print(f"{j + 1} of {len(names)}", flush=True)
 
     report = {"songs": len(names), "readings": len(rows)}
     full_rows = [r for r in rows if r["without"] is None]
     report["rest_reads_db_over_loudest_part"] = round(float(np.median([r["read_rest"] - max(r["read"].values()) for r in full_rows])), 1) if full_rows else None
-    full = [r for r in rows if r["without"] is None]
+    full = [r for r in rows if r["without"] is None and r["moved"] is None]
     for part in ("voice", "drums", "bass", "other"):
         errs = []
         for r in full:
@@ -123,6 +129,16 @@ def main(argv=None):
         p = r["read"]["voice"] - max(v for k, v in r["read"].items() if k != "voice") < -6
         agree.append(t == p)
     report["singer_under_band_call_right"] = round(float(np.mean(agree)), 3)
+    # The same call over released and moved songs together, where buried singers are common enough to test it.
+    allv = [r for r in rows if r["without"] is None]
+    tv = [r["true"]["voice"] - max(v for k, v in r["true"].items() if k != "voice") < -6 for r in allv]
+    pv = [r["read"]["voice"] - max(v for k, v in r["read"].items() if k != "voice") < -6 for r in allv]
+    made, right = sum(pv), sum(a and b for a, b in zip(tv, pv))
+    report["singer_buried_with_moves"] = {"versions": len(allv), "truly_buried": int(sum(tv)), "calls": int(made),
+                                          "right_when_called": round(right / made, 3) if made else None, "buried_caught": round(right / max(1, sum(tv)), 3)}
+    for part in ("voice", "drums", "bass", "other"):
+        e = [abs((r["read"][part] - max(r["read"].values())) - (r["true"][part] - max(r["true"].values()))) for r in allv]
+        report[f"{part}_level_error_db_with_moves"] = {"median": round(float(np.median(e)), 2), "p90": round(float(np.percentile(e, 90)), 2)}
     # How often the truth itself says the singer is buried, so the call rate above can be read against
     # what always answering "fine" would score.
     report["singer_truly_under_band_share"] = round(float(np.mean([r["true"]["voice"] - max(v for k, v in r["true"].items() if k != "voice") < -6 for r in full])), 3)
