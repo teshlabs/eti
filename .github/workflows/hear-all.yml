@@ -91,7 +91,10 @@ jobs:
       # settings ask for them (SOLOS=1), so the first run stays a run on songs alone.
       - name: Fetch solo recordings
         if: env.SOLOS == '1'
-        run: python training/scripts/fetch_solos.py ~/hear-data/solos --per-label "${PER_LABEL:-80}"
+        run: |
+          python training/scripts/fetch_solos.py ~/hear-data/solos --per-label "${PER_LABEL:-80}"
+          # Orchestral solo phrases (Medley-solos-DB and TinySOL, used only if Zenodo lists CC BY 4.0 or CC0).
+          python training/scripts/fetch_zenodo_solos.py ~/hear-data/solos --per-instrument "${PER_LABEL:-80}" || echo "::warning::orchestral solos could not be fetched"
       - name: An earlier ear to go on from
         if: env.INIT_FROM != ''
         run: |

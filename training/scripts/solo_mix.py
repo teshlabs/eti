@@ -77,6 +77,16 @@ def solo_labels(label, tags, classes):
         on, unknown = {"talking_drum"}, set(classes) - {"talking_drum"}
     elif label == "Pad":
         on = {"synthesizer"}
+    elif label == "Organ_synth":
+        on = {"organ"}
+    elif label == "Talking_drum_synth":
+        # A synthesised talking drum is alone in its clip, so every other part is known to be absent.
+        on = {"talking_drum"}
+    elif label.startswith("Solo:"):
+        # Orchestral solo sets (fetch_zenodo_solos.py): "Solo:on|unknown", with every other part absent.
+        named, _, unsure = label[5:].partition("|")
+        on = {c for c in named.split(",") if c}
+        unknown = {c for c in unsure.split(",") if c}
     # Speech, crowds, clapping, gongs, bells, harmonica: every instrument is off. A sermon or a
     # clapping congregation must not be heard as a piano or a drum kit.
     y = np.array([1.0 if c in on else 0.0 for c in classes], np.float32)
@@ -189,10 +199,113 @@ def pad(n, rate, rng):
     return (y / max(float(np.max(np.abs(y))), 1e-9) * 0.5).astype(np.float32)
 
 
+def organ(n, rate, rng):
+    """A synthesised organ: a tonewheel organ (drawbars, key click, percussion, a rotating speaker) or a
+    pipe organ (stops of flue pipes with breath, held chords), playing chords the way a church organist
+    comps or holds. Organs and pads both hold chords; this teaches the ear what makes an organ an organ:
+    fixed harmonic recipes with no detune, instant attack and a rotating speaker or pipe breath."""
+    t = np.arange(n) / rate
+    out = np.zeros(n)
+    pipe = rng.random() < 0.45
+    # Drawbar footages as harmonics of the 8' pitch: 16', 5 1/3', 8', 4', 2 2/3', 2', 1 3/5', 1 1/3', 1'.
+    ratios = np.array([0.5, 1.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0])
+    bars = rng.integers(0, 9, size=9).astype(float) if not pipe else np.array([rng.uniform(0, 6), rng.uniform(0, 3), 8, rng.uniform(2, 8), rng.uniform(0, 4), rng.uniform(0, 6), rng.uniform(0, 2), 0, rng.uniform(0, 4)])
+    bars[2] = max(bars[2], 4.0)
+    amps = 10 ** ((bars - 8) * 3 / 20) * (bars > 0)
+    root = int(rng.integers(45, 64))
+    shapes = [[0, 4, 7], [0, 3, 7], [0, 4, 7, 11], [0, 3, 7, 10], [0, 5, 7], [0, 4, 7, 12]]
+    hold = float(rng.uniform(0.4, 1.0) if not pipe and rng.random() < 0.6 else rng.uniform(1.5, 4.0))
+    starts = np.arange(0, n / rate, hold)
+    for k, st in enumerate(starts):
+        notes = [root + int(rng.choice([0, 5, 7, -2, -5, 3])) * (k > 0) + iv for iv in shapes[int(rng.integers(len(shapes)))]]
+        lo, hi = int(st * rate), min(n, int((st + hold * float(rng.uniform(0.6, 1.0))) * rate))
+        seg = t[lo:hi] - st
+        env = np.minimum(1.0, seg / (0.004 if not pipe else rng.uniform(0.03, 0.08))) * np.clip((hi / rate - st - seg) / 0.03, 0, 1)
+        for m in notes:
+            f0 = 440.0 * 2 ** ((m - 69) / 12)
+            for r, a in zip(ratios, amps):
+                if a <= 0 or f0 * r > rate / 2 * 0.9:
+                    continue
+                out[lo:hi] += a * np.sin(2 * np.pi * f0 * r * seg + rng.random() * 6.28) * env
+            if not pipe and rng.random() < 0.5:
+                # Percussion: the second or third harmonic struck and dying, as on a tonewheel organ.
+                out[lo:hi] += 0.5 * np.sin(2 * np.pi * f0 * rng.choice([2.0, 3.0]) * seg) * np.exp(-seg / 0.25)
+        if not pipe:
+            click = rng.standard_normal(min(int(0.004 * rate), hi - lo)) * 0.3
+            out[lo : lo + len(click)] += click
+    if pipe:
+        from scipy.signal import butter, sosfilt
+
+        breath = sosfilt(butter(2, [800, 4000], "bandpass", fs=rate, output="sos"), rng.standard_normal(n)) * 0.02 * np.abs(out).mean() / 0.05
+        out = out + breath
+    else:
+        # A rotating speaker: amplitude and pitch wobble at the slow or fast speed.
+        speed = float(rng.choice([0.8, 6.7, 0.0], p=[0.4, 0.4, 0.2]))
+        if speed:
+            out = out * (1 + 0.25 * np.sin(2 * np.pi * speed * t))
+            delay = (0.0006 * (1 + np.sin(2 * np.pi * speed * t + 1.0)) * rate).astype(int)
+            idx = np.clip(np.arange(n) - delay, 0, n - 1)
+            out = 0.6 * out + 0.4 * out[idx]
+        if rng.random() < 0.3:
+            out = np.tanh(out / max(float(np.max(np.abs(out))), 1e-9) * float(rng.uniform(1.5, 4.0)))
+    from eti_training import augment
+
+    ir = augment.synthetic_room_response(float(rng.uniform(1.0, 4.0)), rate, rng, direct_to_reverberant_db=float(rng.uniform(-6.0, 6.0)))
+    y = augment.fft_convolve(out, ir / max(float(np.max(np.abs(ir))), 1e-9))[:n]
+    return (y / max(float(np.max(np.abs(y))), 1e-9) * 0.5).astype(np.float32)
+
+
+def talking_drum(n, rate, rng):
+    """A synthesised talking drum (dundun, gangan): an hourglass drum struck with a curved stick while the
+    player squeezes the cords, so each stroke's pitch glides up or down by a few semitones, in the speech-
+    like rhythms the drum is played in. Each stroke is a stick click and a few membrane modes whose pitch
+    follows the squeeze; some drums carry small bells (saworo) that jingle on each stroke."""
+    t = np.arange(n) / rate
+    out = np.zeros(n)
+    f_base = float(rng.uniform(90, 260))
+    modes = [(1.0, 1.0), (1.59, 0.5), (2.14, 0.3), (2.3, 0.2), (2.65, 0.12)]
+    tempo = float(rng.uniform(85, 150))
+    step = 60.0 / tempo / float(rng.choice([2, 4]))
+    bells = rng.random() < 0.4
+    tm = float(rng.uniform(0, 0.3))
+    while tm < n / rate - 0.05:
+        if rng.random() < 0.8:
+            lo = int(tm * rate)
+            dur = float(rng.uniform(0.15, 0.6))
+            hi = min(n, lo + int(dur * rate))
+            seg = t[lo:hi] - tm
+            s0, s1 = float(rng.uniform(-3, 4)), float(rng.uniform(-3, 8))
+            tau = float(rng.uniform(0.03, 0.2))
+            semis = s0 + (s1 - s0) * (1 - np.exp(-seg / tau))
+            f = f_base * 2 ** (semis / 12)
+            phase = 2 * np.pi * np.cumsum(f) / rate
+            decay = float(rng.uniform(0.08, 0.35))
+            vel = float(rng.uniform(0.4, 1.0))
+            for ratio, a in modes:
+                out[lo:hi] += vel * a * np.sin(ratio * phase) * np.exp(-seg / (decay / ratio ** 0.5))
+            click = min(int(0.006 * rate), hi - lo)
+            out[lo : lo + click] += vel * 0.6 * rng.standard_normal(click) * np.exp(-np.arange(click) / (0.0015 * rate))
+            if bells:
+                jl = min(int(0.12 * rate), hi - lo)
+                out[lo : lo + jl] += 0.08 * vel * np.sin(2 * np.pi * float(rng.uniform(2500, 4500)) * np.arange(jl) / rate) * np.exp(-np.arange(jl) / (0.03 * rate)) * (1 + rng.standard_normal(jl) * 0.5)
+        tm += step * float(rng.choice([1, 1, 1, 2, 0.5]))
+    from eti_training import augment
+
+    ir = augment.synthetic_room_response(float(rng.uniform(0.6, 3.0)), rate, rng, direct_to_reverberant_db=float(rng.uniform(-3.0, 9.0)))
+    y = augment.fft_convolve(out, ir / max(float(np.max(np.abs(ir))), 1e-9))[:n]
+    return (y / max(float(np.max(np.abs(y))), 1e-9) * 0.5).astype(np.float32)
+
+
 def draw(solos, n, rate, rng, pad_share=0.25):
-    """One solo for a training or test clip: (audio, label, tags)."""
+    """One solo for a training or test clip: (audio, label, tags). A share are synthesised: pads, and
+    the organs and talking drums too few open recordings exist of."""
     if not solos or rng.random() < pad_share:
-        return pad(n, rate, rng), "Pad", []
+        r = rng.random()
+        if r < 0.5:
+            return pad(n, rate, rng), "Pad", []
+        if r < 0.8:
+            return organ(n, rate, rng), "Organ_synth", []
+        return talking_drum(n, rate, rng), "Talking_drum_synth", []
     x, label, tags, _ = solos[int(rng.integers(len(solos)))]
     return segment(x, n, rng), label, tags
 

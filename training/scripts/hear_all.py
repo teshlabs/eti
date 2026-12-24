@@ -239,7 +239,8 @@ def with_solo(x, y, mask, solos, rng):
     r = rng.random()
     if solos is None or r >= 0.4:
         return x, y, mask
-    solo, label, tags = sm.draw(solos, CLIP, RATE, rng)
+    # Synthesised parts are 40% of solos: half pads, the rest organs and talking drums (solo_mix.draw).
+    solo, label, tags = sm.draw(solos, CLIP, RATE, rng, pad_share=0.4)
     sy, sk = sm.solo_labels(label, tags, CLASSES)
     if r < 0.1:
         return solo, sy, sk
