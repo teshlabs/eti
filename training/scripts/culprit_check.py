@@ -34,12 +34,13 @@ import zlib
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
-from scipy.signal import fftconvolve, lfilter
+from scipy.signal import fftconvolve, lfilter, resample_poly
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(__file__))
 import render_bench as rb  # noqa: E402
 from eti_training import augment, church, render  # noqa: E402
+from eti_training import splitter_data as sd  # noqa: E402
 
 RATE = render.RATE
 READ_EVERY = 2.0
@@ -85,10 +86,21 @@ def octave_db(x, freq, rate):
 _EAR = {}
 
 
-def init(banks_dir, record, assignment, notes, ear_path, ear_json):
+def init(banks_dir, record, assignment, notes, ear_path, ear_json, splitter_path=None):
     import onnxruntime as ort
 
     rb._STATE.update({"banks": {}, "dir": banks_dir, "record": record, "assignment": assignment, "notes": notes})
+    if splitter_path:
+        import torch
+
+        from eti_training import splitter as sp
+
+        torch.set_num_threads(1)
+        model = sp.LevelSplitter()
+        model.load_state_dict(torch.load(splitter_path, map_location="cpu"))
+        _EAR["splitter"] = model.eval()
+    if not ear_path:
+        return
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 1
     opts.inter_op_num_threads = 1
@@ -102,6 +114,45 @@ def hear(seg):
     """One reading of the shipped ear: scores per class for the last ten seconds, peak at 0.5 as the app does."""
     x = seg / max(float(np.max(np.abs(seg))), 1e-9) * 0.5
     return _EAR["session"].run(None, {"audio": x[None, :].astype(np.float32)})[0][0]
+
+
+SPLIT_FRAMES = 313  # five seconds, the window the phone splitter reads
+
+
+def part_spectra(heard32k):
+    """Each part's power in each mel band over the whole song as the splitter sees it, [7, 96], dB.
+
+    The same arithmetic as PhoneSplitter.levels_db, kept per band instead of summed: the splitter's
+    shares are per band already, so a part's spectrum in the room costs nothing more to read.
+    """
+    import torch
+
+    x = resample_poly(heard32k.astype(np.float64), sd.RATE, RATE)
+    mel = sd.mel_power(x)
+    total = np.zeros((7, mel.shape[0]))
+    with torch.no_grad():
+        for s0 in range(0, mel.shape[1] - SPLIT_FRAMES + 1, SPLIT_FRAMES):
+            logmel = np.log10(mel[:, s0:s0 + SPLIT_FRAMES] + 1e-10)
+            logmel = logmel - logmel.mean()
+            shares, eq, _, _ = _EAR["splitter"](torch.tensor(logmel[None], dtype=torch.float32))
+            room = 10 ** logmel * 10 ** (eq[0].numpy() / 10)[:, None]
+            total += (shares[0].numpy() * room[None]).sum(-1)
+    return 10 * np.log10(total + 1e-12)
+
+
+def true_spectra(stems, response, n):
+    """Each part's power per mel band at the seat, from its own stem through the same PA and room, [6, 96], dB."""
+    out = np.full((len(sd.PARTS), sd.N_MELS), -120.0)
+    grouped = {}
+    for name, x in stems.items():
+        part = sd.part_of(name)
+        if part is not None:
+            grouped[part] = grouped.get(part, 0) + x
+    for part, x in grouped.items():
+        wet = fftconvolve(x, response)[:n]
+        p = sd.mel_power(resample_poly(wet.astype(np.float64), sd.RATE, RATE)).sum(-1)
+        out[sd.PARTS.index(part)] = 10 * np.log10(p + 1e-12)
+    return out
 
 
 def steady(hits_by_time, t, shown):
@@ -169,6 +220,14 @@ def one_song(job):
     wet = fftconvolve(dry, response)[:n].astype(np.float32)
     heard = church.people(church.phone_microphone(render.bus_compressor(wet, RATE), RATE, rng), RATE, rng, float(rng.uniform(8, 30))).astype(np.float32)
 
+    extra = {}
+    if "splitter" in _EAR:
+        extra["split_db"] = np.round(part_spectra(heard), 1).tolist()
+        extra["true_db"] = np.round(true_spectra(stems, response, n), 1).tolist()
+        extra["target_part"] = sd.part_of(target) if kind == "part" and target != "kit" else ("drums" if target == "kit" else None)
+    if "session" not in _EAR:
+        return {"split": split, "index": k, "style": style, "kind": kind, "target": target, "freq": freq, "gain_db": round(gain, 1),
+                "rise_db": round(float(rise), 2), "rt60": round(rt60, 2), "banks": used, **extra}
     classes, thresholds = _EAR["classes"], _EAR["thresholds"]
     hits = {c: [] for c in classes if thresholds.get(c) is not None}
     shown = {c: False for c in hits}
@@ -195,7 +254,7 @@ def one_song(job):
     truth = EAR_NAME.get(target, set()) if kind == "part" else set()
     return {"split": split, "index": k, "style": style, "kind": kind, "target": target, "freq": freq, "gain_db": round(gain, 1),
             "rise_db": round(float(rise), 2), "rt60": round(rt60, 2), "truth": sorted(truth), "fallback": fallback,
-            "history": [{"excess": round(o["excess"], 2), "playing": o["playing"]} for o in history], "banks": used}
+            "history": [{"excess": round(o["excess"], 2), "playing": o["playing"]} for o in history], "banks": used, **extra}
 
 
 def score(rows, lift_db, margin_db):
@@ -227,8 +286,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("banks")
     ap.add_argument("out")
-    ap.add_argument("--ear", required=True)
-    ap.add_argument("--ear-json", required=True)
+    ap.add_argument("--ear", help="the shipped ear; leave out to judge only the splitter's part spectra")
+    ap.add_argument("--ear-json")
+    ap.add_argument("--splitter", help="splitter.pt: also record each part's spectrum as the splitter sees it, and the true one")
     ap.add_argument("--songs", type=int, default=240, help="songs per split (validation and test)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--min-rise", type=float, default=2.0, help="a boost that raised its band less than this in the mix is no problem to find")
@@ -238,13 +298,19 @@ def main():
     assignment, notes = rb.split_banks(record)
     rows = []
     jobs = [(s, k) for s in ("val", "test") for k in range(args.songs)]
-    with ProcessPoolExecutor(args.workers, initializer=init, initargs=(args.banks, record, assignment, notes, args.ear, args.ear_json)) as pool:
+    with ProcessPoolExecutor(args.workers, initializer=init, initargs=(args.banks, record, assignment, notes, args.ear, args.ear_json, args.splitter)) as pool:
         for i, r in enumerate(pool.map(one_song, jobs, chunksize=2)):
             rows.append(r)
             if i % 20 == 0:
                 print(f"{i + 1}/{len(jobs)} songs", flush=True)
     skipped = [r for r in rows if "skipped" in r]
     rows = [r for r in rows if "skipped" not in r]
+    with open(os.path.join(args.out, "culprit-songs.jsonl"), "w") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+    if not args.ear:
+        print(f"{len(rows)} songs written; the part spectra are judged from culprit-songs.jsonl", flush=True)
+        return
     real = [r for r in rows if r["rise_db"] >= args.min_rise]
     val = [r for r in real if r["split"] == "val"]
     test = [r for r in real if r["split"] == "test"]
@@ -270,9 +336,6 @@ def main():
     for name in sorted({r["target"] or "whole mix" for r in test}):
         report["by_target_test"][name] = score([r for r in test if (r["target"] or "whole mix") == name], rule["lift"], rule["margin"])
     json.dump(report, open(os.path.join(args.out, "culprit-check.json"), "w"), indent=1)
-    with open(os.path.join(args.out, "culprit-songs.jsonl"), "w") as f:
-        for r in rows:
-            f.write(json.dumps(r) + "\n")
     print(json.dumps({k: v for k, v in report.items() if k != "grid_val"}, indent=1))
 
 

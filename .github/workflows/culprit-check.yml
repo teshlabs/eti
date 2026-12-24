@@ -75,16 +75,20 @@ jobs:
         with:
           path: /mnt/banks
           key: ${{ env.BANKS_KEY }}
-      - run: pip install onnxruntime
-      - name: The ear the app ships
+      - run: pip install onnxruntime librosa torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: The ear the app ships, and the splitter
         run: |
           git fetch -q --depth 1 origin hear-everything
           git show FETCH_HEAD:apps/web/public/models/whole-ear.onnx > ~/whole-ear.onnx
           git show FETCH_HEAD:apps/web/public/models/whole-ear.json > ~/whole-ear.json
+          git fetch -q --depth 1 origin splitter-results
+          git show FETCH_HEAD:splitter.pt > ~/splitter.pt && ls -la ~/splitter.pt
       - name: Play the songs and judge the finder
         run: |
           set -a; . .github/culprit-check.env; set +a
-          python3 training/scripts/culprit_check.py /mnt/banks culprit-out --ear ~/whole-ear.onnx --ear-json ~/whole-ear.json --songs "$SONGS" --workers 4
+          ear=""
+          if [ "$EAR" = "1" ]; then ear="--ear $HOME/whole-ear.onnx --ear-json $HOME/whole-ear.json"; fi
+          python3 training/scripts/culprit_check.py /mnt/banks culprit-out $ear --splitter ~/splitter.pt --songs "$SONGS" --workers 4
       - name: Commit the results to the culprit-results branch
         if: always()
         env:
