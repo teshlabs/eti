@@ -91,7 +91,7 @@ jobs:
       - run: pip install numpy scipy soundfile pyyaml
       - run: sudo mkdir -p /mnt/slakh && sudo chown -R "$USER" /mnt/slakh
       - name: Stream Slakh2100 and keep a minute of each of the first songs of each split
-        run: python3 training/scripts/fetch_slakh.py /mnt/slakh --train 400 --validation 60 --test 60
+        run: python3 training/scripts/fetch_slakh.py /mnt/slakh --train 400 --validation 60 --test 60 --minutes 270
       - uses: actions/upload-artifact@v4
         with:
           name: slakh

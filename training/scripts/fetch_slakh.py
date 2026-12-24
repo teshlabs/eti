@@ -115,11 +115,25 @@ def finish(track, out, rate, keep_seconds=60.0):
     if not meta or not track["stems"]:
         return None
     groups, classes = {}, {}
+    files = {}
     for sid, info in (meta.get("stems") or {}).items():
         data = track["stems"].get(sid)
         if data is None or not info.get("audio_rendered", True):
             continue
-        x, sr = sf.read(io.BytesIO(data), dtype="float32", always_2d=True)
+        files[sid] = (sf.SoundFile(io.BytesIO(data)), info)
+    if not files:
+        return None
+    # Only the middle of the song is kept, so only the middle is decoded and resampled: decoding and resampling
+    # whole four-minute stems was most of the time spent on each song. Half a second each side keeps the
+    # resampler's edges out of the kept stretch; a song shorter than that is kept whole, as before.
+    total = min(f.frames for f, _ in files.values())
+    sr0 = min(f.samplerate for f, _ in files.values())
+    span = min(total, int((keep_seconds + 1) * sr0))
+    first = total // 2 - span // 2
+    for sid, (f, info) in files.items():
+        f.seek(first)
+        x = f.read(span, dtype="float32", always_2d=True)
+        sr = f.samplerate
         x = to_rate(x.mean(1), sr, rate)
         cls = "Drums" if info.get("is_drum") else str(info.get("inst_class", "Sound Effects"))
         g = GROUP.get(cls, "other")
@@ -154,6 +168,7 @@ def main():
     ap.add_argument("--validation", type=int, default=40)
     ap.add_argument("--test", type=int, default=40)
     ap.add_argument("--rate", type=int, default=16000)
+    ap.add_argument("--minutes", type=float, default=0, help="stop and save what is kept after this long (0: no limit)")
     args = ap.parse_args()
     ok, lic = licence_ok()
     if not ok:
@@ -163,6 +178,9 @@ def main():
     raw = RangedStream(URL, archive_size(URL))
     stream = io.BufferedReader(raw, 1 << 20)
     track = None
+    import time
+
+    began = time.time()
     with tarfile.open(fileobj=stream, mode="r|gz") as tar:
         for m in tar:
             parts = m.name.split("/")
@@ -176,6 +194,11 @@ def main():
                     if sum(kept.values()) % 20 == 0:
                         print("kept", kept, f"{raw.read_bytes / 1e6:.0f} MB read", flush=True)
                 if all(kept[k] >= want[k] for k in want):
+                    break
+                if args.minutes and time.time() - began > args.minutes * 60:
+                    # A job that runs out of time uploads nothing, so stop in time and keep what is here.
+                    print("time limit reached", kept, flush=True)
+                    track = None
                     break
                 track = {"split": split, "name": name, "meta": None, "stems": {}} if kept[split] < want[split] else {"split": split, "name": name, "skip": True, "stems": {}}
             if track.get("skip") or not m.isfile():
