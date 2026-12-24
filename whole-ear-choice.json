@@ -1,0 +1,233 @@
+{
+ "accordion": {
+  "bar": null,
+  "test_church": {
+   "playing": 115,
+   "not_playing": 423,
+   "passes": false,
+   "ap": 0.51
+  }
+ },
+ "banjo": {
+  "bar": null,
+  "test_church": {
+   "playing": 140,
+   "not_playing": 338,
+   "passes": false,
+   "ap": 0.583
+  }
+ },
+ "bass": {
+  "bar": 0.39979405291310427,
+  "test_church": {
+   "playing": 134,
+   "not_playing": 329,
+   "found": 0.097,
+   "named_when_not": 0.009,
+   "right_when_named": 0.812,
+   "passes": true,
+   "ap": 0.618
+  }
+ },
+ "cello": {
+  "bar": 0.4152023227935157,
+  "test_church": {
+   "playing": 226,
+   "not_playing": 259,
+   "found": 0.243,
+   "named_when_not": 0.023,
+   "right_when_named": 0.902,
+   "passes": true,
+   "ap": 0.839
+  }
+ },
+ "clarinet": {
+  "bar": null,
+  "test_church": {
+   "playing": 137,
+   "not_playing": 503,
+   "passes": false,
+   "ap": 0.432
+  }
+ },
+ "cymbals": {
+  "bar": 0.06908608577821984,
+  "test_church": {
+   "playing": 297,
+   "not_playing": 139,
+   "found": 0.842,
+   "named_when_not": 0.129,
+   "right_when_named": 0.933,
+   "passes": true,
+   "ap": 0.974
+  }
+ },
+ "drums": {
+  "bar": 0.19314652445587321,
+  "test_church": {
+   "playing": 278,
+   "not_playing": 146,
+   "found": 0.924,
+   "named_when_not": 0.185,
+   "right_when_named": 0.905,
+   "passes": true,
+   "ap": 0.959
+  }
+ },
+ "flute": {
+  "bar": null,
+  "test_church": {
+   "playing": 175,
+   "not_playing": 387,
+   "passes": false,
+   "ap": 0.652
+  }
+ },
+ "guitar": {
+  "bar": 0.2085813071286195,
+  "test_church": {
+   "playing": 286,
+   "not_playing": 150,
+   "found": 0.923,
+   "named_when_not": 0.093,
+   "right_when_named": 0.95,
+   "passes": true,
+   "ap": 0.985
+  }
+ },
+ "mallet_percussion": {
+  "bar": 0.5463257667915132,
+  "test_church": {
+   "playing": 211,
+   "not_playing": 267,
+   "found": 0.374,
+   "named_when_not": 0.045,
+   "right_when_named": 0.868,
+   "passes": true,
+   "ap": 0.829
+  }
+ },
+ "mandolin": {
+  "bar": null,
+  "test_church": {
+   "playing": 193,
+   "not_playing": 434,
+   "passes": false,
+   "ap": 0.556
+  }
+ },
+ "organ": {
+  "bar": 0.41293058551754624,
+  "test_church": {
+   "playing": 121,
+   "not_playing": 310,
+   "found": 0.273,
+   "named_when_not": 0.071,
+   "right_when_named": 0.6,
+   "passes": true,
+   "ap": 0.554
+  }
+ },
+ "piano": {
+  "bar": 0.2671502496918843,
+  "test_church": {
+   "playing": 285,
+   "not_playing": 130,
+   "found": 0.891,
+   "named_when_not": 0.108,
+   "right_when_named": 0.948,
+   "passes": true,
+   "ap": 0.982
+  }
+ },
+ "saxophone": {
+  "bar": 0.40998398485350784,
+  "test_church": {
+   "playing": 305,
+   "not_playing": 324,
+   "found": 0.236,
+   "named_when_not": 0.015,
+   "right_when_named": 0.935,
+   "passes": true,
+   "ap": 0.857
+  }
+ },
+ "synthesizer": {
+  "bar": 0.08647610630011895,
+  "test_church": {
+   "playing": 268,
+   "not_playing": 112,
+   "found": 0.638,
+   "named_when_not": 0.071,
+   "right_when_named": 0.955,
+   "passes": true,
+   "ap": 0.94
+  }
+ },
+ "trombone": {
+  "bar": 0.5098102982967923,
+  "test_church": {
+   "playing": 228,
+   "not_playing": 492,
+   "found": 0.171,
+   "named_when_not": 0.026,
+   "right_when_named": 0.75,
+   "passes": true,
+   "ap": 0.673
+  }
+ },
+ "trumpet": {
+  "bar": 0.433457041959676,
+  "test_church": {
+   "playing": 318,
+   "not_playing": 467,
+   "found": 0.396,
+   "named_when_not": 0.026,
+   "right_when_named": 0.913,
+   "passes": true,
+   "ap": 0.815
+  }
+ },
+ "ukulele": {
+  "bar": null,
+  "test_church": {
+   "playing": 182,
+   "not_playing": 408,
+   "passes": false,
+   "ap": 0.686
+  }
+ },
+ "violin": {
+  "bar": 0.4337614121448812,
+  "test_church": {
+   "playing": 394,
+   "not_playing": 237,
+   "found": 0.668,
+   "named_when_not": 0.08,
+   "right_when_named": 0.933,
+   "passes": true,
+   "ap": 0.935
+  }
+ },
+ "voice": {
+  "bar": 0.15542888572523186,
+  "test_church": {
+   "playing": 224,
+   "not_playing": 150,
+   "found": 0.933,
+   "named_when_not": 0.153,
+   "right_when_named": 0.901,
+   "passes": true,
+   "ap": 0.973
+  }
+ },
+ "talking_drum": {
+  "bar": null,
+  "test_church": {
+   "playing": 0,
+   "not_playing": 5085,
+   "passes": false,
+   "ap": null
+  }
+ }
+}
