@@ -113,6 +113,67 @@ def tags(program, is_drum):
     return set(), set()
 
 
+class RangedStream(io.RawIOBase):
+    """Reads one large file as a stream, fetching it in chunks over several connections at once.
+
+    Zenodo served the Slakh archive at about 3 MB/s on one connection to a GitHub runner (24 Dec 2026), so
+    the 104 GB took longer than a job may run. It answers byte ranges, so chunks are fetched side by side and
+    handed on in order; at most `workers` chunks wait in memory."""
+
+    def __init__(self, url, size, chunk=64 << 20, workers=8):
+        from concurrent.futures import ThreadPoolExecutor
+
+        self.url, self.size, self.chunk = url, size, chunk
+        self.pool = ThreadPoolExecutor(workers)
+        self.next_start = 0
+        self.pending = []
+        self.buf = b""
+        self.pos = 0
+        self.read_bytes = 0
+        for _ in range(workers):
+            self._queue()
+
+    def _fetch(self, start, end):
+        for attempt in range(6):
+            try:
+                req = urllib.request.Request(self.url, headers={"User-Agent": "eti-training", "Range": f"bytes={start}-{end}"})
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    data = r.read()
+                if len(data) == end - start + 1:
+                    return data
+            except Exception as e:  # noqa: BLE001  a dropped connection is tried again
+                print(f"  range {start} try {attempt + 1}: {e}", flush=True)
+        raise IOError(f"range {start}-{end} could not be read")
+
+    def _queue(self):
+        if self.next_start >= self.size:
+            return
+        end = min(self.size, self.next_start + self.chunk) - 1
+        self.pending.append(self.pool.submit(self._fetch, self.next_start, end))
+        self.next_start = end + 1
+
+    def readable(self):
+        return True
+
+    def readinto(self, b):
+        while self.pos >= len(self.buf):
+            if not self.pending:
+                return 0
+            self.buf, self.pos = self.pending.pop(0).result(), 0
+            self.read_bytes += len(self.buf)
+            self._queue()
+        n = min(len(b), len(self.buf) - self.pos)
+        b[:n] = self.buf[self.pos : self.pos + n]
+        self.pos += n
+        return n
+
+
+def archive_size(url):
+    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "eti-training"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return int(r.headers["Content-Length"])
+
+
 def licence_ok():
     req = urllib.request.Request(f"https://zenodo.org/api/records/{RECORD}", headers={"User-Agent": "eti-training"})
     meta = json.loads(urllib.request.urlopen(req, timeout=120).read())
@@ -186,19 +247,29 @@ def main():
         raise SystemExit(f"Slakh2100 not used: Zenodo lists licence {lic!r}")
     want = {"train": args.train, "validation": args.validation, "test": args.test}
     kept = {k: 0 for k in want}
-    req = urllib.request.Request(URL, headers={"User-Agent": "eti-training"})
+    import time
+
+    size = archive_size(URL)
+    raw = RangedStream(URL, size)
+    stream = io.BufferedReader(raw, 1 << 20)
+    start, seen = time.time(), 0
     track = None
-    with urllib.request.urlopen(req, timeout=600) as stream, tarfile.open(fileobj=stream, mode="r|gz") as tar:
+    with tarfile.open(fileobj=stream, mode="r|gz") as tar:
         for m in tar:
             parts = m.name.split("/")
             if len(parts) < 4 or parts[1] not in want:
                 continue
             split, name = parts[1], parts[2]
             if track is None or (track["split"], track["name"]) != (split, name):
-                if track is not None and not track.get("skip") and finish(track, args.out, args.seconds):
-                    kept[track["split"]] += 1
-                    if sum(kept.values()) % 25 == 0:
-                        print("kept", kept, flush=True)
+                if track is not None and not track.get("skip"):
+                    seen += 1
+                    if finish(track, args.out, args.seconds):
+                        kept[track["split"]] += 1
+                    elif seen <= 5:
+                        print(f"  {track['split']}/{track['name']} not kept: meta {track['meta'] is not None}, stems {len(track['stems'])}", flush=True)
+                    if seen % 10 == 0:
+                        mb = raw.read_bytes / 1e6
+                        print(f"songs seen {seen}, kept {kept}, {mb:.0f} MB read at {mb / max(1, time.time() - start):.1f} MB/s", flush=True)
                 if all(kept[k] >= want[k] for k in want):
                     break
                 track = {"split": split, "name": name, "meta": None, "stems": {}, "skip": kept[split] >= want[split]}
