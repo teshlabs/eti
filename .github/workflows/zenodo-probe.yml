@@ -1,0 +1,21 @@
+name: Zenodo probe
+
+# How fast the Slakh2100 archive streams from Zenodo to a runner, and the order its folders come in.
+on:
+  push:
+    branches: ["zenodo-probe-run"]
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Speed and order of the first 3 GB
+        run: |
+          url="https://zenodo.org/records/4599666/files/slakh2100_flac_redux.tar.gz?download=1"
+          curl -sSI -L "$url" | grep -iE "^HTTP|content-length|accept-ranges" || true
+          start=$(date +%s)
+          curl -sSL "$url" | head -c 3000000000 | tee >(wc -c > /tmp/n) | tar -tzf - 2>/dev/null | awk -F/ '{print $2}' | uniq -c | head -20
+          end=$(date +%s)
+          echo "bytes $(cat /tmp/n) seconds $((end-start))"
+          echo "range test:"; curl -sS -L -r 50000000000-50000999999 -o /tmp/part "$url" -w "%{http_code} %{size_download} %{speed_download}\n"
