@@ -8,7 +8,7 @@ name: Light splitter, real recordings and channel EQ
 # splitter-results branch, never to main. Runs on a push to the splitter-run branch, or by hand.
 on:
   push:
-    branches: ["splitter-v3-run"]
+    branches: ["splitter-v4-run"]
   workflow_dispatch:
 
 permissions:
