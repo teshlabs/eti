@@ -14,9 +14,14 @@ on:
 
 permissions:
   contents: write
+  # To download another run's Slakh songs.
+  actions: read
 
 env:
   BANKS_KEY: splitter-banks-v2
+  # A run whose Slakh songs are used again instead of streaming the 104 GB archive (artifacts last 3 days);
+  # empty streams it afresh.
+  SLAKH_FROM_RUN: "51626687105"
 
 jobs:
   banks:
@@ -85,16 +90,22 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
+        if: env.SLAKH_FROM_RUN == ''
       - uses: actions/setup-python@v5
+        if: env.SLAKH_FROM_RUN == ''
         with:
           python-version: "3.12"
       - run: pip install numpy scipy soundfile pyyaml
+        if: env.SLAKH_FROM_RUN == ''
       - run: sudo mkdir -p /mnt/slakh /mnt/slakh-work && sudo chown -R "$USER" /mnt/slakh /mnt/slakh-work
+        if: env.SLAKH_FROM_RUN == ''
       - name: Stream Slakh2100 and keep a minute of each of some songs of each split
+        if: env.SLAKH_FROM_RUN == ''
         run: |
           python3 training/scripts/fetch_slakh.py /mnt/slakh --work /mnt/slakh-work --train 400 --validation 60 --test 60 --minutes 270
           python3 -c "import json,sys; k=json.load(open('/mnt/slakh/slakh.json'))['kept']; print(k); sys.exit(0 if k['train'] >= 100 and k['test'] >= 20 else 1)"
       - uses: actions/upload-artifact@v4
+        if: env.SLAKH_FROM_RUN == ''
         with:
           name: slakh
           path: /mnt/slakh
@@ -124,7 +135,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install numpy scipy soundfile librosa pyroomacoustics
-      - run: sudo mkdir -p /mnt/banks /mnt/scenes && sudo chown -R "$USER" /mnt/banks /mnt/scenes
+      # /mnt is root's; the Slakh download failed there until the folder was made the runner's.
+      - run: sudo mkdir -p /mnt/banks /mnt/scenes /mnt/slakh && sudo chown -R "$USER" /mnt/banks /mnt/scenes /mnt/slakh
       - uses: actions/cache/restore@v4
         with:
           path: /mnt/banks
@@ -134,6 +146,8 @@ jobs:
         with:
           name: slakh
           path: /mnt/slakh
+          run-id: ${{ env.SLAKH_FROM_RUN || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Render scenes
         run: for s in ${{ matrix.job.shards }}; do python3 training/scripts/splitter_scenes.py /mnt/banks /mnt/scenes --split ${{ matrix.job.split }} --shard $s --halls ${{ matrix.job.halls }} --workers 4 --slakh /mnt/slakh --slakh-share 0.5; done
       - uses: actions/upload-artifact@v4
