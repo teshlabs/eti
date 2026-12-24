@@ -193,6 +193,7 @@ def finish(track, out, seconds):
     if not meta or not track["stems"]:
         return None
     groups = {}
+    files = {}
     for sid, info in (meta.get("stems") or {}).items():
         data = track["stems"].get(sid)
         if data is None or not info.get("audio_rendered", True):
@@ -200,7 +201,21 @@ def finish(track, out, seconds):
         on, unknown = tags(info.get("program_num", 0), bool(info.get("is_drum")))
         if not on and not unknown:
             continue
-        x, sr = sf.read(io.BytesIO(data), dtype="float32", always_2d=True)
+        files[sid] = (sf.SoundFile(io.BytesIO(data)), on, unknown)
+    if not files:
+        return None
+    # Only the middle of the song is kept, so only the middle is decoded and resampled: decoding and resampling
+    # whole four-minute stems was most of the time spent on each song.
+    total = min(f.frames for f, _, _ in files.values())
+    sr0 = min(f.samplerate for f, _, _ in files.values())
+    span = int((seconds + 1) * sr0)
+    if total < span:
+        return None
+    first = total // 2 - span // 2
+    for sid, (f, on, unknown) in files.items():
+        f.seek(first)
+        x = f.read(span, dtype="float32", always_2d=True)
+        sr = f.samplerate
         g = gcd(int(sr), RATE)
         x = resample_poly(x.mean(1), RATE // g, int(sr) // g)
         key = (tuple(sorted(on)), tuple(sorted(unknown - on)))
@@ -215,7 +230,8 @@ def finish(track, out, seconds):
     keep = int(seconds * RATE)
     if n < keep:
         return None
-    start = n // 2 - keep // 2
+    # Half a second of margin each side keeps the resampler's edges out of the kept stretch.
+    start = (n - keep) // 2
     groups = {k: v[start : start + keep] for k, v in groups.items()}
     # Silent tracks in this stretch say nothing; leave them out so they are not counted as playing.
     groups = {k: v for k, v in groups.items() if float(np.sqrt(np.mean(v**2))) > 1e-4}
@@ -241,6 +257,7 @@ def main():
     ap.add_argument("--validation", type=int, default=120)
     ap.add_argument("--test", type=int, default=150)
     ap.add_argument("--seconds", type=float, default=20.0)
+    ap.add_argument("--minutes", type=float, default=0, help="stop and save what is kept after this long (0: no limit)")
     args = ap.parse_args()
     ok, lic = licence_ok()
     if not ok:
@@ -271,6 +288,11 @@ def main():
                         mb = raw.read_bytes / 1e6
                         print(f"songs seen {seen}, kept {kept}, {mb:.0f} MB read at {mb / max(1, time.time() - start):.1f} MB/s", flush=True)
                 if all(kept[k] >= want[k] for k in want):
+                    break
+                if args.minutes and time.time() - start > args.minutes * 60:
+                    # A job that runs out of time uploads nothing, so stop in time and keep what is here.
+                    print(f"time limit reached after {seen} songs", flush=True)
+                    track = None
                     break
                 track = {"split": split, "name": name, "meta": None, "stems": {}, "skip": kept[split] >= want[split]}
             if track["skip"] or not m.isfile():
