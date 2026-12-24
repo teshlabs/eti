@@ -65,8 +65,13 @@ def one_hall(args):
             def banks_for(entry, _split=split, _rng=rng):
                 return rb.banks_for(entry, _split, _rng)
 
+            tracks = SLAKH.get(split, [])
             try:
-                logmel, truth, info = splitter_data.scene(seed, banks_for, resp)
+                if tracks and rng.random() < SLAKH_SHARE[0]:
+                    track = tracks[int(rng.integers(len(tracks)))]
+                    logmel, truth, info = splitter_data.slakh_scene(seed, track, banks_for, resp)
+                else:
+                    logmel, truth, info = splitter_data.scene(seed, banks_for, resp)
             except ValueError:
                 continue
             info.update({"hall": sc.to_json(), "seat": list(seat), "zone": zone, "traits": traits, "held_out": sc.kind in HELD_OUT_KINDS or sc.pa_layout in HELD_OUT_LAYOUTS})
@@ -74,8 +79,19 @@ def one_hall(args):
     return out
 
 
-def init(banks_dir, record, assignment, notes):
+# Real arrangements from Slakh2100 (fetch_slakh.py), by split; its own train, validation and test songs.
+SLAKH = {}
+SLAKH_SHARE = [0.0]
+
+
+def init(banks_dir, record, assignment, notes, slakh_dir=None, slakh_share=0.0):
     rb._STATE.update({"banks": {}, "dir": banks_dir, "record": record, "assignment": assignment, "notes": notes})
+    SLAKH_SHARE[0] = slakh_share
+    if slakh_dir and os.path.isdir(slakh_dir):
+        for split, folder in (("train", "train"), ("val", "validation"), ("test", "test")):
+            base = os.path.join(slakh_dir, folder)
+            if os.path.isdir(base):
+                SLAKH[split] = sorted(os.path.join(base, t) for t in os.listdir(base) if os.path.exists(os.path.join(base, t, "parts.json")))
 
 
 def main():
@@ -86,6 +102,8 @@ def main():
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--halls", type=int, default=100)
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--slakh", help="songs fetched by fetch_slakh.py, to draw a share of the scenes from")
+    ap.add_argument("--slakh-share", type=float, default=0.5)
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     record = json.load(open(os.path.join(args.banks, "banks.json")))
@@ -93,7 +111,7 @@ def main():
     json.dump({"assignment": assignment, "notes": notes}, open(os.path.join(args.out, "splits.json"), "w"), indent=1)
     first = args.shard * args.halls
     logmels, truths, infos = [], [], []
-    with ProcessPoolExecutor(args.workers, initializer=init, initargs=(args.banks, record, assignment, notes)) as pool:
+    with ProcessPoolExecutor(args.workers, initializer=init, initargs=(args.banks, record, assignment, notes, args.slakh, args.slakh_share if args.slakh else 0.0)) as pool:
         for i, scenes in enumerate(pool.map(one_hall, [(args.split, first + h) for h in range(args.halls)])):
             for logmel, truth, info in scenes:
                 logmels.append(logmel)

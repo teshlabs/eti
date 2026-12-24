@@ -3,10 +3,10 @@ name: Ear bench
 # Does Etí's ear name what is really playing, in many kinds of church hall, with a complete answer key?
 # Songs from the validation and test sample libraries, played through simulated halls of many sizes and
 # treatments; the shipped ear reads every two seconds (training/scripts/ear_bench.py). Audio never enters
-# the repository; the report goes to the ear-bench-results branch. Runs on a push to splitter-v3-run.
+# the repository; the report goes to the ear-bench-results branch. Runs on a push to ear-bench-run.
 on:
   push:
-    branches: ["splitter-v3-run"]
+    branches: ["ear-bench-run"]
   workflow_dispatch:
 
 permissions:

@@ -245,3 +245,63 @@ def scene(song_seed: int, banks_for, resp: Dict[str, List[np.ndarray]], seconds:
     voices = voice_count(song, parts, no_voice)
     info = {"style": style, "moment": MOMENT_OF_STYLE[style], "voices": voices, "tempo": round(song.tempo, 1), "settings": settings, "banks": used, "present": present}
     return logmel, truth.astype(np.float16), info
+
+
+def slakh_scene(song_seed: int, track_dir: str, banks_for, resp: Dict[str, List[np.ndarray]], seconds: float = 6.0, voice_share: float = 0.7):
+    """One scene from a real arrangement: a Slakh2100 song (fetch_slakh.py: every instrument on its own
+    track, summed into Etí's parts), with a singer from the open singing recordings over it most of the
+    time, through the same mixer, PA, hall, stage sound, crowd and phone as `scene`. Composed songs teach
+    the parts' sounds; these teach how real arrangements stack them, which a phone in a church hears."""
+    import json as _json
+    import os as _os
+
+    rng = np.random.default_rng(song_seed)
+    meta = _json.load(open(_os.path.join(track_dir, "parts.json")))
+    rate = int(meta["rate"])
+    groups = {g: np.load(_os.path.join(track_dir, f"{g}.npy")).astype(np.float64) / 32767.0 for g in meta["groups"]}
+    if rate != RATE:
+        groups = {g: resample_poly(v, RATE, rate) for g, v in groups.items()}
+    total_n = min(len(v) for v in groups.values())
+    need = int(seconds * RATE)
+    if total_n <= need:
+        raise ValueError("song too short")
+    parts: Dict[str, np.ndarray] = {}
+    for _ in range(12):
+        start = int(rng.integers(0, total_n - need))
+        parts = audible({g: v[start : start + need] for g, v in groups.items()})
+        if len(parts) >= 2:
+            break
+    if not parts:
+        raise ValueError("nothing plays in this window")
+    noise = np.zeros(need)
+    voices = "none"
+    if rng.random() < voice_share:
+        song = render.compose(str(rng.choice(["praise", "worship-ballad", "afro-gospel"])), rng, seconds=seconds + 6)
+        song.tracks = [t for t in song.tracks if part_of(t.entry) == "voice" or part_of(t.entry) is None]
+        try:
+            stems, _ = render.render_stems(song, banks_for, rng)
+            sung, people = group_parts(stems, render.RATE)
+        except ValueError:
+            sung, people = {}, np.zeros(need)
+        if "voice" in sung and len(sung["voice"]) >= need:
+            k = int(rng.integers(0, len(sung["voice"]) - need + 1))
+            v = sung["voice"][k : k + need]
+            if augment.rms(v) > 1e-6:
+                # The singer sits where the song's own melody would: about as loud as the band, give or take.
+                parts["voice"] = v / augment.rms(v) * augment.rms(sum(parts.values())) * 10 ** (rng.uniform(-6, 3) / 20)
+                voices = voice_count(song, {"voice": v}, False)
+            noise = np.resize(people[k : k + need], need) if len(people) >= need else noise
+    present = list(parts)
+    settings = make_settings(rng, present, False)
+    y, heard = hear(parts, noise, resp, rng, settings)
+    m = mel_power(y)
+    logmel = np.log10(m + 1e-10)
+    logmel = (logmel - logmel.mean()).astype(np.float16)
+    nb = m.shape[1] // BLOCK
+    truth = np.full((len(PARTS) + 2, N_MELS, nb), -120.0, dtype=np.float32)
+    for k, p in enumerate(PARTS + ["rest"]):
+        if p in heard:
+            truth[k] = 10 * np.log10(blocks(mel_power(heard[p]))[:, :nb] + 1e-12)
+    truth[-1] = 10 * np.log10(blocks(m)[:, :nb] + 1e-12)
+    info = {"style": "slakh", "moment": None, "voices": voices, "settings": settings, "slakh": _os.path.basename(track_dir), "present": present}
+    return logmel, truth.astype(np.float16), info
