@@ -1,0 +1,840 @@
+{
+ "songs": {
+  "val": 300,
+  "test": 300
+ },
+ "instruments_test": {
+  "accordion": {
+   "shipped_bar": null,
+   "bar_from_bench_val": null,
+   "test_at_bench_bar": null
+  },
+  "banjo": {
+   "shipped_bar": null,
+   "bar_from_bench_val": null,
+   "test_at_bench_bar": null
+  },
+  "bass": {
+   "shipped_bar": null,
+   "bar_from_bench_val": 0.0418,
+   "test_at_bench_bar": {
+    "found": 0.582,
+    "named_when_not": 0.209,
+    "right_when_named": 0.807,
+    "readings_playing": 4097,
+    "readings_absent": 2731
+   }
+  },
+  "cello": {
+   "shipped_bar": 0.4152023227935157,
+   "test": {
+    "found": 0.516,
+    "named_when_not": 0.076,
+    "right_when_named": 0.497,
+    "readings_playing": 872,
+    "readings_absent": 5957
+   },
+   "bar_from_bench_val": null,
+   "test_at_bench_bar": null
+  },
+  "clarinet": {
+   "shipped_bar": null,
+   "bar_from_bench_val": 0.224,
+   "test_at_bench_bar": {
+    "found": 0.062,
+    "named_when_not": 0.0,
+    "right_when_named": 0.824,
+    "readings_playing": 225,
+    "readings_absent": 6603
+   }
+  },
+  "cymbals": {
+   "shipped_bar": 0.06908608577821984,
+   "test": {
+    "found": 0.762,
+    "named_when_not": 0.201,
+    "right_when_named": 0.068,
+    "readings_playing": 130,
+    "readings_absent": 6701
+   },
+   "bar_from_bench_val": 0.9272,
+   "test_at_bench_bar": {
+    "found": 0.0,
+    "named_when_not": 0.001,
+    "right_when_named": 0.0,
+    "readings_playing": 130,
+    "readings_absent": 6701
+   }
+  },
+  "drums": {
+   "shipped_bar": 0.19314652445587321,
+   "test": {
+    "found": 0.931,
+    "named_when_not": 0.27,
+    "right_when_named": 0.063,
+    "readings_playing": 130,
+    "readings_absent": 6701
+   },
+   "bar_from_bench_val": null,
+   "test_at_bench_bar": null
+  },
+  "flute": {
+   "shipped_bar": null,
+   "bar_from_bench_val": null,
+   "test_at_bench_bar": null
+  },
+  "guitar": {
+   "shipped_bar": 0.2085813071286195,
+   "test": {
+    "found": 0.613,
+    "named_when_not": 0.355,
+    "right_when_named": 0.553,
+    "readings_playing": 2846,
+    "readings_absent": 3973
+   },
+   "bar_from_bench_val": 0.7904,
+   "test_at_bench_bar": {
+    "found": 0.075,
+    "named_when_not": 0.035,
+    "right_when_named": 0.607,
+    "readings_playing": 2846,
+    "readings_absent": 3973
+   }
+  },
+  "mallet_percussion": {
+   "shipped_bar": 0.5463257667915132,
+   "test": {
+    "found": null,
+    "named_when_not": 0.021,
+    "right_when_named": 0.0,
+    "readings_playing": 0,
+    "readings_absent": 6831
+   },
+   "bar_from_bench_val": null,
+   "test_at_bench_bar": null
+  },
+  "mandolin": {
+   "shipped_bar": null,
+   "bar_from_bench_val": null,
+   "test_at_bench_bar": null
+  },
+  "organ": {
+   "shipped_bar": null,
+   "bar_from_bench_val": 0.8855,
+   "test_at_bench_bar": {
+    "found": 0.004,
+    "named_when_not": 0.0,
+    "right_when_named": 1.0,
+    "readings_playing": 2520,
+    "readings_absent": 4311
+   }
+  },
+  "piano": {
+   "shipped_bar": 0.2671502496918843,
+   "test": {
+    "found": 0.258,
+    "named_when_not": 0.114,
+    "right_when_named": 0.806,
+    "readings_playing": 4428,
+    "readings_absent": 2397
+   },
+   "bar_from_bench_val": 0.3403,
+   "test_at_bench_bar": {
+    "found": 0.207,
+    "named_when_not": 0.074,
+    "right_when_named": 0.837,
+    "readings_playing": 4428,
+    "readings_absent": 2397
+   }
+  },
+  "saxophone": {
+   "shipped_bar": 0.40998398485350784,
+   "test": {
+    "found": 0.048,
+    "named_when_not": 0.002,
+    "right_when_named": 0.304,
+    "readings_playing": 146,
+    "readings_absent": 6685
+   },
+   "bar_from_bench_val": null,
+   "test_at_bench_bar": null
+  },
+  "synthesizer": {
+   "shipped_bar": 0.08647610630011895,
+   "test": {
+    "found": 0.415,
+    "named_when_not": 0.504,
+    "right_when_named": 0.199,
+    "readings_playing": 1582,
+    "readings_absent": 5247
+   },
+   "bar_from_bench_val": 0.744,
+   "test_at_bench_bar": {
+    "found": 0.0,
+    "named_when_not": 0.003,
+    "right_when_named": 0.0,
+    "readings_playing": 1582,
+    "readings_absent": 5247
+   }
+  },
+  "trombone": {
+   "shipped_bar": null,
+   "bar_from_bench_val": null,
+   "test_at_bench_bar": null
+  },
+  "trumpet": {
+   "shipped_bar": 0.433457041959676,
+   "test": {
+    "found": 0.144,
+    "named_when_not": 0.002,
+    "right_when_named": 0.714,
+    "readings_playing": 243,
+    "readings_absent": 6587
+   },
+   "bar_from_bench_val": null,
+   "test_at_bench_bar": null
+  },
+  "ukulele": {
+   "shipped_bar": null,
+   "bar_from_bench_val": null,
+   "test_at_bench_bar": null
+  },
+  "violin": {
+   "shipped_bar": 0.4337614121448812,
+   "test": {
+    "found": 0.617,
+    "named_when_not": 0.119,
+    "right_when_named": 0.536,
+    "readings_playing": 1247,
+    "readings_absent": 5583
+   },
+   "bar_from_bench_val": 0.8302,
+   "test_at_bench_bar": {
+    "found": 0.253,
+    "named_when_not": 0.015,
+    "right_when_named": 0.794,
+    "readings_playing": 1247,
+    "readings_absent": 5583
+   }
+  },
+  "voice": {
+   "shipped_bar": 0.15542888572523186,
+   "test": {
+    "found": 0.53,
+    "named_when_not": 0.001,
+    "right_when_named": 0.999,
+    "readings_playing": 5113,
+    "readings_absent": 1707
+   },
+   "bar_from_bench_val": 0.012,
+   "test_at_bench_bar": {
+    "found": 0.96,
+    "named_when_not": 0.232,
+    "right_when_named": 0.925,
+    "readings_playing": 5113,
+    "readings_absent": 1707
+   }
+  },
+  "talking_drum": {
+   "shipped_bar": null,
+   "bar_from_bench_val": null,
+   "test_at_bench_bar": null
+  }
+ },
+ "families": {
+  "orchestra": {
+   "bar_from_val": 0.8455,
+   "val": {
+    "found": 0.123,
+    "named_when_not": 0.007,
+    "right_when_named": 0.9,
+    "readings_playing": 2341,
+    "readings_absent": 4506
+   },
+   "test": {
+    "found": 0.134,
+    "named_when_not": 0.014,
+    "right_when_named": 0.831,
+    "readings_playing": 2264,
+    "readings_absent": 4565
+   }
+  },
+  "strings": {
+   "bar_from_val": 0.8455,
+   "val": {
+    "found": 0.163,
+    "named_when_not": 0.006,
+    "right_when_named": 0.9,
+    "readings_playing": 1773,
+    "readings_absent": 5078
+   },
+   "test": {
+    "found": 0.185,
+    "named_when_not": 0.013,
+    "right_when_named": 0.822,
+    "readings_playing": 1630,
+    "readings_absent": 5200
+   }
+  },
+  "horns": {
+   "bar_from_val": null,
+   "val": null,
+   "test": null
+  },
+  "winds": {
+   "bar_from_val": null,
+   "val": null,
+   "test": null
+  },
+  "keys": {
+   "bar_from_val": 0.0039,
+   "val": {
+    "found": 1.0,
+    "named_when_not": null,
+    "right_when_named": 1.0,
+    "readings_playing": 6851,
+    "readings_absent": 0
+   },
+   "test": {
+    "found": 1.0,
+    "named_when_not": null,
+    "right_when_named": 1.0,
+    "readings_playing": 6825,
+    "readings_absent": 0
+   }
+  }
+ },
+ "by_hall_test": {
+  "auditorium": {
+   "songs": 47,
+   "voice": {
+    "found": 0.619,
+    "named_when_not": 0.006,
+    "right_when_named": 0.996,
+    "readings_playing": 745,
+    "readings_absent": 319
+   },
+   "piano": {
+    "found": 0.213,
+    "named_when_not": 0.149,
+    "right_when_named": 0.74,
+    "readings_playing": 710,
+    "readings_absent": 356
+   },
+   "synthesizer": {
+    "found": 0.33,
+    "named_when_not": 0.444,
+    "right_when_named": 0.17,
+    "readings_playing": 230,
+    "readings_absent": 835
+   },
+   "guitar": {
+    "found": 0.731,
+    "named_when_not": 0.462,
+    "right_when_named": 0.5,
+    "readings_playing": 412,
+    "readings_absent": 651
+   },
+   "drums": {
+    "found": 0.789,
+    "named_when_not": 0.258,
+    "right_when_named": 0.053,
+    "readings_playing": 19,
+    "readings_absent": 1047
+   },
+   "violin": {
+    "found": 0.667,
+    "named_when_not": 0.035,
+    "right_when_named": 0.864,
+    "readings_playing": 267,
+    "readings_absent": 798
+   },
+   "trumpet": {
+    "found": 0.0,
+    "named_when_not": 0.003,
+    "right_when_named": 0.0,
+    "readings_playing": 56,
+    "readings_absent": 1009
+   },
+   "orchestra": {
+    "found": 0.153,
+    "named_when_not": 0.0,
+    "right_when_named": 1.0,
+    "readings_playing": 510,
+    "readings_absent": 555
+   }
+  },
+  "cathedral": {
+   "songs": 29,
+   "voice": {
+    "found": 0.396,
+    "named_when_not": 0.0,
+    "right_when_named": 1.0,
+    "readings_playing": 467,
+    "readings_absent": 210
+   },
+   "piano": {
+    "found": 0.18,
+    "named_when_not": 0.074,
+    "right_when_named": 0.812,
+    "readings_playing": 433,
+    "readings_absent": 242
+   },
+   "synthesizer": {
+    "found": 0.515,
+    "named_when_not": 0.592,
+    "right_when_named": 0.086,
+    "readings_playing": 66,
+    "readings_absent": 612
+   },
+   "guitar": {
+    "found": 0.395,
+    "named_when_not": 0.205,
+    "right_when_named": 0.519,
+    "readings_playing": 243,
+    "readings_absent": 434
+   },
+   "drums": {
+    "found": null,
+    "named_when_not": 0.237,
+    "right_when_named": 0.0,
+    "readings_playing": 0,
+    "readings_absent": 678
+   },
+   "violin": {
+    "found": 0.774,
+    "named_when_not": 0.123,
+    "right_when_named": 0.585,
+    "readings_playing": 124,
+    "readings_absent": 554
+   },
+   "trumpet": {
+    "found": 0.0,
+    "named_when_not": 0.0,
+    "right_when_named": null,
+    "readings_playing": 10,
+    "readings_absent": 668
+   },
+   "orchestra": {
+    "found": 0.078,
+    "named_when_not": 0.053,
+    "right_when_named": 0.452,
+    "readings_playing": 245,
+    "readings_absent": 433
+   }
+  },
+  "classroom or small hall": {
+   "songs": 31,
+   "voice": {
+    "found": 0.453,
+    "named_when_not": 0.0,
+    "right_when_named": 1.0,
+    "readings_playing": 554,
+    "readings_absent": 161
+   },
+   "piano": {
+    "found": 0.323,
+    "named_when_not": 0.23,
+    "right_when_named": 0.778,
+    "readings_playing": 511,
+    "readings_absent": 204
+   },
+   "synthesizer": {
+    "found": 0.565,
+    "named_when_not": 0.427,
+    "right_when_named": 0.339,
+    "readings_playing": 200,
+    "readings_absent": 515
+   },
+   "guitar": {
+    "found": 0.589,
+    "named_when_not": 0.411,
+    "right_when_named": 0.577,
+    "readings_playing": 348,
+    "readings_absent": 365
+   },
+   "drums": {
+    "found": 1.0,
+    "named_when_not": 0.275,
+    "right_when_named": 0.125,
+    "readings_playing": 27,
+    "readings_absent": 688
+   },
+   "violin": {
+    "found": 0.761,
+    "named_when_not": 0.134,
+    "right_when_named": 0.567,
+    "readings_playing": 134,
+    "readings_absent": 581
+   },
+   "trumpet": {
+    "found": 1.0,
+    "named_when_not": 0.003,
+    "right_when_named": 0.833,
+    "readings_playing": 10,
+    "readings_absent": 705
+   },
+   "orchestra": {
+    "found": 0.189,
+    "named_when_not": 0.0,
+    "right_when_named": 1.0,
+    "readings_playing": 201,
+    "readings_absent": 514
+   }
+  },
+  "event hall": {
+   "songs": 28,
+   "voice": {
+    "found": 0.59,
+    "named_when_not": 0.0,
+    "right_when_named": 1.0,
+    "readings_playing": 437,
+    "readings_absent": 244
+   },
+   "piano": {
+    "found": 0.329,
+    "named_when_not": 0.15,
+    "right_when_named": 0.679,
+    "readings_playing": 334,
+    "readings_absent": 347
+   },
+   "synthesizer": {
+    "found": 0.248,
+    "named_when_not": 0.467,
+    "right_when_named": 0.145,
+    "readings_playing": 165,
+    "readings_absent": 516
+   },
+   "guitar": {
+    "found": 0.63,
+    "named_when_not": 0.349,
+    "right_when_named": 0.505,
+    "readings_playing": 246,
+    "readings_absent": 435
+   },
+   "drums": {
+    "found": null,
+    "named_when_not": 0.258,
+    "right_when_named": 0.0,
+    "readings_playing": 0,
+    "readings_absent": 681
+   },
+   "violin": {
+    "found": 0.556,
+    "named_when_not": 0.177,
+    "right_when_named": 0.527,
+    "readings_playing": 178,
+    "readings_absent": 503
+   },
+   "trumpet": {
+    "found": 0.125,
+    "named_when_not": 0.002,
+    "right_when_named": 0.9,
+    "readings_playing": 72,
+    "readings_absent": 609
+   },
+   "orchestra": {
+    "found": 0.094,
+    "named_when_not": 0.005,
+    "right_when_named": 0.935,
+    "readings_playing": 308,
+    "readings_absent": 373
+   }
+  },
+  "open air": {
+   "songs": 30,
+   "voice": {
+    "found": 0.429,
+    "named_when_not": 0.0,
+    "right_when_named": 1.0,
+    "readings_playing": 543,
+    "readings_absent": 143
+   },
+   "piano": {
+    "found": 0.26,
+    "named_when_not": 0.043,
+    "right_when_named": 0.922,
+    "readings_playing": 453,
+    "readings_absent": 233
+   },
+   "synthesizer": {
+    "found": 0.468,
+    "named_when_not": 0.614,
+    "right_when_named": 0.144,
+    "readings_playing": 124,
+    "readings_absent": 562
+   },
+   "guitar": {
+    "found": 0.676,
+    "named_when_not": 0.265,
+    "right_when_named": 0.708,
+    "readings_playing": 333,
+    "readings_absent": 351
+   },
+   "drums": {
+    "found": null,
+    "named_when_not": 0.284,
+    "right_when_named": 0.0,
+    "readings_playing": 0,
+    "readings_absent": 687
+   },
+   "violin": {
+    "found": 0.626,
+    "named_when_not": 0.129,
+    "right_when_named": 0.532,
+    "readings_playing": 131,
+    "readings_absent": 556
+   },
+   "trumpet": {
+    "found": 0.429,
+    "named_when_not": 0.002,
+    "right_when_named": 0.9,
+    "readings_playing": 21,
+    "readings_absent": 666
+   },
+   "orchestra": {
+    "found": 0.214,
+    "named_when_not": 0.0,
+    "right_when_named": 1.0,
+    "readings_playing": 206,
+    "readings_absent": 481
+   }
+  },
+  "shop church": {
+   "songs": 31,
+   "voice": {
+    "found": 0.505,
+    "named_when_not": 0.0,
+    "right_when_named": 1.0,
+    "readings_playing": 481,
+    "readings_absent": 239
+   },
+   "piano": {
+    "found": 0.252,
+    "named_when_not": 0.165,
+    "right_when_named": 0.779,
+    "readings_playing": 503,
+    "readings_absent": 218
+   },
+   "synthesizer": {
+    "found": 0.519,
+    "named_when_not": 0.458,
+    "right_when_named": 0.238,
+    "readings_playing": 156,
+    "readings_absent": 565
+   },
+   "guitar": {
+    "found": 0.542,
+    "named_when_not": 0.427,
+    "right_when_named": 0.434,
+    "readings_playing": 271,
+    "readings_absent": 450
+   },
+   "drums": {
+    "found": 0.818,
+    "named_when_not": 0.243,
+    "right_when_named": 0.096,
+    "readings_playing": 22,
+    "readings_absent": 699
+   },
+   "violin": {
+    "found": 0.569,
+    "named_when_not": 0.174,
+    "right_when_named": 0.468,
+    "readings_playing": 153,
+    "readings_absent": 568
+   },
+   "trumpet": {
+    "found": 0.0,
+    "named_when_not": 0.001,
+    "right_when_named": 0.0,
+    "readings_playing": 23,
+    "readings_absent": 698
+   },
+   "orchestra": {
+    "found": 0.209,
+    "named_when_not": 0.022,
+    "right_when_named": 0.814,
+    "readings_playing": 230,
+    "readings_absent": 491
+   }
+  },
+  "stone church": {
+   "songs": 41,
+   "voice": {
+    "found": 0.539,
+    "named_when_not": 0.0,
+    "right_when_named": 1.0,
+    "readings_playing": 701,
+    "readings_absent": 148
+   },
+   "piano": {
+    "found": 0.28,
+    "named_when_not": 0.063,
+    "right_when_named": 0.882,
+    "readings_playing": 535,
+    "readings_absent": 317
+   },
+   "synthesizer": {
+    "found": 0.391,
+    "named_when_not": 0.574,
+    "right_when_named": 0.246,
+    "readings_playing": 276,
+    "readings_absent": 577
+   },
+   "guitar": {
+    "found": 0.615,
+    "named_when_not": 0.342,
+    "right_when_named": 0.579,
+    "readings_playing": 369,
+    "readings_absent": 483
+   },
+   "drums": {
+    "found": 0.9,
+    "named_when_not": 0.275,
+    "right_when_named": 0.037,
+    "readings_playing": 10,
+    "readings_absent": 843
+   },
+   "violin": {
+    "found": 0.331,
+    "named_when_not": 0.118,
+    "right_when_named": 0.376,
+    "readings_playing": 151,
+    "readings_absent": 702
+   },
+   "trumpet": {
+    "found": null,
+    "named_when_not": 0.005,
+    "right_when_named": 0.0,
+    "readings_playing": 0,
+    "readings_absent": 853
+   },
+   "orchestra": {
+    "found": 0.025,
+    "named_when_not": 0.015,
+    "right_when_named": 0.4,
+    "readings_playing": 236,
+    "readings_absent": 617
+   }
+  },
+  "tent": {
+   "songs": 31,
+   "voice": {
+    "found": 0.523,
+    "named_when_not": 0.0,
+    "right_when_named": 1.0,
+    "readings_playing": 585,
+    "readings_absent": 155
+   },
+   "piano": {
+    "found": 0.302,
+    "named_when_not": 0.113,
+    "right_when_named": 0.849,
+    "readings_playing": 503,
+    "readings_absent": 238
+   },
+   "synthesizer": {
+    "found": 0.475,
+    "named_when_not": 0.483,
+    "right_when_named": 0.272,
+    "readings_playing": 204,
+    "readings_absent": 538
+   },
+   "guitar": {
+    "found": 0.638,
+    "named_when_not": 0.234,
+    "right_when_named": 0.738,
+    "readings_playing": 376,
+    "readings_absent": 364
+   },
+   "drums": {
+    "found": 1.0,
+    "named_when_not": 0.275,
+    "right_when_named": 0.215,
+    "readings_playing": 52,
+    "readings_absent": 690
+   },
+   "violin": {
+    "found": 0.721,
+    "named_when_not": 0.096,
+    "right_when_named": 0.43,
+    "readings_playing": 68,
+    "readings_absent": 674
+   },
+   "trumpet": {
+    "found": 0.0,
+    "named_when_not": 0.0,
+    "right_when_named": null,
+    "readings_playing": 15,
+    "readings_absent": 727
+   },
+   "orchestra": {
+    "found": 0.201,
+    "named_when_not": 0.002,
+    "right_when_named": 0.971,
+    "readings_playing": 169,
+    "readings_absent": 572
+   }
+  },
+  "warehouse": {
+   "songs": 32,
+   "voice": {
+    "found": 0.655,
+    "named_when_not": 0.0,
+    "right_when_named": 1.0,
+    "readings_playing": 600,
+    "readings_absent": 88
+   },
+   "piano": {
+    "found": 0.204,
+    "named_when_not": 0.045,
+    "right_when_named": 0.892,
+    "readings_playing": 446,
+    "readings_absent": 242
+   },
+   "synthesizer": {
+    "found": 0.304,
+    "named_when_not": 0.48,
+    "right_when_named": 0.162,
+    "readings_playing": 161,
+    "readings_absent": 527
+   },
+   "guitar": {
+    "found": 0.597,
+    "named_when_not": 0.414,
+    "right_when_named": 0.448,
+    "readings_playing": 248,
+    "readings_absent": 440
+   },
+   "drums": {
+    "found": null,
+    "named_when_not": 0.331,
+    "right_when_named": 0.0,
+    "readings_playing": 0,
+    "readings_absent": 688
+   },
+   "violin": {
+    "found": 0.659,
+    "named_when_not": 0.131,
+    "right_when_named": 0.241,
+    "readings_playing": 41,
+    "readings_absent": 647
+   },
+   "trumpet": {
+    "found": 0.194,
+    "named_when_not": 0.003,
+    "right_when_named": 0.778,
+    "readings_playing": 36,
+    "readings_absent": 652
+   },
+   "orchestra": {
+    "found": 0.05,
+    "named_when_not": 0.03,
+    "right_when_named": 0.333,
+    "readings_playing": 159,
+    "readings_absent": 529
+   }
+  }
+ }
+}
