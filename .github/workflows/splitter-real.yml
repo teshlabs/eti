@@ -37,6 +37,8 @@ jobs:
           ls ~/musdb | wc -l
       - name: Check
         run: python training/scripts/splitter_real_check.py ~/splitter.onnx ~/musdb out --rirs ~/rirs
+      - name: Low-end call on the same real songs
+        run: python training/scripts/lowend_check.py ~/musdb out --rirs ~/rirs
       - name: Commit the results to the splitter-real-results branch
         if: always()
         env:
