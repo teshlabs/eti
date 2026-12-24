@@ -1,19 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { TOLERANCE_DB, ZONES, kickWord, toneView } from "./tone";
+import { PHONE_BASS_LOSS_DB, TOLERANCE_DB, ZONES, kickWord, toneView } from "./tone";
 
 // One-third-octave centres from 50 Hz to 16 kHz.
 const centres = Array.from({ length: 27 }, (_, i) => 50 * Math.pow(2, i / 3));
 
-/** Levels that sit exactly on the target shape, per zone. */
+/** What a phone reads in a seat that sits exactly on the target shape, per zone: its microphone hears less deep bass. */
 function onTarget(offsets: Partial<Record<string, number>> = {}): number[] {
   return centres.map((fc) => {
     const zone = ZONES.find((z) => fc >= z.fromHz && fc < z.toHz);
     if (!zone) return -80;
-    return -30 + zone.targetDb + (offsets[zone.name] ?? 0);
+    return -30 + zone.targetDb + (offsets[zone.name] ?? 0) - (zone.name === "Boom" ? PHONE_BASS_LOSS_DB : 0);
   });
 }
 
 describe("toneView", () => {
+  it("reads the bass as the seat hears it, not as the phone's small microphone does", () => {
+    // A phone that hears the bass exactly on target is in a seat that is heavy by the phone's own loss.
+    const phoneOnTarget = centres.map((fc) => {
+      const zone = ZONES.find((z) => fc >= z.fromHz && fc < z.toHz);
+      return zone ? -30 + zone.targetDb : -80;
+    });
+    const boom = toneView(centres, phoneOnTarget)?.zones.find((z) => z.name === "Boom");
+    expect(boom?.deviationDb).toBeCloseTo(PHONE_BASS_LOSS_DB, 6);
+    expect(boom?.status).toBe("high");
+  });
+
   it("calls a balanced room fine", () => {
     const view = toneView(centres, onTarget());
     expect(view?.summary).toBeNull();
@@ -78,7 +89,8 @@ describe("tone targets by moment", () => {
     [1000, 53.7], [1250, 53.0], [1600, 52.0], [2000, 48.7], [2500, 48.1], [3150, 46.8], [4000, 45.6], [5000, 44.5], [6300, 44.3], [8000, 43.7], [10000, 43.4], [12500, 41.3], [16000, 40.7],
   ];
   const centres = LTASS.map(([f]) => f);
-  const levels = LTASS.map(([, l]) => l);
+  // As a phone hears that voice: its small microphone hears the deep bass weaker than a listener does.
+  const levels = LTASS.map(([f, l]) => (f >= 50 && f < 160 ? l - PHONE_BASS_LOSS_DB : l));
 
   it("hears a natural voice as right while someone speaks", () => {
     const view = toneView(centres, levels, "speaking");

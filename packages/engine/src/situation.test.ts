@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { createSituationBuilder, dominantRole, type SituationInput } from "./situation";
+import { PHONE_BASS_LOSS_DB } from "./tone";
 import type { AnalysisFrame } from "./pipeline";
 
 const centres = Array.from({ length: 25 }, (_, i) => Math.round(50 * Math.pow(2, i / 3)));
 function flatBands(over: (fc: number) => number = () => 0): number[] {
   return centres.map((fc) => {
-    const base = fc < 160 ? 3 : fc < 400 ? 2 : fc < 1000 ? 0 : fc < 5000 ? -2 : -8;
+    // On the music target as the seat hears it; the phone's small microphone hears the deep bass weaker.
+    const base = fc < 160 ? 3 - PHONE_BASS_LOSS_DB : fc < 400 ? 2 : fc < 1000 ? 0 : fc < 5000 ? -2 : -8;
     return -30 + base + over(fc);
   });
 }

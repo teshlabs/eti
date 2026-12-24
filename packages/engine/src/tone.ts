@@ -37,6 +37,15 @@ export const ZONES: readonly ZoneDef[] = [
 export const TOLERANCE_DB = 4;
 
 /**
+ * How much less deep bass (the Boom zone) a phone hears than a listener in the same seat. Phone microphones cut
+ * under 60 to 200 Hz depending on the model. Measured on 720 versions of 72 real songs (MUSDB18, measuring only)
+ * with the sub and bass moved, through a PA, measured church rooms and phones of every low cut: the median gap
+ * between the seat and the phone on half the songs (training/scripts/lowend_check.py). With it the phone's
+ * "too thin" calls were 91% right on the other half. Without it nearly every good room read thin.
+ */
+export const PHONE_BASS_LOSS_DB = 6.85;
+
+/**
  * The speech shape, from Byrne et al. 1994 Table II (combined): Boom 63 to 125 Hz, Warmth 160 to 315,
  * Body 400 to 800, Clarity 1 to 4 kHz, Air 5 to 16 kHz, each as total band energy against Body.
  * A voice has little deep bass to lose (a woman's has 15 dB less than a man's there), so Boom is never
@@ -104,8 +113,9 @@ export function toneView(centres: number[], levelsDb: number[], moment: Moment |
   let worst: { index: number; size: number } | null = null;
   defs.forEach((zone, i) => {
     const level = levels[i];
-    // A zone with no band energy (for example no highs at all) is as low as it can be.
-    const relativeDb = level == null ? -60 : level - reference;
+    // A zone with no band energy (for example no highs at all) is as low as it can be. The bass is read as the
+    // seat hears it, not as the phone's own small microphone does.
+    const relativeDb = level == null ? -60 : level - reference + (zone.name === "Boom" ? PHONE_BASS_LOSS_DB : 0);
     const deviationDb = relativeDb - zone.targetDb;
     const status: ZoneStatus = deviationDb > TOLERANCE_DB ? "high" : deviationDb < -TOLERANCE_DB && !lowNeverCalled(moment, zone.name) ? "low" : "good";
     zones.push({ name: zone.name, relativeDb, targetDb: zone.targetDb, deviationDb, status });

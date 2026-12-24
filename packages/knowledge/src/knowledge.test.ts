@@ -127,10 +127,12 @@ describe("evaluating what was measured", () => {
   const s = (metrics: Situation["metrics"], extra: Partial<Situation> = {}): Situation => ({ ...empty, metrics, ...extra });
 
   it("fires on a measured excess and waits out the persistence time", () => {
-    const m = matchProblem(sub, s({ "zone.boom.dev_db": 6 }));
+    const m = matchProblem(sub, s({ "zone.boom.dev_db": 8 }));
     expect(m.holds).toBe(true);
     expect(m.persistsSeconds).toBe(8);
     expect(matchProblem(sub, s({ "zone.boom.dev_db": 2 })).holds).toBe(false);
+    // Between the tone tolerance and the measured bar, the call is not yet sure enough to make.
+    expect(matchProblem(sub, s({ "zone.boom.dev_db": 5 })).holds).toBe(false);
   });
   it("never fires on a value that was not measured", () => {
     expect(matchProblem(sub, s({})).holds).toBe(false);

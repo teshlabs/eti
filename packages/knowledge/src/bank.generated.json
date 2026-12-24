@@ -661,7 +661,7 @@
     "all": [
      {
       "metric": "zone.boom.dev_db",
-      "gt": 4
+      "gt": 6
      },
      {
       "persists_s": 8
