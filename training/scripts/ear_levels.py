@@ -41,6 +41,10 @@ RATE = ha.RATE
 CLIP = ha.CLIP
 PARTS = ["voice", "keys", "guitar", "bass", "drums", "other"]
 FLOOR = -40.0
+# The tone zones of packages/engine/src/tone.ts. Each part's share of a zone's power says which part to cut
+# when that zone is too much (harsh, muddy, boxy): the part that carries it.
+ZONES = [("Boom", 50, 160), ("Warmth", 160, 400), ("Body", 400, 1000), ("Clarity", 1000, 5000), ("Air", 5000, 16000)]
+OUTPUTS = len(PARTS) * (1 + len(ZONES))
 UNDER_DB = -6.0
 KEYS = {"piano", "organ", "synthesizer", "mallet_percussion", "accordion"}
 
@@ -72,10 +76,21 @@ def church_parts(parts, rng, rirs):
     return heard, seat
 
 
+def zone_powers(x):
+    spec = np.abs(np.fft.rfft(x)) ** 2
+    f = np.fft.rfftfreq(len(x), 1 / RATE)
+    return np.array([spec[(f >= lo) & (f < hi)].sum() for _, lo, hi in ZONES])
+
+
 def truth(seat):
+    """Each part's level against the loudest part, then each part's share of every zone's power, all in dB."""
     db = {p: 10 * np.log10(np.mean(np.square(x)) + 1e-12) for p, x in seat.items()}
     top = max(db.values())
-    return np.array([max(FLOOR, db[p] - top) if p in db else FLOOR for p in PARTS], np.float32)
+    levels = [max(FLOOR, db[p] - top) if p in db else FLOOR for p in PARTS]
+    zp = {p: zone_powers(x) for p, x in seat.items()}
+    total = sum(zp.values()) + 1e-20
+    shares = [max(FLOOR, float(10 * np.log10(zp[p][z] / total[z] + 1e-12))) if p in zp else FLOOR for p in PARTS for z in range(len(ZONES))]
+    return np.array(levels + shares, np.float32)
 
 
 def scene(song, singers, rng, rirs):
@@ -109,7 +124,7 @@ class LevelEar:
         self.ear = ha.Ear(args.repo, args.weights)
         ha.load_grown(self.ear.model, torch.load(args.init, map_location="cpu"))
         self.mode = args.mode
-        self.level = torch.nn.Sequential(torch.nn.Linear(960, 256), torch.nn.ReLU(), torch.nn.Dropout(0.1), torch.nn.Linear(256, len(PARTS)))
+        self.level = torch.nn.Sequential(torch.nn.Linear(960, 256), torch.nn.ReLU(), torch.nn.Dropout(0.1), torch.nn.Linear(256, OUTPUTS))
         with torch.no_grad():
             self.level[-1].bias.fill_(-12.0)
 
@@ -156,7 +171,8 @@ def train(le, songs, singers, rirs, minutes, batch, out):
         for g, b in zip(opt.param_groups, base):
             g["lr"] = b * min(1.0, (step + 1) / 200) * max(0.02, 1 - frac)
         pred = le.forward(x)
-        loss = torch.nn.functional.smooth_l1_loss(pred, y, beta=2.0)
+        n = len(PARTS)
+        loss = torch.nn.functional.smooth_l1_loss(pred[:, :n], y[:, :n], beta=2.0) + 0.5 * torch.nn.functional.smooth_l1_loss(pred[:, n:], y[:, n:], beta=2.0)
         opt.zero_grad()
         loss.backward()
         opt.step()
@@ -207,6 +223,8 @@ def musdb_versions(folder, rirs, tmp):
     import soundfile as sf
 
     moves = [{}, {"voice": -9}, {"voice": -15}, {"voice": 6}, {"drums": 8}, {"bass": 8}, {"other": 6}, {"other": -10, "voice": 4}]
+    # One stem boosted 9 dB in one zone: the room turns muddy, boxy or harsh, and that stem is the one to cut.
+    boosts = [(p, z) for p in ("voice", "drums", "bass", "other") for z in (1, 2, 3)]
     names = sorted(f for f in os.listdir(folder) if f.endswith(".stem.mp4"))
     for j, name in enumerate(names):
         stems = {}
@@ -218,11 +236,20 @@ def musdb_versions(folder, rirs, tmp):
         if len(stems) < 4:
             continue
         n = min(len(v) for v in stems.values())
-        for k, mv in enumerate(moves):
-            parts = {p: v[:n] * 10 ** (mv.get(p, 0) / 20) for p, v in stems.items()}
+        rng = np.random.default_rng(8_000_000 + j)
+        chosen = [boosts[i] for i in rng.choice(len(boosts), 3, replace=False)]
+        for k, mv in enumerate(moves + chosen):
+            if isinstance(mv, tuple):
+                p0, z = mv
+                lo, hi = ZONES[z][1], ZONES[z][2]
+                centre, q = float(np.sqrt(lo * hi)), float(np.sqrt(lo * hi) / (hi - lo))
+                parts = {p: (church_path._filter(v[:n], RATE, lambda f, c=centre, q=q: church_path._bell(f, c, 9.0, q)) if p == p0 else v[:n]) for p, v in stems.items()}
+            else:
+                parts = {p: v[:n] * 10 ** (mv.get(p, 0) / 20) for p, v in stems.items()}
             heard, seat = church_parts(parts, np.random.default_rng(7_000_000 + 100 * j + k), rirs)
             db = {p: float(10 * np.log10(np.mean(np.square(x)) + 1e-12)) for p, x in seat.items()}
-            yield name, k, np.pad(heard.astype(np.float32), (0, max(0, CLIP - n)))[:CLIP], db
+            zp = {p: zone_powers(x).tolist() for p, x in seat.items()}
+            yield name, (mv if isinstance(mv, tuple) else k), np.pad(heard.astype(np.float32), (0, max(0, CLIP - n)))[:CLIP], db, zp
 
 
 def main():
@@ -263,13 +290,14 @@ def main():
     vp = predict(le, vx)
     del vx
     margin = margin_for(vp, vy)
-    valid_err = {p: round(float(np.median(np.abs(vp[:, i] - np.array(vy)[:, i])[np.array(vy)[:, i] > FLOOR])), 2) for i, p in enumerate(PARTS)}
+    vya = np.array(vy)
+    valid_err = {p: round(float(np.median(np.abs(vp[:, i] - vya[:, i])[vya[:, i] > FLOOR])), 2) for i, p in enumerate(PARTS)}
 
     tmp = os.path.join(args.out, "_wav")
     os.makedirs(tmp, exist_ok=True)
     rows, clips = [], []
-    for name, k, x, db in musdb_versions(args.musdb, rirs, tmp):
-        rows.append({"song": name, "move": k, "true": db})
+    for name, k, x, db, zp in musdb_versions(args.musdb, rirs, tmp):
+        rows.append({"song": name, "move": list(k) if isinstance(k, tuple) else k, "true": db, "true_zones": zp})
         clips.append(x)
         if args.limit and len(rows) >= args.limit * 8:
             break
@@ -277,7 +305,27 @@ def main():
     del clips
     errs = {p: [] for p in ("voice", "drums", "bass", "other")}
     calls = []
+    culprit = {"boosted": 0, "named": 0, "right": 0}
     for r, p in zip(rows, mp):
+        if isinstance(r["move"], list):
+            # The harsh-or-muddy part: the one whose predicted share of the boosted zone is at least half.
+            p0, z = r["move"]
+            n = len(PARTS)
+            share = {q: float(10 ** (p[n + PARTS.index(q) * len(ZONES) + z] / 10)) for q in PARTS}
+            share = {"voice": share["voice"], "drums": share["drums"], "bass": share["bass"], "other": share["keys"] + share["guitar"] + share["other"]}
+            top = max(share, key=share.get)
+            culprit["boosted"] += 1
+            if share[top] >= 0.5:
+                culprit["named"] += 1
+                culprit["right"] += top == p0
+            r["read_shares"] = share
+            # The same rule on the true shares at the seat: what a perfect reader would reach.
+            tz = {q: r["true_zones"][q][z] for q in r["true_zones"]}
+            tt = sum(tz.values()) + 1e-20
+            ttop = max(tz, key=tz.get)
+            culprit["true_named"] = culprit.get("true_named", 0) + (tz[ttop] / tt >= 0.5)
+            culprit["true_right"] = culprit.get("true_right", 0) + (tz[ttop] / tt >= 0.5 and ttop == p0)
+            continue
         read = dict(zip(PARTS, p.tolist()))
         read["other"] = float(10 * np.log10(sum(10 ** (read[q] / 10) for q in ("keys", "guitar", "other"))))
         read = {q: read[q] for q in ("voice", "drums", "bass", "other")}
@@ -294,9 +342,10 @@ def main():
     report = {"mode": args.mode, "run": run, "valid_level_error_db_median": valid_err, "margin_db": margin,
               "musdb_versions": len(rows),
               "level_error_db": {q: {"median": round(float(np.median(v)), 2), "p90": round(float(np.percentile(v, 90)), 2)} for q, v in errs.items()},
+              "harsh_or_muddy_part": {**culprit, "right_when_named": round(culprit["right"] / max(1, culprit["named"]), 3), "found": round(culprit["right"] / max(1, culprit["boosted"]), 3)},
               "singer_buried": {"truly_buried": buried, "calls": made, "right_when_called": round(right / made, 3) if made else None,
                                 "buried_caught": round(right / buried, 3) if buried else None, "versions": len(calls)}}
-    json.dump({"summary": report, "rows": rows}, open(os.path.join(args.out, f"ear-levels-{args.mode}.json"), "w"), indent=1)
+    json.dump({"summary": report, "rows": rows}, open(os.path.join(args.out, f"ear-levels-{args.mode}.json"), "w"), indent=1, default=float)
     print(json.dumps(report, indent=1))
 
 
