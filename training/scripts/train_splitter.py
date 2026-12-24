@@ -141,6 +141,7 @@ def main():
     ap.add_argument("--crop", type=int, default=160)
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--minutes", type=float, default=300)
+    ap.add_argument("--init", help="a splitter.pt from an earlier run to go on from")
     args = ap.parse_args()
     torch.set_num_threads(args.threads)
     os.makedirs(args.out, exist_ok=True)
@@ -150,6 +151,10 @@ def main():
     print(f"train {len(itr)} scenes, val {len(iva)}", flush=True)
     width = tuple(int(w) for w in args.width.split(","))
     model = S.LevelSplitter(width)
+    if args.init and os.path.exists(args.init):
+        # Going on from an earlier run: the new scenes add sounds it has not met, what it learned stays.
+        model.load_state_dict(torch.load(args.init, map_location="cpu"))
+        print(f"going on from {args.init}", flush=True)
     print("weights", sum(p.numel() for p in model.parameters()), flush=True)
     opt = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=2e-3, total_steps=args.steps, pct_start=0.05)
