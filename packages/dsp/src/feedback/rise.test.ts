@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createRiseWatcher, runningMedian } from "./rise";
 
 const SR = 48000;
+// The straight fit alone first calls the bending test ring at 5.3 s; with the bending sign it is 4.3 s.
+const BENT_CALL_BY = 4.8;
 
 function noise(n: number, amp: number, seed = 1): Float32Array {
   let s = seed;
@@ -42,10 +44,25 @@ describe("rise watcher", () => {
     const a = firstAlarm(x);
     expect(a).not.toBeNull();
     expect(Math.abs((a?.frequency ?? 0) - 1000)).toBeLessThan(3);
-    expect(a?.slope ?? 0).toBeGreaterThan(5);
+    // Called as the climb leaves the floor, so the average over the window is under the 6 dB a second climb.
+    expect(a?.slope ?? 0).toBeGreaterThan(3);
     expect(a?.slope ?? 0).toBeLessThan(7);
     // Two seconds to fill the fit, 0.6 s on end, and the 0.68 s spectrum: about 3.3 s after it starts.
     expect(a?.t ?? 0).toBeLessThan(2 + 4.5);
+  });
+
+  it("calls a ring that starts slowly and bends upward, while the fader is still going up", () => {
+    // Past the limit from 2 s, with the loop's gain still rising: the climb starts at nothing and speeds up.
+    const x = scene(12, 1200, (t) => (t < 2 ? -50 : -50 + 1.5 * (t - 2) ** 2));
+    const a = firstAlarm(x);
+    expect(Math.abs((a?.frequency ?? 0) - 1200)).toBeLessThan(3);
+    expect(a?.t ?? Infinity).toBeLessThan(BENT_CALL_BY);
+  });
+
+  it("never calls a swell that rises and then levels off", () => {
+    // A held note that swells 20 dB, fast at first and then easing to its level, as a crescendo does.
+    const x = scene(12, 800, (t) => (t < 2 ? -40 : -40 + 20 * (1 - Math.exp(-(t - 2) / 1.5))));
+    expect(firstAlarm(x)).toBeNull();
   });
 
   it("never calls a steady tone, however tall", () => {

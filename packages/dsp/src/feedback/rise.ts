@@ -15,9 +15,9 @@ import { createSpectrumAnalyser } from "../spectrum";
  * fast and slow fader pushes, and seven sources held at 6, 3 and 1.5 dB under the limit), and checked on 198
  * more in six rooms drawn at random: it caught 70 of 71 rings, a median 0.6 s after the ring became plain,
  * and called one of 126 safe loops (one held 1.5 dB from the limit). The tracker alone, on the same loops:
- * 68 caught, 2.0 s after, 18 false calls (training/feedback early search, Dec 24 2026). Read ten times a second
- * with the coarse median, on all 336 search and held-out loops it caught 131 of 138 rings, a median 0.8 s after
- * they became plain, and called 1 of 252 safe loops.
+ * 68 caught, 2.0 s after, 18 false calls (training/feedback early search, Dec 24 2026). In the app, with the
+ * strict hold, the bending sign and the pace check below, on all 396 loops: 131 of 138 rings caught, a median
+ * 0.7 s after they became plain and 37 before, and 6 of 252 safe loops called (four a steady test tone).
  */
 
 export interface RiseWatcherOptions {
@@ -28,7 +28,7 @@ export interface RiseWatcherOptions {
 
 export interface RiseAlarm {
   frequency: number;
-  /** The line's climb over the fit window, dB per second. */
+  /** The line's average climb over the fit window, dB per second (a bending ring climbs faster at its newest end). */
   slopeDbPerSecond: number;
   /** The line's level in this look's spectrum, dB (power per bin, full scale 0). */
   levelDb: number;
@@ -47,6 +47,31 @@ export const MIN_SLOPE = 0.5;
 export const MIN_FIT = 0.97;
 export const MIN_RISE_DB = 3;
 export const MIN_PROMINENCE_DB = 6;
+/**
+ * The second sign, for a ring that starts slowly. When a fader is still going up, the loop's gain past one
+ * grows as it goes, so the line climbs on an upward bend, not a straight line, and the straight fit misses it
+ * for a second or two. So a line also rings when, over the same FIT_SECONDS, a bending curve fits it almost
+ * perfectly (R squared at least BEND_MIN_FIT), bends upward, climbs at least BEND_MIN_SLOPE dB per second at
+ * its newest end and MIN_RISE_DB across the window, for RUN_SECONDS on end. Chosen on the 198 search loops,
+ * where it called 6 rings sooner and no safe loop; on the 198 held-out loops it called 4 sooner, 2 of them
+ * before they became plain, and no new safe loop. A straight one-second climb was tried as well and called
+ * held notes on every setting, so it is not used.
+ */
+export const BEND_MIN_FIT = 0.98;
+export const BEND_MIN_SLOPE = 2;
+/**
+ * The newer half of the window must climb at least this many times faster than the older half. A ring whose
+ * loop gain is still rising speeds up; a swell that comes in from nothing and eases to its level also bends
+ * upward at the moment it starts, but its newer half climbs no faster than its older half.
+ */
+export const BEND_SPEED_UP = 1.5;
+/**
+ * For the straight sign, the newer half of the window must climb at least this fraction as fast as the older
+ * half. A loop past its limit keeps climbing at its pace; a held note that swells and eases to its level slows
+ * down, and on a 2 s window its climb can still look straight. On the 198 search loops this cost nothing; on the
+ * 198 held-out loops it took away the one safe loop the rule called and called one ring 0.4 s later.
+ */
+export const KEEPS_PACE = 0.6;
 // 13 of every 4th bin, so about 49 bins of 1.5 Hz: the spectrum around a line, wide enough that the line itself does not set it.
 const NEIGHBOURS = 13;
 const DB_PER_NEPER = 10 / Math.LN10;
@@ -153,12 +178,22 @@ export function createRiseWatcher(options: RiseWatcherOptions): RiseWatcher {
   const sy = new Float64Array(bins);
   const syy = new Float64Array(bins);
   const sty = new Float64Array(bins);
+  const sttY = new Float64Array(bins);
+  // Bit 1: the straight line fits; bit 2: the bending curve fits. Each keeps its own run of looks.
   const cand = new Uint8Array(bins);
   const run = new Int32Array(bins);
+  const bendRun = new Int32Array(bins);
   // Window positions are 0 to win - 1, oldest first.
   const st = (win * (win - 1)) / 2;
   const stt = ((win - 1) * win * (2 * win - 1)) / 6;
   const vt = stt - (st * st) / win;
+  // The bending curve on orthogonal pieces about the window's middle m: 1, (k - m) and (k - m)^2 - c, so each
+  // piece's weight is one ratio of sums and the pieces add up to the fit.
+  const m = (win - 1) / 2;
+  let p2p2 = 0;
+  let c2 = 0;
+  for (let k = 0; k < win; k++) c2 += (k - m) ** 2 / win;
+  for (let k = 0; k < win; k++) p2p2 += ((k - m) ** 2 - c2) ** 2;
   let write = 0;
   let filled = 0;
   let since = 0;
@@ -185,12 +220,16 @@ export function createRiseWatcher(options: RiseWatcherOptions): RiseWatcher {
       const base = slot * bins + b;
       if (full) {
         const y0 = history[base] as number;
-        // Every value moves one place older: sum(t*y) loses sum(y) less the oldest, which was at place 0.
-        sty[b] = (sty[b] as number) - ((sy[b] as number) - y0) + (win - 1) * y;
+        const rest = (sy[b] as number) - y0;
+        // Every value moves one place older, from k to k - 1: sum(k*k*y) loses 2 sum(k*y) and gains the sum of
+        // the values that stay, and sum(k*y) loses that sum; the oldest, at place 0, added nothing to either.
+        sttY[b] = (sttY[b] as number) - 2 * (sty[b] as number) + rest + (win - 1) * (win - 1) * y;
+        sty[b] = (sty[b] as number) - rest + (win - 1) * y;
         sy[b] = (sy[b] as number) - y0 + y;
         syy[b] = (syy[b] as number) - y0 * y0 + y * y;
       } else {
         sty[b] = (sty[b] as number) + frames * y;
+        sttY[b] = (sttY[b] as number) + frames * frames * y;
         sy[b] = (sy[b] as number) + y;
         syy[b] = (syy[b] as number) + y * y;
       }
@@ -210,19 +249,26 @@ export function createRiseWatcher(options: RiseWatcherOptions): RiseWatcher {
       }
       const cov = (sty[b] as number) - (st * (sy[b] as number)) / win;
       const slope = cov / vt / dt;
-      if (slope < minSlope) {
+      const vy = (syy[b] as number) - ((sy[b] as number) ** 2) / win;
+      if (vy <= 1e-9 || slope < MIN_RISE_DB / FIT_SECONDS) {
         cand[b] = 0;
         continue;
       }
-      const vy = (syy[b] as number) - ((sy[b] as number) ** 2) / win;
-      cand[b] = vy > 1e-9 && (cov * cov) / (vt * vy) >= MIN_FIT ? 1 : 0;
+      let c = slope >= minSlope && (cov * cov) / (vt * vy) >= MIN_FIT && halfClimbs(b, KEEPS_PACE) ? 1 : 0;
+      // The straight piece's weight is a1 = cov / vt; the bend's is a2, from sum((k - m)^2 y).
+      const a1 = cov / vt;
+      const sum2 = (sttY[b] as number) - 2 * m * (sty[b] as number) + (m * m - c2) * (sy[b] as number);
+      const a2 = sum2 / p2p2;
+      if (a2 > 0 && (a1 + 2 * a2 * m) / dt >= BEND_MIN_SLOPE && (a1 * a1 * vt + a2 * a2 * p2p2) / vy >= BEND_MIN_FIT && halfClimbs(b, BEND_SPEED_UP)) c |= 2;
+      cand[b] = c;
     }
     let best: RiseAlarm | null = null;
     for (let b = 0; b < bins; b++) {
       // The line may drift by one bin from look to look.
-      const on = cand[b] === 1 || (b > 0 && cand[b - 1] === 1) || (b + 1 < bins && cand[b + 1] === 1);
-      run[b] = on ? (run[b] as number) + 1 : 0;
-      if ((run[b] as number) >= needRun && best === null) {
+      const near = (cand[b] as number) | (b > 0 ? (cand[b - 1] as number) : 0) | (b + 1 < bins ? (cand[b + 1] as number) : 0);
+      run[b] = near & 1 ? (run[b] as number) + 1 : 0;
+      bendRun[b] = near & 2 ? (bendRun[b] as number) + 1 : 0;
+      if (((run[b] as number) >= needRun || (bendRun[b] as number) >= needRun) && best === null) {
         const cov = (sty[b] as number) - (st * (sy[b] as number)) / win;
         best = { frequency: (lo + b) * binHz, slopeDbPerSecond: cov / vt / dt, levelDb: level[b] as number };
       }
@@ -230,19 +276,35 @@ export function createRiseWatcher(options: RiseWatcherOptions): RiseWatcher {
     return best;
   }
 
+  /** Whether the newer half of bin b's window climbs, and at least `ratio` times as fast as the older half. */
+  function halfClimbs(b: number, ratio: number): boolean {
+    const half = win >> 1;
+    const mid = (half - 1) / 2;
+    let older = 0;
+    let newer = 0;
+    // Place k counts from the oldest, which sits at the slot about to be written.
+    for (let k = 0; k < half; k++) {
+      older += (k - mid) * (history[((slot + k) % win) * bins + b] as number);
+      newer += (k - mid) * (history[((slot + win - half + k) % win) * bins + b] as number);
+    }
+    return newer > 0 && newer >= ratio * Math.max(0, older);
+  }
+
   function refit(): void {
     for (let b = 0; b < bins; b++) {
-      let a = 0, aa = 0, ta = 0;
+      let a = 0, aa = 0, ta = 0, tta = 0;
       for (let k = 0; k < win; k++) {
         // Place k counts from the oldest, which sits at the slot about to be written.
         const y = history[((slot + k) % win) * bins + b] as number;
         a += y;
         aa += y * y;
         ta += k * y;
+        tta += k * k * y;
       }
       sy[b] = a;
       syy[b] = aa;
       sty[b] = ta;
+      sttY[b] = tta;
     }
   }
 
@@ -279,7 +341,9 @@ export function createRiseWatcher(options: RiseWatcherOptions): RiseWatcher {
       sy.fill(0);
       syy.fill(0);
       sty.fill(0);
+      sttY.fill(0);
       run.fill(0);
+      bendRun.fill(0);
       write = filled = since = frames = slot = 0;
     },
   };
