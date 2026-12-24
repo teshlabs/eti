@@ -23,7 +23,9 @@ jobs:
       - run: pip install numpy scipy soundfile onnxruntime
       - name: The splitter
         run: |
-          git fetch -q --depth 1 origin splitter-results
+          from=$(grep -s '^FROM=' .github/splitter-real.env | cut -d= -f2); from=${from:-splitter-results}
+          echo "splitter from $from"
+          git fetch -q --depth 1 origin "$from"
           git show FETCH_HEAD:splitter.onnx > ~/splitter.onnx
           ls -la ~/splitter.onnx
       - name: Fetch MUSDB18 previews and ChurchIR
