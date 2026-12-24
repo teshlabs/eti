@@ -89,9 +89,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install numpy scipy soundfile pyyaml
-      - run: sudo mkdir -p /mnt/slakh && sudo chown -R "$USER" /mnt/slakh
-      - name: Stream Slakh2100 and keep a minute of each of the first songs of each split
-        run: python3 training/scripts/fetch_slakh.py /mnt/slakh --train 400 --validation 60 --test 60 --minutes 270
+      - run: sudo mkdir -p /mnt/slakh /mnt/slakh-work && sudo chown -R "$USER" /mnt/slakh /mnt/slakh-work
+      - name: Stream Slakh2100 and keep a minute of each of some songs of each split
+        run: |
+          python3 training/scripts/fetch_slakh.py /mnt/slakh --work /mnt/slakh-work --train 400 --validation 60 --test 60 --minutes 270
+          python3 -c "import json,sys; k=json.load(open('/mnt/slakh/slakh.json'))['kept']; print(k); sys.exit(0 if k['train'] >= 100 and k['test'] >= 20 else 1)"
       - uses: actions/upload-artifact@v4
         with:
           name: slakh
