@@ -49,6 +49,7 @@ export const MIN_RISE_DB = 3;
 export const MIN_PROMINENCE_DB = 6;
 // 13 of every 4th bin, so about 49 bins of 1.5 Hz: the spectrum around a line, wide enough that the line itself does not set it.
 const NEIGHBOURS = 13;
+const DB_PER_NEPER = 10 / Math.LN10;
 
 // The median around each line is read at every STEP-th bin and joined by straight lines: the spectrum's floor
 // changes slowly with pitch, and this keeps the look cheap on a phone.
@@ -168,7 +169,8 @@ export function createRiseWatcher(options: RiseWatcherOptions): RiseWatcher {
     frame.set(ring.subarray(write), 0);
     frame.set(ring.subarray(0, write), fftSize - write);
     const power = spectrum.analyse(frame);
-    for (let b = 0; b < bins; b++) level[b] = 10 * Math.log10((power[lo + b] as number) + 1e-30);
+    // 10 log10 as one multiply on the natural log.
+    for (let b = 0; b < bins; b++) level[b] = DB_PER_NEPER * Math.log((power[lo + b] as number) + 1e-30);
     for (let k = 0; k < coarse.length; k++) coarse[k] = level[k * STEP] as number;
     runningMedian(coarse, NEIGHBOURS, coarseAround, sorted);
     for (let b = 0; b < bins; b++) {
@@ -199,12 +201,21 @@ export function createRiseWatcher(options: RiseWatcherOptions): RiseWatcher {
     if (frames < win) return null;
     // Rounding builds up in the running sums over hours; start them again from the history now and then.
     if (frames % 4000 === 0) refit();
+    const minSlope = Math.max(MIN_SLOPE, MIN_RISE_DB / FIT_SECONDS);
     for (let b = 0; b < bins; b++) {
+      // Most bins do not stand out at all; the fit is only worked out for those that do.
+      if ((level[b] as number) - (around[b] as number) < MIN_PROMINENCE_DB) {
+        cand[b] = 0;
+        continue;
+      }
       const cov = (sty[b] as number) - (st * (sy[b] as number)) / win;
-      const vy = (syy[b] as number) - ((sy[b] as number) ** 2) / win;
       const slope = cov / vt / dt;
-      const fit = vy > 1e-9 ? (cov * cov) / (vt * vy) : 0;
-      cand[b] = (level[b] as number) - (around[b] as number) >= MIN_PROMINENCE_DB && slope >= MIN_SLOPE && fit >= MIN_FIT && slope * FIT_SECONDS >= MIN_RISE_DB ? 1 : 0;
+      if (slope < minSlope) {
+        cand[b] = 0;
+        continue;
+      }
+      const vy = (syy[b] as number) - ((sy[b] as number) ** 2) / win;
+      cand[b] = vy > 1e-9 && (cov * cov) / (vt * vy) >= MIN_FIT ? 1 : 0;
     }
     let best: RiseAlarm | null = null;
     for (let b = 0; b < bins; b++) {
