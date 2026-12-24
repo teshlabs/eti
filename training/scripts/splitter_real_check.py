@@ -98,10 +98,15 @@ def main(argv=None):
             # MUSDB's "other" is everything that is not singer, drums or bass: the splitter's keys, guitar and other together.
             read["other"] = float(10 * np.log10(sum(10 ** (read[p] / 10) for p in ("keys", "guitar", "other"))))
             true = {k: db(v / peak * 0.5) for k, v in h.items()}
-            rows.append({"song": name, "without": out, "read": {k: read[k] for k in ("voice", "drums", "bass", "other")}, "true": true})
+            # The seventh output is the rest of the room (crowd, noise): there is none here, so whatever it takes is
+            # sound the splitter failed to give to a part. Kept to see where a missing part went.
+            read_rest = float(levels[len(PARTS)])
+            rows.append({"song": name, "without": out, "read": {k: read[k] for k in ("voice", "drums", "bass", "other")}, "read_rest": read_rest, "read_parts": dict(zip(PARTS, levels[: len(PARTS)].tolist())), "true": true})
         print(f"{j + 1} of {len(names)}", flush=True)
 
     report = {"songs": len(names), "readings": len(rows)}
+    full_rows = [r for r in rows if r["without"] is None]
+    report["rest_reads_db_over_loudest_part"] = round(float(np.median([r["read_rest"] - max(r["read"].values()) for r in full_rows])), 1) if full_rows else None
     full = [r for r in rows if r["without"] is None]
     for part in ("voice", "drums", "bass", "other"):
         errs = []
