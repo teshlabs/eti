@@ -1,0 +1,3983 @@
+{
+ "width": [
+  16,
+  32,
+  64,
+  128
+ ],
+ "weights": 1088160,
+ "steps_run": 47708,
+ "history": [
+  {
+   "step": 40000,
+   "val": 0.5359878458373893,
+   "val_report": {
+    "band": {
+     "voice": {
+      "n": 394,
+      "corr": 0.7476005163223408,
+      "median_error_db": 3.2554060036322348,
+      "calls_needed": 288,
+      "calls_right": 0.9166666666666666,
+      "down_right": 0.864516129032258,
+      "up_right": 0.9774436090225563,
+      "false_calls": 0.46808510638297873
+     },
+     "keys": {
+      "n": 631,
+      "corr": 0.7493895507150059,
+      "median_error_db": 10.72010384005511,
+      "calls_needed": 553,
+      "calls_right": 0.8842676311030742,
+      "down_right": 0.9754385964912281,
+      "up_right": 0.7873134328358209,
+      "false_calls": 0.5806451612903226
+     },
+     "guitar": {
+      "n": 263,
+      "corr": 0.3519812946785004,
+      "median_error_db": 3.3683562509843767,
+      "calls_needed": 185,
+      "calls_right": 0.7621621621621621,
+      "down_right": 0.8850574712643678,
+      "up_right": 0.6530612244897959,
+      "false_calls": 0.525
+     },
+     "drums": {
+      "n": 295,
+      "corr": 0.8392809375735941,
+      "median_error_db": 2.080004502090034,
+      "calls_needed": 226,
+      "calls_right": 0.9557522123893806,
+      "down_right": 0.9292929292929293,
+      "up_right": 0.9763779527559056,
+      "false_calls": 0.2647058823529412
+     },
+     "bass": {
+      "n": 361,
+      "corr": 0.6273870921215855,
+      "median_error_db": 3.209442498347258,
+      "calls_needed": 264,
+      "calls_right": 0.8636363636363636,
+      "down_right": 0.8513513513513513,
+      "up_right": 0.8793103448275862,
+      "false_calls": 0.4782608695652174
+     },
+     "other": {
+      "n": 136,
+      "corr": -0.578758286029773,
+      "median_error_db": 13.876278440322949,
+      "calls_needed": 112,
+      "calls_right": 0.45535714285714285,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 386,
+      "corr": 0.6842189015858317,
+      "median_error_db": 4.703168329321311,
+      "calls_needed": 335,
+      "calls_right": 0.8686567164179104,
+      "down_right": 0.8529411764705882,
+      "up_right": 0.8704318936877077,
+      "false_calls": 0.5185185185185185
+     },
+     "guitar": {
+      "n": 208,
+      "corr": 0.627908092631051,
+      "median_error_db": 4.428507249295853,
+      "calls_needed": 144,
+      "calls_right": 0.7986111111111112,
+      "down_right": 0.8461538461538461,
+      "up_right": 0.780952380952381,
+      "false_calls": 0.5666666666666667
+     },
+     "drums": {
+      "n": 230,
+      "corr": 0.7427661983503138,
+      "median_error_db": 3.722574810910981,
+      "calls_needed": 186,
+      "calls_right": 0.9086021505376344,
+      "down_right": 0.8974358974358975,
+      "up_right": 0.9115646258503401,
+      "false_calls": 0.6521739130434783
+     },
+     "bass": {
+      "n": 239,
+      "corr": 0.6339445081947344,
+      "median_error_db": 4.774303183097821,
+      "calls_needed": 186,
+      "calls_right": 0.8440860215053764,
+      "down_right": 0.7567567567567568,
+      "up_right": 0.8657718120805369,
+      "false_calls": 0.6551724137931034
+     },
+     "other": {
+      "n": 57,
+      "corr": 0.560419054987328,
+      "median_error_db": 4.793132448246972,
+      "calls_needed": 57,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   }
+  },
+  {
+   "step": 42000,
+   "val": 0.5365305887693728,
+   "val_report": {
+    "band": {
+     "voice": {
+      "n": 394,
+      "corr": 0.7902970228005509,
+      "median_error_db": 3.2633848369982665,
+      "calls_needed": 288,
+      "calls_right": 0.9166666666666666,
+      "down_right": 0.8709677419354839,
+      "up_right": 0.9699248120300752,
+      "false_calls": 0.44680851063829785
+     },
+     "keys": {
+      "n": 631,
+      "corr": 0.7461816355386311,
+      "median_error_db": 11.131147613039253,
+      "calls_needed": 553,
+      "calls_right": 0.8698010849909584,
+      "down_right": 0.9754385964912281,
+      "up_right": 0.7574626865671642,
+      "false_calls": 0.5806451612903226
+     },
+     "guitar": {
+      "n": 263,
+      "corr": 0.32396214328705847,
+      "median_error_db": 3.772310831334913,
+      "calls_needed": 185,
+      "calls_right": 0.8054054054054054,
+      "down_right": 0.8275862068965517,
+      "up_right": 0.7857142857142857,
+      "false_calls": 0.375
+     },
+     "drums": {
+      "n": 295,
+      "corr": 0.8434263351085957,
+      "median_error_db": 2.2221570361242513,
+      "calls_needed": 226,
+      "calls_right": 0.9557522123893806,
+      "down_right": 0.9393939393939394,
+      "up_right": 0.968503937007874,
+      "false_calls": 0.20588235294117646
+     },
+     "bass": {
+      "n": 361,
+      "corr": 0.6254324579831334,
+      "median_error_db": 3.1793960324748625,
+      "calls_needed": 264,
+      "calls_right": 0.8674242424242424,
+      "down_right": 0.8648648648648649,
+      "up_right": 0.8706896551724138,
+      "false_calls": 0.5652173913043478
+     },
+     "other": {
+      "n": 136,
+      "corr": -0.5646083968012217,
+      "median_error_db": 12.770056655105513,
+      "calls_needed": 112,
+      "calls_right": 0.45535714285714285,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 386,
+      "corr": 0.6855117267653399,
+      "median_error_db": 4.815635473498414,
+      "calls_needed": 335,
+      "calls_right": 0.8686567164179104,
+      "down_right": 0.8529411764705882,
+      "up_right": 0.8704318936877077,
+      "false_calls": 0.5925925925925926
+     },
+     "guitar": {
+      "n": 208,
+      "corr": 0.6297624485584693,
+      "median_error_db": 4.450234270236837,
+      "calls_needed": 144,
+      "calls_right": 0.8263888888888888,
+      "down_right": 0.717948717948718,
+      "up_right": 0.8666666666666667,
+      "false_calls": 0.7
+     },
+     "drums": {
+      "n": 230,
+      "corr": 0.7416878687976656,
+      "median_error_db": 3.5886593300866068,
+      "calls_needed": 186,
+      "calls_right": 0.9086021505376344,
+      "down_right": 0.9230769230769231,
+      "up_right": 0.9047619047619048,
+      "false_calls": 0.5217391304347826
+     },
+     "bass": {
+      "n": 239,
+      "corr": 0.6209853000605455,
+      "median_error_db": 4.823939735737795,
+      "calls_needed": 186,
+      "calls_right": 0.8494623655913979,
+      "down_right": 0.8108108108108109,
+      "up_right": 0.8590604026845637,
+      "false_calls": 0.5862068965517241
+     },
+     "other": {
+      "n": 57,
+      "corr": 0.5461265293608035,
+      "median_error_db": 5.225882593042783,
+      "calls_needed": 57,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   }
+  },
+  {
+   "step": 44000,
+   "val": 0.5355156741911811,
+   "val_report": {
+    "band": {
+     "voice": {
+      "n": 394,
+      "corr": 0.7864208750255948,
+      "median_error_db": 3.0917549053785027,
+      "calls_needed": 288,
+      "calls_right": 0.9097222222222222,
+      "down_right": 0.8838709677419355,
+      "up_right": 0.9398496240601504,
+      "false_calls": 0.44680851063829785
+     },
+     "keys": {
+      "n": 631,
+      "corr": 0.754609723856353,
+      "median_error_db": 10.88994969336192,
+      "calls_needed": 553,
+      "calls_right": 0.8752260397830018,
+      "down_right": 0.9649122807017544,
+      "up_right": 0.7798507462686567,
+      "false_calls": 0.5483870967741935
+     },
+     "guitar": {
+      "n": 263,
+      "corr": 0.3342222826680301,
+      "median_error_db": 3.6286957524492607,
+      "calls_needed": 185,
+      "calls_right": 0.7567567567567568,
+      "down_right": 0.8620689655172413,
+      "up_right": 0.6632653061224489,
+      "false_calls": 0.525
+     },
+     "drums": {
+      "n": 295,
+      "corr": 0.8216632613565182,
+      "median_error_db": 2.2983893653922465,
+      "calls_needed": 226,
+      "calls_right": 0.9601769911504425,
+      "down_right": 0.9494949494949495,
+      "up_right": 0.968503937007874,
+      "false_calls": 0.20588235294117646
+     },
+     "bass": {
+      "n": 361,
+      "corr": 0.682951295328952,
+      "median_error_db": 3.4423969927448184,
+      "calls_needed": 264,
+      "calls_right": 0.8522727272727273,
+      "down_right": 0.8040540540540541,
+      "up_right": 0.9137931034482759,
+      "false_calls": 0.5869565217391305
+     },
+     "other": {
+      "n": 136,
+      "corr": -0.5856932417143769,
+      "median_error_db": 13.611589759760744,
+      "calls_needed": 112,
+      "calls_right": 0.45535714285714285,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 386,
+      "corr": 0.7121091915171766,
+      "median_error_db": 4.501438807032848,
+      "calls_needed": 335,
+      "calls_right": 0.9074626865671642,
+      "down_right": 0.8235294117647058,
+      "up_right": 0.9169435215946844,
+      "false_calls": 0.5555555555555556
+     },
+     "guitar": {
+      "n": 208,
+      "corr": 0.623786484729578,
+      "median_error_db": 4.325046729166633,
+      "calls_needed": 144,
+      "calls_right": 0.8541666666666666,
+      "down_right": 0.7435897435897436,
+      "up_right": 0.8952380952380953,
+      "false_calls": 0.7333333333333333
+     },
+     "drums": {
+      "n": 230,
+      "corr": 0.8018672757145888,
+      "median_error_db": 3.129267061924441,
+      "calls_needed": 186,
+      "calls_right": 0.9354838709677419,
+      "down_right": 0.8974358974358975,
+      "up_right": 0.9455782312925171,
+      "false_calls": 0.6086956521739131
+     },
+     "bass": {
+      "n": 239,
+      "corr": 0.6557599119548874,
+      "median_error_db": 4.366140799181245,
+      "calls_needed": 186,
+      "calls_right": 0.8655913978494624,
+      "down_right": 0.6756756756756757,
+      "up_right": 0.912751677852349,
+      "false_calls": 0.6896551724137931
+     },
+     "other": {
+      "n": 57,
+      "corr": 0.553363499489491,
+      "median_error_db": 4.377514511386892,
+      "calls_needed": 57,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   }
+  },
+  {
+   "step": 46000,
+   "val": 0.5353650948190687,
+   "val_report": {
+    "band": {
+     "voice": {
+      "n": 394,
+      "corr": 0.7995346168738224,
+      "median_error_db": 2.990222652689706,
+      "calls_needed": 288,
+      "calls_right": 0.9166666666666666,
+      "down_right": 0.8838709677419355,
+      "up_right": 0.9548872180451128,
+      "false_calls": 0.40425531914893614
+     },
+     "keys": {
+      "n": 631,
+      "corr": 0.757872178345205,
+      "median_error_db": 10.418495951251337,
+      "calls_needed": 553,
+      "calls_right": 0.8734177215189873,
+      "down_right": 0.9754385964912281,
+      "up_right": 0.7649253731343284,
+      "false_calls": 0.5806451612903226
+     },
+     "guitar": {
+      "n": 263,
+      "corr": 0.42595545550291775,
+      "median_error_db": 3.6581964167179706,
+      "calls_needed": 185,
+      "calls_right": 0.7621621621621621,
+      "down_right": 0.8505747126436781,
+      "up_right": 0.6836734693877551,
+      "false_calls": 0.525
+     },
+     "drums": {
+      "n": 295,
+      "corr": 0.8162916748769652,
+      "median_error_db": 2.396562473538637,
+      "calls_needed": 226,
+      "calls_right": 0.9557522123893806,
+      "down_right": 0.9494949494949495,
+      "up_right": 0.9606299212598425,
+      "false_calls": 0.20588235294117646
+     },
+     "bass": {
+      "n": 361,
+      "corr": 0.6771899432960767,
+      "median_error_db": 3.480429947090542,
+      "calls_needed": 264,
+      "calls_right": 0.8371212121212122,
+      "down_right": 0.7635135135135135,
+      "up_right": 0.9310344827586207,
+      "false_calls": 0.6086956521739131
+     },
+     "other": {
+      "n": 136,
+      "corr": -0.5565797374269013,
+      "median_error_db": 12.188962445348729,
+      "calls_needed": 112,
+      "calls_right": 0.45535714285714285,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 386,
+      "corr": 0.7191609706700023,
+      "median_error_db": 4.190238098119536,
+      "calls_needed": 335,
+      "calls_right": 0.9044776119402985,
+      "down_right": 0.8235294117647058,
+      "up_right": 0.9136212624584718,
+      "false_calls": 0.48148148148148145
+     },
+     "guitar": {
+      "n": 208,
+      "corr": 0.6494301295361374,
+      "median_error_db": 4.370708695823909,
+      "calls_needed": 144,
+      "calls_right": 0.8611111111111112,
+      "down_right": 0.7692307692307693,
+      "up_right": 0.8952380952380953,
+      "false_calls": 0.6666666666666666
+     },
+     "drums": {
+      "n": 230,
+      "corr": 0.7688610980236715,
+      "median_error_db": 3.1909807149804337,
+      "calls_needed": 186,
+      "calls_right": 0.9247311827956989,
+      "down_right": 0.8974358974358975,
+      "up_right": 0.9319727891156463,
+      "false_calls": 0.5217391304347826
+     },
+     "bass": {
+      "n": 239,
+      "corr": 0.654501707550942,
+      "median_error_db": 4.507992581896765,
+      "calls_needed": 186,
+      "calls_right": 0.8602150537634409,
+      "down_right": 0.6216216216216216,
+      "up_right": 0.9194630872483222,
+      "false_calls": 0.7586206896551724
+     },
+     "other": {
+      "n": 57,
+      "corr": 0.587599456517301,
+      "median_error_db": 4.435690391743023,
+      "calls_needed": 57,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   }
+  },
+  {
+   "step": 47708,
+   "val": 0.5361698950930005,
+   "val_report": {
+    "band": {
+     "voice": {
+      "n": 394,
+      "corr": 0.8195744436458768,
+      "median_error_db": 2.9664836505510017,
+      "calls_needed": 288,
+      "calls_right": 0.9201388888888888,
+      "down_right": 0.8838709677419355,
+      "up_right": 0.9624060150375939,
+      "false_calls": 0.3829787234042553
+     },
+     "keys": {
+      "n": 631,
+      "corr": 0.7546081485860515,
+      "median_error_db": 11.040329752520869,
+      "calls_needed": 553,
+      "calls_right": 0.8842676311030742,
+      "down_right": 0.9719298245614035,
+      "up_right": 0.7910447761194029,
+      "false_calls": 0.6129032258064516
+     },
+     "guitar": {
+      "n": 263,
+      "corr": 0.4052705667834709,
+      "median_error_db": 3.580384020370751,
+      "calls_needed": 185,
+      "calls_right": 0.7891891891891892,
+      "down_right": 0.8160919540229885,
+      "up_right": 0.7653061224489796,
+      "false_calls": 0.5
+     },
+     "drums": {
+      "n": 295,
+      "corr": 0.8213250133959838,
+      "median_error_db": 2.2957884964472655,
+      "calls_needed": 226,
+      "calls_right": 0.9513274336283186,
+      "down_right": 0.9494949494949495,
+      "up_right": 0.952755905511811,
+      "false_calls": 0.2647058823529412
+     },
+     "bass": {
+      "n": 361,
+      "corr": 0.6770129072734192,
+      "median_error_db": 3.3684826310427596,
+      "calls_needed": 264,
+      "calls_right": 0.8484848484848485,
+      "down_right": 0.7837837837837838,
+      "up_right": 0.9310344827586207,
+      "false_calls": 0.6739130434782609
+     },
+     "other": {
+      "n": 136,
+      "corr": -0.5569701349332741,
+      "median_error_db": 12.478629530886472,
+      "calls_needed": 112,
+      "calls_right": 0.45535714285714285,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 386,
+      "corr": 0.7271500439737426,
+      "median_error_db": 4.094258488461282,
+      "calls_needed": 335,
+      "calls_right": 0.9044776119402985,
+      "down_right": 0.7941176470588235,
+      "up_right": 0.9169435215946844,
+      "false_calls": 0.5925925925925926
+     },
+     "guitar": {
+      "n": 208,
+      "corr": 0.6382619621890945,
+      "median_error_db": 3.7812157905001413,
+      "calls_needed": 144,
+      "calls_right": 0.875,
+      "down_right": 0.7692307692307693,
+      "up_right": 0.9142857142857143,
+      "false_calls": 0.7666666666666667
+     },
+     "drums": {
+      "n": 230,
+      "corr": 0.7733176263382535,
+      "median_error_db": 3.3524623519710843,
+      "calls_needed": 186,
+      "calls_right": 0.9139784946236559,
+      "down_right": 0.8717948717948718,
+      "up_right": 0.9251700680272109,
+      "false_calls": 0.4782608695652174
+     },
+     "bass": {
+      "n": 239,
+      "corr": 0.6532039084801056,
+      "median_error_db": 4.051235710130335,
+      "calls_needed": 186,
+      "calls_right": 0.8387096774193549,
+      "down_right": 0.5675675675675675,
+      "up_right": 0.9060402684563759,
+      "false_calls": 0.7241379310344828
+     },
+     "other": {
+      "n": 57,
+      "corr": 0.5470856039305405,
+      "median_error_db": 5.142238721847207,
+      "calls_needed": 57,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   }
+  }
+ ],
+ "moments": {
+  "worship": {
+   "n": 534,
+   "right": 0.9232209737827716,
+   "most_confused_with": "solo-keys"
+  },
+  "praise": {
+   "n": 492,
+   "right": 0.9979674796747967,
+   "most_confused_with": "worship"
+  },
+  "choir": {
+   "n": 144,
+   "right": 0.7916666666666666,
+   "most_confused_with": "worship"
+  },
+  "speaking": {
+   "n": 122,
+   "right": 0.9918032786885246,
+   "most_confused_with": "worship"
+  },
+  "solo-keys": {
+   "n": 148,
+   "right": 0.6824324324324325,
+   "most_confused_with": "worship"
+  },
+  "called_praise_when_calm": 0.001466275659824047
+ },
+ "voices": {
+  "none": {
+   "n": 570,
+   "right": 0.8052631578947368,
+   "most_confused_with": "few"
+  },
+  "one": {
+   "n": 290,
+   "right": 0.4689655172413793,
+   "most_confused_with": "few"
+  },
+  "few": {
+   "n": 400,
+   "right": 0.8725,
+   "most_confused_with": "none"
+  },
+  "many": {
+   "n": 180,
+   "right": 0.8055555555555556,
+   "most_confused_with": "none"
+  },
+  "called_praise_when_calm": null
+ },
+ "targets": {
+  "band": {
+   "voice": -0.6281957711332637,
+   "keys": -1.6379891849972061,
+   "guitar": -11.042601192186051,
+   "drums": 0.15173981186588037,
+   "bass": -8.201675305342498,
+   "other": -7.631500269995755
+  },
+  "voice": {
+   "keys": 2.3789728807236408,
+   "guitar": -3.636825088575529,
+   "drums": 4.865197442777692,
+   "bass": 0.42734298622706746,
+   "other": 110.36771774976302
+  }
+ },
+ "test": {
+  "band": {
+   "voice": {
+    "n": 865,
+    "corr": 0.7209792543648689,
+    "median_error_db": 3.338646542214562,
+    "calls_needed": 675,
+    "calls_right": 0.9096296296296297,
+    "down_right": 0.9102564102564102,
+    "up_right": 0.9090909090909091,
+    "false_calls": 0.40963855421686746
+   },
+   "keys": {
+    "n": 1413,
+    "corr": 0.7720570039581989,
+    "median_error_db": 10.896978408450842,
+    "calls_needed": 1234,
+    "calls_right": 0.9124797406807131,
+    "down_right": 0.989409984871407,
+    "up_right": 0.8237347294938918,
+    "false_calls": 0.5208333333333334
+   },
+   "guitar": {
+    "n": 594,
+    "corr": 0.17520969572456857,
+    "median_error_db": 4.537142038012934,
+    "calls_needed": 404,
+    "calls_right": 0.7277227722772277,
+    "down_right": 0.6376811594202898,
+    "up_right": 0.8223350253807107,
+    "false_calls": 0.48936170212765956
+   },
+   "drums": {
+    "n": 646,
+    "corr": 0.7415619454066591,
+    "median_error_db": 2.6836739849614517,
+    "calls_needed": 448,
+    "calls_right": 0.9464285714285714,
+    "down_right": 0.8952879581151832,
+    "up_right": 0.9844357976653697,
+    "false_calls": 0.31683168316831684
+   },
+   "bass": {
+    "n": 789,
+    "corr": 0.7494516071315851,
+    "median_error_db": 2.9167047237241803,
+    "calls_needed": 591,
+    "calls_right": 0.8950930626057529,
+    "down_right": 0.9369369369369369,
+    "up_right": 0.8410852713178295,
+    "false_calls": 0.4215686274509804
+   },
+   "other": {
+    "n": 354,
+    "corr": -0.4529154672327126,
+    "median_error_db": 12.628846559291315,
+    "calls_needed": 276,
+    "calls_right": 0.5181159420289855,
+    "down_right": 0.0,
+    "up_right": 1.0,
+    "false_calls": 1.0
+   }
+  },
+  "voice": {
+   "keys": {
+    "n": 840,
+    "corr": 0.6484479370505889,
+    "median_error_db": 3.995493500806928,
+    "calls_needed": 701,
+    "calls_right": 0.891583452211127,
+    "down_right": 0.8316831683168316,
+    "up_right": 0.9016666666666666,
+    "false_calls": 0.6027397260273972
+   },
+   "guitar": {
+    "n": 449,
+    "corr": 0.45942271194526846,
+    "median_error_db": 5.924213191430674,
+    "calls_needed": 331,
+    "calls_right": 0.7854984894259819,
+    "down_right": 0.5982142857142857,
+    "up_right": 0.8812785388127854,
+    "false_calls": 0.7368421052631579
+   },
+   "drums": {
+    "n": 489,
+    "corr": 0.6871126501929783,
+    "median_error_db": 3.9580177801928613,
+    "calls_needed": 382,
+    "calls_right": 0.837696335078534,
+    "down_right": 0.6106194690265486,
+    "up_right": 0.9330855018587361,
+    "false_calls": 0.6333333333333333
+   },
+   "bass": {
+    "n": 535,
+    "corr": 0.656175670209965,
+    "median_error_db": 4.184591120968292,
+    "calls_needed": 408,
+    "calls_right": 0.8455882352941176,
+    "down_right": 0.6909090909090909,
+    "up_right": 0.9026845637583892,
+    "false_calls": 0.46938775510204084
+   },
+   "other": {
+    "n": 174,
+    "corr": 0.15741931482579916,
+    "median_error_db": 6.492226205342277,
+    "calls_needed": 174,
+    "calls_right": 1.0,
+    "down_right": null,
+    "up_right": 1.0,
+    "false_calls": null
+   }
+  }
+ },
+ "test_by": {
+  "hall": {
+   "auditorium": {
+    "band": {
+     "voice": {
+      "n": 108,
+      "corr": 0.7319754396691414,
+      "median_error_db": 2.6241891951466005,
+      "calls_needed": 87,
+      "calls_right": 0.9310344827586207,
+      "down_right": 0.9512195121951219,
+      "up_right": 0.9130434782608695,
+      "false_calls": 0.25
+     },
+     "keys": {
+      "n": 167,
+      "corr": 0.8118089011948724,
+      "median_error_db": 10.731475979480113,
+      "calls_needed": 147,
+      "calls_right": 0.9455782312925171,
+      "down_right": 1.0,
+      "up_right": 0.8805970149253731,
+      "false_calls": 0.5454545454545454
+     },
+     "guitar": {
+      "n": 67,
+      "corr": 0.1743996240596007,
+      "median_error_db": 4.27643205686617,
+      "calls_needed": 46,
+      "calls_right": 0.8043478260869565,
+      "down_right": 0.7368421052631579,
+      "up_right": 0.8518518518518519,
+      "false_calls": 0.5714285714285714
+     },
+     "drums": {
+      "n": 73,
+      "corr": 0.760670911575133,
+      "median_error_db": 3.1553556285724156,
+      "calls_needed": 50,
+      "calls_right": 0.94,
+      "down_right": 0.9,
+      "up_right": 0.9666666666666667,
+      "false_calls": 0.125
+     },
+     "bass": {
+      "n": 94,
+      "corr": 0.7167835081450453,
+      "median_error_db": 2.772543795197656,
+      "calls_needed": 70,
+      "calls_right": 0.8428571428571429,
+      "down_right": 0.9318181818181818,
+      "up_right": 0.6923076923076923,
+      "false_calls": 0.38461538461538464
+     },
+     "other": {
+      "n": 36,
+      "corr": -0.4995916542017437,
+      "median_error_db": 14.519673726413664,
+      "calls_needed": 29,
+      "calls_right": 0.4827586206896552,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 107,
+      "corr": 0.6730899595543322,
+      "median_error_db": 3.3390851711838465,
+      "calls_needed": 90,
+      "calls_right": 0.9111111111111111,
+      "down_right": 0.8333333333333334,
+      "up_right": 0.9230769230769231,
+      "false_calls": 0.6
+     },
+     "guitar": {
+      "n": 58,
+      "corr": 0.5506381240954479,
+      "median_error_db": 5.487093905342883,
+      "calls_needed": 41,
+      "calls_right": 0.8292682926829268,
+      "down_right": 0.5384615384615384,
+      "up_right": 0.9642857142857143,
+      "false_calls": 0.8181818181818182
+     },
+     "drums": {
+      "n": 60,
+      "corr": 0.7322720445018517,
+      "median_error_db": 2.8669800362449394,
+      "calls_needed": 49,
+      "calls_right": 0.7959183673469388,
+      "down_right": 0.631578947368421,
+      "up_right": 0.9,
+      "false_calls": 1.0
+     },
+     "bass": {
+      "n": 70,
+      "corr": 0.6790028181972746,
+      "median_error_db": 2.948074928516661,
+      "calls_needed": 52,
+      "calls_right": 0.8269230769230769,
+      "down_right": 0.7894736842105263,
+      "up_right": 0.8484848484848485,
+      "false_calls": 0.5714285714285714
+     },
+     "other": {
+      "n": 16,
+      "corr": 0.44590899643762444,
+      "median_error_db": 7.773503069830586,
+      "calls_needed": 16,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "cathedral": {
+    "band": {
+     "voice": {
+      "n": 32,
+      "corr": 0.48195763260812713,
+      "median_error_db": 5.119982638245435,
+      "calls_needed": 26,
+      "calls_right": 0.8461538461538461,
+      "down_right": 1.0,
+      "up_right": 0.75,
+      "false_calls": 1.0
+     },
+     "keys": {
+      "n": 47,
+      "corr": 0.6154164195091391,
+      "median_error_db": 24.54066550085183,
+      "calls_needed": 39,
+      "calls_right": 0.9230769230769231,
+      "down_right": 1.0,
+      "up_right": 0.8235294117647058,
+      "false_calls": 0.75
+     },
+     "guitar": {
+      "n": 17,
+      "corr": 0.11405317199683497,
+      "median_error_db": 4.747037385958578,
+      "calls_needed": 15,
+      "calls_right": 0.8,
+      "down_right": 0.8333333333333334,
+      "up_right": 0.7777777777777778,
+      "false_calls": 0.0
+     },
+     "drums": {
+      "n": 20,
+      "corr": 0.38142828911161647,
+      "median_error_db": 3.0331912600921527,
+      "calls_needed": 14,
+      "calls_right": 0.8571428571428571,
+      "down_right": 0.75,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     },
+     "bass": {
+      "n": 22,
+      "corr": 0.8246519429888435,
+      "median_error_db": 4.0804707283404404,
+      "calls_needed": 17,
+      "calls_right": 0.8823529411764706,
+      "down_right": 1.0,
+      "up_right": 0.75,
+      "false_calls": 0.3333333333333333
+     },
+     "other": {
+      "n": 16,
+      "corr": -0.6593845666769752,
+      "median_error_db": 13.265418693760644,
+      "calls_needed": 14,
+      "calls_right": 0.42857142857142855,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 31,
+      "corr": 0.5873266513421119,
+      "median_error_db": 5.9746136053302905,
+      "calls_needed": 28,
+      "calls_right": 0.8571428571428571,
+      "down_right": 0.8,
+      "up_right": 0.8695652173913043,
+      "false_calls": 0.5
+     },
+     "guitar": {
+      "n": 14,
+      "corr": 0.21954885763335905,
+      "median_error_db": 4.216865302536885,
+      "calls_needed": 8,
+      "calls_right": 0.875,
+      "down_right": 0.6666666666666666,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     },
+     "drums": {
+      "n": 16,
+      "corr": 0.5070834830562,
+      "median_error_db": 5.72906788844702,
+      "calls_needed": 11,
+      "calls_right": 0.5454545454545454,
+      "down_right": 0.0,
+      "up_right": 0.8571428571428571,
+      "false_calls": 0.0
+     },
+     "bass": {
+      "n": 17,
+      "corr": 0.3104397457333471,
+      "median_error_db": 4.844367272349793,
+      "calls_needed": 13,
+      "calls_right": 0.6153846153846154,
+      "down_right": 0.0,
+      "up_right": 0.8888888888888888,
+      "false_calls": 0.0
+     },
+     "other": {
+      "n": 10,
+      "corr": -0.5196285517892894,
+      "median_error_db": 8.092246028861975,
+      "calls_needed": 10,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "classroom or small hall": {
+    "band": {
+     "voice": {
+      "n": 90,
+      "corr": 0.8233449470187295,
+      "median_error_db": 3.305177778614695,
+      "calls_needed": 78,
+      "calls_right": 0.9102564102564102,
+      "down_right": 0.9666666666666667,
+      "up_right": 0.875,
+      "false_calls": 0.3333333333333333
+     },
+     "keys": {
+      "n": 148,
+      "corr": 0.7307245074980641,
+      "median_error_db": 8.62430931274773,
+      "calls_needed": 129,
+      "calls_right": 0.9069767441860465,
+      "down_right": 1.0,
+      "up_right": 0.8285714285714286,
+      "false_calls": 0.7272727272727273
+     },
+     "guitar": {
+      "n": 70,
+      "corr": 0.3825646999699835,
+      "median_error_db": 4.7397143013678225,
+      "calls_needed": 50,
+      "calls_right": 0.88,
+      "down_right": 0.8333333333333334,
+      "up_right": 0.9230769230769231,
+      "false_calls": 0.4166666666666667
+     },
+     "drums": {
+      "n": 73,
+      "corr": 0.8491111549165155,
+      "median_error_db": 2.262399419757017,
+      "calls_needed": 47,
+      "calls_right": 0.9787234042553191,
+      "down_right": 1.0,
+      "up_right": 0.96,
+      "false_calls": 0.45454545454545453
+     },
+     "bass": {
+      "n": 87,
+      "corr": 0.8088601510579663,
+      "median_error_db": 2.893516197784372,
+      "calls_needed": 70,
+      "calls_right": 0.9428571428571428,
+      "down_right": 1.0,
+      "up_right": 0.8857142857142857,
+      "false_calls": 0.375
+     },
+     "other": {
+      "n": 38,
+      "corr": -0.48554559361864164,
+      "median_error_db": 17.967149147205575,
+      "calls_needed": 28,
+      "calls_right": 0.32142857142857145,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 86,
+      "corr": 0.7490900651474331,
+      "median_error_db": 3.6621199749772657,
+      "calls_needed": 70,
+      "calls_right": 0.8857142857142857,
+      "down_right": 0.7777777777777778,
+      "up_right": 0.9016393442622951,
+      "false_calls": 0.8888888888888888
+     },
+     "guitar": {
+      "n": 54,
+      "corr": 0.5601973829627243,
+      "median_error_db": 4.336768800062394,
+      "calls_needed": 38,
+      "calls_right": 0.7894736842105263,
+      "down_right": 0.5,
+      "up_right": 0.9583333333333334,
+      "false_calls": 0.625
+     },
+     "drums": {
+      "n": 54,
+      "corr": 0.8047274498557796,
+      "median_error_db": 4.095572870726194,
+      "calls_needed": 40,
+      "calls_right": 0.8,
+      "down_right": 0.5294117647058824,
+      "up_right": 1.0,
+      "false_calls": 0.4444444444444444
+     },
+     "bass": {
+      "n": 57,
+      "corr": 0.8151722647178435,
+      "median_error_db": 4.267868770896861,
+      "calls_needed": 37,
+      "calls_right": 0.8108108108108109,
+      "down_right": 0.6428571428571429,
+      "up_right": 0.9130434782608695,
+      "false_calls": 0.42857142857142855
+     },
+     "other": {
+      "n": 15,
+      "corr": 0.3155631349585811,
+      "median_error_db": 3.543253705753088,
+      "calls_needed": 15,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "event hall": {
+    "band": {
+     "voice": {
+      "n": 337,
+      "corr": 0.72673635830836,
+      "median_error_db": 3.4610628294863837,
+      "calls_needed": 251,
+      "calls_right": 0.896414342629482,
+      "down_right": 0.8780487804878049,
+      "up_right": 0.9140625,
+      "false_calls": 0.48484848484848486
+     },
+     "keys": {
+      "n": 563,
+      "corr": 0.8117303805553104,
+      "median_error_db": 10.634560960203551,
+      "calls_needed": 491,
+      "calls_right": 0.9063136456211812,
+      "down_right": 0.9888475836431226,
+      "up_right": 0.8063063063063063,
+      "false_calls": 0.3684210526315789
+     },
+     "guitar": {
+      "n": 236,
+      "corr": 0.10956099951906555,
+      "median_error_db": 4.843139764028681,
+      "calls_needed": 154,
+      "calls_right": 0.6428571428571429,
+      "down_right": 0.5125,
+      "up_right": 0.7837837837837838,
+      "false_calls": 0.5116279069767442
+     },
+     "drums": {
+      "n": 260,
+      "corr": 0.7296039396547916,
+      "median_error_db": 2.644183600929857,
+      "calls_needed": 182,
+      "calls_right": 0.9395604395604396,
+      "down_right": 0.8780487804878049,
+      "up_right": 0.99,
+      "false_calls": 0.37777777777777777
+     },
+     "bass": {
+      "n": 316,
+      "corr": 0.7341070981753192,
+      "median_error_db": 2.9915408512990993,
+      "calls_needed": 241,
+      "calls_right": 0.8921161825726142,
+      "down_right": 0.9328358208955224,
+      "up_right": 0.8411214953271028,
+      "false_calls": 0.5483870967741935
+     },
+     "other": {
+      "n": 133,
+      "corr": -0.4390206195896853,
+      "median_error_db": 11.658973241048187,
+      "calls_needed": 107,
+      "calls_right": 0.5794392523364486,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 325,
+      "corr": 0.6411122171978528,
+      "median_error_db": 4.356899269874951,
+      "calls_needed": 273,
+      "calls_right": 0.8754578754578755,
+      "down_right": 0.7948717948717948,
+      "up_right": 0.8888888888888888,
+      "false_calls": 0.5652173913043478
+     },
+     "guitar": {
+      "n": 167,
+      "corr": 0.4258562599738494,
+      "median_error_db": 6.276751926730029,
+      "calls_needed": 129,
+      "calls_right": 0.7829457364341085,
+      "down_right": 0.5897435897435898,
+      "up_right": 0.8666666666666667,
+      "false_calls": 0.7692307692307693
+     },
+     "drums": {
+      "n": 193,
+      "corr": 0.6931493073328632,
+      "median_error_db": 4.438743560107746,
+      "calls_needed": 155,
+      "calls_right": 0.8451612903225807,
+      "down_right": 0.6341463414634146,
+      "up_right": 0.9210526315789473,
+      "false_calls": 0.7142857142857143
+     },
+     "bass": {
+      "n": 209,
+      "corr": 0.7126348656856398,
+      "median_error_db": 4.581232682662254,
+      "calls_needed": 166,
+      "calls_right": 0.8614457831325302,
+      "down_right": 0.7073170731707317,
+      "up_right": 0.912,
+      "false_calls": 0.6
+     },
+     "other": {
+      "n": 69,
+      "corr": 0.25635635308614846,
+      "median_error_db": 7.030516872578254,
+      "calls_needed": 69,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "open air": {
+    "band": {
+     "voice": {
+      "n": 54,
+      "corr": 0.7101535096873121,
+      "median_error_db": 3.008169300236343,
+      "calls_needed": 44,
+      "calls_right": 0.8863636363636364,
+      "down_right": 0.8235294117647058,
+      "up_right": 0.9259259259259259,
+      "false_calls": 0.5
+     },
+     "keys": {
+      "n": 95,
+      "corr": 0.7244940582088115,
+      "median_error_db": 10.17778267170894,
+      "calls_needed": 83,
+      "calls_right": 0.891566265060241,
+      "down_right": 1.0,
+      "up_right": 0.7906976744186046,
+      "false_calls": 0.6666666666666666
+     },
+     "guitar": {
+      "n": 39,
+      "corr": 0.17456243843334088,
+      "median_error_db": 5.3018895756099695,
+      "calls_needed": 28,
+      "calls_right": 0.6428571428571429,
+      "down_right": 0.5,
+      "up_right": 0.75,
+      "false_calls": 0.5714285714285714
+     },
+     "drums": {
+      "n": 42,
+      "corr": 0.7382271882084626,
+      "median_error_db": 3.3035027344447414,
+      "calls_needed": 34,
+      "calls_right": 1.0,
+      "down_right": 1.0,
+      "up_right": 1.0,
+      "false_calls": 0.0
+     },
+     "bass": {
+      "n": 59,
+      "corr": 0.8786124668240844,
+      "median_error_db": 2.5679295147280072,
+      "calls_needed": 45,
+      "calls_right": 0.9777777777777777,
+      "down_right": 1.0,
+      "up_right": 0.9411764705882353,
+      "false_calls": 0.625
+     },
+     "other": {
+      "n": 29,
+      "corr": -0.3956237036750779,
+      "median_error_db": 10.862207758905413,
+      "calls_needed": 21,
+      "calls_right": 0.2857142857142857,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 53,
+      "corr": 0.6591298941911636,
+      "median_error_db": 3.8865084166261923,
+      "calls_needed": 43,
+      "calls_right": 0.8837209302325582,
+      "down_right": 1.0,
+      "up_right": 0.8571428571428571,
+      "false_calls": 0.5714285714285714
+     },
+     "guitar": {
+      "n": 28,
+      "corr": 0.43356830766534155,
+      "median_error_db": 5.013896111865678,
+      "calls_needed": 20,
+      "calls_right": 0.75,
+      "down_right": 0.6,
+      "up_right": 0.8,
+      "false_calls": 0.3333333333333333
+     },
+     "drums": {
+      "n": 30,
+      "corr": 0.6662618836897075,
+      "median_error_db": 4.285714188898375,
+      "calls_needed": 18,
+      "calls_right": 0.8333333333333334,
+      "down_right": 0.3333333333333333,
+      "up_right": 0.9333333333333333,
+      "false_calls": 0.5714285714285714
+     },
+     "bass": {
+      "n": 36,
+      "corr": 0.5238723180965341,
+      "median_error_db": 5.340797160292496,
+      "calls_needed": 29,
+      "calls_right": 0.8275862068965517,
+      "down_right": 0.6666666666666666,
+      "up_right": 0.8695652173913043,
+      "false_calls": 0.6666666666666666
+     },
+     "other": {
+      "n": 11,
+      "corr": -0.024312543543021328,
+      "median_error_db": 9.525220826534266,
+      "calls_needed": 11,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "shop church": {
+    "band": {
+     "voice": {
+      "n": 83,
+      "corr": 0.6043522928615986,
+      "median_error_db": 2.8016473520393603,
+      "calls_needed": 63,
+      "calls_right": 0.8888888888888888,
+      "down_right": 0.9259259259259259,
+      "up_right": 0.8611111111111112,
+      "false_calls": 0.3333333333333333
+     },
+     "keys": {
+      "n": 152,
+      "corr": 0.7618665096687697,
+      "median_error_db": 9.77154525398361,
+      "calls_needed": 133,
+      "calls_right": 0.9398496240601504,
+      "down_right": 0.9868421052631579,
+      "up_right": 0.8771929824561403,
+      "false_calls": 0.7
+     },
+     "guitar": {
+      "n": 60,
+      "corr": 0.16932786809747466,
+      "median_error_db": 4.041181104719431,
+      "calls_needed": 36,
+      "calls_right": 0.8055555555555556,
+      "down_right": 0.7727272727272727,
+      "up_right": 0.8571428571428571,
+      "false_calls": 0.625
+     },
+     "drums": {
+      "n": 66,
+      "corr": 0.9152948307768718,
+      "median_error_db": 2.133862736453459,
+      "calls_needed": 48,
+      "calls_right": 0.9583333333333334,
+      "down_right": 0.9545454545454546,
+      "up_right": 0.9615384615384616,
+      "false_calls": 0.4
+     },
+     "bass": {
+      "n": 84,
+      "corr": 0.7446934737443365,
+      "median_error_db": 3.0140399492989083,
+      "calls_needed": 58,
+      "calls_right": 0.896551724137931,
+      "down_right": 0.90625,
+      "up_right": 0.8846153846153846,
+      "false_calls": 0.2777777777777778
+     },
+     "other": {
+      "n": 25,
+      "corr": -0.6277244516322997,
+      "median_error_db": 10.190673997468757,
+      "calls_needed": 18,
+      "calls_right": 0.4444444444444444,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 83,
+      "corr": 0.569349451502663,
+      "median_error_db": 3.3359618367436354,
+      "calls_needed": 66,
+      "calls_right": 0.8939393939393939,
+      "down_right": 0.7,
+      "up_right": 0.9285714285714286,
+      "false_calls": 0.8888888888888888
+     },
+     "guitar": {
+      "n": 45,
+      "corr": 0.5277119203111673,
+      "median_error_db": 5.40291367502283,
+      "calls_needed": 31,
+      "calls_right": 0.8064516129032258,
+      "down_right": 0.7272727272727273,
+      "up_right": 0.85,
+      "false_calls": 1.0
+     },
+     "drums": {
+      "n": 46,
+      "corr": 0.676913271247694,
+      "median_error_db": 2.336103709688082,
+      "calls_needed": 35,
+      "calls_right": 0.8285714285714286,
+      "down_right": 0.7,
+      "up_right": 0.88,
+      "false_calls": 0.6666666666666666
+     },
+     "bass": {
+      "n": 56,
+      "corr": 0.5276106027790359,
+      "median_error_db": 4.843099816813975,
+      "calls_needed": 45,
+      "calls_right": 0.8444444444444444,
+      "down_right": 0.6666666666666666,
+      "up_right": 0.8888888888888888,
+      "false_calls": 0.25
+     },
+     "other": {
+      "n": 10,
+      "corr": -0.4633935932347056,
+      "median_error_db": 5.4871509017432665,
+      "calls_needed": 10,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "stone church": {
+    "band": {
+     "voice": {
+      "n": 30,
+      "corr": 0.7858198718057374,
+      "median_error_db": 3.543133979780757,
+      "calls_needed": 22,
+      "calls_right": 0.9545454545454546,
+      "down_right": 0.9230769230769231,
+      "up_right": 1.0,
+      "false_calls": 0.5
+     },
+     "keys": {
+      "n": 45,
+      "corr": 0.6981533534894884,
+      "median_error_db": 31.75459775545956,
+      "calls_needed": 40,
+      "calls_right": 0.925,
+      "down_right": 0.96,
+      "up_right": 0.8666666666666667,
+      "false_calls": 0.75
+     },
+     "guitar": {
+      "n": 20,
+      "corr": 0.1128772258637707,
+      "median_error_db": 5.182284584562897,
+      "calls_needed": 15,
+      "calls_right": 0.6666666666666666,
+      "down_right": 0.25,
+      "up_right": 0.8181818181818182,
+      "false_calls": 0.0
+     },
+     "drums": {
+      "n": 17,
+      "corr": 0.939185250743148,
+      "median_error_db": 1.3659093286495434,
+      "calls_needed": 10,
+      "calls_right": 1.0,
+      "down_right": 1.0,
+      "up_right": 1.0,
+      "false_calls": 0.0
+     },
+     "bass": {
+      "n": 21,
+      "corr": 0.7053426072655924,
+      "median_error_db": 4.319008432403095,
+      "calls_needed": 15,
+      "calls_right": 0.8,
+      "down_right": 0.75,
+      "up_right": 0.8571428571428571,
+      "false_calls": 0.5
+     },
+     "other": {
+      "n": 16,
+      "corr": -0.22885624971649307,
+      "median_error_db": 12.29440264511435,
+      "calls_needed": 13,
+      "calls_right": 0.6153846153846154,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 28,
+      "corr": 0.7657829872737808,
+      "median_error_db": 4.138785950638205,
+      "calls_needed": 23,
+      "calls_right": 0.9565217391304348,
+      "down_right": 1.0,
+      "up_right": 0.9523809523809523,
+      "false_calls": 0.5
+     },
+     "guitar": {
+      "n": 15,
+      "corr": 0.3164037248454119,
+      "median_error_db": 8.199710808271774,
+      "calls_needed": 13,
+      "calls_right": 0.6923076923076923,
+      "down_right": 0.5,
+      "up_right": 0.7777777777777778,
+      "false_calls": 1.0
+     },
+     "drums": {
+      "n": 14,
+      "corr": 0.9127638154996099,
+      "median_error_db": 2.8517151646588594,
+      "calls_needed": 14,
+      "calls_right": 0.7857142857142857,
+      "down_right": 0.6666666666666666,
+      "up_right": 0.875,
+      "false_calls": null
+     },
+     "bass": {
+      "n": 12,
+      "corr": 0.6389423412483535,
+      "median_error_db": 4.7322885857503785,
+      "calls_needed": 10,
+      "calls_right": 0.8,
+      "down_right": 0.75,
+      "up_right": 0.8333333333333334,
+      "false_calls": 1.0
+     },
+     "other": {
+      "n": 8,
+      "corr": -0.04745485628319477,
+      "median_error_db": 7.439642462235778,
+      "calls_needed": 8,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "tent": {
+    "band": {
+     "voice": {
+      "n": 70,
+      "corr": 0.8683574809401023,
+      "median_error_db": 2.858542018454031,
+      "calls_needed": 55,
+      "calls_right": 0.9454545454545454,
+      "down_right": 0.92,
+      "up_right": 0.9666666666666667,
+      "false_calls": 0.25
+     },
+     "keys": {
+      "n": 101,
+      "corr": 0.8233090815161196,
+      "median_error_db": 8.613907142819052,
+      "calls_needed": 91,
+      "calls_right": 0.9230769230769231,
+      "down_right": 1.0,
+      "up_right": 0.851063829787234,
+      "false_calls": 0.6
+     },
+     "guitar": {
+      "n": 46,
+      "corr": 0.5728814026333567,
+      "median_error_db": 4.1209462956382765,
+      "calls_needed": 32,
+      "calls_right": 0.84375,
+      "down_right": 0.85,
+      "up_right": 0.8333333333333334,
+      "false_calls": 0.5714285714285714
+     },
+     "drums": {
+      "n": 55,
+      "corr": 0.7654673966251382,
+      "median_error_db": 3.2826852186025306,
+      "calls_needed": 38,
+      "calls_right": 0.9473684210526315,
+      "down_right": 0.8571428571428571,
+      "up_right": 1.0,
+      "false_calls": 0.23076923076923078
+     },
+     "bass": {
+      "n": 59,
+      "corr": 0.7098117386168055,
+      "median_error_db": 3.0162138907144396,
+      "calls_needed": 44,
+      "calls_right": 0.8409090909090909,
+      "down_right": 0.8846153846153846,
+      "up_right": 0.7777777777777778,
+      "false_calls": 0.42857142857142855
+     },
+     "other": {
+      "n": 29,
+      "corr": -0.4366343852361548,
+      "median_error_db": 11.834950675619226,
+      "calls_needed": 22,
+      "calls_right": 0.5909090909090909,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 67,
+      "corr": 0.6719601771159915,
+      "median_error_db": 3.9585246879501597,
+      "calls_needed": 59,
+      "calls_right": 0.9322033898305084,
+      "down_right": 0.9090909090909091,
+      "up_right": 0.9375,
+      "false_calls": 0.4
+     },
+     "guitar": {
+      "n": 38,
+      "corr": 0.6317175784815325,
+      "median_error_db": 4.337472187009462,
+      "calls_needed": 29,
+      "calls_right": 0.7241379310344828,
+      "down_right": 0.5833333333333334,
+      "up_right": 0.8235294117647058,
+      "false_calls": 0.3333333333333333
+     },
+     "drums": {
+      "n": 46,
+      "corr": 0.7237475300492315,
+      "median_error_db": 4.657943790841035,
+      "calls_needed": 38,
+      "calls_right": 0.9473684210526315,
+      "down_right": 0.7777777777777778,
+      "up_right": 1.0,
+      "false_calls": 0.3333333333333333
+     },
+     "bass": {
+      "n": 45,
+      "corr": 0.8032577562938659,
+      "median_error_db": 3.770090918284005,
+      "calls_needed": 33,
+      "calls_right": 0.9393939393939394,
+      "down_right": 0.875,
+      "up_right": 0.96,
+      "false_calls": 0.2
+     },
+     "other": {
+      "n": 20,
+      "corr": 0.4396815604924693,
+      "median_error_db": 3.303926878606404,
+      "calls_needed": 20,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "warehouse": {
+    "band": {
+     "voice": {
+      "n": 61,
+      "corr": 0.7616350838940777,
+      "median_error_db": 3.0929525050987223,
+      "calls_needed": 49,
+      "calls_right": 0.9591836734693877,
+      "down_right": 0.9230769230769231,
+      "up_right": 1.0,
+      "false_calls": 0.4
+     },
+     "keys": {
+      "n": 95,
+      "corr": 0.6701745125446409,
+      "median_error_db": 12.865585977991465,
+      "calls_needed": 81,
+      "calls_right": 0.8518518518518519,
+      "down_right": 0.9565217391304348,
+      "up_right": 0.7142857142857143,
+      "false_calls": 0.2857142857142857
+     },
+     "guitar": {
+      "n": 39,
+      "corr": 0.03954681457644717,
+      "median_error_db": 4.634344103351069,
+      "calls_needed": 28,
+      "calls_right": 0.6428571428571429,
+      "down_right": 0.55,
+      "up_right": 0.875,
+      "false_calls": 0.2857142857142857
+     },
+     "drums": {
+      "n": 40,
+      "corr": 0.6840001868293077,
+      "median_error_db": 2.948000830642087,
+      "calls_needed": 25,
+      "calls_right": 0.88,
+      "down_right": 0.6666666666666666,
+      "up_right": 1.0,
+      "false_calls": 0.0
+     },
+     "bass": {
+      "n": 47,
+      "corr": 0.7922945802461469,
+      "median_error_db": 2.560314621469999,
+      "calls_needed": 31,
+      "calls_right": 0.9354838709677419,
+      "down_right": 0.9411764705882353,
+      "up_right": 0.9285714285714286,
+      "false_calls": 0.2
+     },
+     "other": {
+      "n": 32,
+      "corr": -0.3182911312943324,
+      "median_error_db": 14.967933859123661,
+      "calls_needed": 24,
+      "calls_right": 0.7083333333333334,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 60,
+      "corr": 0.7252803323357537,
+      "median_error_db": 4.138583289594012,
+      "calls_needed": 49,
+      "calls_right": 0.8979591836734694,
+      "down_right": 1.0,
+      "up_right": 0.8863636363636364,
+      "false_calls": 0.16666666666666666
+     },
+     "guitar": {
+      "n": 30,
+      "corr": 0.26864301932456264,
+      "median_error_db": 6.320206066245124,
+      "calls_needed": 22,
+      "calls_right": 0.8181818181818182,
+      "down_right": 0.7272727272727273,
+      "up_right": 0.9090909090909091,
+      "false_calls": 0.8333333333333334
+     },
+     "drums": {
+      "n": 30,
+      "corr": 0.598799002893355,
+      "median_error_db": 3.1338802756398145,
+      "calls_needed": 22,
+      "calls_right": 0.9545454545454546,
+      "down_right": 0.75,
+      "up_right": 1.0,
+      "false_calls": 0.6666666666666666
+     },
+     "bass": {
+      "n": 33,
+      "corr": 0.4702913571337524,
+      "median_error_db": 3.2611323856048706,
+      "calls_needed": 23,
+      "calls_right": 0.8695652173913043,
+      "down_right": 0.6,
+      "up_right": 0.9444444444444444,
+      "false_calls": 0.3333333333333333
+     },
+     "other": {
+      "n": 15,
+      "corr": 0.15620583324878165,
+      "median_error_db": 8.295524974598713,
+      "calls_needed": 15,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   }
+  },
+  "held_out": {
+   "held out": {
+    "band": {
+     "voice": {
+      "n": 372,
+      "corr": 0.7001985592054035,
+      "median_error_db": 3.521309053388901,
+      "calls_needed": 277,
+      "calls_right": 0.8916967509025271,
+      "down_right": 0.8840579710144928,
+      "up_right": 0.8992805755395683,
+      "false_calls": 0.4473684210526316
+     },
+     "keys": {
+      "n": 618,
+      "corr": 0.8075708638265578,
+      "median_error_db": 11.55187461042242,
+      "calls_needed": 540,
+      "calls_right": 0.9111111111111111,
+      "down_right": 0.9866220735785953,
+      "up_right": 0.8174273858921162,
+      "false_calls": 0.4146341463414634
+     },
+     "guitar": {
+      "n": 249,
+      "corr": 0.11953771734998506,
+      "median_error_db": 4.832633926390606,
+      "calls_needed": 164,
+      "calls_right": 0.6524390243902439,
+      "down_right": 0.5411764705882353,
+      "up_right": 0.7721518987341772,
+      "false_calls": 0.5116279069767442
+     },
+     "drums": {
+      "n": 280,
+      "corr": 0.6972291373161549,
+      "median_error_db": 2.6825822714974166,
+      "calls_needed": 195,
+      "calls_right": 0.9384615384615385,
+      "down_right": 0.8837209302325582,
+      "up_right": 0.981651376146789,
+      "false_calls": 0.3829787234042553
+     },
+     "bass": {
+      "n": 342,
+      "corr": 0.7434548813268986,
+      "median_error_db": 3.0653871742248953,
+      "calls_needed": 260,
+      "calls_right": 0.9,
+      "down_right": 0.9387755102040817,
+      "up_right": 0.8495575221238938,
+      "false_calls": 0.5294117647058824
+     },
+     "other": {
+      "n": 145,
+      "corr": -0.4098490265603128,
+      "median_error_db": 11.539137499891773,
+      "calls_needed": 117,
+      "calls_right": 0.5811965811965812,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 359,
+      "corr": 0.6211249604739794,
+      "median_error_db": 4.29691304506251,
+      "calls_needed": 305,
+      "calls_right": 0.8754098360655738,
+      "down_right": 0.7906976744186046,
+      "up_right": 0.8893129770992366,
+      "false_calls": 0.5416666666666666
+     },
+     "guitar": {
+      "n": 178,
+      "corr": 0.42658093316661705,
+      "median_error_db": 6.259321352361731,
+      "calls_needed": 135,
+      "calls_right": 0.7777777777777778,
+      "down_right": 0.5609756097560976,
+      "up_right": 0.8723404255319149,
+      "false_calls": 0.7058823529411765
+     },
+     "drums": {
+      "n": 210,
+      "corr": 0.6562850198213761,
+      "median_error_db": 4.6157699311463425,
+      "calls_needed": 171,
+      "calls_right": 0.8538011695906432,
+      "down_right": 0.627906976744186,
+      "up_right": 0.9296875,
+      "false_calls": 0.7142857142857143
+     },
+     "bass": {
+      "n": 225,
+      "corr": 0.6584269135623139,
+      "median_error_db": 4.672797565914962,
+      "calls_needed": 177,
+      "calls_right": 0.8531073446327684,
+      "down_right": 0.6818181818181818,
+      "up_right": 0.9097744360902256,
+      "false_calls": 0.5294117647058824
+     },
+     "other": {
+      "n": 74,
+      "corr": 0.18346994622996896,
+      "median_error_db": 7.081108462705252,
+      "calls_needed": 74,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "seen kinds and layouts": {
+    "band": {
+     "voice": {
+      "n": 493,
+      "corr": 0.7392690343879261,
+      "median_error_db": 3.1591297177937143,
+      "calls_needed": 398,
+      "calls_right": 0.9221105527638191,
+      "down_right": 0.9310344827586207,
+      "up_right": 0.9151785714285714,
+      "false_calls": 0.37777777777777777
+     },
+     "keys": {
+      "n": 795,
+      "corr": 0.7434690195951955,
+      "median_error_db": 10.056289965765014,
+      "calls_needed": 694,
+      "calls_right": 0.9135446685878963,
+      "down_right": 0.9917127071823204,
+      "up_right": 0.8283132530120482,
+      "false_calls": 0.6
+     },
+     "guitar": {
+      "n": 345,
+      "corr": 0.2146174054165103,
+      "median_error_db": 4.243733161660785,
+      "calls_needed": 240,
+      "calls_right": 0.7791666666666667,
+      "down_right": 0.7049180327868853,
+      "up_right": 0.8559322033898306,
+      "false_calls": 0.47058823529411764
+     },
+     "drums": {
+      "n": 366,
+      "corr": 0.7895208747898869,
+      "median_error_db": 2.499581069565682,
+      "calls_needed": 253,
+      "calls_right": 0.9525691699604744,
+      "down_right": 0.9047619047619048,
+      "up_right": 0.9864864864864865,
+      "false_calls": 0.25925925925925924
+     },
+     "bass": {
+      "n": 447,
+      "corr": 0.7541028185177329,
+      "median_error_db": 2.786184404165674,
+      "calls_needed": 331,
+      "calls_right": 0.8912386706948641,
+      "down_right": 0.9354838709677419,
+      "up_right": 0.8344827586206897,
+      "false_calls": 0.36764705882352944
+     },
+     "other": {
+      "n": 209,
+      "corr": -0.47582166940344944,
+      "median_error_db": 13.39721377767519,
+      "calls_needed": 159,
+      "calls_right": 0.4716981132075472,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 481,
+      "corr": 0.6732350527395183,
+      "median_error_db": 3.7137948075594593,
+      "calls_needed": 396,
+      "calls_right": 0.9040404040404041,
+      "down_right": 0.8620689655172413,
+      "up_right": 0.9112426035502958,
+      "false_calls": 0.6326530612244898
+     },
+     "guitar": {
+      "n": 271,
+      "corr": 0.4759933950330194,
+      "median_error_db": 5.511868640681385,
+      "calls_needed": 196,
+      "calls_right": 0.7908163265306123,
+      "down_right": 0.6197183098591549,
+      "up_right": 0.888,
+      "false_calls": 0.75
+     },
+     "drums": {
+      "n": 279,
+      "corr": 0.7181393057012067,
+      "median_error_db": 3.663611801418277,
+      "calls_needed": 211,
+      "calls_right": 0.8246445497630331,
+      "down_right": 0.6,
+      "up_right": 0.9361702127659575,
+      "false_calls": 0.5897435897435898
+     },
+     "bass": {
+      "n": 310,
+      "corr": 0.6560065137755667,
+      "median_error_db": 3.989010359399895,
+      "calls_needed": 231,
+      "calls_right": 0.8398268398268398,
+      "down_right": 0.696969696969697,
+      "up_right": 0.896969696969697,
+      "false_calls": 0.4375
+     },
+     "other": {
+      "n": 100,
+      "corr": 0.14784161139313512,
+      "median_error_db": 6.594015957698836,
+      "calls_needed": 100,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   }
+  },
+  "singer": {
+   "no singer": {
+    "band": {
+     "keys": {
+      "n": 568,
+      "corr": 0.7380255826404005,
+      "median_error_db": 38.27076364138141,
+      "calls_needed": 506,
+      "calls_right": 0.8656126482213439,
+      "down_right": 0.9966329966329966,
+      "up_right": 0.6794258373205742,
+      "false_calls": 0.45454545454545453
+     },
+     "guitar": {
+      "n": 144,
+      "corr": 0.3981794542627763,
+      "median_error_db": 4.60404675511267,
+      "calls_needed": 106,
+      "calls_right": 0.7924528301886793,
+      "down_right": 0.7241379310344828,
+      "up_right": 0.875,
+      "false_calls": 0.5
+     },
+     "drums": {
+      "n": 156,
+      "corr": 0.834233424144684,
+      "median_error_db": 2.4947493423516107,
+      "calls_needed": 105,
+      "calls_right": 0.9619047619047619,
+      "down_right": 0.9545454545454546,
+      "up_right": 0.9672131147540983,
+      "false_calls": 0.28
+     },
+     "bass": {
+      "n": 254,
+      "corr": 0.8044780093963656,
+      "median_error_db": 2.878481288236685,
+      "calls_needed": 203,
+      "calls_right": 0.9261083743842364,
+      "down_right": 0.9583333333333334,
+      "up_right": 0.8795180722891566,
+      "false_calls": 0.52
+     },
+     "other": {
+      "n": 180,
+      "corr": -0.36293729283014375,
+      "median_error_db": 11.622551784786737,
+      "calls_needed": 145,
+      "calls_right": 0.2827586206896552,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {}
+   },
+   "singer": {
+    "band": {
+     "voice": {
+      "n": 865,
+      "corr": 0.7209792543648689,
+      "median_error_db": 3.338646542214562,
+      "calls_needed": 675,
+      "calls_right": 0.9096296296296297,
+      "down_right": 0.9102564102564102,
+      "up_right": 0.9090909090909091,
+      "false_calls": 0.40963855421686746
+     },
+     "keys": {
+      "n": 845,
+      "corr": 0.794002402331884,
+      "median_error_db": 7.119318699413412,
+      "calls_needed": 728,
+      "calls_right": 0.945054945054945,
+      "down_right": 0.9835164835164835,
+      "up_right": 0.9065934065934066,
+      "false_calls": 0.5555555555555556
+     },
+     "guitar": {
+      "n": 450,
+      "corr": 0.11389922431115228,
+      "median_error_db": 4.550173249328974,
+      "calls_needed": 298,
+      "calls_right": 0.7046979865771812,
+      "down_right": 0.6040268456375839,
+      "up_right": 0.8053691275167785,
+      "false_calls": 0.4868421052631579
+     },
+     "drums": {
+      "n": 490,
+      "corr": 0.7180847004500324,
+      "median_error_db": 2.7486714129098324,
+      "calls_needed": 343,
+      "calls_right": 0.9416909620991254,
+      "down_right": 0.8775510204081632,
+      "up_right": 0.9897959183673469,
+      "false_calls": 0.32894736842105265
+     },
+     "bass": {
+      "n": 535,
+      "corr": 0.720254557579623,
+      "median_error_db": 2.906849473341424,
+      "calls_needed": 388,
+      "calls_right": 0.8788659793814433,
+      "down_right": 0.9248826291079812,
+      "up_right": 0.8228571428571428,
+      "false_calls": 0.38961038961038963
+     },
+     "other": {
+      "n": 174,
+      "corr": -0.11606023811301971,
+      "median_error_db": 6.430659817916823,
+      "calls_needed": 131,
+      "calls_right": 0.7786259541984732,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 840,
+      "corr": 0.6484479370505889,
+      "median_error_db": 3.995493500806928,
+      "calls_needed": 701,
+      "calls_right": 0.891583452211127,
+      "down_right": 0.8316831683168316,
+      "up_right": 0.9016666666666666,
+      "false_calls": 0.6027397260273972
+     },
+     "guitar": {
+      "n": 449,
+      "corr": 0.45942271194526846,
+      "median_error_db": 5.924213191430674,
+      "calls_needed": 331,
+      "calls_right": 0.7854984894259819,
+      "down_right": 0.5982142857142857,
+      "up_right": 0.8812785388127854,
+      "false_calls": 0.7368421052631579
+     },
+     "drums": {
+      "n": 489,
+      "corr": 0.6871126501929783,
+      "median_error_db": 3.9580177801928613,
+      "calls_needed": 382,
+      "calls_right": 0.837696335078534,
+      "down_right": 0.6106194690265486,
+      "up_right": 0.9330855018587361,
+      "false_calls": 0.6333333333333333
+     },
+     "bass": {
+      "n": 535,
+      "corr": 0.656175670209965,
+      "median_error_db": 4.184591120968292,
+      "calls_needed": 408,
+      "calls_right": 0.8455882352941176,
+      "down_right": 0.6909090909090909,
+      "up_right": 0.9026845637583892,
+      "false_calls": 0.46938775510204084
+     },
+     "other": {
+      "n": 174,
+      "corr": 0.15741931482579916,
+      "median_error_db": 6.492226205342277,
+      "calls_needed": 174,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   }
+  },
+  "seat": {
+   "back": {
+    "band": {
+     "voice": {
+      "n": 112,
+      "corr": 0.6541784632050689,
+      "median_error_db": 3.632263780009742,
+      "calls_needed": 90,
+      "calls_right": 0.9111111111111111,
+      "down_right": 0.9487179487179487,
+      "up_right": 0.8823529411764706,
+      "false_calls": 0.45454545454545453
+     },
+     "keys": {
+      "n": 205,
+      "corr": 0.766566966892378,
+      "median_error_db": 15.847555213810406,
+      "calls_needed": 188,
+      "calls_right": 0.9414893617021277,
+      "down_right": 0.9911504424778761,
+      "up_right": 0.8666666666666667,
+      "false_calls": 0.375
+     },
+     "guitar": {
+      "n": 71,
+      "corr": 0.2551008519468225,
+      "median_error_db": 5.044158430281001,
+      "calls_needed": 51,
+      "calls_right": 0.8235294117647058,
+      "down_right": 0.8214285714285714,
+      "up_right": 0.8260869565217391,
+      "false_calls": 0.4166666666666667
+     },
+     "drums": {
+      "n": 85,
+      "corr": 0.6938782524081228,
+      "median_error_db": 2.6497680495623754,
+      "calls_needed": 63,
+      "calls_right": 0.9523809523809523,
+      "down_right": 0.88,
+      "up_right": 1.0,
+      "false_calls": 0.25
+     },
+     "bass": {
+      "n": 104,
+      "corr": 0.6532179152189014,
+      "median_error_db": 3.306596625028135,
+      "calls_needed": 85,
+      "calls_right": 0.8470588235294118,
+      "down_right": 0.9230769230769231,
+      "up_right": 0.7272727272727273,
+      "false_calls": 0.5
+     },
+     "other": {
+      "n": 44,
+      "corr": -0.3113501245567578,
+      "median_error_db": 10.921354857462017,
+      "calls_needed": 35,
+      "calls_right": 0.5714285714285714,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 110,
+      "corr": 0.5777922888780358,
+      "median_error_db": 4.2667994088449746,
+      "calls_needed": 95,
+      "calls_right": 0.9157894736842105,
+      "down_right": 0.9333333333333333,
+      "up_right": 0.9125,
+      "false_calls": 0.6666666666666666
+     },
+     "guitar": {
+      "n": 56,
+      "corr": 0.5623865544530798,
+      "median_error_db": 5.183950544589937,
+      "calls_needed": 41,
+      "calls_right": 0.7804878048780488,
+      "down_right": 0.6923076923076923,
+      "up_right": 0.8214285714285714,
+      "false_calls": 0.8333333333333334
+     },
+     "drums": {
+      "n": 64,
+      "corr": 0.6053136154678984,
+      "median_error_db": 3.6080606071936927,
+      "calls_needed": 43,
+      "calls_right": 0.8604651162790697,
+      "down_right": 0.75,
+      "up_right": 0.9032258064516129,
+      "false_calls": 0.6923076923076923
+     },
+     "bass": {
+      "n": 68,
+      "corr": 0.6160811777603687,
+      "median_error_db": 4.261847058431911,
+      "calls_needed": 49,
+      "calls_right": 0.8775510204081632,
+      "down_right": 0.8,
+      "up_right": 0.8974358974358975,
+      "false_calls": 0.6666666666666666
+     },
+     "other": {
+      "n": 20,
+      "corr": -0.08429755829996143,
+      "median_error_db": 7.601306155486789,
+      "calls_needed": 20,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "front": {
+    "band": {
+     "voice": {
+      "n": 156,
+      "corr": 0.7357908989218345,
+      "median_error_db": 3.0555091768412836,
+      "calls_needed": 117,
+      "calls_right": 0.905982905982906,
+      "down_right": 0.8983050847457628,
+      "up_right": 0.9137931034482759,
+      "false_calls": 0.3684210526315789
+     },
+     "keys": {
+      "n": 252,
+      "corr": 0.7760537833270307,
+      "median_error_db": 12.435850797868703,
+      "calls_needed": 214,
+      "calls_right": 0.9065420560747663,
+      "down_right": 0.9911504424778761,
+      "up_right": 0.8118811881188119,
+      "false_calls": 0.48
+     },
+     "guitar": {
+      "n": 113,
+      "corr": 0.17596863323816064,
+      "median_error_db": 4.97303559685222,
+      "calls_needed": 78,
+      "calls_right": 0.7307692307692307,
+      "down_right": 0.5833333333333334,
+      "up_right": 0.8571428571428571,
+      "false_calls": 0.5263157894736842
+     },
+     "drums": {
+      "n": 119,
+      "corr": 0.7894826790971655,
+      "median_error_db": 2.2675525944267605,
+      "calls_needed": 86,
+      "calls_right": 0.9534883720930233,
+      "down_right": 0.9210526315789473,
+      "up_right": 0.9791666666666666,
+      "false_calls": 0.11764705882352941
+     },
+     "bass": {
+      "n": 144,
+      "corr": 0.7560458719981535,
+      "median_error_db": 2.7349733037791104,
+      "calls_needed": 109,
+      "calls_right": 0.926605504587156,
+      "down_right": 0.9636363636363636,
+      "up_right": 0.8888888888888888,
+      "false_calls": 0.4
+     },
+     "other": {
+      "n": 62,
+      "corr": -0.4893034664760562,
+      "median_error_db": 12.330104846803536,
+      "calls_needed": 48,
+      "calls_right": 0.5625,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 154,
+      "corr": 0.7106467346270723,
+      "median_error_db": 3.9310495573813924,
+      "calls_needed": 132,
+      "calls_right": 0.9015151515151515,
+      "down_right": 0.8666666666666667,
+      "up_right": 0.905982905982906,
+      "false_calls": 0.6923076923076923
+     },
+     "guitar": {
+      "n": 80,
+      "corr": 0.5466906293178272,
+      "median_error_db": 5.067086971420785,
+      "calls_needed": 61,
+      "calls_right": 0.8852459016393442,
+      "down_right": 0.5714285714285714,
+      "up_right": 0.9787234042553191,
+      "false_calls": 0.6666666666666666
+     },
+     "drums": {
+      "n": 85,
+      "corr": 0.7918959580149918,
+      "median_error_db": 3.6660457147741,
+      "calls_needed": 69,
+      "calls_right": 0.927536231884058,
+      "down_right": 0.7647058823529411,
+      "up_right": 0.9807692307692307,
+      "false_calls": 0.5714285714285714
+     },
+     "bass": {
+      "n": 93,
+      "corr": 0.7557111459225432,
+      "median_error_db": 3.876965928247728,
+      "calls_needed": 74,
+      "calls_right": 0.8378378378378378,
+      "down_right": 0.5263157894736842,
+      "up_right": 0.9454545454545454,
+      "false_calls": 0.5
+     },
+     "other": {
+      "n": 33,
+      "corr": 0.058675540326926394,
+      "median_error_db": 7.01264621708809,
+      "calls_needed": 33,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "middle": {
+    "band": {
+     "voice": {
+      "n": 293,
+      "corr": 0.6841883582344334,
+      "median_error_db": 3.482542073937406,
+      "calls_needed": 228,
+      "calls_right": 0.9078947368421053,
+      "down_right": 0.9347826086956522,
+      "up_right": 0.8897058823529411,
+      "false_calls": 0.46153846153846156
+     },
+     "keys": {
+      "n": 453,
+      "corr": 0.8129611377976729,
+      "median_error_db": 8.95079898641793,
+      "calls_needed": 395,
+      "calls_right": 0.9037974683544304,
+      "down_right": 0.9797979797979798,
+      "up_right": 0.8274111675126904,
+      "false_calls": 0.5
+     },
+     "guitar": {
+      "n": 197,
+      "corr": 0.24081179333307834,
+      "median_error_db": 4.198867389686825,
+      "calls_needed": 136,
+      "calls_right": 0.7205882352941176,
+      "down_right": 0.6307692307692307,
+      "up_right": 0.8028169014084507,
+      "false_calls": 0.6
+     },
+     "drums": {
+      "n": 214,
+      "corr": 0.7952805549797858,
+      "median_error_db": 2.596198564058131,
+      "calls_needed": 147,
+      "calls_right": 0.9591836734693877,
+      "down_right": 0.9538461538461539,
+      "up_right": 0.9634146341463414,
+      "false_calls": 0.3333333333333333
+     },
+     "bass": {
+      "n": 273,
+      "corr": 0.7616896315267521,
+      "median_error_db": 2.823837103812501,
+      "calls_needed": 201,
+      "calls_right": 0.8905472636815921,
+      "down_right": 0.9262295081967213,
+      "up_right": 0.8354430379746836,
+      "false_calls": 0.2857142857142857
+     },
+     "other": {
+      "n": 124,
+      "corr": -0.43021877373242057,
+      "median_error_db": 13.164534297460111,
+      "calls_needed": 93,
+      "calls_right": 0.5698924731182796,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 283,
+      "corr": 0.6121025557897616,
+      "median_error_db": 4.133561235514691,
+      "calls_needed": 232,
+      "calls_right": 0.8706896551724138,
+      "down_right": 0.7894736842105263,
+      "up_right": 0.8865979381443299,
+      "false_calls": 0.6
+     },
+     "guitar": {
+      "n": 160,
+      "corr": 0.37920913829203634,
+      "median_error_db": 6.1304541247311235,
+      "calls_needed": 112,
+      "calls_right": 0.7857142857142857,
+      "down_right": 0.5581395348837209,
+      "up_right": 0.927536231884058,
+      "false_calls": 0.8076923076923077
+     },
+     "drums": {
+      "n": 173,
+      "corr": 0.6150960759238403,
+      "median_error_db": 4.684490696814123,
+      "calls_needed": 134,
+      "calls_right": 0.7313432835820896,
+      "down_right": 0.40476190476190477,
+      "up_right": 0.8804347826086957,
+      "false_calls": 0.6956521739130435
+     },
+     "bass": {
+      "n": 193,
+      "corr": 0.6286099557718172,
+      "median_error_db": 4.415242542281391,
+      "calls_needed": 144,
+      "calls_right": 0.8333333333333334,
+      "down_right": 0.717391304347826,
+      "up_right": 0.8877551020408163,
+      "false_calls": 0.4444444444444444
+     },
+     "other": {
+      "n": 65,
+      "corr": 0.4319607570510508,
+      "median_error_db": 4.529144607119633,
+      "calls_needed": 65,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "near a speaker": {
+    "band": {
+     "voice": {
+      "n": 172,
+      "corr": 0.7824054403654236,
+      "median_error_db": 2.8955546234916607,
+      "calls_needed": 141,
+      "calls_right": 0.9078014184397163,
+      "down_right": 0.8732394366197183,
+      "up_right": 0.9428571428571428,
+      "false_calls": 0.35294117647058826
+     },
+     "keys": {
+      "n": 274,
+      "corr": 0.7148540371645472,
+      "median_error_db": 9.733156258596535,
+      "calls_needed": 237,
+      "calls_right": 0.9113924050632911,
+      "down_right": 0.9919354838709677,
+      "up_right": 0.8230088495575221,
+      "false_calls": 0.5263157894736842
+     },
+     "guitar": {
+      "n": 123,
+      "corr": 0.2230100758849237,
+      "median_error_db": 3.886027370162516,
+      "calls_needed": 84,
+      "calls_right": 0.7261904761904762,
+      "down_right": 0.6595744680851063,
+      "up_right": 0.8108108108108109,
+      "false_calls": 0.35294117647058826
+     },
+     "drums": {
+      "n": 134,
+      "corr": 0.7477029164317586,
+      "median_error_db": 2.9499682404219207,
+      "calls_needed": 85,
+      "calls_right": 0.9176470588235294,
+      "down_right": 0.8055555555555556,
+      "up_right": 1.0,
+      "false_calls": 0.4166666666666667
+     },
+     "bass": {
+      "n": 151,
+      "corr": 0.8070076675230851,
+      "median_error_db": 2.7469772706394764,
+      "calls_needed": 109,
+      "calls_right": 0.9357798165137615,
+      "down_right": 0.9666666666666667,
+      "up_right": 0.8979591836734694,
+      "false_calls": 0.5
+     },
+     "other": {
+      "n": 68,
+      "corr": -0.5681322923327368,
+      "median_error_db": 13.281316023238382,
+      "calls_needed": 54,
+      "calls_right": 0.46296296296296297,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 162,
+      "corr": 0.6626649292477776,
+      "median_error_db": 3.7693212235554014,
+      "calls_needed": 136,
+      "calls_right": 0.8676470588235294,
+      "down_right": 0.7894736842105263,
+      "up_right": 0.8803418803418803,
+      "false_calls": 0.4166666666666667
+     },
+     "guitar": {
+      "n": 89,
+      "corr": 0.44275719906285493,
+      "median_error_db": 5.728102474399911,
+      "calls_needed": 64,
+      "calls_right": 0.78125,
+      "down_right": 0.7391304347826086,
+      "up_right": 0.8048780487804879,
+      "false_calls": 0.42857142857142855
+     },
+     "drums": {
+      "n": 96,
+      "corr": 0.758690406345076,
+      "median_error_db": 3.2126797531863662,
+      "calls_needed": 78,
+      "calls_right": 0.9230769230769231,
+      "down_right": 0.8333333333333334,
+      "up_right": 0.9629629629629629,
+      "false_calls": 0.45454545454545453
+     },
+     "bass": {
+      "n": 100,
+      "corr": 0.647934546448453,
+      "median_error_db": 4.162471955749275,
+      "calls_needed": 79,
+      "calls_right": 0.8481012658227848,
+      "down_right": 0.7222222222222222,
+      "up_right": 0.8852459016393442,
+      "false_calls": 0.5
+     },
+     "other": {
+      "n": 32,
+      "corr": -0.010485157397359017,
+      "median_error_db": 8.768165306866308,
+      "calls_needed": 32,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "side": {
+    "band": {
+     "voice": {
+      "n": 132,
+      "corr": 0.7842068863902661,
+      "median_error_db": 3.2833317027159907,
+      "calls_needed": 99,
+      "calls_right": 0.9191919191919192,
+      "down_right": 0.9019607843137255,
+      "up_right": 0.9375,
+      "false_calls": 0.4
+     },
+     "keys": {
+      "n": 229,
+      "corr": 0.7681152854675951,
+      "median_error_db": 15.725073314500698,
+      "calls_needed": 200,
+      "calls_right": 0.91,
+      "down_right": 1.0,
+      "up_right": 0.7931034482758621,
+      "false_calls": 0.7142857142857143
+     },
+     "guitar": {
+      "n": 90,
+      "corr": -0.023697797038676725,
+      "median_error_db": 5.936334572187217,
+      "calls_needed": 55,
+      "calls_right": 0.6545454545454545,
+      "down_right": 0.5161290322580645,
+      "up_right": 0.8333333333333334,
+      "false_calls": 0.4375
+     },
+     "drums": {
+      "n": 94,
+      "corr": 0.6424327115320327,
+      "median_error_db": 3.42159238926288,
+      "calls_needed": 67,
+      "calls_right": 0.9402985074626866,
+      "down_right": 0.8518518518518519,
+      "up_right": 1.0,
+      "false_calls": 0.38461538461538464
+     },
+     "bass": {
+      "n": 117,
+      "corr": 0.7217095805293893,
+      "median_error_db": 3.394780497178864,
+      "calls_needed": 87,
+      "calls_right": 0.8620689655172413,
+      "down_right": 0.9090909090909091,
+      "up_right": 0.813953488372093,
+      "false_calls": 0.6470588235294118
+     },
+     "other": {
+      "n": 56,
+      "corr": -0.4328424273630743,
+      "median_error_db": 11.922667495055244,
+      "calls_needed": 46,
+      "calls_right": 0.391304347826087,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 131,
+      "corr": 0.727905232398432,
+      "median_error_db": 3.6657460893512166,
+      "calls_needed": 106,
+      "calls_right": 0.9339622641509434,
+      "down_right": 0.8571428571428571,
+      "up_right": 0.9456521739130435,
+      "false_calls": 0.6428571428571429
+     },
+     "guitar": {
+      "n": 64,
+      "corr": 0.4665361931193511,
+      "median_error_db": 6.616872674859188,
+      "calls_needed": 53,
+      "calls_right": 0.6792452830188679,
+      "down_right": 0.47368421052631576,
+      "up_right": 0.7941176470588235,
+      "false_calls": 0.6666666666666666
+     },
+     "drums": {
+      "n": 71,
+      "corr": 0.6702237984139631,
+      "median_error_db": 4.115846360840038,
+      "calls_needed": 58,
+      "calls_right": 0.8448275862068966,
+      "down_right": 0.5555555555555556,
+      "up_right": 0.975,
+      "false_calls": 0.6666666666666666
+     },
+     "bass": {
+      "n": 81,
+      "corr": 0.7179112786932743,
+      "median_error_db": 4.647005244210462,
+      "calls_needed": 62,
+      "calls_right": 0.8548387096774194,
+      "down_right": 0.7058823529411765,
+      "up_right": 0.9111111111111111,
+      "false_calls": 0.2857142857142857
+     },
+     "other": {
+      "n": 24,
+      "corr": 0.42905893885432006,
+      "median_error_db": 6.444225443170524,
+      "calls_needed": 24,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   }
+  },
+  "style": {
+   "afro-gospel": {
+    "band": {
+     "voice": {
+      "n": 191,
+      "corr": 0.6452575659075929,
+      "median_error_db": 3.16145897697389,
+      "calls_needed": 152,
+      "calls_right": 0.9013157894736842,
+      "down_right": 0.8571428571428571,
+      "up_right": 0.9083969465648855,
+      "false_calls": 0.5294117647058824
+     },
+     "keys": {
+      "n": 247,
+      "corr": 0.6108955531526156,
+      "median_error_db": 3.7142506969953644,
+      "calls_needed": 209,
+      "calls_right": 0.9521531100478469,
+      "down_right": 0.8571428571428571,
+      "up_right": 0.9554455445544554,
+      "false_calls": 0.3333333333333333
+     },
+     "guitar": {
+      "n": 251,
+      "corr": 0.5605325445238133,
+      "median_error_db": 3.8691121130456665,
+      "calls_needed": 167,
+      "calls_right": 0.8143712574850299,
+      "down_right": 0.8142857142857143,
+      "up_right": 0.8144329896907216,
+      "false_calls": 0.42424242424242425
+     },
+     "drums": {
+      "n": 256,
+      "corr": 0.8796573061041828,
+      "median_error_db": 2.1992927649014646,
+      "calls_needed": 175,
+      "calls_right": 0.9428571428571428,
+      "down_right": 0.92,
+      "up_right": 0.9733333333333334,
+      "false_calls": 0.23684210526315788
+     },
+     "bass": {
+      "n": 255,
+      "corr": 0.7674141839536197,
+      "median_error_db": 2.7331018878362983,
+      "calls_needed": 187,
+      "calls_right": 0.8609625668449198,
+      "down_right": 0.8888888888888888,
+      "up_right": 0.8350515463917526,
+      "false_calls": 0.3333333333333333
+     },
+     "other": {
+      "n": 70,
+      "corr": 0.2993114866056806,
+      "median_error_db": 4.925589357679073,
+      "calls_needed": 56,
+      "calls_right": 0.9107142857142857,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 183,
+      "corr": 0.5572604999336481,
+      "median_error_db": 4.997148456617062,
+      "calls_needed": 154,
+      "calls_right": 0.8636363636363636,
+      "down_right": 0.6111111111111112,
+      "up_right": 0.8970588235294118,
+      "false_calls": 0.7142857142857143
+     },
+     "guitar": {
+      "n": 187,
+      "corr": 0.5144881330370029,
+      "median_error_db": 5.5460888707537634,
+      "calls_needed": 139,
+      "calls_right": 0.7410071942446043,
+      "down_right": 0.5192307692307693,
+      "up_right": 0.8735632183908046,
+      "false_calls": 0.7619047619047619
+     },
+     "drums": {
+      "n": 191,
+      "corr": 0.7253900830975444,
+      "median_error_db": 3.858953338700367,
+      "calls_needed": 142,
+      "calls_right": 0.795774647887324,
+      "down_right": 0.6440677966101694,
+      "up_right": 0.9036144578313253,
+      "false_calls": 0.5925925925925926
+     },
+     "bass": {
+      "n": 190,
+      "corr": 0.6604036877361239,
+      "median_error_db": 4.379842052148113,
+      "calls_needed": 142,
+      "calls_right": 0.823943661971831,
+      "down_right": 0.6595744680851063,
+      "up_right": 0.9052631578947369,
+      "false_calls": 0.6153846153846154
+     },
+     "other": {
+      "n": 59,
+      "corr": 0.36807620056986584,
+      "median_error_db": 4.79677963671088,
+      "calls_needed": 59,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "choir-piece": {
+    "band": {
+     "voice": {
+      "n": 114,
+      "corr": 0.8181795039303957,
+      "median_error_db": 1.831714904846713,
+      "calls_needed": 83,
+      "calls_right": 0.9156626506024096,
+      "down_right": 0.9322033898305084,
+      "up_right": 0.875,
+      "false_calls": 0.1
+     },
+     "keys": {
+      "n": 144,
+      "corr": 0.7210460452461458,
+      "median_error_db": 40.303140262448295,
+      "calls_needed": 121,
+      "calls_right": 0.9752066115702479,
+      "down_right": 0.9907407407407407,
+      "up_right": 0.8461538461538461,
+      "false_calls": 0.3333333333333333
+     },
+     "drums": {
+      "n": 30,
+      "corr": 0.6788171469866148,
+      "median_error_db": 13.372441408265374,
+      "calls_needed": 23,
+      "calls_right": 0.8695652173913043,
+      "down_right": 0.25,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     },
+     "bass": {
+      "n": 60,
+      "corr": 0.8201668518254093,
+      "median_error_db": 2.518982450694672,
+      "calls_needed": 47,
+      "calls_right": 0.9148936170212766,
+      "down_right": 0.9444444444444444,
+      "up_right": 0.8181818181818182,
+      "false_calls": 0.3333333333333333
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 114,
+      "corr": 0.7964611626322838,
+      "median_error_db": 2.1134797342505998,
+      "calls_needed": 98,
+      "calls_right": 0.9489795918367347,
+      "down_right": 1.0,
+      "up_right": 0.9397590361445783,
+      "false_calls": 0.3
+     },
+     "drums": {
+      "n": 26,
+      "corr": 0.5431993219521094,
+      "median_error_db": 13.156256196518271,
+      "calls_needed": 22,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     },
+     "bass": {
+      "n": 45,
+      "corr": 0.8938060620199307,
+      "median_error_db": 2.2480844075559006,
+      "calls_needed": 36,
+      "calls_right": 0.9722222222222222,
+      "down_right": 1.0,
+      "up_right": 0.9666666666666667,
+      "false_calls": 0.0
+     }
+    }
+   },
+   "hymn": {
+    "band": {
+     "voice": {
+      "n": 65,
+      "corr": 0.5721155418381793,
+      "median_error_db": 3.6254030577945713,
+      "calls_needed": 54,
+      "calls_right": 0.9259259259259259,
+      "down_right": 0.9642857142857143,
+      "up_right": 0.8846153846153846,
+      "false_calls": 0.5
+     },
+     "keys": {
+      "n": 135,
+      "corr": 0.13485448478428821,
+      "median_error_db": 26.434659464036415,
+      "calls_needed": 133,
+      "calls_right": 0.9548872180451128,
+      "down_right": 0.9921875,
+      "up_right": 0.0,
+      "false_calls": 1.0
+     },
+     "other": {
+      "n": 42,
+      "corr": 0.2737264623381686,
+      "median_error_db": 10.261506247429764,
+      "calls_needed": 35,
+      "calls_right": 0.6,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 65,
+      "corr": 0.6182472218662354,
+      "median_error_db": 3.998226417311102,
+      "calls_needed": 53,
+      "calls_right": 0.9056603773584906,
+      "down_right": 0.85,
+      "up_right": 0.9393939393939394,
+      "false_calls": 0.3333333333333333
+     },
+     "other": {
+      "n": 19,
+      "corr": 0.05127330643468516,
+      "median_error_db": 8.7846552673102,
+      "calls_needed": 19,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "praise": {
+    "band": {
+     "voice": {
+      "n": 180,
+      "corr": 0.5510651531598231,
+      "median_error_db": 3.597208067405571,
+      "calls_needed": 126,
+      "calls_right": 0.8809523809523809,
+      "down_right": 0.8,
+      "up_right": 0.8962264150943396,
+      "false_calls": 0.28
+     },
+     "keys": {
+      "n": 236,
+      "corr": 0.5864617084996621,
+      "median_error_db": 3.7746766368352773,
+      "calls_needed": 206,
+      "calls_right": 0.9563106796116505,
+      "down_right": 0.8571428571428571,
+      "up_right": 0.9597989949748744,
+      "false_calls": 0.3125
+     },
+     "guitar": {
+      "n": 233,
+      "corr": 0.5578630499699158,
+      "median_error_db": 3.5186146260803355,
+      "calls_needed": 155,
+      "calls_right": 0.8129032258064516,
+      "down_right": 0.8148148148148148,
+      "up_right": 0.8108108108108109,
+      "false_calls": 0.43478260869565216
+     },
+     "drums": {
+      "n": 236,
+      "corr": 0.896758234400391,
+      "median_error_db": 2.0998212137438372,
+      "calls_needed": 150,
+      "calls_right": 0.9666666666666667,
+      "down_right": 0.9552238805970149,
+      "up_right": 0.9759036144578314,
+      "false_calls": 0.30434782608695654
+     },
+     "bass": {
+      "n": 235,
+      "corr": 0.8352489137445057,
+      "median_error_db": 2.9804325058775945,
+      "calls_needed": 173,
+      "calls_right": 0.8901734104046243,
+      "down_right": 0.9767441860465116,
+      "up_right": 0.8045977011494253,
+      "false_calls": 0.3870967741935484
+     },
+     "other": {
+      "n": 66,
+      "corr": 0.07451200925452595,
+      "median_error_db": 6.0610867495878225,
+      "calls_needed": 47,
+      "calls_right": 0.7659574468085106,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 180,
+      "corr": 0.44551907696343734,
+      "median_error_db": 5.310747428305149,
+      "calls_needed": 144,
+      "calls_right": 0.8541666666666666,
+      "down_right": 0.5454545454545454,
+      "up_right": 0.8796992481203008,
+      "false_calls": 0.7727272727272727
+     },
+     "guitar": {
+      "n": 177,
+      "corr": 0.6184555434969916,
+      "median_error_db": 4.262346006119678,
+      "calls_needed": 132,
+      "calls_right": 0.803030303030303,
+      "down_right": 0.7209302325581395,
+      "up_right": 0.8426966292134831,
+      "false_calls": 0.6666666666666666
+     },
+     "drums": {
+      "n": 180,
+      "corr": 0.6718680825515089,
+      "median_error_db": 3.224123374847064,
+      "calls_needed": 142,
+      "calls_right": 0.8169014084507042,
+      "down_right": 0.6,
+      "up_right": 0.9175257731958762,
+      "false_calls": 0.6666666666666666
+     },
+     "bass": {
+      "n": 179,
+      "corr": 0.6765945740052428,
+      "median_error_db": 4.060463581443599,
+      "calls_needed": 136,
+      "calls_right": 0.8455882352941176,
+      "down_right": 0.6578947368421053,
+      "up_right": 0.9183673469387755,
+      "false_calls": 0.3888888888888889
+     },
+     "other": {
+      "n": 48,
+      "corr": 0.2042785358945714,
+      "median_error_db": 6.755134914048281,
+      "calls_needed": 48,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "preaching": {
+    "band": {
+     "voice": {
+      "n": 122,
+      "corr": 0.8801677229967175,
+      "median_error_db": 2.004487693690969,
+      "calls_needed": 119,
+      "calls_right": 1.0,
+      "down_right": 1.0,
+      "up_right": 1.0,
+      "false_calls": 0.0
+     },
+     "keys": {
+      "n": 105,
+      "corr": 0.2933040696527787,
+      "median_error_db": 7.492087558333537,
+      "calls_needed": 105,
+      "calls_right": 0.9904761904761905,
+      "down_right": 0.9904761904761905,
+      "up_right": null,
+      "false_calls": null
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 105,
+      "corr": 0.9215329938326844,
+      "median_error_db": 1.831618483867338,
+      "calls_needed": 101,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": 0.5
+     }
+    }
+   },
+   "solo-keys": {
+    "band": {
+     "keys": {
+      "n": 148,
+      "corr": -0.08875878477857838,
+      "median_error_db": 9.028772901816623,
+      "calls_needed": 148,
+      "calls_right": 1.0,
+      "down_right": 1.0,
+      "up_right": null,
+      "false_calls": null
+     }
+    },
+    "voice": {}
+   },
+   "strings-and-winds": {
+    "band": {
+     "keys": {
+      "n": 132,
+      "corr": 0.28968966035930677,
+      "median_error_db": 18.440676217245713,
+      "calls_needed": 114,
+      "calls_right": 0.5175438596491229,
+      "down_right": 1.0,
+      "up_right": 0.38202247191011235,
+      "false_calls": 0.7272727272727273
+     },
+     "bass": {
+      "n": 78,
+      "corr": 0.8049926011375187,
+      "median_error_db": 3.8694725269396244,
+      "calls_needed": 64,
+      "calls_right": 0.984375,
+      "down_right": 1.0,
+      "up_right": 0.9333333333333333,
+      "false_calls": 1.0
+     },
+     "other": {
+      "n": 122,
+      "corr": -0.2433233183802337,
+      "median_error_db": 8.652232345833717,
+      "calls_needed": 99,
+      "calls_right": 0.0707070707070707,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {}
+   },
+   "worship-ballad": {
+    "band": {
+     "voice": {
+      "n": 193,
+      "corr": 0.5856809103249284,
+      "median_error_db": 4.654050739531272,
+      "calls_needed": 141,
+      "calls_right": 0.8581560283687943,
+      "down_right": 0.7611940298507462,
+      "up_right": 0.9459459459459459,
+      "false_calls": 0.5909090909090909
+     },
+     "keys": {
+      "n": 266,
+      "corr": 0.6299285084271289,
+      "median_error_db": 5.837287718591567,
+      "calls_needed": 198,
+      "calls_right": 0.8787878787878788,
+      "down_right": 0.9849624060150376,
+      "up_right": 0.6615384615384615,
+      "false_calls": 0.6756756756756757
+     },
+     "guitar": {
+      "n": 110,
+      "corr": 0.2578234707108197,
+      "median_error_db": 13.728726320140549,
+      "calls_needed": 82,
+      "calls_right": 0.3902439024390244,
+      "down_right": 0.16071428571428573,
+      "up_right": 0.8846153846153846,
+      "false_calls": 0.8
+     },
+     "drums": {
+      "n": 124,
+      "corr": 0.8196063593588956,
+      "median_error_db": 3.1849733145123515,
+      "calls_needed": 100,
+      "calls_right": 0.94,
+      "down_right": 0.7,
+      "up_right": 1.0,
+      "false_calls": 0.38461538461538464
+     },
+     "bass": {
+      "n": 161,
+      "corr": 0.7411830143671216,
+      "median_error_db": 2.6794746941810637,
+      "calls_needed": 120,
+      "calls_right": 0.9,
+      "down_right": 0.9027777777777778,
+      "up_right": 0.8958333333333334,
+      "false_calls": 0.5
+     },
+     "other": {
+      "n": 54,
+      "corr": -0.20709783922021438,
+      "median_error_db": 7.269126438595588,
+      "calls_needed": 39,
+      "calls_right": 0.717948717948718,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 193,
+      "corr": 0.5953955927142067,
+      "median_error_db": 4.490564081764951,
+      "calls_needed": 151,
+      "calls_right": 0.8410596026490066,
+      "down_right": 0.9459459459459459,
+      "up_right": 0.8070175438596491,
+      "false_calls": 0.5454545454545454
+     },
+     "guitar": {
+      "n": 85,
+      "corr": 0.4966513951838217,
+      "median_error_db": 13.636818597494539,
+      "calls_needed": 60,
+      "calls_right": 0.85,
+      "down_right": 0.5294117647058824,
+      "up_right": 0.9767441860465116,
+      "false_calls": 0.8333333333333334
+     },
+     "drums": {
+      "n": 92,
+      "corr": 0.7898670126062309,
+      "median_error_db": 4.202958143780961,
+      "calls_needed": 76,
+      "calls_right": 0.9078947368421053,
+      "down_right": 0.4444444444444444,
+      "up_right": 0.9701492537313433,
+      "false_calls": 0.625
+     },
+     "bass": {
+      "n": 121,
+      "corr": 0.629129654296116,
+      "median_error_db": 5.345924437786316,
+      "calls_needed": 94,
+      "calls_right": 0.8297872340425532,
+      "down_right": 0.7368421052631579,
+      "up_right": 0.8533333333333334,
+      "false_calls": 0.5333333333333333
+     },
+     "other": {
+      "n": 48,
+      "corr": 0.09290420161324038,
+      "median_error_db": 8.214860491131585,
+      "calls_needed": 48,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   }
+  },
+  "pa": {
+   "centre cluster": {
+    "band": {
+     "voice": {
+      "n": 207,
+      "corr": 0.7741799731384187,
+      "median_error_db": 3.0039326351054143,
+      "calls_needed": 166,
+      "calls_right": 0.9216867469879518,
+      "down_right": 0.9315068493150684,
+      "up_right": 0.9139784946236559,
+      "false_calls": 0.3076923076923077
+     },
+     "keys": {
+      "n": 328,
+      "corr": 0.7417624831867173,
+      "median_error_db": 10.394711534934608,
+      "calls_needed": 287,
+      "calls_right": 0.926829268292683,
+      "down_right": 0.9933333333333333,
+      "up_right": 0.8540145985401459,
+      "false_calls": 0.6086956521739131
+     },
+     "guitar": {
+      "n": 148,
+      "corr": 0.22892003502016242,
+      "median_error_db": 4.704832867300951,
+      "calls_needed": 99,
+      "calls_right": 0.797979797979798,
+      "down_right": 0.7674418604651163,
+      "up_right": 0.8214285714285714,
+      "false_calls": 0.5172413793103449
+     },
+     "drums": {
+      "n": 151,
+      "corr": 0.8757904914704391,
+      "median_error_db": 2.433806771041823,
+      "calls_needed": 94,
+      "calls_right": 0.9787234042553191,
+      "down_right": 0.9583333333333334,
+      "up_right": 1.0,
+      "false_calls": 0.3225806451612903
+     },
+     "bass": {
+      "n": 189,
+      "corr": 0.7114143893786344,
+      "median_error_db": 2.6527630643133158,
+      "calls_needed": 135,
+      "calls_right": 0.9111111111111111,
+      "down_right": 0.958904109589041,
+      "up_right": 0.8548387096774194,
+      "false_calls": 0.3448275862068966
+     },
+     "other": {
+      "n": 78,
+      "corr": -0.40729601762171175,
+      "median_error_db": 13.09912227196222,
+      "calls_needed": 57,
+      "calls_right": 0.5789473684210527,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 199,
+      "corr": 0.6823977333253717,
+      "median_error_db": 3.7765170725866355,
+      "calls_needed": 167,
+      "calls_right": 0.9101796407185628,
+      "down_right": 0.8214285714285714,
+      "up_right": 0.9280575539568345,
+      "false_calls": 0.8125
+     },
+     "guitar": {
+      "n": 112,
+      "corr": 0.45655112263248826,
+      "median_error_db": 5.849995430320554,
+      "calls_needed": 84,
+      "calls_right": 0.7976190476190477,
+      "down_right": 0.6,
+      "up_right": 0.8813559322033898,
+      "false_calls": 0.8333333333333334
+     },
+     "drums": {
+      "n": 112,
+      "corr": 0.7699447505788679,
+      "median_error_db": 3.1672956669304,
+      "calls_needed": 86,
+      "calls_right": 0.8372093023255814,
+      "down_right": 0.6764705882352942,
+      "up_right": 0.9423076923076923,
+      "false_calls": 0.5882352941176471
+     },
+     "bass": {
+      "n": 128,
+      "corr": 0.7262974490384818,
+      "median_error_db": 3.7123719619152187,
+      "calls_needed": 94,
+      "calls_right": 0.8829787234042553,
+      "down_right": 0.6666666666666666,
+      "up_right": 0.9571428571428572,
+      "false_calls": 0.5625
+     },
+     "other": {
+      "n": 40,
+      "corr": 0.22228204557629286,
+      "median_error_db": 5.535459237676587,
+      "calls_needed": 40,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "column speakers": {
+    "band": {
+     "voice": {
+      "n": 108,
+      "corr": 0.5677928701421666,
+      "median_error_db": 3.5509706697047463,
+      "calls_needed": 81,
+      "calls_right": 0.8518518518518519,
+      "down_right": 0.825,
+      "up_right": 0.8780487804878049,
+      "false_calls": 0.5833333333333334
+     },
+     "keys": {
+      "n": 165,
+      "corr": 0.7865242410475345,
+      "median_error_db": 12.487636622858822,
+      "calls_needed": 145,
+      "calls_right": 0.8896551724137931,
+      "down_right": 0.9876543209876543,
+      "up_right": 0.765625,
+      "false_calls": 0.7
+     },
+     "guitar": {
+      "n": 66,
+      "corr": 0.07520312353526644,
+      "median_error_db": 5.788835135201861,
+      "calls_needed": 45,
+      "calls_right": 0.6444444444444445,
+      "down_right": 0.5833333333333334,
+      "up_right": 0.7142857142857143,
+      "false_calls": 0.36363636363636365
+     },
+     "drums": {
+      "n": 70,
+      "corr": 0.6039698451850215,
+      "median_error_db": 3.27089003594115,
+      "calls_needed": 51,
+      "calls_right": 0.9019607843137255,
+      "down_right": 0.8181818181818182,
+      "up_right": 0.9655172413793104,
+      "false_calls": 0.3333333333333333
+     },
+     "bass": {
+      "n": 92,
+      "corr": 0.6976581153088456,
+      "median_error_db": 3.5707838706063537,
+      "calls_needed": 64,
+      "calls_right": 0.890625,
+      "down_right": 0.918918918918919,
+      "up_right": 0.8518518518518519,
+      "false_calls": 0.5714285714285714
+     },
+     "other": {
+      "n": 36,
+      "corr": -0.2754887031889115,
+      "median_error_db": 10.662153828389293,
+      "calls_needed": 29,
+      "calls_right": 0.5172413793103449,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 105,
+      "corr": 0.5763829553018687,
+      "median_error_db": 4.343865833746058,
+      "calls_needed": 91,
+      "calls_right": 0.8681318681318682,
+      "down_right": 0.8333333333333334,
+      "up_right": 0.8734177215189873,
+      "false_calls": 0.4
+     },
+     "guitar": {
+      "n": 55,
+      "corr": 0.3987803026093152,
+      "median_error_db": 5.642794065822841,
+      "calls_needed": 43,
+      "calls_right": 0.8604651162790697,
+      "down_right": 0.6,
+      "up_right": 0.9393939393939394,
+      "false_calls": 0.6666666666666666
+     },
+     "drums": {
+      "n": 59,
+      "corr": 0.614495240655971,
+      "median_error_db": 4.411776641911452,
+      "calls_needed": 51,
+      "calls_right": 0.9019607843137255,
+      "down_right": 0.7,
+      "up_right": 0.9512195121951219,
+      "false_calls": 0.6666666666666666
+     },
+     "bass": {
+      "n": 65,
+      "corr": 0.6128609232965746,
+      "median_error_db": 4.5233122505215775,
+      "calls_needed": 49,
+      "calls_right": 0.8367346938775511,
+      "down_right": 0.5454545454545454,
+      "up_right": 0.9210526315789473,
+      "false_calls": 0.4
+     },
+     "other": {
+      "n": 17,
+      "corr": 0.057050902165222364,
+      "median_error_db": 6.048226491383453,
+      "calls_needed": 17,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "one side only": {
+    "band": {
+     "voice": {
+      "n": 189,
+      "corr": 0.7169568322757653,
+      "median_error_db": 3.477457842594305,
+      "calls_needed": 142,
+      "calls_right": 0.9366197183098591,
+      "down_right": 0.9827586206896551,
+      "up_right": 0.9047619047619048,
+      "false_calls": 0.3333333333333333
+     },
+     "keys": {
+      "n": 306,
+      "corr": 0.8117822076236175,
+      "median_error_db": 11.526629037593924,
+      "calls_needed": 271,
+      "calls_right": 0.9188191881918819,
+      "down_right": 1.0,
+      "up_right": 0.8307692307692308,
+      "false_calls": 0.5294117647058824
+     },
+     "guitar": {
+      "n": 124,
+      "corr": 0.19124031252868331,
+      "median_error_db": 3.95670763757866,
+      "calls_needed": 81,
+      "calls_right": 0.7777777777777778,
+      "down_right": 0.675,
+      "up_right": 0.8780487804878049,
+      "false_calls": 0.6
+     },
+     "drums": {
+      "n": 147,
+      "corr": 0.7787262593211154,
+      "median_error_db": 3.0173802834103967,
+      "calls_needed": 105,
+      "calls_right": 0.9428571428571428,
+      "down_right": 0.8846153846153846,
+      "up_right": 1.0,
+      "false_calls": 0.30434782608695654
+     },
+     "bass": {
+      "n": 168,
+      "corr": 0.8199520794847042,
+      "median_error_db": 3.133119953095937,
+      "calls_needed": 134,
+      "calls_right": 0.8805970149253731,
+      "down_right": 0.9444444444444444,
+      "up_right": 0.8064516129032258,
+      "false_calls": 0.625
+     },
+     "other": {
+      "n": 75,
+      "corr": -0.5812708877707595,
+      "median_error_db": 10.577095507961083,
+      "calls_needed": 59,
+      "calls_right": 0.4915254237288136,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 183,
+      "corr": 0.6430428034785023,
+      "median_error_db": 3.508684532455206,
+      "calls_needed": 153,
+      "calls_right": 0.8888888888888888,
+      "down_right": 0.8571428571428571,
+      "up_right": 0.8939393939393939,
+      "false_calls": 0.5555555555555556
+     },
+     "guitar": {
+      "n": 94,
+      "corr": 0.4370016660293014,
+      "median_error_db": 6.470963070334458,
+      "calls_needed": 63,
+      "calls_right": 0.7619047619047619,
+      "down_right": 0.47619047619047616,
+      "up_right": 0.9047619047619048,
+      "false_calls": 0.75
+     },
+     "drums": {
+      "n": 114,
+      "corr": 0.7232742214964651,
+      "median_error_db": 4.478897596039268,
+      "calls_needed": 81,
+      "calls_right": 0.8271604938271605,
+      "down_right": 0.48,
+      "up_right": 0.9821428571428571,
+      "false_calls": 0.6428571428571429
+     },
+     "bass": {
+      "n": 116,
+      "corr": 0.7055520467416652,
+      "median_error_db": 3.9512428985019064,
+      "calls_needed": 90,
+      "calls_right": 0.8666666666666667,
+      "down_right": 0.6923076923076923,
+      "up_right": 0.9375,
+      "false_calls": 0.2727272727272727
+     },
+     "other": {
+      "n": 39,
+      "corr": 0.39018347087923344,
+      "median_error_db": 5.799461447310556,
+      "calls_needed": 39,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "stereo flown": {
+    "band": {
+     "voice": {
+      "n": 182,
+      "corr": 0.7588362185823815,
+      "median_error_db": 3.8208000809410905,
+      "calls_needed": 144,
+      "calls_right": 0.8888888888888888,
+      "down_right": 0.881578947368421,
+      "up_right": 0.8970588235294118,
+      "false_calls": 0.29411764705882354
+     },
+     "keys": {
+      "n": 306,
+      "corr": 0.7698537742718927,
+      "median_error_db": 11.543851448695325,
+      "calls_needed": 266,
+      "calls_right": 0.9172932330827067,
+      "down_right": 0.9806451612903225,
+      "up_right": 0.8288288288288288,
+      "false_calls": 0.30434782608695654
+     },
+     "guitar": {
+      "n": 123,
+      "corr": 0.1398928590250369,
+      "median_error_db": 4.36813889159955,
+      "calls_needed": 86,
+      "calls_right": 0.627906976744186,
+      "down_right": 0.5,
+      "up_right": 0.775,
+      "false_calls": 0.375
+     },
+     "drums": {
+      "n": 137,
+      "corr": 0.7662616565455964,
+      "median_error_db": 2.518036237676476,
+      "calls_needed": 94,
+      "calls_right": 0.9574468085106383,
+      "down_right": 0.918918918918919,
+      "up_right": 0.9824561403508771,
+      "false_calls": 0.4090909090909091
+     },
+     "bass": {
+      "n": 163,
+      "corr": 0.6989014927312125,
+      "median_error_db": 3.236926664076556,
+      "calls_needed": 123,
+      "calls_right": 0.8455284552845529,
+      "down_right": 0.9104477611940298,
+      "up_right": 0.7678571428571429,
+      "false_calls": 0.5833333333333334
+     },
+     "other": {
+      "n": 76,
+      "corr": -0.43618786779977886,
+      "median_error_db": 13.844550978360516,
+      "calls_needed": 60,
+      "calls_right": 0.55,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 177,
+      "corr": 0.6472601872164746,
+      "median_error_db": 4.68739752880407,
+      "calls_needed": 146,
+      "calls_right": 0.8972602739726028,
+      "down_right": 0.6666666666666666,
+      "up_right": 0.9296875,
+      "false_calls": 0.5333333333333333
+     },
+     "guitar": {
+      "n": 95,
+      "corr": 0.552076634695584,
+      "median_error_db": 6.019042059816101,
+      "calls_needed": 67,
+      "calls_right": 0.7611940298507462,
+      "down_right": 0.6086956521739131,
+      "up_right": 0.8409090909090909,
+      "false_calls": 0.5
+     },
+     "drums": {
+      "n": 109,
+      "corr": 0.7323374629006837,
+      "median_error_db": 4.611452434215032,
+      "calls_needed": 92,
+      "calls_right": 0.8260869565217391,
+      "down_right": 0.6428571428571429,
+      "up_right": 0.90625,
+      "false_calls": 0.5833333333333334
+     },
+     "bass": {
+      "n": 117,
+      "corr": 0.6200112156124253,
+      "median_error_db": 4.290325694576374,
+      "calls_needed": 87,
+      "calls_right": 0.8160919540229885,
+      "down_right": 0.7,
+      "up_right": 0.8507462686567164,
+      "false_calls": 0.45454545454545453
+     },
+     "other": {
+      "n": 42,
+      "corr": 0.2729650288980227,
+      "median_error_db": 7.459049624159018,
+      "calls_needed": 42,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   },
+   "stereo stacks": {
+    "band": {
+     "voice": {
+      "n": 179,
+      "corr": 0.7768033675575743,
+      "median_error_db": 3.093437894104163,
+      "calls_needed": 142,
+      "calls_right": 0.9225352112676056,
+      "down_right": 0.9076923076923077,
+      "up_right": 0.935064935064935,
+      "false_calls": 0.5882352941176471
+     },
+     "keys": {
+      "n": 308,
+      "corr": 0.7603746503332895,
+      "median_error_db": 8.76130818458762,
+      "calls_needed": 265,
+      "calls_right": 0.8981132075471698,
+      "down_right": 0.9850746268656716,
+      "up_right": 0.8091603053435115,
+      "false_calls": 0.5652173913043478
+     },
+     "guitar": {
+      "n": 133,
+      "corr": 0.18646281879788307,
+      "median_error_db": 4.210841077145574,
+      "calls_needed": 93,
+      "calls_right": 0.7419354838709677,
+      "down_right": 0.6481481481481481,
+      "up_right": 0.8717948717948718,
+      "false_calls": 0.5
+     },
+     "drums": {
+      "n": 141,
+      "corr": 0.7034501989424394,
+      "median_error_db": 2.42508648898594,
+      "calls_needed": 104,
+      "calls_right": 0.9326923076923077,
+      "down_right": 0.84375,
+      "up_right": 0.9722222222222222,
+      "false_calls": 0.1875
+     },
+     "bass": {
+      "n": 177,
+      "corr": 0.7973618176129265,
+      "median_error_db": 2.341729290402789,
+      "calls_needed": 135,
+      "calls_right": 0.9407407407407408,
+      "down_right": 0.9404761904761905,
+      "up_right": 0.9411764705882353,
+      "false_calls": 0.19230769230769232
+     },
+     "other": {
+      "n": 89,
+      "corr": -0.4870063300545186,
+      "median_error_db": 13.768432091169387,
+      "calls_needed": 71,
+      "calls_right": 0.4647887323943662,
+      "down_right": 0.0,
+      "up_right": 1.0,
+      "false_calls": 1.0
+     }
+    },
+    "voice": {
+     "keys": {
+      "n": 176,
+      "corr": 0.7258329634488715,
+      "median_error_db": 3.71532821942489,
+      "calls_needed": 144,
+      "calls_right": 0.8819444444444444,
+      "down_right": 0.9545454545454546,
+      "up_right": 0.8688524590163934,
+      "false_calls": 0.5789473684210527
+     },
+     "guitar": {
+      "n": 93,
+      "corr": 0.42746159923044447,
+      "median_error_db": 4.8261853329422735,
+      "calls_needed": 74,
+      "calls_right": 0.7702702702702703,
+      "down_right": 0.6666666666666666,
+      "up_right": 0.8536585365853658,
+      "false_calls": 0.8888888888888888
+     },
+     "drums": {
+      "n": 95,
+      "corr": 0.6094754036958244,
+      "median_error_db": 3.242083556288968,
+      "calls_needed": 72,
+      "calls_right": 0.8194444444444444,
+      "down_right": 0.5625,
+      "up_right": 0.8928571428571429,
+      "false_calls": 0.7142857142857143
+     },
+     "bass": {
+      "n": 109,
+      "corr": 0.6035825911964923,
+      "median_error_db": 4.6192643913656894,
+      "calls_needed": 88,
+      "calls_right": 0.8181818181818182,
+      "down_right": 0.7586206896551724,
+      "up_right": 0.847457627118644,
+      "false_calls": 0.6666666666666666
+     },
+     "other": {
+      "n": 36,
+      "corr": -0.0641640621712889,
+      "median_error_db": 9.6606421858902,
+      "calls_needed": 36,
+      "calls_right": 1.0,
+      "down_right": null,
+      "up_right": 1.0,
+      "false_calls": null
+     }
+    }
+   }
+  }
+ }
+}
