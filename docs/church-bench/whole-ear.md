@@ -19,7 +19,9 @@ phone hears them, and reads ten seconds at a time instead of one.
 - Synthesised pads: held chords of detuned oscillators with a slow attack, a moving filter and reverb,
   labelled as a synth or pad.
 
-Training: training/scripts/hear_all.py, 215 minutes on a GitHub runner, 5 passes over the songs.
+Training: training/scripts/hear_all.py on GitHub runners: a first run of 215 minutes, then a second of 210
+minutes that went on from it with up to 150 solo recordings per instrument (each uploader kept in the split
+it was first given, so nothing measured below was trained on).
 
 ## How the bars were set
 
@@ -36,14 +38,21 @@ which it is still named. Right = share of its calls that are right.
 
 | Part | Through a church: found / named when not / right | From a phone speaker | As recorded |
 | --- | --- | --- | --- |
-| Singing | 90% / 13% / 91% | 95% / 9% / 94% | 94% / 8% |
-| Piano | 90% / 15% / 93% | 97% / 12% / 94% | 97% / 10% |
-| Synth or pad | 77% / 13% / 93% | 89% / 12% / 94% | 96% / 11% |
-| Guitar | 94% / 21% / 90% | 96% / 12% / 94% | 98% / 8% |
-| Drums | 95% / 19% / 90% | 90% / 16% / 91% | 96% / 14% |
-| Cymbals | 75% / 9% / 95% | 91% / 14% / 93% | 95% / 12% |
-| Violin | 39% / 3% / 95% | 68% / 4% / 97% | 74% / 4% |
-| Saxophone | 24% / 2% / 90% | 44% / 3% / 92% | 63% / 3% |
+| Singing | 93% / 15% / 90% | 96% / 7% / 95% | 95% / 7% |
+| Piano | 89% / 11% / 95% | 94% / 8% / 96% | 96% / 8% |
+| Synth or pad | 64% / 7% / 96% | 81% / 9% / 96% | 93% / 9% |
+| Guitar | 92% / 9% / 95% | 96% / 8% / 96% | 97% / 6% |
+| Drums | 92% / 19% / 91% | 89% / 13% / 93% | 94% / 13% |
+| Cymbals | 84% / 13% / 93% | 96% / 14% / 94% | 97% / 12% |
+| Violin | 67% / 8% / 93% | 87% / 9% / 94% | 89% / 9% |
+| Trumpet | 40% / 3% / 91% | 47% / 4% / 89% | 54% / 3% |
+| Saxophone | 24% / 2% / 94% | 40% / 1% / 97% | 53% / 2% |
+| Cello | 24% / 2% / 90% | 38% / 2% / 94% | 67% / 7% |
+| Mallets | 37% / 5% / 87% | 48% / 1% / 97% | 59% / 3% |
+
+Against the first run on the same songs through a church: trumpet and cello now pass; violin is found in
+67% of clips (39% before); guitar is named in 9% of clips without one (21% before). A pad is found in 64%
+(77% before), still right 96% of the times it is named.
 
 Real songs with the singer taken out (MUSDB18 previews, measuring only), through a church: singing found in
 93% of clips with a singer, named in 17% of the clips without. These figures are for the ear's new output;
@@ -51,18 +60,18 @@ the shipped file combines both outputs.
 
 ## What it does not do yet
 
-- Organ (66% of calls right through a church), trumpet (81%), flute, clarinet, trombone and cello do not
-  reach 85% and are never named by this ear.
+- Organ (60% of calls right through a church), trombone (75%), flute and clarinet do not reach 85% and
+  are never named by this ear.
 - Talking drum: only 13 openly licensed recordings could be trained on; on held-back recordings it is not
   found. It needs more recordings.
 - Bass guitar: through a phone speaker or a church its notes barely reach the phone; it is not named. The
   low-end call (too much or too little bass in the room) covers what a volunteer needs from it.
-- Guitar and drums are named in about a fifth of church clips that have none, and singing in about one in
-  eight. Each call is still right 90% of the time on these songs, because most songs have them.
+- Drums are named in about a fifth of church clips that have none, and singing in about one in seven. Each
+  call is still right at least 90% of the time on these songs, because most songs have them.
 
 ## The phone file
 
 whole-ear.onnx keeps its weights at half precision and computes in full precision: 12.1 MB, scores within
-0.0001 of the full file. 8-bit weights (6.5 MB) were measured and not used: through a church a pad was named
+0.0001 of the full file (training/scripts/half_weights.py). 8-bit weights (6.5 MB) were measured and not used: through a church a pad was named
 in 30% of clips without one, against 13%. One reading of ten seconds takes about 0.3 s on one core of a
 cloud computer in the app's own runtime; the phone reads every two seconds on its own worker.
