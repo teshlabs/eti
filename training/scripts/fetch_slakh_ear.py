@@ -5,7 +5,8 @@ and be measured on what is NOT playing, and on whole sections (strings, brass, w
 
 Slakh2100 (Manilow et al., 2019) renders 2,100 Lakh MIDI songs with professional sample libraries, each
 instrument on its own track, with train, validation and test songs kept apart. Zenodo lists it as CC BY 4.0;
-the script checks that before keeping anything. The 104 GB archive is read as a stream. For each kept song,
+the script checks that before keeping anything. The 104 GB archive is read as a stream; its files are not
+grouped by song, so each chosen song's tracks are cut to their middle as they arrive and wait on disk. For each kept song,
 the middle seconds of every rendered track are read at 32 kHz (the ear's rate), and tracks with the same
 labels are summed, so a song is a handful of FLAC files with what each one is. Slakh's own levels between
 tracks are kept; the whole song is scaled once.
@@ -120,7 +121,7 @@ class RangedStream(io.RawIOBase):
     the 104 GB took longer than a job may run. It answers byte ranges, so chunks are fetched side by side and
     handed on in order; at most `workers` chunks wait in memory."""
 
-    def __init__(self, url, size, chunk=64 << 20, workers=8):
+    def __init__(self, url, size, chunk=64 << 20, workers=16):
         from concurrent.futures import ThreadPoolExecutor
 
         self.url, self.size, self.chunk = url, size, chunk
@@ -181,56 +182,55 @@ def licence_ok():
     return lic in ("cc-by-4.0", "cc-zero", "cc0-1.0"), lic
 
 
-def finish(track, out, seconds):
-    """Read a song's tracks, sum those with the same labels and save them with their labels."""
+def middle(data, seconds):
+    """The middle `seconds` of one track's FLAC, plus half a second either side, at the ear's rate, and the
+    track's length in its own frames. Only that stretch is decoded."""
     import soundfile as sf
-    import yaml
     from math import gcd
 
     from scipy.signal import resample_poly
 
-    meta = yaml.safe_load(track["meta"]) if track.get("meta") else None
-    if not meta or not track["stems"]:
+    f = sf.SoundFile(io.BytesIO(data))
+    span = int((seconds + 1) * f.samplerate)
+    if f.frames < span:
+        return None, f.frames
+    f.seek(f.frames // 2 - span // 2)
+    x = f.read(span, dtype="float32", always_2d=True).mean(1)
+    g = gcd(int(f.samplerate), RATE)
+    return resample_poly(x, RATE // g, int(f.samplerate) // g).astype(np.float32), f.frames
+
+
+def finish(name, split, meta_text, stems, out, seconds):
+    """Sum a song's tracks with the same labels and save them with their labels. `stems` maps a track id to
+    (its middle at RATE, its length in source frames)."""
+    import soundfile as sf
+    import yaml
+
+    meta = yaml.safe_load(meta_text) if meta_text else None
+    if not meta or not stems:
         return None
     groups = {}
-    files = {}
+    lengths = set()
     for sid, info in (meta.get("stems") or {}).items():
-        data = track["stems"].get(sid)
-        if data is None or not info.get("audio_rendered", True):
+        if sid not in stems or not info.get("audio_rendered", True):
             continue
         on, unknown = tags(info.get("program_num", 0), bool(info.get("is_drum")))
         if not on and not unknown:
             continue
-        files[sid] = (sf.SoundFile(io.BytesIO(data)), on, unknown)
-    if not files:
-        return None
-    # Only the middle of the song is kept, so only the middle is decoded and resampled: decoding and resampling
-    # whole four-minute stems was most of the time spent on each song.
-    total = min(f.frames for f, _, _ in files.values())
-    sr0 = min(f.samplerate for f, _, _ in files.values())
-    span = int((seconds + 1) * sr0)
-    if total < span:
-        return None
-    first = total // 2 - span // 2
-    for sid, (f, on, unknown) in files.items():
-        f.seek(first)
-        x = f.read(span, dtype="float32", always_2d=True)
-        sr = f.samplerate
-        g = gcd(int(sr), RATE)
-        x = resample_poly(x.mean(1), RATE // g, int(sr) // g)
+        path, frames = stems[sid]
+        if path is None:
+            continue
+        x = np.load(path).astype(np.float32) / 32767
+        lengths.add(frames)
         key = (tuple(sorted(on)), tuple(sorted(unknown - on)))
-        if key in groups:
-            m = min(len(groups[key]), len(x))
-            groups[key] = groups[key][:m] + x[:m]
-        else:
-            groups[key] = x
-    if not groups:
+        groups[key] = x if key not in groups else groups[key][: min(len(groups[key]), len(x))] + x[: min(len(groups[key]), len(x))]
+    # Each track's middle is cut from its own length, so the tracks line up only when they are equally long.
+    if not groups or len(lengths) != 1:
         return None
     n = min(len(v) for v in groups.values())
     keep = int(seconds * RATE)
     if n < keep:
         return None
-    # Half a second of margin each side keeps the resampler's edges out of the kept stretch.
     start = (n - keep) // 2
     groups = {k: v[start : start + keep] for k, v in groups.items()}
     # Silent tracks in this stretch say nothing; leave them out so they are not counted as playing.
@@ -239,13 +239,13 @@ def finish(track, out, seconds):
         return None
     peak = float(np.max(np.abs(sum(groups.values()))))
     scale = 0.9 / max(peak, 1e-9)
-    folder = os.path.join(out, track["split"], track["name"])
+    folder = os.path.join(out, split, name)
     os.makedirs(folder, exist_ok=True)
     parts = []
     for i, ((on, unknown), v) in enumerate(groups.items()):
-        name = f"{i}.flac"
-        sf.write(os.path.join(folder, name), np.clip(v * scale, -1, 1).astype(np.float32), RATE, subtype="PCM_16")
-        parts.append({"file": name, "on": list(on), "unknown": list(unknown)})
+        fname = f"{i}.flac"
+        sf.write(os.path.join(folder, fname), np.clip(v * scale, -1, 1).astype(np.float32), RATE, subtype="PCM_16")
+        parts.append({"file": fname, "on": list(on), "unknown": list(unknown)})
     json.dump({"rate": RATE, "seconds": seconds, "parts": parts}, open(os.path.join(folder, "song.json"), "w"))
     return folder
 
@@ -258,51 +258,87 @@ def main():
     ap.add_argument("--test", type=int, default=150)
     ap.add_argument("--seconds", type=float, default=20.0)
     ap.add_argument("--minutes", type=float, default=0, help="stop and save what is kept after this long (0: no limit)")
+    ap.add_argument("--url", default=URL, help="for tests: another copy of the archive")
+    ap.add_argument("--work", default=None, help="where each track's middle waits for the rest of its song (default OUT/../slakh-work)")
     args = ap.parse_args()
-    ok, lic = licence_ok()
-    if not ok:
-        raise SystemExit(f"Slakh2100 not used: Zenodo lists licence {lic!r}")
+    if args.url == URL:
+        ok, lic = licence_ok()
+        if not ok:
+            raise SystemExit(f"Slakh2100 not used: Zenodo lists licence {lic!r}")
     want = {"train": args.train, "validation": args.validation, "test": args.test}
     kept = {k: 0 for k in want}
     import time
 
-    size = archive_size(URL)
-    raw = RangedStream(URL, size)
+    # The archive's files are not grouped by song: one song's tracks are spread through all 104 GB. So the
+    # songs are chosen as they first appear (the spread makes that a random draw), each of their tracks is cut
+    # to its middle as it arrives, and a song is saved once its list and all its rendered tracks are in.
+    chosen = {k: {} for k in want}
+    work = args.work or os.path.join(os.path.dirname(os.path.abspath(args.out)), "slakh-work")
+    os.makedirs(work, exist_ok=True)
+
+    def park(split, name, sid, data):
+        # Every chosen song waits for tracks spread over the whole archive, too many to hold in memory.
+        x, frames = middle(data, args.seconds)
+        if x is None:
+            return None, frames
+        path = os.path.join(work, f"{split}-{name}-{sid}.npy")
+        np.save(path, np.clip(x * 32767, -32768, 32767).astype(np.int16))
+        return path, frames
+    start, members = time.time(), 0
+    size = archive_size(args.url)
+    raw = RangedStream(args.url, size)
     stream = io.BufferedReader(raw, 1 << 20)
-    start, seen = time.time(), 0
-    track = None
+
+    def complete(song):
+        if song["meta"] is None:
+            return False
+        import yaml
+
+        listed = [sid for sid, info in ((yaml.safe_load(song["meta"]) or {}).get("stems") or {}).items() if info.get("audio_rendered", True)]
+        return all(sid in song["stems"] for sid in listed)
+
     with tarfile.open(fileobj=stream, mode="r|gz") as tar:
         for m in tar:
+            members += 1
+            if members % 2000 == 0:
+                mb = raw.read_bytes / 1e6
+                waiting = sum(len(v) for v in chosen.values())
+                print(f"{members} files, kept {kept}, {waiting} songs waiting for tracks, {mb:.0f} MB read at {mb / max(1, time.time() - start):.1f} MB/s", flush=True)
+            if args.minutes and time.time() - start > args.minutes * 60:
+                # A job that runs out of time uploads nothing, so stop in time and keep what is here.
+                print(f"time limit reached after {members} files", flush=True)
+                break
             parts = m.name.split("/")
-            if len(parts) < 4 or parts[1] not in want:
+            if len(parts) < 4 or parts[1] not in want or not m.isfile():
                 continue
             split, name = parts[1], parts[2]
-            if track is None or (track["split"], track["name"]) != (split, name):
-                if track is not None and not track.get("skip"):
-                    seen += 1
-                    if finish(track, args.out, args.seconds):
-                        kept[track["split"]] += 1
-                    elif seen <= 5:
-                        print(f"  {track['split']}/{track['name']} not kept: meta {track['meta'] is not None}, stems {len(track['stems'])}", flush=True)
-                    if seen % 10 == 0:
-                        mb = raw.read_bytes / 1e6
-                        print(f"songs seen {seen}, kept {kept}, {mb:.0f} MB read at {mb / max(1, time.time() - start):.1f} MB/s", flush=True)
-                if all(kept[k] >= want[k] for k in want):
-                    break
-                if args.minutes and time.time() - start > args.minutes * 60:
-                    # A job that runs out of time uploads nothing, so stop in time and keep what is here.
-                    print(f"time limit reached after {seen} songs", flush=True)
-                    track = None
-                    break
-                track = {"split": split, "name": name, "meta": None, "stems": {}, "skip": kept[split] >= want[split]}
-            if track["skip"] or not m.isfile():
-                continue
+            songs = chosen[split]
+            if name not in songs:
+                # A tenth more songs are chosen than wanted, since a song whose list names a track that never
+                # comes is never saved.
+                if kept[split] >= want[split] or kept[split] + len(songs) >= want[split] + want[split] // 10 + 1:
+                    continue
+                songs[name] = {"meta": None, "stems": {}}
+            song = songs[name]
             if parts[-1] == "metadata.yaml":
-                track["meta"] = tar.extractfile(m).read()
+                song["meta"] = tar.extractfile(m).read()
             elif len(parts) >= 5 and parts[3] == "stems" and parts[-1].endswith(".flac"):
-                track["stems"][parts[-1][:-5]] = tar.extractfile(m).read()
-        if track is not None and not track.get("skip") and finish(track, args.out, args.seconds):
-            kept[track["split"]] += 1
+                song["stems"][parts[-1][:-5]] = park(split, name, parts[-1][:-5], tar.extractfile(m).read())
+            else:
+                continue
+            if complete(song):
+                if kept[split] < want[split] and finish(name, split, song["meta"], song["stems"], args.out, args.seconds):
+                    kept[split] += 1
+                elif kept[split] < 3:
+                    print(f"  {split}/{name} not kept", flush=True)
+                for path, _ in song["stems"].values():
+                    if path:
+                        os.remove(path)
+                del songs[name]
+            if all(kept[k] >= want[k] for k in want):
+                break
+    # A song still missing a track is not saved: the missing track's instrument would be taken as silent.
+    print("songs left waiting for a track:", {k: len(v) for k, v in chosen.items()}, flush=True)
     json.dump({"source": "Slakh2100 (Manilow et al., 2019), https://zenodo.org/records/4599666", "licence": "CC-BY-4.0", "kept": kept},
               open(os.path.join(args.out, "slakh.json"), "w"), indent=1)
     print("kept", kept, flush=True)

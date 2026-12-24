@@ -33,7 +33,12 @@ jobs:
         run: pip install numpy scipy soundfile pyyaml
       - name: Stream Slakh2100 and keep labelled songs
         if: env.SLAKH == '1' && env.SLAKH_FROM_RUN == ''
-        run: python training/scripts/fetch_slakh_ear.py ~/slakh-ear --train "${SLAKH_TRAIN:-700}" --validation 120 --test 150 --minutes 270 && du -sh ~/slakh-ear
+        # Each chosen song's tracks wait on /mnt, the runner's larger disk, until the rest of the song arrives.
+        run: |
+          sudo mkdir -p /mnt/slakh-work && sudo chown -R "$USER" /mnt/slakh-work
+          python training/scripts/fetch_slakh_ear.py ~/slakh-ear --work /mnt/slakh-work --train "${SLAKH_TRAIN:-700}" --validation 120 --test 150 --minutes 270
+          du -sh ~/slakh-ear
+          python -c "import json,sys; k=json.load(open('$HOME/slakh-ear/slakh.json'))['kept']; print(k); sys.exit(0 if k['train'] >= 100 and k['test'] >= 30 else 1)"
       - uses: actions/upload-artifact@v4
         if: env.SLAKH == '1' && env.SLAKH_FROM_RUN == ''
         with:
