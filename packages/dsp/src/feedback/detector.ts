@@ -131,8 +131,7 @@ export function createFeedbackDetector(options: FeedbackDetectorOptions): Feedba
       call.frequency = t.frequency;
       call.last = clock;
       // Once let through, a call is not taken back: a warning that flickers is worse than one that stays.
-      // A pitch seen climbing is not the model's to veto: those are the calls that come before the ring is loud.
-      call.stood ||= confirmed.some((c) => near(c.frequency, t.frequency)) || judge.stands(t.frequency, clock - call.since);
+      call.stood ||= judge.stands(t.frequency, clock - call.since, confirmed.some((c) => near(c.frequency, t.frequency)));
       if (!call.stood) t.state = "watching";
     }
     for (const own of judge.own()) {

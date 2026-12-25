@@ -28,7 +28,7 @@ export interface RingJudge {
   /** Feed each of the rise watcher's spectra. */
   update(power: Float64Array): void;
   /** Whether a call at this pitch, running for `ageSeconds`, stands. */
-  stands(frequency: number, ageSeconds: number): boolean;
+  stands(frequency: number, ageSeconds: number, climbing?: boolean): boolean;
   /** The rings the model calls itself, now. */
   own(): RingCall[];
   reset(): void;
@@ -41,6 +41,8 @@ const FRESH_SECONDS = 1;
 /** Looks come every 0.3 s; a line not scored over the threshold for longer than this starts again. */
 const RUN_GAP_SECONDS = 0.45;
 const FRAME_SECONDS = 0.1;
+// A climbing pitch is how a ring starts, so only a line that reads far more surely as a note holds its call back.
+const CLIMBING_VETO = 0.2;
 
 const same = (a: number, b: number): boolean => Math.abs(1200 * Math.log2(a / b)) <= SAME_CENTS;
 
@@ -69,12 +71,12 @@ export function createRingJudge(options: { model: RingModel; sampleRate: number;
         else runs.push({ frequency: line.frequency, looks: 1, at: now, levelDb });
       }
     },
-    stands(frequency, ageSeconds) {
+    stands(frequency, ageSeconds, climbing = false) {
       if (ageSeconds >= model.overrideSeconds) return true;
       let best: number | null = null;
       for (const s of scored) if (now - s.at <= FRESH_SECONDS && same(s.frequency, frequency)) best = Math.max(best ?? 0, s.score);
       // No line there to judge by: the detector's call is all there is.
-      return best === null || best >= model.veto;
+      return best === null || best >= (climbing ? model.veto * CLIMBING_VETO : model.veto);
     },
     own: () => runs.filter((r) => r.looks >= model.holdLooks && now - r.at <= RUN_GAP_SECONDS),
     reset() {
