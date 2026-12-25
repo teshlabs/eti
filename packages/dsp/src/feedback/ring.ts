@@ -6,9 +6,11 @@ import { createLineWatcher, scoreLine, type LineModel } from "./lines";
  * real songs with no loop (training/scripts/train_ring.py), tells most of them apart. It can take a call
  * back, and it can make one of its own when a line reads as a loop for some looks in a row.
  *
- * On halls and songs it was never fitted or chosen on: real songs called ringing went from 60 of 400 to
- * 25, safe loops from 26 of 560 to 10, rings caught from 314 of 329 to 312, the median call from 0.70 s
- * after the ring was plain to 0.72 s (training/scripts/train_ring.py's offline replay of the calls).
+ * A pitch the rise watcher has seen climbing is never held back: holding those back too cut more false
+ * calls (25 songs in 400) but cost rings and warning time. As it stands, in the detector itself: real songs
+ * with no loop called ringing 41 of 400, 60 without the model. On hall rooms neither the model nor this
+ * choice saw: the same 164 of 166 rings, the same median 0.4 s after plain, safe loops called 9 of 280
+ * against 15 without it.
  */
 export interface RingModel extends LineModel {
   /** A call whose line scores under this is taken back. */
