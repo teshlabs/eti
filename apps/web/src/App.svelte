@@ -28,7 +28,6 @@
   import Recordings from "./Recordings.svelte";
   import Labelling from "./Labelling.svelte";
   import Review from "./Review.svelte";
-  import Calibrate from "./Calibrate.svelte";
   import Live from "./Live.svelte";
   import {
     buildReport,
@@ -62,20 +61,19 @@
   import Gate from "./Gate.svelte";
   import Intro from "./Intro.svelte";
   import { prefersReducedMotion } from "./ui/motion";
-  import Profile from "./Profile.svelte";
   import Home from "./Home.svelte";
   import Report from "./Report.svelte";
   import { WHOLE_EAR_STEADY, createSteadyHearing, frameFromScores, voiceGapDb, type Activity, type InstrumentFrame, type Moment } from "@eti/ml";
   import { startWholeEar, wholeEarSwitchOn, type WholeEarRun } from "./lib/whole-ear";
   import { steadyHearingOn } from "./lib/steady-switch";
   import { startRecognition, type Recognition, type RecognitionStatus } from "./lib/recognition";
-  import { builtInBalance, momentFrom, splitterSwitchOn, startSplitter, type Splitter } from "./lib/splitter";
+  import { splitterSwitchOn } from "./lib/splitter-switch";
+  import type { Splitter } from "./lib/splitter";
   import type { CalibrationRecord } from "./lib/calibration";
   import { openDb } from "./lib/db";
   import Setup from "./Setup.svelte";
   import Mixer from "./Mixer.svelte";
   import Soundcheck from "./Soundcheck.svelte";
-  import Teach from "./Teach.svelte";
   import { defaultInputs, inputSummary } from "./lib/setup";
   import { readShowNumbers, writeShowNumbers } from "./lib/show-numbers";
   import { defaultMixer, fitFeeds, mixerLine as mixerLineOf, profileFor, reconcileChannels, stageMonitorCount, type MixerRecord } from "./lib/mixer-setup";
@@ -630,8 +628,11 @@
 
   async function startSplitterFor(live: LiveCapture): Promise<void> {
     builtIn = null;
+    // Loaded only when the switch is on.
+    let lib: typeof import("./lib/splitter");
     try {
-      splitter = await startSplitter(live);
+      lib = await import("./lib/splitter");
+      splitter = await lib.startSplitter(live);
     } catch {
       return;
     }
@@ -641,7 +642,7 @@
         const readings = running.readings();
         // A moment the volunteer picked or the recogniser confirmed leads; else the splitter's own, when it is sure.
         const settled = momentState?.status === "confirmed" || momentState?.status === "manual" ? momentState.moment : null;
-        builtIn = builtInBalance(readings, settled ?? momentFrom(readings));
+        builtIn = lib.builtInBalance(readings, settled ?? lib.momentFrom(readings));
       }),
     );
   }
@@ -999,7 +1000,9 @@
       onBack={() => goBack("mixer")}
     />
   {:else if view === "teach" && mixer && current}
-    <Teach
+    <!-- Loaded when opened: rarely used screens stay out of the first paint. -->
+    {#await import("./Teach.svelte") then teachScreen}
+    <teachScreen.default
       {mixer}
       saved={current.balance}
       onDone={(templates) => {
@@ -1008,12 +1011,15 @@
       }}
       onBack={() => goBack("main")}
     />
+    {/await}
   {:else if view === "label" && developerMode}
     <Labelling onBack={() => goBack("main")} />
   {:else if view === "review" && developerMode}
     <Review onBack={() => goBack("about")} />
   {:else if view === "calibrate"}
-    <Calibrate
+    <!-- Loaded when opened: rarely used screens stay out of the first paint. -->
+    {#await import("./Calibrate.svelte") then calibrateScreen}
+    <calibrateScreen.default
       current={calibration}
       onSaved={(record) => {
         changeCalibration(record);
@@ -1021,6 +1027,7 @@
       }}
       onBack={() => goBack(tab === "settings" ? "settings" : "main")}
     />
+    {/await}
   {:else if view === "learn"}
     <LearnCatalog onOpen={openCatalogTopic} />
   {:else if view === "learnTopic" && catalogTopic}
@@ -1028,7 +1035,8 @@
   {:else if view === "reports"}
     <ReportsList {services} onOpen={(id) => void openPast(id, "reports")} />
   {:else if view === "profile" && svc}
-    <Profile
+    {#await import("./Profile.svelte") then profileScreen}
+    <profileScreen.default
       {account}
       {venues}
       currentVenueId={venue?.id ?? ""}
@@ -1045,6 +1053,7 @@
       onEditSetup={current ? () => goTab("setup", "setup") : undefined}
       onBack={() => goBack(tab === "settings" ? "settings" : "main")}
     />
+    {/await}
   {:else if view === "about"}
     <About
       version={__APP_VERSION__}

@@ -13,13 +13,7 @@ import type { LiveCapture } from "./capture";
  * lets it be checked on a real phone before then, by self-update, with no new build. If the model file is
  * missing or anything fails, nothing else in Etí changes.
  */
-export function splitterSwitchOn(storage: Pick<Storage, "getItem"> | null): boolean {
-  try {
-    return storage?.getItem("eti.splitter") === "on";
-  } catch {
-    return false;
-  }
-}
+export { splitterSwitchOn } from "./splitter-switch";
 
 /** Readings kept for judging: three, six seconds of sound, so a call rests on a steady level. */
 export const STEADY_READINGS = 3;
