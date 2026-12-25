@@ -86,7 +86,7 @@ jobs:
 
   train:
     needs: [settings, gather]
-    if: ${{ !cancelled() && needs.settings.outputs.stage != 'measure' && needs.gather.result != 'cancelled' }}
+    if: ${{ !cancelled() && needs.settings.outputs.stage != 'measure' && needs.settings.outputs.stage != 'level' && needs.gather.result != 'cancelled' }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
@@ -147,8 +147,8 @@ jobs:
           retention-days: 30
 
   report:
-    needs: measure
-    if: ${{ !cancelled() }}
+    needs: [settings, measure]
+    if: ${{ !cancelled() && needs.settings.outputs.stage != 'level' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -166,4 +166,34 @@ jobs:
         with:
           name: report
           path: ~/report
+          retention-days: 30
+
+  # STAGE=level: a new level reader for the ear the app ships, from an earlier run's rendered scenes.
+  level:
+    needs: settings
+    if: needs.settings.outputs.stage == 'level'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/ear2-setup
+        with:
+          token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-scenes-*
+          path: /mnt/ear2-work/shards
+          run-id: ${{ needs.settings.outputs.from }}
+          github-token: ${{ github.token }}
+      - name: Train and measure the reader
+        run: |
+          python training/scripts/level_on_ear.py apps/web/public/models/whole-ear.onnx /mnt/ear2-work/shards ~/level \
+            --slakh ~/slakh-ear --solos ~/hear-data/solos --musdb ~/hear-data/musdb --rirs ~/hear-data/rirs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: level
+          path: |
+            ~/level/whole-ear.onnx
+            ~/level/new
+            ~/level/old
           retention-days: 30
