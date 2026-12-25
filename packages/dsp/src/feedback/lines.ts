@@ -47,6 +47,10 @@ export const LINE_FEATURES = [
   "hangLast",
   "hangMedian",
   "hangCount",
+  // A loop rings at one pitch wherever the room puts it; an instrument's note moves about (vibrato) or sits
+  // on the tuning grid of the band.
+  "wanderHz",
+  "offNoteCents",
 ] as const;
 
 export interface Line {
@@ -101,6 +105,19 @@ function fit(ys: number[], n: number, dt: number): { slope: number; r2: number }
   return { slope: sxx > 0 ? sxy / sxx / dt : 0, r2: syy > 1e-12 ? (sxy * sxy) / (sxx * syy) : 0 };
 }
 
+/** Standard deviation. */
+function spread(v: number[]): number {
+  if (v.length < 2) return 0;
+  const mean = v.reduce((a, b) => a + b, 0) / v.length;
+  return Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / v.length);
+}
+
+/** How far a pitch is from the nearest note of the usual tuning (A at 440 Hz), in cents, 0 to 50. */
+function offNote(hz: number): number {
+  const notes = 12 * Math.log2(hz / 440);
+  return 100 * Math.abs(notes - Math.round(notes));
+}
+
 interface Followed {
   bin: number;
   heights: number[];
@@ -111,6 +128,8 @@ interface Followed {
   raw: number[];
   /** The line's hang after each recent phrase end (see hangLast), newest last. */
   hangs: number[];
+  /** The peak's pitch between bins at each recent look, in bins. */
+  pitches: number[];
 }
 
 export function createLineWatcher(options: LineWatcherOptions): LineWatcher {
@@ -125,6 +144,7 @@ export function createLineWatcher(options: LineWatcherOptions): LineWatcher {
   const hi = Math.min(bins - REFERENCE_BINS - 2, Math.ceil((options.highHz ?? 8000) / binHz));
   const floorLooks = Math.max(1, Math.round(FLOOR_SECONDS / lookDt));
   const historyLooks = Math.round(HISTORY_SECONDS / lookDt) + 1;
+  // REFERENCE_BINS and the overtone search assume the top pitch leaves room above it.
   const forgetLooks = Math.max(1, Math.round(FORGET_SECONDS / lookDt));
   const rawFrames = Math.round(RAW_SECONDS / dt);
   const oneSecondLooks = Math.round(1 / lookDt) + 1;
@@ -143,6 +163,16 @@ export function createLineWatcher(options: LineWatcherOptions): LineWatcher {
   let frames = 0;
   let look = 0;
   let followed: Followed[] = [];
+
+  /** The peak's place between bins, from a parabola through it and its neighbours in the averaged spectrum. */
+  function between(k: number): number {
+    const at = (j: number): number => Math.log((average[j] as number) + 1e-20);
+    const a = at(k - 1);
+    const b = at(k);
+    const c = at(k + 1);
+    const curve = a - 2 * b + c;
+    return curve < 0 ? k + Math.max(-0.5, Math.min(0.5, (0.5 * (a - c)) / curve)) : k;
+  }
 
   function heightAt(k: number): number {
     const around: number[] = [];
@@ -234,6 +264,8 @@ export function createLineWatcher(options: LineWatcherOptions): LineWatcher {
       c.hangs.length ? (c.hangs[c.hangs.length - 1] as number) : 0,
       c.hangs.length ? median(c.hangs) : 0,
       c.hangs.length,
+      spread(c.pitches) * binHz,
+      offNote(median(c.pitches) * binHz),
     ]);
     return { frequency: c.bin * binHz, features };
   }
@@ -275,12 +307,14 @@ export function createLineWatcher(options: LineWatcherOptions): LineWatcher {
         c.long.push({ look, height: f.height });
         while (c.long.length > 0 && look - (c.long[0] as { look: number }).look >= longLooks) c.long.shift();
         c.lastLook = look;
+        c.pitches.push(between(f.bin));
+        if (c.pitches.length > historyLooks) c.pitches.shift();
       } else {
-        followed.push({ bin: f.bin, heights: [f.height], long: [{ look, height: f.height }], firstLook: look, lastLook: look, raw: [], hangs: [] });
+        followed.push({ bin: f.bin, heights: [f.height], long: [{ look, height: f.height }], firstLook: look, lastLook: look, raw: [], hangs: [], pitches: [between(f.bin)] });
       }
     }
     followed = followed.filter((c) => look - c.lastLook <= forgetLooks);
-    const now = followed.filter((c) => c.lastLook === look && c.heights.length >= historyLooks);
+    const now = followed.filter((c) => c.lastLook === look && c.heights.length >= oneSecondLooks);
     return now.map((c) => {
       const height = c.heights[c.heights.length - 1] as number;
       const crowd = now.filter((o) => o !== c && (o.heights[o.heights.length - 1] as number) >= height - 6).length;

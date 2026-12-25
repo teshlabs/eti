@@ -24,6 +24,8 @@ export interface RiseWatcherOptions {
   sampleRate: number;
   lowHz?: number;
   highHz?: number;
+  /** Given each look's power spectrum (mean square per bin), with its bin count and rate, for another watcher to read. */
+  onSpectrum?: (power: Float64Array) => void;
 }
 
 export interface RiseAlarm {
@@ -146,6 +148,12 @@ export function runningMedian(x: Float64Array, width: number, out: Float64Array,
   }
 }
 
+/** The rate and window the rise watcher reads its spectra at, for a watcher fed from them. */
+export function riseSpectrum(sampleRate: number): { sampleRate: number; fftSize: number } {
+  const rate = sampleRate / Math.max(1, Math.floor(sampleRate / 12000));
+  return { sampleRate: rate, fftSize: fftSizeFor(rate) };
+}
+
 export function createRiseWatcher(options: RiseWatcherOptions): RiseWatcher {
   if (!(options.sampleRate >= 8000)) throw new RangeError("sampleRate must be at least 8000");
   const factor = Math.max(1, Math.floor(options.sampleRate / 12000));
@@ -204,6 +212,7 @@ export function createRiseWatcher(options: RiseWatcherOptions): RiseWatcher {
     frame.set(ring.subarray(write), 0);
     frame.set(ring.subarray(0, write), fftSize - write);
     const power = spectrum.analyse(frame);
+    options.onSpectrum?.(power);
     // 10 log10 as one multiply on the natural log.
     for (let b = 0; b < bins; b++) level[b] = DB_PER_NEPER * Math.log((power[lo + b] as number) + 1e-30);
     for (let k = 0; k < coarse.length; k++) coarse[k] = level[k * STEP] as number;

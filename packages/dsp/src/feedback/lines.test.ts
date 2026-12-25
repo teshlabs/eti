@@ -34,12 +34,12 @@ function feed(levelDb: (t: number) => number, seconds: number, bin = 300, wobble
 
 describe("the line watcher", () => {
   it("describes every line with the same numbers, in order", () => {
-    expect(LINE_FEATURES.length).toBe(26);
+    expect(LINE_FEATURES.length).toBe(28);
     const seen = feed(() => 15, 8);
     expect(seen.length).toBeGreaterThan(0);
   });
 
-  it("says nothing until the spectrum has settled and the line has three seconds of history", () => {
+  it("says nothing until the spectrum has settled and the line has a second of history", () => {
     const seen = feed(() => 15, 8);
     expect(Math.min(...seen.map((s) => s.t))).toBeGreaterThanOrEqual(3);
   });
@@ -123,5 +123,31 @@ describe("the line watcher's hang after a phrase", () => {
     const at = (name: (typeof LINE_FEATURES)[number]): number => last?.[LINE_FEATURES.indexOf(name)] as number;
     expect(at("hangCount")).toBeGreaterThan(2);
     expect(at("hangMedian")).toBeGreaterThan(10);
+  });
+});
+
+describe("what tells a ring from a note", () => {
+  const value = (hz: number, sway: number): { wander: number; off: number } => {
+    const watcher = createLineWatcher({ sampleRate: SR, fftSize: FFT, frameIntervalSeconds: DT });
+    let last: Float64Array | null = null;
+    for (let f = 0; f * DT < 8; f++) {
+      const power = new Float64Array(BINS).fill(1e-6);
+      // A peak between bins, as a Hann-windowed sine leaves it, swaying like a vibrato.
+      const at = (hz + sway * Math.sin(2 * Math.PI * 0.7 * f * DT)) / BIN_HZ;
+      for (let k = Math.round(at) - 2; k <= Math.round(at) + 2; k++) power[k] = 1e-6 + 1e-4 * Math.exp(-((k - at) ** 2));
+      for (const l of watcher.update(power) ?? []) if (Math.abs(l.frequency - hz) < 30) last = l.features;
+    }
+    const get = (name: (typeof LINE_FEATURES)[number]): number => last?.[LINE_FEATURES.indexOf(name)] as number;
+    return { wander: get("wanderHz"), off: get("offNoteCents") };
+  };
+
+  it("reads a held pitch as still and a vibrato as wandering", () => {
+    expect(value(1000, 0).wander).toBeLessThan(0.3);
+    expect(value(1000, 8).wander).toBeGreaterThan(1.5);
+  });
+
+  it("reads how far a pitch sits from the nearest note", () => {
+    expect(value(880, 0).off).toBeLessThan(5);
+    expect(value(905, 0).off).toBeGreaterThan(40);
   });
 });
