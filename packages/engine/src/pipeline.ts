@@ -82,7 +82,7 @@ const FEEDBACK_HOP_SECONDS = 0.02;
 export const HIGHPASS_HZ = 20;
 const HIGHPASS_QS = [0.5411961, 1.3065630] as const;
 
-export function createAnalysisPipeline(options: { sampleRate: number }): AnalysisPipeline {
+export function createAnalysisPipeline(options: { sampleRate: number; earlyFeedback?: boolean; riseFeedback?: boolean | "gate" }): AnalysisPipeline {
   const { sampleRate } = options;
   if (!(sampleRate >= 24000)) throw new RangeError("sampleRate must be at least 24000");
 
@@ -126,6 +126,12 @@ export function createAnalysisPipeline(options: { sampleRate: number }): Analysi
         sampleRate,
         fftSize: FEEDBACK_FFT,
         hopSize: Math.round(sampleRate * FEEDBACK_HOP_SECONDS),
+        ...(options.earlyFeedback ? { early: true as const } : {}),
+        // Rings are found by how they grow, and a ring the tracker calls that never climbed in a straight line is
+        // held back until it has lasted RISE_HOLD_SECONDS. Daniel chose this strict setting on 24 Dec 2026: on 198
+        // held-out bench loops it called 4 of 126 safe loops (19 without the hold), at the cost of a ring that
+        // grows too fast to fit being called only once it has lasted. `true` keeps every tracker ring.
+        ...(options.riseFeedback === false ? {} : { rise: options.riseFeedback === true ? (true as const) : ("gate" as const) }),
       }),
     };
   }

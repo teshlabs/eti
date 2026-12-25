@@ -1,5 +1,5 @@
 import { createAnalysisPipeline, type AnalysisFrame } from "@eti/engine";
-import { createFft, testing } from "@eti/dsp";
+import { createFft, createLineWatcher, createSpectrumAnalyser, testing } from "@eti/dsp";
 
 /**
  * A feedback loop simulated sample by sample, so the detector can be measured against a known truth.
@@ -48,6 +48,40 @@ export interface BenchRun {
   noiseUnderProgramDb?: number;
   /** Return the phone's signal with the result, for looking into one run. */
   keepPhone?: boolean;
+  /** Run the early warning (packages/dsp/src/feedback/early.ts) as well. */
+  earlyFeedback?: boolean;
+  /** Rings found by how they grow (packages/dsp/src/feedback/rise.ts): the app's strict setting when left out, false for the tracker alone, true to keep every tracker ring. */
+  riseFeedback?: boolean | "gate";
+  /**
+   * Describe the lines in the phone's spectrum (packages/dsp/src/feedback/lines.ts) at every look, for
+   * training the early warning. The pipeline is not run then, as only the lines are wanted.
+   */
+  lineFeatures?: boolean;
+}
+
+/** One line at one look: when, its pitch, and the numbers that describe it (LINE_FEATURES order). */
+export interface BenchLine {
+  t: number;
+  frequency: number;
+  features: number[];
+  /**
+   * The truth for this line: how much the closed loop boosts its pitch at that moment, dB, the most within
+   * one analysis bin of it. 1 / |1 - G| with G the loop's complex gain, so the loop's phase counts as well
+   * as its size: 6 dB is a loop 6 dB under the limit at the worst phase, 14 dB about 2 dB under.
+   */
+  boostDb: number;
+}
+
+/** The loop's complex open gain for unit channel gain, on a 0.18 Hz grid: what the closed-loop boost is read from. */
+function loopComplex(room: Float64Array): { re: Float64Array; im: Float64Array; binHz: number } {
+  const size = 1 << 18;
+  const combined = convolve(room, paResponse(4096));
+  const fft = createFft(size);
+  const re = new Float64Array(size);
+  const im = new Float64Array(size);
+  re.set(combined.subarray(0, Math.min(combined.length, size)));
+  fft.forward(re, im);
+  return { re: re.subarray(0, size / 2 + 1), im: im.subarray(0, size / 2 + 1), binHz: SR / size };
 }
 
 export interface BenchTruth {
@@ -73,6 +107,7 @@ export interface BenchResult {
   ringingFrames: number;
   frames: number;
   phone?: Float32Array;
+  lines?: BenchLine[];
 }
 
 /** A room's impulse response: silence for the travel time, the direct sound, then a decaying random tail that grows denser and darker. */
@@ -321,12 +356,46 @@ export function runBench(run: BenchRun): BenchResult {
   const hp = biquad("highpass", 100, 0.707);
   for (let i = 0; i < n; i++) phone[i] = Math.max(-1, Math.min(1, scale * hp((heard[i] as number) + noiseRms * testing.gaussian(rng))));
 
+  // The lines are read from 32768-point spectra (1.5 Hz bins), a new one every 0.1 s. A loop close to its
+  // limit boosts a band only a few Hz wide: at the detector's 8192 points (5.9 Hz bins) the boost is spread
+  // over a bin and its leakage and stands only 8 to 15 dB clear of speech, against 10 to 27 dB here.
+  let benchLines: BenchLine[] | undefined;
+  if (run.lineFeatures) {
+    const fftSize = 32768;
+    const hop = 4800;
+    const analyser = createSpectrumAnalyser(fftSize);
+    const watcher = createLineWatcher({ sampleRate: SR, fftSize, frameIntervalSeconds: hop / SR });
+    const loop = loopComplex(roomToMic);
+    const halfBin = SR / fftSize;
+    const boostAt = (t: number, hzAt: number): number => {
+      const g = unityGain * 10 ** (marginAt(t) / 20);
+      let best = -Infinity;
+      for (let k = Math.max(1, Math.floor((hzAt - halfBin) / loop.binHz)); k <= Math.ceil((hzAt + halfBin) / loop.binHz) && k < loop.re.length; k++) {
+        const gr = g * (loop.re[k] as number);
+        const gi = g * (loop.im[k] as number);
+        // Past the limit the loop has no steady boost: it grows. That counts as the most there is.
+        if (gr * gr + gi * gi >= 1) return 40;
+        best = Math.max(best, -10 * Math.log10((1 - gr) * (1 - gr) + gi * gi));
+      }
+      return Math.round(best * 100) / 100;
+    };
+    benchLines = [];
+    for (let end = fftSize; end <= n; end += hop) {
+      const found = watcher.update(analyser.analyse(phone.subarray(end - fftSize, end)));
+      if (found) {
+        for (const l of found) {
+          benchLines.push({ t: end / SR, frequency: l.frequency, features: Array.from(l.features, (v) => Math.round(v * 1000) / 1000), boostDb: boostAt(end / SR, l.frequency) });
+        }
+      }
+    }
+  }
+
   // Etí's pipeline reads the phone ten frames a second, exactly as the app does.
-  const pipeline = createAnalysisPipeline({ sampleRate: SR });
+  const pipeline = createAnalysisPipeline({ sampleRate: SR, ...(run.earlyFeedback ? { earlyFeedback: true } : {}), ...(run.riseFeedback !== undefined ? { riseFeedback: run.riseFeedback } : {}) });
   const frameEvery = SR / 10;
   let ringingSeconds: number | null = null, ringingHz: number | null = null, watchingSeconds: number | null = null, buildingSeconds: number | null = null;
   let ringingFrames = 0, frames = 0;
-  for (let at = 0; at < n; at += frameEvery) {
+  for (let at = 0; at < (run.lineFeatures ? 0 : n); at += frameEvery) {
     pipeline.push(phone.subarray(at, Math.min(n, at + frameEvery)));
     const f: AnalysisFrame = pipeline.frame();
     frames++;
@@ -366,7 +435,7 @@ export function runBench(run: BenchRun): BenchResult {
       }
     }
   }
-  return { truth: { worstHz, unitySeconds }, audibleSeconds, ringHz, ringingSeconds, ringingHz, watchingSeconds, buildingSeconds, ringingFrames, frames, ...(run.keepPhone ? { phone } : {}) };
+  return { truth: { worstHz, unitySeconds }, audibleSeconds, ringHz, ringingSeconds, ringingHz, watchingSeconds, buildingSeconds, ringingFrames, frames, ...(run.keepPhone ? { phone } : {}), ...(benchLines ? { lines: benchLines } : {}) };
 }
 
 const WIN = 8192;

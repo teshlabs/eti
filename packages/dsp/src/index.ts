@@ -27,6 +27,10 @@ export type {
   TrackedTone,
 } from "./feedback/tracker";
 export { createFeedbackDetector } from "./feedback/detector";
+export { createEarlyWarning } from "./feedback/early";
+export { LINE_FEATURES, createLineWatcher, scoreLine } from "./feedback/lines";
+export type { Line, LineModel, LineWatcher, LineWatcherOptions } from "./feedback/lines";
+export type { EarlyWarning, EarlyWarningDetector, EarlyWarningOptions } from "./feedback/early";
 export type { FeedbackDetector, FeedbackDetectorOptions } from "./feedback/detector";
 export { createLeqMeter } from "./leq";
 export type { LeqLevels, LeqMeter, LeqOptions, LeqWeighting } from "./leq";

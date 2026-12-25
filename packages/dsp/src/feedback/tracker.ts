@@ -32,6 +32,10 @@ export interface TrackedTone {
    * enough to call ringing: 1.5 dB over the 0.4 s growth window (about 4 dB/s). The early warning.
    */
   building?: boolean;
+  /** For a ringing tone, whether it was called on one straight climb since it was first seen (a fast ring). */
+  fastRing?: boolean;
+  /** How much the pitch has wandered about its trend over the last 0.5 s, Hz. A loop's pitch holds; vibrato wobbles. */
+  pitchWanderHz?: number;
 }
 
 export interface FeedbackReport {
@@ -102,6 +106,7 @@ interface Track {
   maxLevel: number;
   state: ToneState;
   growth: number;
+  fastRing: boolean;
 }
 
 const MAX_TRACKS = 8;
@@ -293,6 +298,7 @@ export function createFeedbackTracker(options: FeedbackTrackerOptions): Feedback
             maxLevel: peak.levelDb,
             state: "watching",
             growth: 0,
+            fastRing: false,
           };
           tracks.push(t);
           matched.add(t);
@@ -308,7 +314,13 @@ export function createFeedbackTracker(options: FeedbackTrackerOptions): Feedback
         const { slope } = fit(t.levels);
         t.growth = slope;
         const level = t.levels[t.levels.length - 1] as number;
-        if (t.state === "watching" && (climbsSinceStart(t) || grows(t, windowFrames) || grows(t, slowFrames, 3.5))) t.state = "ringing";
+        if (t.state === "watching") {
+          const fast = climbsSinceStart(t);
+          if (fast || grows(t, windowFrames) || grows(t, slowFrames, 3.5)) {
+            t.state = "ringing";
+            t.fastRing = fast;
+          }
+        }
         else if (t.state === "ringing" && level < t.maxLevel - RINGING_DROP_DB) {
           t.state = "watching";
           t.maxLevel = level;
@@ -320,6 +332,7 @@ export function createFeedbackTracker(options: FeedbackTrackerOptions): Feedback
           ageSeconds: (frame - t.firstFrame) * dt,
           state: t.state,
           building: t.state === "watching" && grows(t, windowFrames, BUILDING_RISE_DB, persistFrames, BUILDING_RISE_DB / (windowFrames * dt)),
+          ...(t.state === "ringing" ? { fastRing: t.fastRing, pitchWanderHz: wander(t.pitches.slice(-Math.round(0.5 / dt))) } : {}),
         });
       }
       tones.sort((a, b) => b.levelDb - a.levelDb);

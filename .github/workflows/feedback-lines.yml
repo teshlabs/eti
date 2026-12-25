@@ -1,0 +1,78 @@
+name: Feedback lines
+
+# Makes the training and test data for the early feedback warning: simulated mic and speaker loops
+# (tools/replay/src/feedback-bench.ts), with every line in the phone's spectrum described at every look
+# and labelled with the loop's true boost at that pitch. Random rooms for training; the six bench rooms
+# for choosing (101 to 303) and for the final test (404 to 606, never trained or tuned on). The packed
+# data goes to the feedback-lines-results branch, never to main. Runs on a push to feedback-lines-run.
+on:
+  push:
+    branches: ["feedback-lines-run"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, "b0", "b1", "b2", "b3", "b4", "b5"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy
+      # Each runner has 4 cores: four processes, each with its own share of the shard's runs.
+      - name: Simulate loops
+        working-directory: tools/replay
+        run: |
+          s="${{ matrix.shard }}"
+          if [[ "$s" == b* ]]; then
+            npx tsx src/feedback-lines-cli.ts "/tmp/$s.jsonl" bench "${s#b}"
+          else
+            for p in 0 1 2 3; do npx tsx src/feedback-lines-cli.ts "/tmp/$s-$p.jsonl" train $(( s * 72 + p * 18 )) 18 & done
+            wait
+            cat /tmp/$s-?.jsonl > "/tmp/$s.jsonl"
+          fi
+      - run: mkdir -p out && python3 training/scripts/pack_feedback_lines.py "/tmp/${{ matrix.shard }}.jsonl" "out/${{ matrix.shard }}.npz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lines-${{ matrix.shard }}
+          path: out/*.npz
+          retention-days: 7
+          compression-level: 0
+
+  collect:
+    needs: lines
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: lines-*
+          path: out
+          merge-multiple: true
+      - name: Commit the data to the feedback-lines-results branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          echo "${GITHUB_SHA}" > commit.txt
+          git init -q
+          git checkout -q -b feedback-lines-results
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -A
+          git commit -qm "Feedback line data for ${GITHUB_SHA::7}"
+          git push -q -f origin feedback-lines-results

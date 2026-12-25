@@ -20,6 +20,7 @@ const quick = argv.includes("--quick");
 const out = argv[0];
 const roomsArg = argv.includes("--rooms") ? argv[argv.indexOf("--rooms") + 1] : undefined;
 const mergeFrom = argv.includes("--merge") ? argv.slice(argv.indexOf("--merge") + 1) : null;
+const earlyFeedback = argv.includes("--early");
 
 const rooms: LoopRoom[] = [
   { speakerToMicM: 3, speakerToPhoneM: 8, rt60Seconds: 0.9, seed: 101 },
@@ -44,14 +45,14 @@ const useRooms = mergeFrom ? [] : roomsArg ? roomsArg.split(",").map((i) => room
 for (const room of useRooms) {
   for (const source of ringSources) {
     for (const r of quick ? ramps.slice(0, 1) : ramps) {
-      const run: BenchRun = { room, source, seconds: r.seconds, startMarginDb: r.start, endMarginDb: r.end, rampStartSeconds: r.rampStart, rampEndSeconds: r.rampEnd };
+      const run: BenchRun = { room, source, seconds: r.seconds, startMarginDb: r.start, endMarginDb: r.end, rampStartSeconds: r.rampStart, rampEndSeconds: r.rampEnd, earlyFeedback };
       rows.push({ set: "rings", run, ramp: r.name, result: runBench(run) });
       process.stdout.write(".");
     }
   }
   for (const source of safeSources) {
     for (const margin of quick ? [-6] : [-6, -3]) {
-      const run: BenchRun = { room, source, seconds: quick ? 20 : 40, startMarginDb: margin, endMarginDb: margin, rampStartSeconds: 0 };
+      const run: BenchRun = { room, source, seconds: quick ? 20 : 40, startMarginDb: margin, endMarginDb: margin, rampStartSeconds: 0, earlyFeedback };
       rows.push({ set: "safe", run, result: runBench(run) });
       process.stdout.write(".");
     }
