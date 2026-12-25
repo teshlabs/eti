@@ -158,6 +158,8 @@ def main():
     rirs = ha.load_rirs(args.rirs)
     valid = el.skm.load(args.slakh, "validation")
     singers = [s for s in el.sm.load_solos(args.solos, RATE, "valid") if s[1] == "Singing"]
+    # Without a singer every scene's singer is "buried" and every call of it right, which once passed unnoticed.
+    assert singers, "no held-out singing clips: the solos fetch did not finish"
     vx, vy = [], []
     for i in range(len(valid) * 6):
         x, y = el.scene(valid[i % len(valid)], singers, np.random.default_rng(5_000_000 + i), rirs)

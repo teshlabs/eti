@@ -63,6 +63,24 @@
    "Clarity",
    "Air"
   ],
-  "voiceBuriedBelowDb": -13.5
+  "voiceBuriedBelowDb": -11.0,
+  "overVoiceDb": {},
+  "culpritShare": {
+   "Warmth": 0.85,
+   "Body": 0.7,
+   "Clarity": 0.55
+  },
+  "culpritParts": {
+   "Warmth": [
+    "voice"
+   ],
+   "Body": [
+    "voice",
+    "guitar"
+   ],
+   "Clarity": [
+    "voice"
+   ]
+  }
  }
 }
