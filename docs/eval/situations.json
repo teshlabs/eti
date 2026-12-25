@@ -1902,7 +1902,7 @@
   "confidence": 0.9,
   "momentConfirmed": true,
   "metrics": {
-   "zone.boom.dev_db": 5,
+   "zone.boom.dev_db": 7,
    "zone.warmth.dev_db": 2,
    "zone.body.dev_db": 0,
    "zone.clarity.dev_db": 0,
@@ -3161,7 +3161,7 @@
   "confidence": 0.9,
   "momentConfirmed": false,
   "metrics": {
-   "zone.boom.dev_db": 6,
+   "zone.boom.dev_db": 8,
    "zone.warmth.dev_db": 0,
    "zone.body.dev_db": 0,
    "zone.clarity.dev_db": 0,
@@ -3536,7 +3536,7 @@
   "confidence": 0.9,
   "momentConfirmed": true,
   "metrics": {
-   "zone.boom.dev_db": 6,
+   "zone.boom.dev_db": 8,
    "zone.warmth.dev_db": 0,
    "zone.body.dev_db": 0,
    "zone.clarity.dev_db": 0,

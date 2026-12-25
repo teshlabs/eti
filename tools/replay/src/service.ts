@@ -1,4 +1,4 @@
-import { createFft, testing } from "@eti/dsp";
+import { createBiquad, createFft, highpassSection, testing, type Biquad } from "@eti/dsp";
 import {
   buildReport,
   createAnalysisPipeline,
@@ -181,10 +181,28 @@ function matchA(x: Float32Array, rms: number): Float32Array {
   return x;
 }
 
+/**
+ * The phone's own small microphone. The scenes are made as a listener in the seat hears them, but the meters
+ * hear what a phone does, which is much less deep bass, and the engine adds that back (PHONE_BASS_LOSS_DB in
+ * engine tone.ts). A second-order cut at 153 Hz takes 6.85 dB off the bed's Boom zone as the app reads it, the
+ * median loss measured on real songs through phones of every low cut; without it every scene reads heavy.
+ */
+const PHONE_LOW_CUT_HZ = 153;
+
+function createPhone(): Biquad {
+  return createBiquad(highpassSection(PHONE_LOW_CUT_HZ, SAMPLE_RATE));
+}
+
+/** `x` as the phone hears it, in place. */
+function hearByPhone(phone: Biquad, x: Float32Array): Float32Array {
+  phone.process(x, x);
+  return x;
+}
+
 /** The phone's calibration: the offset that makes a reference noise read as `knownDb`, found the way the app does it. */
 export function calibrate(knownDb = 80): number {
   const pipeline = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
-  const noise = balancedBed(5, NOISE_RMS_AT_REFERENCE, 1);
+  const noise = hearByPhone(createPhone(), balancedBed(5, NOISE_RMS_AT_REFERENCE, 1));
   pipeline.push(noise);
   return knownDb - pipeline.frame().level.aSlowDbfs;
 }
@@ -192,6 +210,8 @@ export function calibrate(knownDb = 80): number {
 export function runService(script: ServiceScript, offsetDb = calibrate()): ServiceRun {
   const started = performance.now();
   let pipeline = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
+  // The same phone listens all service long; a restart of the engine does not change the microphone.
+  const phone = createPhone();
   let builder = createSituationBuilder();
   let decider = createDecider();
   let gate = createProgramGate();
@@ -200,7 +220,7 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
     if (seconds <= 0) return;
     // The empty room, measured by the same pipeline, goes into the gate's floor and nowhere else.
     const quiet = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
-    const room = balancedBed(seconds, NOISE_RMS_AT_REFERENCE * Math.pow(10, ((script.roomDb ?? 45) - 80) / 20), 99);
+    const room = hearByPhone(createPhone(), balancedBed(seconds, NOISE_RMS_AT_REFERENCE * Math.pow(10, ((script.roomDb ?? 45) - 80) / 20), 99));
     const step = Math.round(SAMPLE_RATE * FRAME_SECONDS);
     const levels: number[] = [];
     for (let at = 0; at + step <= room.length; at += step) {
@@ -277,7 +297,7 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
       if (burstPeak > 0) for (let i = 0; i < block.length; i++) block[i] = (block[i] ?? 0) + burstPeak * (hum[start + i] ?? 0);
       const humNow = fixed && script.boomAfterFix !== undefined ? (script.boomAfterFix === null ? 0 : humPeak * Math.pow(10, script.boomAfterFix / 20)) : humPeak;
       if (humNow > 0) for (let i = 0; i < block.length; i++) block[i] = (block[i] ?? 0) + humNow * (hum[start + i] ?? 0);
-      pipeline.push(block);
+      pipeline.push(hearByPhone(phone, block));
       const frame = pipeline.frame();
       const now = frame.timeSeconds;
       const spl = frame.level.aSlowDbfs + offsetDb;

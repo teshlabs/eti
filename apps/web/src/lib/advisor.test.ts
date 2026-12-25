@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AnalysisFrame, MomentState } from "@eti/engine";
+import { PHONE_BASS_LOSS_DB, type AnalysisFrame, type MomentState } from "@eti/engine";
 import { createAdvisor } from "./advisor";
 import { fixHeadline, fixViews } from "./fixes";
 import { learnFromCard, learnFromRow } from "./learn";
@@ -8,8 +8,9 @@ import { defaultInputs, withCount } from "./setup";
 import type { MeterRow } from "./rows";
 
 const centres = Array.from({ length: 25 }, (_, i) => Math.round(50 * Math.pow(2, i / 3)));
-// A room on target while someone speaks: the speech shape of the tone zones (engine tone.ts).
-const baseLevel = (fc: number): number => (fc < 160 ? -7 : fc < 400 ? -1.5 : fc < 1000 ? 0 : fc < 5000 ? -10 : -18);
+// A room on target while someone speaks, as a phone hears it: the speech shape of the tone zones (engine tone.ts),
+// with the deep bass as weak as the phone's small microphone hears it.
+const baseLevel = (fc: number): number => (fc < 160 ? -7 - PHONE_BASS_LOSS_DB : fc < 400 ? -1.5 : fc < 1000 ? 0 : fc < 5000 ? -10 : -18);
 
 /** Ten 100 ms blocks at one level, which is what a frame read once a second carries. */
 const blocks = (db: number): number[] => Array.from({ length: 10 }, () => db);

@@ -22,7 +22,7 @@ export { NO_VOICE_RANGE, PART_CONFIDENCE_MIN, PART_GROUP, SPLIT_PARTS, judgeBuil
 export type { PartLevel, PartLevels, SplitPart } from "./builtin-balance";
 export { SAFE_MARGIN_DB, WHO_LAEQ_15_DB, WHO_WINDOW_SECONDS, createSafeListening } from "./safe-listening";
 export type { SafeListeningReading, SafeListeningTracker } from "./safe-listening";
-export { TOLERANCE_DB, ZONES, kickWord, toneView } from "./tone";
+export { PHONE_BASS_LOSS_DB, TOLERANCE_DB, ZONES, kickWord, toneView } from "./tone";
 export type { KickWord, ToneView, ZoneDef, ZoneName, ZoneReading, ZoneStatus } from "./tone";
 export { createSituationBuilder, dominantRole } from "./situation";
 export type { SituationBuilder, SituationInput } from "./situation";
