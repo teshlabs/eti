@@ -63,7 +63,8 @@
   import { prefersReducedMotion } from "./ui/motion";
   import Home from "./Home.svelte";
   import Report from "./Report.svelte";
-  import { WHOLE_EAR_STEADY, createSteadyHearing, frameFromScores, voiceGapDb, type Activity, type InstrumentFrame, type Moment } from "@eti/ml";
+  import { WHOLE_EAR_STEADY, createSteadyHearing, frameFromScores, type Activity, type InstrumentFrame, type Moment } from "@eti/ml";
+  import { levelReading } from "./lib/level-reading";
   import { startWholeEar, wholeEarSwitchOn, type WholeEarRun } from "./lib/whole-ear";
   import { steadyHearingOn } from "./lib/steady-switch";
   import { startRecognition, type Recognition, type RecognitionStatus } from "./lib/recognition";
@@ -620,8 +621,7 @@
         heardFrame = next;
         shownFrame = wholeEarSteady.update(next);
         // Stamped on the engine's clock, not the ear's, so the engine can tell a fresh reading from a stale one.
-        const gap = music && levels && config.levels ? voiceGapDb(levels, config.levels) : null;
-        voiceLevel = gap === null || !config.levels ? null : { gapDb: gap, buriedBelowDb: config.levels.voiceBuriedBelowDb, timeSeconds: frame?.timeSeconds ?? 0 };
+        voiceLevel = music ? levelReading(scores, levels, config, frame?.timeSeconds ?? 0) : null;
       }),
     );
   }

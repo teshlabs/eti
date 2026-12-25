@@ -1,0 +1,33 @@
+id: part-over-singer
+name: One part is over the singer
+family: balance
+status: draft-needs-daniel-review
+measurable: true
+detect:
+  all:
+    - { instrument: singing, present: true }
+    # The level reader on the ear's own network puts one part well over the singer (training/scripts/level_calls.py).
+    - { metric: band.part_over_db, gt: 0 }
+    - { moment: [praise, worship, choir, solo-keys] }
+    - { persists_s: 8 }
+  confidence_min: 0.6
+severity:
+  base: 3
+causes:
+  - id: part-loud
+    label: One part is much louder than the singer
+fixes:
+  part-loud:
+    - { control: channel.fader, channel_of: loud_part, action: down, amount_db: 3 }
+avoid:
+  - { control: channel.fader, action: up }
+verify:
+  metric: band.part_over_db
+  expect: drop
+  by: 2
+words:
+  symptom: "One part is louder than the singer"
+  why: "It covers the voice, so the words get lost."
+  means: "One instrument comes through stronger than the person leading the song."
+  matters: "People sing the words they can hear. When an instrument covers the voice they stop singing."
+  careful: "Bring that one down a little before touching the voice. Turning the voice up raises the risk of feedback."

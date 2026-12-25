@@ -696,3 +696,33 @@ describe("measuring the move", () => {
     expect(state.cards[0]?.advice.fix.control).not.toBe("main.fader");
   });
 });
+
+describe("a part the level reader puts its finger on", () => {
+  const channels = [{ n: 1, role: "main-voice", name: "Main voice" }, { n: 2, role: "keys", name: "Keys" }, { n: 3, role: "kit", name: "Drums" }];
+  const ask = (situation: () => ReturnType<typeof sit>, levelParts: Record<string, string>) => {
+    const d = createDecider();
+    let state = d.state();
+    for (let t = 0; t < 15; t++) state = d.update({ timeSeconds: t, situation: situation(), context: { ...context("behringer-xr18"), channels, levelParts }, confidence: 0.9, momentConfirmed: true });
+    return state;
+  };
+
+  it("says to take that part down, not the loudest one the recogniser scores", () => {
+    const over = () => sit({ "band.part_over_db": 2 }, {}, { moment: "worship", instruments: { singing: true } });
+    const card = ask(over, { loud_part: "kit" }).cards[0];
+    expect(card?.problemId).toBe("part-over-singer");
+    expect(card?.advice.channel?.name).toBe("Drums");
+    expect(card?.advice.fix.action).toBe("down");
+  });
+
+  it("cuts the muddy range on the part that carries it", () => {
+    const muddy = () => sit({ "zone.warmth.dev_db": 6, "tone.part_warmth": 0.2 }, {}, { moment: "worship", instruments: { keys: true } });
+    const card = ask(muddy, { warmth_part: "keys" }).cards[0];
+    expect(card?.problemId).toBe("lowmid-buildup");
+    expect(card?.advice.channel?.name).toBe("Keys");
+  });
+
+  it("falls back to the earlier advice when no part carries it", () => {
+    const muddy = () => sit({ "zone.warmth.dev_db": 6, "tone.part_warmth": -0.2 }, {}, { moment: "worship", instruments: { keys: true } });
+    expect(ask(muddy, {}).cards[0]?.advice.causeId).not.toBe("one-part-muddy");
+  });
+});

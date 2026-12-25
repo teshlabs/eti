@@ -973,6 +973,14 @@
    },
    "causes": [
     {
+     "id": "one-part-boxy",
+     "label": "One part is making the sound boxy",
+     "when": {
+      "metric": "tone.part_body",
+      "gt": 0
+     }
+    },
+    {
      "id": "voice-mic-boxy",
      "label": "A voice mic sounds boxed in",
      "when": {
@@ -986,6 +994,21 @@
     }
    ],
    "fixes": {
+    "one-part-boxy": [
+     {
+      "control": "channel.eq",
+      "channel_of": "body_part",
+      "action": "cut",
+      "freq_hz": 500,
+      "amount_db": 3
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "body_part",
+      "action": "down",
+      "amount_db": 2
+     }
+    ],
     "voice-mic-boxy": [
      {
       "control": "channel.eq",
@@ -1150,6 +1173,14 @@
    },
    "causes": [
     {
+     "id": "one-part-harsh",
+     "label": "One part is making the sound harsh",
+     "when": {
+      "metric": "tone.part_clarity",
+      "gt": 0
+     }
+    },
+    {
      "id": "vocal-harsh",
      "label": "A voice or a bright instrument is piercing",
      "when": {
@@ -1171,6 +1202,21 @@
     }
    ],
    "fixes": {
+    "one-part-harsh": [
+     {
+      "control": "channel.eq",
+      "channel_of": "clarity_part",
+      "action": "cut",
+      "freq_hz": 3000,
+      "amount_db": 3
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "clarity_part",
+      "action": "down",
+      "amount_db": 2
+     }
+    ],
     "vocal-harsh": [
      {
       "control": "channel.eq",
@@ -1251,6 +1297,14 @@
    },
    "causes": [
     {
+     "id": "one-part-muddy",
+     "label": "One part is making the sound muddy",
+     "when": {
+      "metric": "tone.part_warmth",
+      "gt": 0
+     }
+    },
+    {
      "id": "keys-lowmid",
      "label": "Keys are filling the low-middle",
      "when": {
@@ -1284,6 +1338,21 @@
     }
    ],
    "fixes": {
+    "one-part-muddy": [
+     {
+      "control": "channel.eq",
+      "channel_of": "warmth_part",
+      "action": "cut",
+      "freq_hz": 300,
+      "amount_db": 3
+     },
+     {
+      "control": "channel.fader",
+      "channel_of": "warmth_part",
+      "action": "down",
+      "amount_db": 2
+     }
+    ],
     "keys-lowmid": [
      {
       "control": "channel.eq",
@@ -2804,6 +2873,74 @@
     "means": "The organ is a wall of sound that sits on top of the voices and other instruments.",
     "matters": "An organ is full by nature. Too much of it hides the words of the song.",
     "careful": "Cut the low-middle first, then trim the fader only if needed."
+   }
+  },
+  {
+   "id": "part-over-singer",
+   "name": "One part is over the singer",
+   "family": "balance",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "detect": {
+    "all": [
+     {
+      "instrument": "singing",
+      "present": true
+     },
+     {
+      "metric": "band.part_over_db",
+      "gt": 0
+     },
+     {
+      "moment": [
+       "praise",
+       "worship",
+       "choir",
+       "solo-keys"
+      ]
+     },
+     {
+      "persists_s": 8
+     }
+    ],
+    "confidence_min": 0.6
+   },
+   "severity": {
+    "base": 3
+   },
+   "causes": [
+    {
+     "id": "part-loud",
+     "label": "One part is much louder than the singer"
+    }
+   ],
+   "fixes": {
+    "part-loud": [
+     {
+      "control": "channel.fader",
+      "channel_of": "loud_part",
+      "action": "down",
+      "amount_db": 3
+     }
+    ]
+   },
+   "avoid": [
+    {
+     "control": "channel.fader",
+     "action": "up"
+    }
+   ],
+   "verify": {
+    "metric": "band.part_over_db",
+    "expect": "drop",
+    "by": 2
+   },
+   "words": {
+    "symptom": "One part is louder than the singer",
+    "why": "It covers the voice, so the words get lost.",
+    "means": "One instrument comes through stronger than the person leading the song.",
+    "matters": "People sing the words they can hear. When an instrument covers the voice they stop singing.",
+    "careful": "Bring that one down a little before touching the voice. Turning the voice up raises the risk of feedback."
    }
   },
   {

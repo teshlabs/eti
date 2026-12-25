@@ -54,7 +54,13 @@ export interface VoiceLevelReading {
   buriedBelowDb: number;
   /** When the reading was taken, on the same clock as the frames. */
   timeSeconds: number;
+  /** The part furthest past its too-loud line against the singer, when the reader can say so. */
+  loud?: { role: string; pastDb: number } | null;
+  /** Per tone zone, the part that carries it, with how far past its line that part's share is. */
+  culprits?: Partial<Record<CulpritZone, { role: string; pastShare: number }>>;
 }
+
+export type CulpritZone = "warmth" | "body" | "clarity";
 
 /** A level reading older than this is not used: the reader gives one every two seconds while it runs. */
 const VOICE_LEVEL_FRESH_SECONDS = 6;
@@ -275,6 +281,9 @@ export function createSituationBuilder(): SituationBuilder {
       const reading = input.voiceLevel ?? null;
       const fresh = reading !== null && frame.timeSeconds - reading.timeSeconds <= VOICE_LEVEL_FRESH_SECONDS && Number.isFinite(reading.gapDb) ? reading : null;
       metrics["band.voice_buried_db"] = voiceNamed && fresh ? fresh.buriedBelowDb - fresh.gapDb : null;
+      // A part over the singer only means something while a singer is named.
+      metrics["band.part_over_db"] = voiceNamed && fresh ? (fresh.loud?.pastDb ?? null) : null;
+      for (const zone of ["warmth", "body", "clarity"] as const) metrics[`tone.part_${zone}`] = fresh?.culprits?.[zone]?.pastShare ?? null;
 
       metrics["guard.confidence"] = frame.guard.confidence;
 

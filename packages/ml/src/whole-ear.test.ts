@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createSteadyHearing } from "./steady-hearing";
-import { WHOLE_EAR_STEADY, createWholeEar, frameFromScores, levelOutputs, parseWholeEarConfig, voiceGapDb } from "./whole-ear";
+import { WHOLE_EAR_STEADY, createWholeEar, frameFromScores, levelOutputs, parseWholeEarConfig, voiceGapDb , partCalls } from "./whole-ear";
 import type { OrtLike } from "./runner";
 
 const config = parseWholeEarConfig({
@@ -55,7 +55,7 @@ function reading(parts: number[]): number[] {
 
 describe("the level reader in the ear's file", () => {
   it("reads the parts, the zones and the singer's line from the file", () => {
-    expect(withLevels.levels).toEqual({ parts: LEVELS.parts, zones: LEVELS.zones, voiceBuriedBelowDb: -13.5 });
+    expect(withLevels.levels).toEqual({ parts: LEVELS.parts, zones: LEVELS.zones, voiceBuriedBelowDb: -13.5, overVoiceDb: {}, culpritShare: {} });
     expect(levelOutputs(withLevels.levels!)).toBe(36);
   });
 
@@ -102,3 +102,25 @@ describe("the level reader in the ear's file", () => {
   });
 });
 
+
+describe("the level reader's calls beyond the singer", () => {
+  const levels = { parts: ["voice", "keys", "drums"], zones: ["Warmth"], voiceBuriedBelowDb: -13, overVoiceDb: { drums: 8 }, culpritShare: { Warmth: 0.6 } };
+  // voice, keys, drums levels, then each part's share of the warmth zone in dB.
+  const reading = (voice: number, keys: number, drums: number, shares: number[]) => [voice, keys, drums, ...shares.map((s) => 10 * Math.log10(s))];
+
+  it("calls the part past its line over the singer, and no part without a line", () => {
+    const got = partCalls(reading(-12, 0, -1, [0.3, 0.4, 0.3]), levels, () => true);
+    expect(got?.loud).toEqual({ part: "drums", pastDb: 3 });
+  });
+
+  it("says nothing is too loud when no one sings or the part is not named", () => {
+    expect(partCalls(reading(-30, -5, 0, [0.3, 0.3, 0.3]), levels, () => true)?.loud).toBeNull();
+    expect(partCalls(reading(-12, 0, -1, [0.3, 0.3, 0.3]), levels, () => false)?.loud).toBeNull();
+  });
+
+  it("names the part carrying a zone, past or short of its line", () => {
+    expect(partCalls(reading(0, 0, 0, [0.1, 0.8, 0.1]), levels, () => true)?.culprits["Warmth"]?.part).toBe("keys");
+    expect(partCalls(reading(0, 0, 0, [0.1, 0.8, 0.1]), levels, () => true)?.culprits["Warmth"]?.pastShare).toBeCloseTo(0.2, 6);
+    expect(partCalls(reading(0, 0, 0, [0.4, 0.3, 0.3]), levels, () => true)?.culprits["Warmth"]?.pastShare).toBeLessThan(0);
+  });
+});

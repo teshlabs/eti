@@ -62,6 +62,10 @@ export const METRICS: Readonly<Record<string, MetricInfo>> = {
   "balance.talking_off_db": { unit: "dB", means: "How far the talking drum sit outside the range allowed for this moment, against the main voice. Positive is too loud, negative is lost. 0 is inside the range.", integrationSeconds: 6 },
   "band.vocal_cover_db": { unit: "dB", means: "How much keys or guitars fill the same range as the voice. Positive means the voice is covered.", integrationSeconds: 4 },
   "band.voice_buried_db": { unit: "dB", means: "How far past the buried line the level reader puts the singer under the loudest other part, while a voice is heard. Positive means the singer is buried.", integrationSeconds: 10 },
+  "band.part_over_db": { unit: "dB", means: "How far past the too-loud line the level reader puts one part against the singer. Positive means that part is over the singer.", integrationSeconds: 10 },
+  "tone.part_warmth": { unit: "share", means: "How far past the line one part's share of the warmth zone is, while the level reader can tell. Positive means one part carries it.", integrationSeconds: 10 },
+  "tone.part_body": { unit: "share", means: "How far past the line one part's share of the body zone is. Positive means one part carries it.", integrationSeconds: 10 },
+  "tone.part_clarity": { unit: "share", means: "How far past the line one part's share of the clarity zone is. Positive means one part carries it.", integrationSeconds: 10 },
   "guard.confidence": { unit: "0 to 1", means: "How far the listening can be trusted right now.", integrationSeconds: null },
 };
 

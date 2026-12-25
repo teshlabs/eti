@@ -274,7 +274,8 @@ function measureAll(): Measured {
       const m = b.update({ frame, moment: "worship", instruments: [{ id: "voices", score: 0.9, present: true }], speechModulation: null, offsetDb: 100, doseFraction: 0, room: null, mixerKind: "digital", gearGeq: true, programPresent: true, voiceLevel: reading }).metrics;
       return m["band.voice_buried_db"] ?? null;
     });
-    set(["band.voice_buried_db"], t90(r.times, values, 20));
+    // The other calls from the same reader arrive on the same clip and cadence.
+    set(["band.voice_buried_db", "band.part_over_db", "tone.part_warmth", "tone.part_body", "tone.part_clarity"], t90(r.times, values, 20));
   }
   return out;
 }

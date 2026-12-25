@@ -13,12 +13,19 @@ severity:
   raise_if:
     - { flag: ears.high }
 causes:
+  # The level reader on the ear's network says which part carries this range (training/scripts/level_calls.py).
+  - id: one-part-harsh
+    label: One part is making the sound harsh
+    when: { metric: tone.part_clarity, gt: 0 }
   - id: vocal-harsh
     label: A voice or a bright instrument is piercing
     when: { any: [{ instrument: singing, present: true }, { instrument: speech, present: true }] }
   - id: system-harsh
     label: The speakers are bright in the upper-mids
 fixes:
+  one-part-harsh:
+    - { control: channel.eq, channel_of: clarity_part, action: cut, freq_hz: 3000, amount_db: 3 }
+    - { control: channel.fader, channel_of: clarity_part, action: down, amount_db: 2 }
   vocal-harsh:
     - { control: channel.eq, channel_of: likely_mic, action: cut, freq_hz: 3000, amount_db: 3 }
     - { control: main.geq, action: cut, freq_hz: 3150, amount_db: 2 }

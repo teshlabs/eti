@@ -1350,11 +1350,13 @@
    "status": "draft-needs-daniel-review",
    "measurable": true,
    "causes": [
+    "One part is making the sound boxy",
     "A voice mic sounds boxed in",
     "The whole mix is boxy"
    ],
    "fixes": [
     "channel.eq cut 3 dB at 500 Hz",
+    "channel.fader down 2 dB",
     "main.geq cut 2 dB at 500 Hz",
     "physical.mic_technique move away (Hold the mic a little further from the mouth. Too close makes a voice boxy.)",
     "main.geq cut 3 dB at 500 Hz",
@@ -1395,11 +1397,13 @@
    "status": "draft-needs-daniel-review",
    "measurable": true,
    "causes": [
+    "One part is making the sound harsh",
     "A voice or a bright instrument is piercing",
     "The speakers are bright in the upper-mids"
    ],
    "fixes": [
     "channel.eq cut 3 dB at 3 kHz",
+    "channel.fader down 2 dB",
     "main.geq cut 2 dB at 3.15 kHz",
     "main.geq cut 3 dB at 3.15 kHz",
     "main.fader down 2 dB"
@@ -1418,6 +1422,7 @@
    "status": "draft-needs-daniel-review",
    "measurable": true,
    "causes": [
+    "One part is making the sound muddy",
     "Keys are filling the low-middle",
     "The room builds up this range",
     "Too much low-middle in the mix"
@@ -1839,6 +1844,25 @@
     "why": "The organ is covering the rest of the band.",
     "means": "The organ is a wall of sound that sits on top of the voices and other instruments.",
     "careful": "Cut the low-middle first, then trim the fader only if needed."
+   }
+  },
+  {
+   "id": "part-over-singer",
+   "name": "One part is over the singer",
+   "family": "balance",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "causes": [
+    "One part is much louder than the singer"
+   ],
+   "fixes": [
+    "channel.fader down 3 dB"
+   ],
+   "words": {
+    "symptom": "One part is louder than the singer",
+    "why": "It covers the voice, so the words get lost.",
+    "means": "One instrument comes through stronger than the person leading the song.",
+    "careful": "Bring that one down a little before touching the voice. Turning the voice up raises the risk of feedback."
    }
   },
   {

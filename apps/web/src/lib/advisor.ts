@@ -129,6 +129,18 @@ export interface Advisor {
   reset(): void;
 }
 
+/** The parts the level reader points at, as the roles a fix can name. */
+export function levelParts(reading: VoiceLevelReading | null): NonNullable<MixContext["levelParts"]> {
+  const out: NonNullable<MixContext["levelParts"]> = {};
+  if (reading?.loud) out.loud_part = reading.loud.role;
+  const zones = [["warmth", "warmth_part"], ["body", "body_part"], ["clarity", "clarity_part"]] as const;
+  for (const [zone, role] of zones) {
+    const c = reading?.culprits?.[zone];
+    if (c && c.pastShare > 0) out[role] = c.role;
+  }
+  return out;
+}
+
 export function mixContext(mixer: MixerRecord, moment: MomentState | null, instruments: readonly InstrumentState[] | null, mainWord?: string, loudest?: string | null, trusted: readonly string[] = []): MixContext {
   const heard = heardGroups(instruments, trusted);
   const voice = voiceHeard(instruments);
@@ -209,7 +221,7 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
       lastTime = t;
       // The developer switch hands every part to the advice; by default only the calls measured reliable go through.
       const usable = input.balanceAdvice === true ? reading : clearCalls(reading, input.moment?.moment ?? null, templates === null ? BUILTIN_CALL_GROUPS : CALL_GROUPS);
-      const context = mixContext(input.mixer, input.moment, input.instruments, input.mainWord, usable?.trusted && usable.dominant ? usable.dominant.group : null, usable?.trusted ? trustedGroups(usable) : []);
+      const context: MixContext = { ...mixContext(input.mixer, input.moment, input.instruments, input.mainWord, usable?.trusted && usable.dominant ? usable.dominant.group : null, usable?.trusted ? trustedGroups(usable) : []), levelParts: levelParts(input.voiceLevel ?? null) };
       const situation = builder.update({
         frame: input.frame,
         moment: input.moment?.moment ?? null,
