@@ -972,7 +972,7 @@
    "noise.hum_db": 0,
    "noise.hiss_db": 0,
    "tone.nasal_db": 0,
-   "band.vocal_cover_db": 5
+   "band.voice_buried_db": 2
   },
   "flags": {
    "gear.geq": true,
@@ -1036,7 +1036,7 @@
    "noise.hum_db": 0,
    "noise.hiss_db": 0,
    "tone.nasal_db": 0,
-   "band.vocal_cover_db": 5
+   "band.voice_buried_db": 2
   },
   "flags": {
    "gear.geq": true,

@@ -45,6 +45,7 @@
     type ServiceProblems,
     type ServiceReport,
     type ServiceSnapshot,
+    type VoiceLevelReading,
     type WatchdogState,
   } from "@eti/engine";
   import { onDestroy } from "svelte";
@@ -63,7 +64,7 @@
   import Profile from "./Profile.svelte";
   import Home from "./Home.svelte";
   import Report from "./Report.svelte";
-  import { WHOLE_EAR_STEADY, createSteadyHearing, frameFromScores, type Activity, type InstrumentFrame, type Moment } from "@eti/ml";
+  import { WHOLE_EAR_STEADY, createSteadyHearing, frameFromScores, voiceGapDb, type Activity, type InstrumentFrame, type Moment } from "@eti/ml";
   import { startWholeEar, wholeEarSwitchOn, type WholeEarRun } from "./lib/whole-ear";
   import { steadyHearingOn } from "./lib/steady-switch";
   import { startRecognition, type Recognition, type RecognitionStatus } from "./lib/recognition";
@@ -483,6 +484,8 @@
   let recognitionStatus = $state<RecognitionStatus | "off">("off");
   let momentState = $state.raw<MomentState | null>(null);
   let instrumentState = $state.raw<InstrumentState[] | null>(null);
+  /** The level reader's latest reading of the singer against the band, from the ear's own file. */
+  let voiceLevel = $state.raw<VoiceLevelReading | null>(null);
   let heardFrame = $state.raw<InstrumentFrame | null>(null);
   // What the Hearing panel shows: the same frames held steady, so parts do not flicker in and out.
   let shownFrame = $state.raw<InstrumentFrame | null>(null);
@@ -602,7 +605,7 @@
       return;
     }
     stopRecognition.push(
-      wholeEar.onScores((scores, timeSeconds, config) => {
+      wholeEar.onScores((scores, timeSeconds, config, levels) => {
         wholeEarHeard = true;
         // The recogniser's room gate still decides whether there is music at all: in room noise or
         // silence the ear's readings (each brought up to full level) name nothing.
@@ -612,6 +615,9 @@
         instrumentState = instrumentTracker.update(timeSeconds, next);
         heardFrame = next;
         shownFrame = wholeEarSteady.update(next);
+        // Stamped on the engine's clock, not the ear's, so the engine can tell a fresh reading from a stale one.
+        const gap = music && levels && config.levels ? voiceGapDb(levels, config.levels) : null;
+        voiceLevel = gap === null || !config.levels ? null : { gapDb: gap, buriedBelowDb: config.levels.voiceBuriedBelowDb, timeSeconds: frame?.timeSeconds ?? 0 };
       }),
     );
   }
@@ -626,6 +632,7 @@
     wholeEar?.stop();
     wholeEar = null;
     wholeEarHeard = false;
+    voiceLevel = null;
   }
 
   function pickMoment(moment: Moment): void {
@@ -1130,6 +1137,7 @@
         instruments={instrumentState}
         {heardFrame}
         {shownFrame}
+        {voiceLevel}
         recognition={recognitionStatus}
         log={serviceLog}
         {startDose}

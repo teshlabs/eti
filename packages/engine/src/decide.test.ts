@@ -101,6 +101,22 @@ describe("deciding what to say", () => {
     expect(state.cards.map((c) => c.problemId)).toEqual(["keys-covering-vocals"]);
   });
 
+  it("calls the lead vocal buried once the level reader holds the singer past its line for eight seconds", () => {
+    const buried = () => sit({ "band.voice_buried_db": 2 }, {}, { moment: "worship", instruments: { singing: true } });
+    expect(run(createDecider(), 0, 6, buried).cards).toEqual([]);
+    // In a room that is not too loud the singer comes up; in one that is, the band comes down first.
+    const quiet = run(createDecider(), 0, 15, buried);
+    expect(quiet.cards[0]?.problemId).toBe("lead-vocal-buried");
+    expect(quiet.cards[0]?.advice.fix.action).toBe("up");
+    const loud = run(createDecider(), 0, 15, () => sit({ "band.voice_buried_db": 2, "level.over_moment_db": 2 }, {}, { moment: "worship", instruments: { singing: true } }));
+    expect(loud.cards.find((c) => c.problemId === "lead-vocal-buried")?.advice.fix.action).toBe("down");
+  });
+
+  it("says nothing while the singer reads above the buried line", () => {
+    const state = run(createDecider(), 0, 20, () => sit({ "band.voice_buried_db": -1 }, {}, { moment: "worship", instruments: { singing: true } }));
+    expect(state.cards.some((c) => c.problemId === "lead-vocal-buried")).toBe(false);
+  });
+
   it("drops a fix another problem forbids instead of offering it", () => {
     const d = createDecider();
     // The system is distorting (never turn the main up) while the room is also too quiet (whose only fix is to turn the main up).

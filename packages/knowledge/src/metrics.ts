@@ -61,6 +61,7 @@ export const METRICS: Readonly<Record<string, MetricInfo>> = {
   "balance.perc_off_db": { unit: "dB", means: "How far the percussion sit outside the range allowed for this moment, against the main voice. Positive is too loud, negative is lost. 0 is inside the range.", integrationSeconds: 6 },
   "balance.talking_off_db": { unit: "dB", means: "How far the talking drum sit outside the range allowed for this moment, against the main voice. Positive is too loud, negative is lost. 0 is inside the range.", integrationSeconds: 6 },
   "band.vocal_cover_db": { unit: "dB", means: "How much keys or guitars fill the same range as the voice. Positive means the voice is covered.", integrationSeconds: 4 },
+  "band.voice_buried_db": { unit: "dB", means: "How far past the buried line the level reader puts the singer under the loudest other part, while a voice is heard. Positive means the singer is buried.", integrationSeconds: 10 },
   "guard.confidence": { unit: "0 to 1", means: "How far the listening can be trusted right now.", integrationSeconds: null },
 };
 

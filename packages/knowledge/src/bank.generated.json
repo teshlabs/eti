@@ -1893,8 +1893,8 @@
       "present": true
      },
      {
-      "metric": "band.vocal_cover_db",
-      "gt": 3
+      "metric": "band.voice_buried_db",
+      "gt": 0
      },
      {
       "moment": [
@@ -1959,7 +1959,7 @@
     }
    ],
    "verify": {
-    "metric": "band.vocal_cover_db",
+    "metric": "band.voice_buried_db",
     "expect": "drop",
     "by": 2
    },

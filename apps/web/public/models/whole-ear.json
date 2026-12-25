@@ -46,5 +46,23 @@
   "talking_drum": null
  },
  "rate": 32000,
- "note": "Bars chosen on church validation clips at 90% right; an instrument without a bar was not right at least 85% of the time on held-out test songs heard through a church, and is never named. See docs/church-bench/whole-ear.md."
+ "note": "Bars chosen on church validation clips at 90% right; an instrument without a bar was not right at least 85% of the time on held-out test songs heard through a church, and is never named. See docs/church-bench/whole-ear.md.",
+ "levels": {
+  "parts": [
+   "voice",
+   "keys",
+   "guitar",
+   "bass",
+   "drums",
+   "other"
+  ],
+  "zones": [
+   "Boom",
+   "Warmth",
+   "Body",
+   "Clarity",
+   "Air"
+  ],
+  "voiceBuriedBelowDb": -13.5
+ }
 }

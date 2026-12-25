@@ -21,7 +21,7 @@ export type { BalanceReading, BalanceTemplates, BalanceTracker, TaughtInput } fr
 export { TOLERANCE_DB, ZONES, kickWord, toneView } from "./tone";
 export type { KickWord, ToneView, ZoneDef, ZoneName, ZoneReading, ZoneStatus } from "./tone";
 export { createSituationBuilder, dominantRole } from "./situation";
-export type { SituationBuilder, SituationInput } from "./situation";
+export type { SituationBuilder, SituationInput, VoiceLevelReading } from "./situation";
 export { checkWindow, createDecider, inverseFix, NO_KNOB_NOTE } from "./decide";
 export type { Card, CardState, DecideInput, Decider, DeciderOptions, DecisionState, LogEntry, NoKnob } from "./decide";
 export { createServiceLog, emptySnapshot, rangeFor, BUCKET_SECONDS } from "./service-log";

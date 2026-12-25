@@ -1,4 +1,4 @@
-import { BALANCE_GROUPS, createBalanceTracker, createDecider, createProgramGate, createSituationBuilder, dominantRole, heardGroups, voiceHeard, type AmbientFloor, type GuardIssue, type ProgramGateState, type BalanceGroup, type BalanceMethod, type BalanceReading, type BalanceTemplates, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider } from "@eti/engine";
+import { BALANCE_GROUPS, createBalanceTracker, createDecider, createProgramGate, createSituationBuilder, dominantRole, heardGroups, voiceHeard, type AmbientFloor, type GuardIssue, type ProgramGateState, type BalanceGroup, type BalanceMethod, type BalanceReading, type BalanceTemplates, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider, type VoiceLevelReading } from "@eti/engine";
 import { canonicalRole, ROLE_GROUPS, type MixContext } from "@eti/knowledge";
 import { profileFor, type MixerRecord } from "./mixer-setup";
 import type { RoomRecord } from "./room-store";
@@ -31,6 +31,8 @@ export interface AdvisorInput {
   balanceAdvice?: boolean;
   /** How the balance is heard; see BalanceMethod. Missing: the fine fit, falling back to the older ways when the templates predate it. */
   balanceMethod?: BalanceMethod;
+  /** The level reader's latest reading of the singer against the band, or null or missing without one. */
+  voiceLevel?: VoiceLevelReading | null;
 }
 
 export interface AdvisorOptions {
@@ -198,6 +200,7 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
         mixerKind: context.profile.kind,
         gearGeq: input.mixer.gear.geq,
         programPresent: program.programPresent,
+        voiceLevel: input.voiceLevel ?? null,
       });
       lastMetrics = situation.metrics;
       // Low thumps with no voice and no kit to explain them are a hand on the phone: the guard's call, "Try not to knock the phone".

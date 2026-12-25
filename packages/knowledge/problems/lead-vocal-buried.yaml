@@ -6,7 +6,11 @@ measurable: true
 detect:
   all:
     - { instrument: singing, present: true }
-    - { metric: band.vocal_cover_db, gt: 3 }
+    # The level reader on the ear's own network (training/scripts/ear_levels.py) puts the singer under the band. Its
+    # line, in the model's file, was set on held-out Slakh scenes; on 1152 versions of real songs (MUSDB18, measuring
+    # only) heard through church rooms and phones, calls past it were a singer truly 6 dB or more under the loudest
+    # other part 90% of the time, and caught 37% of the singers buried that far.
+    - { metric: band.voice_buried_db, gt: 0 }
     - { moment: [praise, worship, choir, solo-keys] }
     - { persists_s: 8 }
   confidence_min: 0.6
@@ -27,7 +31,7 @@ fixes:
 avoid:
   - { control: channel.fader, action: up, }
 verify:
-  metric: band.vocal_cover_db
+  metric: band.voice_buried_db
   expect: drop
   by: 2
 words:

@@ -210,3 +210,36 @@ describe("low thumps", () => {
     expect(c.update(input(kicks(2, 3), { instruments: null })).flags["guard.handling_thumps"]).toBe(false);
   });
 });
+
+describe("the singer against the band, from the level reader", () => {
+  const voices = [{ id: "voices", score: 0.9, present: true }];
+  const read = (gapDb: number, at: number) => ({ gapDb, buriedBelowDb: -13.5, timeSeconds: at });
+
+  it("reads how far past the buried line the singer sits, positive when buried", () => {
+    const b = createSituationBuilder();
+    expect(b.update(input(frame(10), { moment: "worship", instruments: voices, voiceLevel: read(-16, 9) })).metrics["band.voice_buried_db"]).toBeCloseTo(2.5, 6);
+    expect(b.update(input(frame(11), { moment: "worship", instruments: voices, voiceLevel: read(-3, 11) })).metrics["band.voice_buried_db"]).toBeCloseTo(-10.5, 6);
+  });
+
+  it("says nothing without a voice named, without a reading, or with a reading over six seconds old", () => {
+    const b = createSituationBuilder();
+    const quietVoice = [{ id: "voices", score: 0.2, present: false }];
+    expect(b.update(input(frame(10), { moment: "worship", instruments: quietVoice, voiceLevel: read(-20, 10) })).metrics["band.voice_buried_db"]).toBeNull();
+    expect(b.update(input(frame(10), { moment: "worship", instruments: null, voiceLevel: read(-20, 10) })).metrics["band.voice_buried_db"]).toBeNull();
+    expect(b.update(input(frame(11), { moment: "worship", instruments: voices })).metrics["band.voice_buried_db"]).toBeNull();
+    expect(b.update(input(frame(20), { moment: "worship", instruments: voices, voiceLevel: read(-20, 13) })).metrics["band.voice_buried_db"]).toBeNull();
+    expect(b.update(input(frame(19), { moment: "worship", instruments: voices, voiceLevel: read(-20, 13) })).metrics["band.voice_buried_db"]).toBeCloseTo(6.5, 6);
+  });
+
+  it("counts a lead vocal named on its own as a voice", () => {
+    const b = createSituationBuilder();
+    const lead = [{ id: "lead-vocal", score: 0.9, present: true }];
+    expect(b.update(input(frame(10), { moment: "worship", instruments: lead, voiceLevel: read(-14, 10) })).metrics["band.voice_buried_db"]).toBeCloseTo(0.5, 6);
+  });
+
+  it("clears with everything else about the music when nothing is playing", () => {
+    const b = createSituationBuilder();
+    expect(b.update(input(frame(10), { moment: "worship", instruments: voices, voiceLevel: read(-20, 10), programPresent: false })).metrics["band.voice_buried_db"]).toBeNull();
+  });
+});
+

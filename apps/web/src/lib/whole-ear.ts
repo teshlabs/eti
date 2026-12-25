@@ -19,8 +19,11 @@ export function wholeEarSwitchOn(storage: Pick<Storage, "getItem"> | null): bool
   }
 }
 
+/** One reading of the ear: its scores and, when its file has a level reader, that reader's numbers. */
+export type WholeEarListener = (scores: Float32Array, timeSeconds: number, config: WholeEarConfig, levels: Float32Array | null) => void;
+
 export interface WholeEarRun {
-  onScores(listener: (scores: Float32Array, timeSeconds: number, config: WholeEarConfig) => void): () => void;
+  onScores(listener: WholeEarListener): () => void;
   failed(): string | null;
   stop(): void;
 }
@@ -29,14 +32,14 @@ export async function startWholeEar(capture: LiveCapture, modelUrl = "/models/wh
   const channel = new MessageChannel();
   const stopTap = await capture.tap(channel.port1);
   const worker = new WholeEarWorker();
-  const listeners = new Set<(scores: Float32Array, timeSeconds: number, config: WholeEarConfig) => void>();
+  const listeners = new Set<WholeEarListener>();
   let config: WholeEarConfig | null = null;
   let why: string | null = null;
   worker.onmessage = (event: MessageEvent<WholeEarReply>) => {
     const reply = event.data;
     if (reply.type === "failed") why = reply.message;
-    else if (reply.type === "ready") config = { classes: reply.classes, thresholds: reply.thresholds };
-    else if (reply.type === "scores" && config) for (const l of listeners) l(reply.scores, reply.timeSeconds, config);
+    else if (reply.type === "ready") config = reply.config;
+    else if (reply.type === "scores" && config) for (const l of listeners) l(reply.scores, reply.timeSeconds, config, reply.levels);
   };
   worker.onerror = () => {
     why = "The ear stopped unexpectedly.";

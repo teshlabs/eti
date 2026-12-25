@@ -2,7 +2,7 @@
 // keep up with one never slows the other. Audio arrives from its own tap on the mic.
 import * as ort from "onnxruntime-web/wasm";
 import wasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
-import { WHOLE_EAR_RATE, WHOLE_EAR_SECONDS, createResampler, createWholeEar, parseWholeEarConfig, type OrtLike } from "@eti/ml";
+import { WHOLE_EAR_RATE, WHOLE_EAR_SECONDS, createResampler, createWholeEar, parseWholeEarConfig, type OrtLike, type WholeEarConfig } from "@eti/ml";
 
 export interface WholeEarInit {
   type: "init";
@@ -13,8 +13,8 @@ export interface WholeEarInit {
 }
 
 export type WholeEarReply =
-  | { type: "ready"; classes: string[]; thresholds: Record<string, number | null> }
-  | { type: "scores"; scores: Float32Array; timeSeconds: number; inferMs: number }
+  | { type: "ready"; config: WholeEarConfig }
+  | { type: "scores"; scores: Float32Array; levels: Float32Array | null; timeSeconds: number; inferMs: number }
   | { type: "failed"; message: string };
 
 const scope = self as unknown as {
@@ -61,13 +61,13 @@ async function start({ inputRate, audio, modelUrl, configUrl }: WholeEarInit): P
       if (peak > 1e-6) for (let i = 0; i < clip.length; i++) clip[i] = ((clip[i] as number) / peak) * 0.5;
       ear
         .read(clip)
-        .then((scores) => scope.postMessage({ type: "scores", scores, timeSeconds: at, inferMs: performance.now() - started }))
+        .then(({ scores, levels }) => scope.postMessage({ type: "scores", scores, levels, timeSeconds: at, inferMs: performance.now() - started }))
         .catch((error: unknown) => scope.postMessage({ type: "failed", message: error instanceof Error ? error.message : "The ear stopped." }))
         .finally(() => {
           busy = false;
         });
     };
-    scope.postMessage({ type: "ready", classes: [...config.classes], thresholds: { ...config.thresholds } });
+    scope.postMessage({ type: "ready", config });
   } catch (error) {
     scope.postMessage({ type: "failed", message: error instanceof Error ? error.message : "The ear could not start." });
   }

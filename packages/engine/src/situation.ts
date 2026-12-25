@@ -1,5 +1,5 @@
 import type { Instrument, Moment } from "@eti/ml";
-import { BEAT_ENTRIES, DOMINANT_ROLE_OF, VOICE_ENTRIES, bankInstruments } from "./entry-roles";
+import { BEAT_ENTRIES, DOMINANT_ROLE_OF, VOICE_ENTRIES, anyPlaying, bankInstruments } from "./entry-roles";
 import type { Situation } from "@eti/knowledge";
 import type { AnalysisFrame } from "./pipeline";
 import type { InstrumentState } from "./instrument-tracker";
@@ -36,7 +36,26 @@ export interface SituationInput {
    * The raw levels, the dose and everything about feedback stay.
    */
   programPresent: boolean;
+  /** The level reader's latest reading of the singer against the band, or null or missing without one. */
+  voiceLevel?: VoiceLevelReading | null;
 }
+
+/**
+ * How far the singer sits under the loudest other part, from the level reader that shares the ear's network
+ * (training/scripts/ear_levels.py). On real songs heard through a church, a reading under `buriedBelowDb` was a
+ * singer truly more than 6 dB under the band 90% of the times it was made.
+ */
+export interface VoiceLevelReading {
+  /** The singer's level minus the loudest other part's, dB, as the seat hears them. */
+  gapDb: number;
+  /** The reading at or under which the singer is called buried, from the model's own file. */
+  buriedBelowDb: number;
+  /** When the reading was taken, on the same clock as the frames. */
+  timeSeconds: number;
+}
+
+/** A level reading older than this is not used: the reader gives one every two seconds while it runs. */
+const VOICE_LEVEL_FRESH_SECONDS = 6;
 
 export interface SituationBuilder {
   update(input: SituationInput): Situation;
@@ -247,6 +266,12 @@ export function createSituationBuilder(): SituationBuilder {
       const body = metrics["zone.body.dev_db"];
       // Approximation: keys and a voice together with the body and low-middle zones running high means keys are filling the voice range.
       metrics["band.vocal_cover_db"] = keysPlaying && voicePlaying && body !== null && body !== undefined ? Math.max(body, warmth ?? -99) : null;
+      // How far past the "buried" line the level reader puts the singer: positive is buried. Only while a voice is
+      // named, so a song with no singer is never read as one whose singer is lost.
+      const voiceNamed = anyPlaying(input.instruments, VOICE_ENTRIES) === true;
+      const reading = input.voiceLevel ?? null;
+      const fresh = reading !== null && frame.timeSeconds - reading.timeSeconds <= VOICE_LEVEL_FRESH_SECONDS && Number.isFinite(reading.gapDb) ? reading : null;
+      metrics["band.voice_buried_db"] = voiceNamed && fresh ? fresh.buriedBelowDb - fresh.gapDb : null;
 
       metrics["guard.confidence"] = frame.guard.confidence;
 
