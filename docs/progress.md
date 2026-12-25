@@ -2,6 +2,13 @@
 
 A short running log. Newest first.
 
+- 2026-12-25: Run to version 1.0 (branch claude/festive-archimedes-lvj0gi). Merged PRs 99, 100, 101 and the
+  buried-singer call. A new level reader on the shipped ear catches a buried singer 48% of the time on real
+  songs (was 38 to 42%) and names the part behind a muddy, boxy or harsh sound (docs/church-bench/level-calls.md).
+  A ring model cuts feedback false calls on real songs from 60 to 41 of 400 with no ring or warning time lost
+  (docs/church-bench/feedback-ring.md). A retrained ear named instruments no better and is not shipped
+  (docs/church-bench/ear-round-8.md). Not achieved: orchestra, organ, brass, winds, talking drum, one
+  instrument too loud or too low, earlier feedback warnings. Nothing tried on a phone.
 - 2026-12-19: Finer balance listening. The band analyser also gives the fast spectrum in sixth-octave
   bands from the same FFT; Teach keeps shapes on them, and the tracker's new "fine" method fits them with
   the beta divergence at 0.5 (default; bands taught before this use the third-octave frame fit until
