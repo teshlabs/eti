@@ -21,7 +21,7 @@ const SR = 48000;
 const BLOCK = 256;
 const TAU = 2 * Math.PI;
 
-export type BenchSource = "speech" | "sung vowel" | "organ" | "pad" | "piano" | "flute" | "test tone" | "silence";
+export type BenchSource = "speech" | "sung vowel" | "organ" | "pad" | "piano" | "flute" | "test tone" | "silence" | "song";
 
 export interface LoopRoom {
   /** Speaker to stage microphone, metres. Sets the loop's delay and how far the direct path dominates. */
@@ -50,6 +50,8 @@ export interface BenchRun {
   keepPhone?: boolean;
   /** Run the early warning (packages/dsp/src/feedback/early.ts) as well. */
   earlyFeedback?: boolean;
+  /** Real recorded music at 48 kHz, mono, heard by the stage mic when the source is "song"; repeated to fill the run. */
+  programme?: Float32Array;
   /** Rings found by how they grow (packages/dsp/src/feedback/rise.ts): the app's strict setting when left out, false for the tracker alone, true to keep every tracker ring. */
   riseFeedback?: boolean | "gate";
   /**
@@ -216,9 +218,19 @@ export function loopResponse(room: Float64Array): { hz: Float64Array; gain: Floa
   return { hz, gain: mag };
 }
 
-function source(kind: BenchSource, seconds: number, seed: number): Float32Array {
+function source(kind: BenchSource, seconds: number, seed: number, programme?: Float32Array): Float32Array {
   const take = { sampleRate: SR, seconds, seed };
   const n = Math.round(seconds * SR);
+  if (kind === "song") {
+    if (!programme?.length) throw new RangeError("A song run needs its recording");
+    // At the level the synthetic sources sit at, so a song drives the loop as hard as they do.
+    let power = 0;
+    for (const v of programme) power += v * v;
+    const gain = 0.1 / Math.max(1e-9, Math.sqrt(power / programme.length));
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) out[i] = gain * (programme[i % programme.length] as number);
+    return out;
+  }
   if (kind === "speech") return testing.voice(take);
   if (kind === "organ" || kind === "pad" || kind === "piano") return testing.keys(take, kind);
   if (kind === "silence") return new Float32Array(n);
@@ -270,7 +282,7 @@ export function runBench(run: BenchRun): BenchResult {
 
   // The loop itself, block by block. The room path's first taps are silent for the travel time, which
   // is longer than a block, so each microphone block needs only speaker blocks already made.
-  const src = source(run.source, run.seconds, run.room.seed + 7);
+  const src = source(run.source, run.seconds, run.room.seed + 7, run.programme);
   const mic = new Float64Array(n);
   const speaker = new Float64Array(n);
   const pa = paFilter();
