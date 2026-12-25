@@ -38,6 +38,8 @@ export interface SituationInput {
   programPresent: boolean;
   /** The level reader's latest reading of the singer against the band, or null or missing without one. */
   voiceLevel?: VoiceLevelReading | null;
+  /** The stage check in rehearsal showed most of the loudness comes straight off the stage (stage-check.ts). Missing: not known. */
+  stageDominant?: boolean;
 }
 
 /**
@@ -174,6 +176,7 @@ export function createSituationBuilder(): SituationBuilder {
       flags["level.too_loud_for_moment"] = open && spl !== null && loudnessForMoment(moment, spl) === "too-loud";
       flags["level.too_quiet_for_moment"] = open && spl !== null && moment !== null && loudnessForMoment(moment, spl) === "too-quiet";
       flags["ears.high"] = input.doseFraction >= 0.5;
+      flags["level.stage_dominant"] = input.stageDominant === true;
       flags["level.clipping"] = frame.guard.issues.includes("clipping");
 
       // Swings and peaks over the last 20 seconds of the slow A-weighted level (dBFS, so no calibration is needed).
@@ -190,7 +193,7 @@ export function createSituationBuilder(): SituationBuilder {
       metrics["level.pumping_db"] = null;
 
       // Tone zones against target. Positive is too much.
-      const tone = toneView(frame.bands.centres, frame.bands.levelsDb);
+      const tone = toneView(frame.bands.centres, frame.bands.levelsDb, moment);
       for (const zone of ["boom", "warmth", "body", "clarity", "air"] as const) {
         metrics[`zone.${zone}.dev_db`] = tone?.zones.find((z) => z.name.toLowerCase() === zone)?.deviationDb ?? null;
       }

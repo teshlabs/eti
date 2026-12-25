@@ -17,7 +17,7 @@ real exit criterion, agreement with Daniel.
 To answer one, edit the situation:
 
 ```json
-"daniel": { "problem": "sub-too-heavy", "control": "sub.level", "action": "down" },
+"daniel": { "problem": "low-end-too-heavy", "control": "sub.level", "action": "down" },
 "status": "answered"
 ```
 

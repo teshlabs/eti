@@ -1,4 +1,4 @@
-import { BALANCE_GROUPS, createBalanceTracker, createDecider, createProgramGate, createSituationBuilder, dominantRole, heardGroups, voiceHeard, type AmbientFloor, type GuardIssue, type ProgramGateState, type BalanceGroup, type BalanceMethod, type BalanceReading, type BalanceTemplates, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider, type VoiceLevelReading } from "@eti/engine";
+import { BALANCE_GROUPS, STAGE_SHARE, createBalanceTracker, createDecider, createProgramGate, createSituationBuilder, dominantRole, heardGroups, voiceHeard, type AmbientFloor, type GuardIssue, type ProgramGateState, type BalanceGroup, type BalanceMethod, type BalanceReading, type BalanceTemplates, type DecisionState, type InstrumentState, type MomentState, type AnalysisFrame, type Decider, type VoiceLevelReading } from "@eti/engine";
 import { canonicalRole, ROLE_GROUPS, type MixContext } from "@eti/knowledge";
 import { profileFor, type MixerRecord } from "./mixer-setup";
 import type { RoomRecord } from "./room-store";
@@ -33,6 +33,11 @@ export interface AdvisorInput {
   balanceMethod?: BalanceMethod;
   /** The level reader's latest reading of the singer against the band, or null or missing without one. */
   voiceLevel?: VoiceLevelReading | null;
+  /**
+   * Balance with nothing taught, from the light splitter (lib/splitter.ts), when its switch is on. Used
+   * only when no band was taught, so a church that did the line check keeps exactly what it has.
+   */
+  builtIn?: BalanceReading | null;
 }
 
 export interface AdvisorOptions {
@@ -60,19 +65,37 @@ export function balanceGroupOf(role: string): BalanceGroup | null {
  * 60%, so drums wait. Every other part waits too until it is measured.
  */
 export const CALL_GROUPS: readonly BalanceGroup[] = ["keys", "bass"];
+
+/**
+ * The stage check in rehearsal (lib/stage-check-run.ts) showed most of what the seats hear comes straight off
+ * the stage, so a room too loud for the moment is sent to the monitors and the drummer before the main. One
+ * live main move is measured too (engine measure-move.ts) but never decides this: on the church simulator a
+ * song moves 3 to 4 dB by itself within seconds, as much as the move.
+ */
+export function stageDominant(room: RoomRecord | null): boolean {
+  const share = room?.stage?.paShare;
+  return typeof share === "number" && share <= STAGE_SHARE;
+}
+
+/**
+ * The parts whose built-in calls (from the light splitter, nothing taught) are right often enough to say out
+ * loud: at least 85% on songs, halls and phones the splitter never trained on (the plan's bar). None has
+ * passed yet, so none speaks; the developer switch lets every part through for checking on a real phone.
+ */
+export const BUILTIN_CALL_GROUPS: readonly BalanceGroup[] = [];
 const CALL_MOMENTS: readonly Moment[] = ["praise", "worship"];
 
 /**
  * The part of a balance reading Etí may act on by default: a trusted reading, in a song, and only for the
  * parts in CALL_GROUPS. Everything else in it reads as unknown, so no other balance card can fire.
  */
-export function clearCalls(reading: BalanceReading | null, moment: Moment | null): BalanceReading | null {
+export function clearCalls(reading: BalanceReading | null, moment: Moment | null, groups: readonly BalanceGroup[] = CALL_GROUPS): BalanceReading | null {
   if (reading === null || !reading.trusted || moment === null || !CALL_MOMENTS.includes(moment)) return null;
   const relativeDb: BalanceReading["relativeDb"] = {};
   const offDb: BalanceReading["offDb"] = {};
   let dominant: BalanceReading["dominant"] = null;
   for (const g of BALANCE_GROUPS) {
-    const keep = CALL_GROUPS.includes(g);
+    const keep = groups.includes(g);
     offDb[g] = keep ? (reading.offDb[g] ?? null) : null;
     if (keep && reading.relativeDb[g] !== undefined) relativeDb[g] = reading.relativeDb[g];
     const off = offDb[g];
@@ -169,7 +192,7 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
         reading = tracker.update(t, input.frame.bands.levelsDb, input.moment?.moment ?? null, input.instruments, input.frame.bands.fastLevelsDb, input.frame.bands.fineLevelsDb) ?? reading;
         learnPending(t);
       } else {
-        reading = null;
+        reading = input.builtIn ?? null;
       }
       // The gate reads every 100 ms of level the frame carries, however often frames arrive.
       const program = gate.update({
@@ -185,7 +208,7 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
       if (t - lastTime < 1) return decider.state();
       lastTime = t;
       // The developer switch hands every part to the advice; by default only the calls measured reliable go through.
-      const usable = input.balanceAdvice === true ? reading : clearCalls(reading, input.moment?.moment ?? null);
+      const usable = input.balanceAdvice === true ? reading : clearCalls(reading, input.moment?.moment ?? null, templates === null ? BUILTIN_CALL_GROUPS : CALL_GROUPS);
       const context = mixContext(input.mixer, input.moment, input.instruments, input.mainWord, usable?.trusted && usable.dominant ? usable.dominant.group : null, usable?.trusted ? trustedGroups(usable) : []);
       const situation = builder.update({
         frame: input.frame,
@@ -201,6 +224,8 @@ export function createAdvisor(decider: Decider = createDecider(), options: Advis
         gearGeq: input.mixer.gear.geq,
         programPresent: program.programPresent,
         voiceLevel: input.voiceLevel ?? null,
+        // Measuring the move: the stage check in rehearsal showed the loudness comes off the stage.
+        stageDominant: stageDominant(input.room),
       });
       lastMetrics = situation.metrics;
       // Low thumps with no voice and no kit to explain them are a hand on the phone: the guard's call, "Try not to knock the phone".

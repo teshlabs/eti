@@ -88,6 +88,45 @@ describe("balance tracker", () => {
   });
 });
 
+describe("balance tracker, with no voice playing", () => {
+  // An instrumental or keys alone: the recogniser hears keys and no voice. Every part is read against the voice,
+  // so without one the reading has nothing to stand on and must say nothing rather than call the keys far too loud.
+  const noVoice = [
+    { id: "speech", score: 0.02, present: false },
+    { id: "lead-vocal", score: 0.03, present: false },
+    { id: "acoustic-piano", score: 0.9, present: true },
+  ];
+  const withVoice = noVoice.map((s) => (s.id === "lead-vocal" ? { ...s, score: 0.9, present: true } : s));
+  const keysAlone = { keys: -20, guitar: -60, kit: -60 };
+
+  it("gives no reading on the slow fit", () => {
+    const tracker = createBalanceTracker(taught());
+    let r = null as ReturnType<typeof tracker.update>;
+    for (let i = 0; i < 120; i++) r = tracker.update(i * 0.1, frameDb(keysAlone, i), "worship", noVoice);
+    expect(r).toBeNull();
+  });
+
+  it("gives no reading on the frame fit", () => {
+    const groups = ["main-voice", "keys", "guitar", "kit"] as BalanceGroup[];
+    const t = teachTemplates(frames({}, 30), groups.map((group) => ({ group, frames: frames({ [group]: -20 }, 80) })), 1, {
+      silenceFrames: frames({}, 30),
+      taught: groups.map((group) => ({ group, frames: frames({ [group]: -20 }, 80) })),
+    });
+    const tracker = createBalanceTracker(t, { method: "frames" });
+    let r = null as ReturnType<typeof tracker.update>;
+    for (let i = 0; i < 120; i++) r = tracker.update(i * 0.1, frameDb(keysAlone, i), "worship", noVoice, frameDb(keysAlone, i));
+    expect(r).toBeNull();
+  });
+
+  it("still reads the band once the voice is singing", () => {
+    const tracker = createBalanceTracker(taught());
+    let r = null as ReturnType<typeof tracker.update>;
+    for (let i = 0; i < 120; i++) r = tracker.update(i * 0.1, frameDb({ "main-voice": -20, keys: -27, guitar: -28, kit: -27 }, i), "worship", withVoice);
+    expect(r).not.toBeNull();
+    expect(r?.dominant).toBeNull();
+  });
+});
+
 describe("balance tracker, frame by frame", () => {
   const groups = ["main-voice", "keys", "guitar", "kit"] as BalanceGroup[];
   function taughtWithShapes() {

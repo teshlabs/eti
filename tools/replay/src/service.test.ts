@@ -50,7 +50,7 @@ describe("a full synthetic service", () => {
   });
 
   it("gives the heavy bass first, listens, and reports the fix as helped", () => {
-    expect(plain.advice[0]?.problemId).toBe("sub-too-heavy");
+    expect(plain.advice[0]?.problemId).toBe("low-end-too-heavy");
     expect(plain.advice[0]?.instruction).toMatch(/sub/i);
     expect(plain.report.fixes).toHaveLength(1);
     expect(plain.report.fixes[0]?.result).toBe("Helped");
@@ -103,7 +103,7 @@ describe("one loud moment is not a problem", () => {
     const note = runService({ volunteerDelaySeconds: 5, scenes: [{ seconds: 60, moment: "worship", db: 84, burst: { at: 20, seconds: 3, boomDb: 18 } }] }, offset);
     expect(note.advice).toEqual([]);
     const stays = runService({ volunteerDelaySeconds: 5, scenes: [{ seconds: 60, moment: "worship", db: 84, burst: { at: 20, seconds: 20, boomDb: 18 } }] }, offset);
-    expect(stays.advice[0]?.problemId).toBe("sub-too-heavy");
+    expect(stays.advice[0]?.problemId).toBe("low-end-too-heavy");
   }, 120_000);
 });
 
@@ -133,7 +133,7 @@ describe("a fix is judged once the meter has caught up", () => {
 describe("advice that would contradict itself is held back", () => {
   it("fixes the boom before raising a room that is also too quiet", () => {
     const run = runService({ volunteerDelaySeconds: 5, scenes: [{ seconds: 70, moment: "worship", db: 62, boomDb: 18 }] }, offset);
-    expect(run.advice[0]?.problemId).toBe("sub-too-heavy");
+    expect(run.advice[0]?.problemId).toBe("low-end-too-heavy");
     expect(run.advice.some((a) => a.problemId === "too-quiet-for-moment")).toBe(false);
   }, 120_000);
 

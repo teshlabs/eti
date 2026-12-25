@@ -1,11 +1,17 @@
+import type { Moment } from "@eti/ml";
+
 /**
  * Tone in the words a volunteer already uses. The one-third-octave bands are grouped
  * into five zones; each zone is judged against the middle of the spectrum (Body and Clarity), because the
  * phone's absolute level says nothing about balance.
  *
- * The target shape and the 4 dB tolerance are provisional defaults (a gentle bass lift
- * and a treble roll-off, as in most rooms). They are to be checked against Daniel's
- * ears on real services before anyone relies on them.
+ * The target shape depends on the moment. For music it is a gentle bass lift and a treble roll-off, close
+ * to the average of commercial recordings (about 5 dB per octave of spectrum density falling from 100 Hz to
+ * 4 kHz, steeper above: Pestana, Ma, Reiss, Barbosa and Black, AES 135, 2013). Speech has far less bass and
+ * treble than music, so for speaking and prayer it is the long-term average speech spectrum (Byrne et al.
+ * 1994, 1/3-octave values for men and women together, summed into the same zones): with the music shape a
+ * natural voice read 8 dB too dull. The music shape and the 4 dB tolerance are still to be checked against
+ * Daniel's ears on real services.
  */
 
 export type ZoneName = "Boom" | "Warmth" | "Body" | "Clarity" | "Air";
@@ -29,6 +35,34 @@ export const ZONES: readonly ZoneDef[] = [
 ];
 
 export const TOLERANCE_DB = 4;
+
+/**
+ * How much less deep bass (the Boom zone) a phone hears than a listener in the same seat. Phone microphones cut
+ * under 60 to 200 Hz depending on the model. Measured on 720 versions of 72 real songs (MUSDB18, measuring only)
+ * with the sub and bass moved, through a PA, measured church rooms and phones of every low cut: the median gap
+ * between the seat and the phone on half the songs (training/scripts/lowend_check.py). With it the phone's
+ * "too thin" calls were 91% right on the other half. Without it nearly every good room read thin.
+ */
+export const PHONE_BASS_LOSS_DB = 6.85;
+
+/**
+ * The speech shape, from Byrne et al. 1994 Table II (combined): Boom 63 to 125 Hz, Warmth 160 to 315,
+ * Body 400 to 800, Clarity 1 to 4 kHz, Air 5 to 16 kHz, each as total band energy against Body.
+ * A voice has little deep bass to lose (a woman's has 15 dB less than a man's there), so Boom is never
+ * called too low for speech: only too much counts.
+ */
+const SPEECH_TARGETS: Readonly<Record<ZoneName, number>> = { Boom: -7, Warmth: -1.5, Body: 0, Clarity: -10, Air: -18 };
+
+/** The zones and their targets for a moment; the music shape when the moment is not known. */
+export function zoneTargets(moment: Moment | null): readonly ZoneDef[] {
+  if (moment !== "speaking" && moment !== "prayer") return ZONES;
+  return ZONES.map((z) => ({ ...z, targetDb: SPEECH_TARGETS[z.name] }));
+}
+
+/** Zones that are never called too low in a moment, because the sound has nothing there to lose. */
+function lowNeverCalled(moment: Moment | null, zone: ZoneName): boolean {
+  return (moment === "speaking" || moment === "prayer") && zone === "Boom";
+}
 
 export type ZoneStatus = "good" | "high" | "low";
 
@@ -56,8 +90,9 @@ function energyMeanDb(levels: number[]): number | null {
 }
 
 /** Judge the balance, or return null when there is not enough sound to judge. */
-export function toneView(centres: number[], levelsDb: number[]): ToneView | null {
-  const levels = ZONES.map((zone) => {
+export function toneView(centres: number[], levelsDb: number[], moment: Moment | null = null): ToneView | null {
+  const defs = zoneTargets(moment);
+  const levels = defs.map((zone) => {
     const inZone: number[] = [];
     centres.forEach((fc, i) => {
       const level = levelsDb[i];
@@ -72,22 +107,23 @@ export function toneView(centres: number[], levelsDb: number[]): ToneView | null
   if (body == null || clarity == null) return null;
   // Each anchor is moved to where it would sit on a perfect room before averaging, so a
   // room exactly on target reads as exactly on target.
-  const reference = ((body - (ZONES[2] as ZoneDef).targetDb) + (clarity - (ZONES[3] as ZoneDef).targetDb)) / 2;
+  const reference = ((body - (defs[2] as ZoneDef).targetDb) + (clarity - (defs[3] as ZoneDef).targetDb)) / 2;
 
   const zones: ZoneReading[] = [];
   let worst: { index: number; size: number } | null = null;
-  ZONES.forEach((zone, i) => {
+  defs.forEach((zone, i) => {
     const level = levels[i];
-    // A zone with no band energy (for example no highs at all) is as low as it can be.
-    const relativeDb = level == null ? -60 : level - reference;
+    // A zone with no band energy (for example no highs at all) is as low as it can be. The bass is read as the
+    // seat hears it, not as the phone's own small microphone does.
+    const relativeDb = level == null ? -60 : level - reference + (zone.name === "Boom" ? PHONE_BASS_LOSS_DB : 0);
     const deviationDb = relativeDb - zone.targetDb;
-    const status: ZoneStatus = deviationDb > TOLERANCE_DB ? "high" : deviationDb < -TOLERANCE_DB ? "low" : "good";
+    const status: ZoneStatus = deviationDb > TOLERANCE_DB ? "high" : deviationDb < -TOLERANCE_DB && !lowNeverCalled(moment, zone.name) ? "low" : "good";
     zones.push({ name: zone.name, relativeDb, targetDb: zone.targetDb, deviationDb, status });
     if (status !== "good" && (worst === null || Math.abs(deviationDb) > worst.size)) worst = { index: i, size: Math.abs(deviationDb) };
   });
   if (worst === null) return { zones, summary: null, worst: null };
   const { index } = worst as { index: number; size: number };
-  const def = ZONES[index] as ZoneDef;
+  const def = defs[index] as ZoneDef;
   const reading = zones[index] as ZoneReading;
   return { zones, summary: reading.status === "high" ? def.tooMuch : def.tooLittle, worst: def.name };
 }

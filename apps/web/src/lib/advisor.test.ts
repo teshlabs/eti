@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AnalysisFrame, MomentState } from "@eti/engine";
+import { PHONE_BASS_LOSS_DB, type AnalysisFrame, type MomentState } from "@eti/engine";
 import { createAdvisor } from "./advisor";
 import { fixHeadline, fixViews } from "./fixes";
 import { learnFromCard, learnFromRow } from "./learn";
@@ -8,7 +8,9 @@ import { defaultInputs, withCount } from "./setup";
 import type { MeterRow } from "./rows";
 
 const centres = Array.from({ length: 25 }, (_, i) => Math.round(50 * Math.pow(2, i / 3)));
-const baseLevel = (fc: number): number => (fc < 160 ? 3 : fc < 400 ? 2 : fc < 1000 ? 0 : fc < 5000 ? -2 : -8);
+// A room on target while someone speaks, as a phone hears it: the speech shape of the tone zones (engine tone.ts),
+// with the deep bass as weak as the phone's small microphone hears it.
+const baseLevel = (fc: number): number => (fc < 160 ? -7 - PHONE_BASS_LOSS_DB : fc < 400 ? -1.5 : fc < 1000 ? 0 : fc < 5000 ? -10 : -18);
 
 /** Ten 100 ms blocks at one level, which is what a frame read once a second carries. */
 const blocks = (db: number): number[] => Array.from({ length: 10 }, () => db);
@@ -57,7 +59,7 @@ describe("advisor on the phone", () => {
     const state = run();
     expect(state.status).toBe("advice");
     const card = state.cards[0];
-    expect(card?.problemId).toBe("sub-too-heavy");
+    expect(card?.problemId).toBe("low-end-too-heavy");
     expect(card?.advice.instruction).toMatch(/sub/i);
     expect(card?.advice.instruction.length).toBeLessThanOrEqual(170);
   });
@@ -148,7 +150,7 @@ describe("advisor in a quiet room", () => {
     // The same low end, with a service playing over it.
     for (let t = 60; t < 90; t++) state = advisor.update({ frame: frame(t, 12), moment: speech, instruments: SPEAKERS, offsetDb: 100, doseFraction: 0, room: null, mixer });
     expect(advisor.program().programPresent).toBe(true);
-    expect(state.cards[0]?.problemId).toBe("sub-too-heavy");
+    expect(state.cards[0]?.problemId).toBe("low-end-too-heavy");
   });
 
   it("calls thumps with no voice a handled phone", () => {

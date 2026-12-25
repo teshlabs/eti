@@ -72,6 +72,7 @@ export const FLAGS: Readonly<Record<string, string>> = {
   "level.clipping": "The microphone or the mix is distorting.",
   "level.too_loud_for_moment": "Louder than the range for this moment.",
   "level.too_quiet_for_moment": "Quieter than the range for this moment.",
+  "level.stage_dominant": "The stage check in rehearsal showed most of what the seats hear comes straight off the stage.",
   "ears.high": "Hearing dose is high for the time so far.",
   "mixer.analog": "The mixer is analog.",
   "mixer.digital": "The mixer is digital.",

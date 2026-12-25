@@ -111,7 +111,7 @@
   },
   "instruments": {},
   "expected": {
-   "problem": "sub-too-heavy",
+   "problem": "low-end-too-heavy",
    "control": "sub.level",
    "action": "down"
   },
@@ -174,7 +174,7 @@
    "kit": true
   },
   "expected": {
-   "problem": "sub-too-light",
+   "problem": "low-end-too-light",
    "control": "sub.level",
    "action": "up"
   },
@@ -1871,11 +1871,11 @@
    "bass": true
   },
   "expected": {
-   "problem": "kick-bass-fight",
-   "control": "channel.eq",
-   "action": "cut"
+   "problem": null,
+   "control": null,
+   "action": null
   },
-  "why": "",
+  "why": "Kick and bass are judged together as the low end (trained-ear plan, 23 Dec). The low end is not heavy here, so nothing is said.",
   "daniel": null,
   "status": "needs Daniel's answer"
  },
@@ -1902,7 +1902,7 @@
   "confidence": 0.9,
   "momentConfirmed": true,
   "metrics": {
-   "zone.boom.dev_db": 5,
+   "zone.boom.dev_db": 7,
    "zone.warmth.dev_db": 2,
    "zone.body.dev_db": 0,
    "zone.clarity.dev_db": 0,
@@ -1934,18 +1934,18 @@
    "bass": true
   },
   "expected": {
-   "problem": "bass-guitar-too-loud",
-   "control": "channel.fader",
+   "problem": "low-end-too-heavy",
+   "control": "sub.level",
    "action": "down"
   },
-  "why": "",
+  "why": "One low-end call, fixes in Daniel's order from the trained-ear plan (23 Dec): subs, then the bass guitar's fader, then the kick, then low cuts. In answers.md item 10 Daniel chose the bass fader for this case, before that order.",
   "daniel": {
-   "problem": "bass-guitar-too-loud",
-   "control": "channel.fader",
+   "problem": "low-end-too-heavy",
+   "control": "sub.level",
    "action": "down"
   },
   "status": "answered",
-  "source": "answers.md item 10"
+  "source": "trained-ear plan, 23 Dec (was answers.md item 10)"
  },
  {
   "id": "e32",
@@ -3006,7 +3006,7 @@
   },
   "instruments": {},
   "expected": {
-   "problem": "sub-too-heavy",
+   "problem": "low-end-too-heavy",
    "control": "sub.level",
    "action": "down"
   },
@@ -3067,7 +3067,7 @@
   },
   "instruments": {},
   "expected": {
-   "problem": "sub-too-heavy",
+   "problem": "low-end-too-heavy",
    "control": "sub.level",
    "action": "down"
   },
@@ -3161,7 +3161,7 @@
   "confidence": 0.9,
   "momentConfirmed": false,
   "metrics": {
-   "zone.boom.dev_db": 6,
+   "zone.boom.dev_db": 8,
    "zone.warmth.dev_db": 0,
    "zone.body.dev_db": 0,
    "zone.clarity.dev_db": 0,
@@ -3191,7 +3191,7 @@
   },
   "instruments": {},
   "expected": {
-   "problem": "sub-too-heavy",
+   "problem": "low-end-too-heavy",
    "control": "sub.level",
    "action": "down"
   },
@@ -3536,7 +3536,7 @@
   "confidence": 0.9,
   "momentConfirmed": true,
   "metrics": {
-   "zone.boom.dev_db": 6,
+   "zone.boom.dev_db": 8,
    "zone.warmth.dev_db": 0,
    "zone.body.dev_db": 0,
    "zone.clarity.dev_db": 0,
@@ -3566,7 +3566,7 @@
   },
   "instruments": {},
   "expected": {
-   "problem": "sub-too-heavy",
+   "problem": "low-end-too-heavy",
    "control": "sub.level",
    "action": "down"
   },

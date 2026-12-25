@@ -31,3 +31,5 @@ export { createSteadyHearing } from "./steady-hearing";
 export type { SteadyHearing, SteadyHearingOptions } from "./steady-hearing";
 export { WHOLE_EAR_NODES, WHOLE_EAR_RATE, WHOLE_EAR_SECONDS, WHOLE_EAR_STEADY, createWholeEar, frameFromScores, levelOutputs, parseWholeEarConfig, voiceGapDb } from "./whole-ear";
 export type { WholeEar, WholeEarConfig, WholeEarLevels, WholeEarReading } from "./whole-ear";
+export { PLAYING_FLOOR_DB, SPLITTER_BINS, SPLITTER_FFT, SPLITTER_HOP, SPLITTER_MOMENTS, SPLITTER_PARTS, SPLITTER_RATE, SPLITTER_VOICES, SPLITTER_WINDOW_SECONDS, createSplitterRunner, readingFrom, roomDb, splitterFrames, splitterPower } from "./splitter";
+export type { SplitterMoment, SplitterPart, SplitterReading, SplitterRunner, SplitterVoices } from "./splitter";
