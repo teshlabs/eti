@@ -156,7 +156,9 @@ jobs:
         run: |
           extra=""
           if [ "$SLAKH" = "1" ]; then extra="--slakh $HOME/slakh-ear"; fi
-          if [ -n "$INIT_FROM" ]; then extra="--init $HOME/init-ear.pt"; fi
+          # Each option adds to the ones before it; the earlier line here replaced them, so the Slakh songs were
+          # never passed in and ear run 5 trained without them.
+          if [ -n "$INIT_FROM" ]; then extra="$extra --init $HOME/init-ear.pt"; fi
           if [ "$SOLOS" = "1" ] && [ -f "$HOME/hear-data/solos/solos.json" ]; then extra="$extra --solos $HOME/hear-data/solos"; fi
           python training/scripts/hear_all.py ~/hear-data hear-out --repo ~/efficientat --weights ~/mn10_as.pt --openmic ~/hear-data/openmic --rirs ~/hear-data/rirs --irmas ~/hear-data/irmas1.zip --musdb ~/hear-data/musdb --minutes "$MINUTES" --limit "$LIMIT" $extra
       - uses: actions/cache/save@v4
