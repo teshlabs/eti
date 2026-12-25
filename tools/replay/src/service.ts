@@ -1,3 +1,4 @@
+import RING_MODEL from "../../../packages/dsp/src/feedback/ring-model.json";
 import { createBiquad, createFft, highpassSection, testing, type Biquad } from "@eti/dsp";
 import {
   buildReport,
@@ -169,7 +170,7 @@ function speechBed(seconds: number, rms: number, seed: number): Float32Array {
 
 /** The A-weighted level the pipeline reads for the first 5 s of a signal, dBFS. */
 function aLevel(x: Float32Array): number {
-  const p = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
+  const p = createAnalysisPipeline({ sampleRate: SAMPLE_RATE, ringModel: RING_MODEL });
   p.push(x.subarray(0, Math.min(x.length, 5 * SAMPLE_RATE)));
   return p.frame().level.aSlowDbfs;
 }
@@ -201,7 +202,7 @@ function hearByPhone(phone: Biquad, x: Float32Array): Float32Array {
 
 /** The phone's calibration: the offset that makes a reference noise read as `knownDb`, found the way the app does it. */
 export function calibrate(knownDb = 80): number {
-  const pipeline = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
+  const pipeline = createAnalysisPipeline({ sampleRate: SAMPLE_RATE, ringModel: RING_MODEL });
   const noise = hearByPhone(createPhone(), balancedBed(5, NOISE_RMS_AT_REFERENCE, 1));
   pipeline.push(noise);
   return knownDb - pipeline.frame().level.aSlowDbfs;
@@ -209,7 +210,7 @@ export function calibrate(knownDb = 80): number {
 
 export function runService(script: ServiceScript, offsetDb = calibrate()): ServiceRun {
   const started = performance.now();
-  let pipeline = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
+  let pipeline = createAnalysisPipeline({ sampleRate: SAMPLE_RATE, ringModel: RING_MODEL });
   // The same phone listens all service long; a restart of the engine does not change the microphone.
   const phone = createPhone();
   let builder = createSituationBuilder();
@@ -219,7 +220,7 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
     const seconds = script.roomSeconds ?? 30;
     if (seconds <= 0) return;
     // The empty room, measured by the same pipeline, goes into the gate's floor and nowhere else.
-    const quiet = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
+    const quiet = createAnalysisPipeline({ sampleRate: SAMPLE_RATE, ringModel: RING_MODEL });
     const room = hearByPhone(createPhone(), balancedBed(seconds, NOISE_RMS_AT_REFERENCE * Math.pow(10, ((script.roomDb ?? 45) - 80) / 20), 99));
     const step = Math.round(SAMPLE_RATE * FRAME_SECONDS);
     const levels: number[] = [];
@@ -274,7 +275,7 @@ export function runService(script: ServiceScript, offsetDb = calibrate()): Servi
       if (script.restartAt !== undefined && !restarted && audioT >= script.restartAt) {
         // The engine dies and comes back: its meters, trackers and advice start from nothing, but the service log carries on.
         restarted = true;
-        pipeline = createAnalysisPipeline({ sampleRate: SAMPLE_RATE });
+        pipeline = createAnalysisPipeline({ sampleRate: SAMPLE_RATE, ringModel: RING_MODEL });
         builder = createSituationBuilder();
         decider = createDecider();
         // A restart forgets the floor too; it is found again from what the room does next.

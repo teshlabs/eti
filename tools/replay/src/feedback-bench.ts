@@ -1,3 +1,4 @@
+import RING_MODEL from "../../../packages/dsp/src/feedback/ring-model.json";
 import { createAnalysisPipeline, type AnalysisFrame } from "@eti/engine";
 import { createFft, createLineWatcher, createSpectrumAnalyser, testing } from "@eti/dsp";
 
@@ -50,6 +51,8 @@ export interface BenchRun {
   keepPhone?: boolean;
   /** Run the early warning (packages/dsp/src/feedback/early.ts) as well. */
   earlyFeedback?: boolean;
+  /** Leave the ring model out, to measure the detector without it. */
+  noRingModel?: boolean;
   /** Real recorded music at 48 kHz, mono, heard by the stage mic when the source is "song"; repeated to fill the run. */
   programme?: Float32Array;
   /** Rings found by how they grow (packages/dsp/src/feedback/rise.ts): the app's strict setting when left out, false for the tracker alone, true to keep every tracker ring. */
@@ -403,7 +406,7 @@ export function runBench(run: BenchRun): BenchResult {
   }
 
   // Etí's pipeline reads the phone ten frames a second, exactly as the app does.
-  const pipeline = createAnalysisPipeline({ sampleRate: SR, ...(run.earlyFeedback ? { earlyFeedback: true } : {}), ...(run.riseFeedback !== undefined ? { riseFeedback: run.riseFeedback } : {}) });
+  const pipeline = createAnalysisPipeline({ sampleRate: SR, ...(run.noRingModel ? {} : { ringModel: RING_MODEL }), ...(run.earlyFeedback ? { earlyFeedback: true } : {}), ...(run.riseFeedback !== undefined ? { riseFeedback: run.riseFeedback } : {}) });
   const frameEvery = SR / 10;
   let ringingSeconds: number | null = null, ringingHz: number | null = null, watchingSeconds: number | null = null, buildingSeconds: number | null = null;
   let ringingFrames = 0, frames = 0;

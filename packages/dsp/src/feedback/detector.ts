@@ -1,7 +1,8 @@
 import { createSpectrumAnalyser } from "../spectrum";
 import { createEarlyWarning, type EarlyWarningOptions } from "./early";
 import { findPeaks, type PeakOptions } from "./peaks";
-import { createRiseWatcher } from "./rise";
+import { createRingJudge, type RingModel } from "./ring";
+import { createRiseWatcher, riseSpectrum } from "./rise";
 import {
   DEFAULT_MIN_PEAK_TO_AVERAGE_DB,
   DEFAULT_MIN_PEAK_TO_NEIGHBOUR_DB,
@@ -27,6 +28,8 @@ export interface FeedbackDetectorOptions {
    * instead of being called within a second. Off unless given.
    */
   rise?: true | "gate";
+  /** A second opinion on each call (ring.ts). Needs `rise`, whose spectra it reads. */
+  ringModel?: RingModel;
 }
 
 /**
@@ -41,6 +44,8 @@ export const RISE_HOLD_SECONDS = 10;
  * vibrato) 1.7 Hz at least; with this, no flute loop was called. A steady test tone has no vibrato and is called.
  */
 export const FAST_RING_WANDER_HZ = 0.5;
+// A call missing for longer than this has ended; its next one starts its own age.
+const CALL_GAP_SECONDS = 0.35;
 // A confirmed pitch stays confirmed this long, so a ring that has stopped climbing (a limiter caught it) stays called.
 const CONFIRMED_SECONDS = 30;
 
@@ -48,6 +53,8 @@ const CONFIRMED_SECONDS = 30;
 export interface FeedbackDetector {
   /** Feed mono samples. Returns one report per hop completed by this block, usually zero or one. */
   push(block: Float32Array): FeedbackReport[];
+  /** Takes on the ring model (ring.ts) once it has loaded. */
+  useRingModel(model: RingModel): void;
   reset(): void;
 }
 
@@ -75,7 +82,11 @@ export function createFeedbackDetector(options: FeedbackDetectorOptions): Feedba
   const early = options.early
     ? createEarlyWarning({ ...(options.early === true ? {} : options.early), sampleRate, fftSize, frameIntervalSeconds: hopSize / sampleRate })
     : null;
-  const rise = options.rise ? createRiseWatcher({ sampleRate }) : null;
+  const judgeFor = (model: RingModel) => createRingJudge({ model, ...riseSpectrum(sampleRate) });
+  let judge = options.rise && options.ringModel ? judgeFor(options.ringModel) : null;
+  const rise = options.rise ? createRiseWatcher({ sampleRate, onSpectrum: (power) => judge?.update(power) }) : null;
+  // Since when each pitch has been called, whether or not the model let the call through.
+  let calls: { frequency: number; since: number; last: number; stood: boolean }[] = [];
   const binHz = sampleRate / fftSize;
   // Pitches the rise watcher confirmed, with when; and since when the tracker has called each pitch ringing.
   let confirmed: { frequency: number; at: number; levelDb: number; slope: number }[] = [];
@@ -111,6 +122,28 @@ export function createFeedbackDetector(options: FeedbackDetectorOptions): Feedba
     report.status = anyRinging ? "ringing" : report.tones.length > 0 ? "watching" : "clear";
   }
 
+  function judgeRings(report: FeedbackReport, judge: NonNullable<ReturnType<typeof createRingJudge>>): void {
+    calls = calls.filter((c) => clock - c.last <= CALL_GAP_SECONDS);
+    for (const t of report.tones) {
+      if (t.state !== "ringing") continue;
+      let call = calls.find((c) => near(c.frequency, t.frequency));
+      if (!call) calls.push((call = { frequency: t.frequency, since: clock, last: clock, stood: false }));
+      call.frequency = t.frequency;
+      call.last = clock;
+      // Once let through, a call is not taken back: a warning that flickers is worse than one that stays.
+      call.stood ||= judge.stands(t.frequency, clock - call.since);
+      if (!call.stood) t.state = "watching";
+    }
+    for (const own of judge.own()) {
+      const tone = report.tones.find((t) => near(t.frequency, own.frequency));
+      if (tone) tone.state = "ringing";
+      else report.tones.unshift({ frequency: own.frequency, levelDb: own.levelDb, growthDbPerSecond: 0, ageSeconds: 0, state: "ringing" });
+    }
+    // A ringing tone leads, as the app names the first.
+    report.tones.sort((a, b) => Number(b.state === "ringing") - Number(a.state === "ringing"));
+    report.status = report.tones.some((t) => t.state === "ringing") ? "ringing" : report.tones.length > 0 ? "watching" : "clear";
+  }
+
   return {
     push(block) {
       const reports: FeedbackReport[] = [];
@@ -142,15 +175,21 @@ export function createFeedbackDetector(options: FeedbackDetectorOptions): Feedba
           }
           clock += hopSize / sampleRate;
           if (rise) confirmRings(report, options.rise === "gate");
+          if (judge) judgeRings(report, judge);
           reports.push(report);
         }
       }
       return reports;
     },
+    useRingModel(model) {
+      if (options.rise) judge = judgeFor(model);
+    },
     reset() {
       rise?.reset();
       confirmed = [];
       ringingSince = [];
+      calls = [];
+      judge?.reset();
       clock = 0;
       ring.fill(0);
       write = 0;

@@ -1,6 +1,8 @@
 // Runs the measuring engine on the audio thread. It owns no UI: it takes samples in and
 // posts a snapshot of every meter ten times a second.
 import { createAnalysisPipeline, type AnalysisFrame } from "@eti/engine";
+// The worklet is its own script, so the model adds nothing to what the first screen waits for.
+import ringModel from "../../../packages/dsp/src/feedback/ring-model.json";
 export {};
 
 declare class AudioWorkletProcessor {
@@ -18,7 +20,7 @@ export interface DspMessage {
 const FRAME_SECONDS = 0.1;
 
 class DspProcessor extends AudioWorkletProcessor {
-  private readonly pipeline = createAnalysisPipeline({ sampleRate });
+  private readonly pipeline = createAnalysisPipeline({ sampleRate, ringModel });
   private readonly mono = new Float32Array(128);
   private sinceFrame = 0;
   private readonly frameEvery = Math.round(sampleRate * FRAME_SECONDS);

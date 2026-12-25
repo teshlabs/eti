@@ -1,3 +1,4 @@
+import RING_MODEL from "../../../packages/dsp/src/feedback/ring-model.json";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createAnalysisPipeline } from "@eti/engine";
 
@@ -18,7 +19,7 @@ for (const [i, file] of readdirSync(dir).filter((f) => f.endsWith(".f32")).sort(
   if (i % of !== part) continue;
   const b = readFileSync(`${dir}/${file}`);
   const x = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
-  const pipeline = createAnalysisPipeline({ sampleRate: SR, ...(argv.includes("--no-rise") ? { riseFeedback: false } : {}) });
+  const pipeline = createAnalysisPipeline({ sampleRate: SR, ...(argv.includes("--no-model") ? {} : { ringModel: RING_MODEL }), ...(argv.includes("--no-rise") ? { riseFeedback: false } : {}) });
   let ringingFrames = 0;
   let buildingFrames = 0;
   let alarms = 0;

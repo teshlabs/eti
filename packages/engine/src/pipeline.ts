@@ -3,6 +3,7 @@ import {
   createCascade,
   highpassSection,
   createFeedbackDetector,
+  type RingModel,
   createLeqMeter,
   createLoudnessMeter,
   createLowEndMeter,
@@ -60,6 +61,8 @@ export interface AnalysisPipeline {
   push(block: Float32Array): void;
   /** Snapshot of every meter. Allocates, so call it about ten times a second, not per block. */
   frame(): AnalysisFrame;
+  /** Takes on the feedback detector's ring model once it has loaded; it is kept through reset. */
+  useRingModel(model: RingModel): void;
   reset(): void;
 }
 
@@ -82,13 +85,14 @@ const FEEDBACK_HOP_SECONDS = 0.02;
 export const HIGHPASS_HZ = 20;
 const HIGHPASS_QS = [0.5411961, 1.3065630] as const;
 
-export function createAnalysisPipeline(options: { sampleRate: number; earlyFeedback?: boolean; riseFeedback?: boolean | "gate" }): AnalysisPipeline {
+export function createAnalysisPipeline(options: { sampleRate: number; earlyFeedback?: boolean; riseFeedback?: boolean | "gate"; ringModel?: RingModel }): AnalysisPipeline {
   const { sampleRate } = options;
   if (!(sampleRate >= 24000)) throw new RangeError("sampleRate must be at least 24000");
 
   // About 85 ms of sound whatever the sample rate, rounded up to a power of two for the FFT.
   const speechFft = 2 ** Math.ceil(Math.log2(sampleRate * 0.085));
 
+  let ringModel = options.ringModel;
   function build() {
     return {
       guard: createListenGuard(sampleRate),
@@ -132,6 +136,7 @@ export function createAnalysisPipeline(options: { sampleRate: number; earlyFeedb
         // held-out bench loops it called 4 of 126 safe loops (19 without the hold), at the cost of a ring that
         // grows too fast to fit being called only once it has lasted. `true` keeps every tracker ring.
         ...(options.riseFeedback === false ? {} : { rise: options.riseFeedback === true ? (true as const) : ("gate" as const) }),
+        ...(ringModel ? { ringModel } : {}),
       }),
     };
   }
@@ -202,6 +207,10 @@ export function createAnalysisPipeline(options: { sampleRate: number; earlyFeedb
         sibilance: m.sibilance.reading(),
         feedback,
       };
+    },
+    useRingModel(model) {
+      ringModel = model;
+      m.feedback.useRingModel(model);
     },
     reset() {
       m = build();

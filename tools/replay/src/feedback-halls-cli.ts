@@ -51,7 +51,7 @@ if (argv[0] === "run") {
   runs.forEach((r, i) => {
     if (i % of !== part) return;
     const run = r.run();
-    const result = runBench({ ...run, ...(riseFeedback === false ? { riseFeedback } : {}) });
+    const result = runBench({ ...run, ...(riseFeedback === false ? { riseFeedback } : {}), ...(argv.includes("--no-model") ? { noRingModel: true } : {}) });
     rows.push({ hall: r.hall, set: r.set, source: run.source, margin: r.margin, result });
     writeFileSync(out, JSON.stringify(rows));
   });

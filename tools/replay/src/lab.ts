@@ -1,3 +1,4 @@
+import RING_MODEL from "../../../packages/dsp/src/feedback/ring-model.json";
 import {
   createAnalysisPipeline,
   createDecider,
@@ -59,7 +60,7 @@ export function momentAt(spans: readonly MomentSpan[] | undefined, t: number): M
 }
 
 export function replayTimeline(samples: Float32Array, sampleRate: number, options: LabOptions, version = "unknown"): Timeline {
-  const pipeline = createAnalysisPipeline({ sampleRate });
+  const pipeline = createAnalysisPipeline({ sampleRate, ringModel: RING_MODEL });
   const builder = createSituationBuilder();
   const decider = createDecider();
   const gate = createProgramGate();

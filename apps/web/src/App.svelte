@@ -26,8 +26,6 @@
   import { readBalanceMethod, writeBalanceMethod } from "./lib/balance-method";
   import { readDeveloperMode, writeDeveloperMode } from "./lib/developer-mode";
   import Recordings from "./Recordings.svelte";
-  import Labelling from "./Labelling.svelte";
-  import Review from "./Review.svelte";
   import Live from "./Live.svelte";
   import {
     buildReport,
@@ -1013,9 +1011,13 @@
     />
     {/await}
   {:else if view === "label" && developerMode}
-    <Labelling onBack={() => goBack("main")} />
+    {#await import("./Labelling.svelte") then labellingScreen}
+      <labellingScreen.default onBack={() => goBack("main")} />
+    {/await}
   {:else if view === "review" && developerMode}
-    <Review onBack={() => goBack("about")} />
+    {#await import("./Review.svelte") then reviewScreen}
+      <reviewScreen.default onBack={() => goBack("about")} />
+    {/await}
   {:else if view === "calibrate"}
     <!-- Loaded when opened: rarely used screens stay out of the first paint. -->
     {#await import("./Calibrate.svelte") then calibrateScreen}
