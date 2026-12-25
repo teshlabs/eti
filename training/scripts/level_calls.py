@@ -130,16 +130,61 @@ def buried_calls(pred, true, line):
     return int(called.sum()), int((called & truth).sum()), int(truth.sum())
 
 
-def choose_buried(pred, true):
-    return loosest(np.arange(UNDER_DB, UNDER_DB - 12.01, -0.5), lambda x: buried_calls(pred, true, x))
+def real_buried(rows, pred, line, half):
+    """(made, right, truly) on one half of the real songs' level moves."""
+    songs = sorted({r["song"] for r in rows})
+    wanted = set(songs[half::2])
+    made = right = truly = 0
+    for row, p in zip(rows, pred):
+        if isinstance(row["move"], list) or row["song"] not in wanted:
+            continue
+        read = musdb_parts(dict(zip(PARTS, p.tolist())))
+        called = read["voice"] - max(v for k, v in read.items() if k != "voice") < line
+        true = row["true"]
+        is_true = true["voice"] - max(v for k, v in true.items() if k != "voice") < UNDER_DB
+        made += called
+        right += called and is_true
+        truly += is_true
+    return int(made), int(right), int(truly)
+
+
+def choose_buried(pred, true, rows, musdb_pred):
+    """The loosest line right often enough on the held-out scenes and on the first half of the real songs.
+
+    The scenes alone chose a line that was right only 73 times in 100 on real songs, so real songs have a say;
+    the second half stays unseen and is what gets reported."""
+    for line in np.arange(UNDER_DB, -36.01, -0.5):
+        made, right, _ = buried_calls(pred, true, line)
+        m, r, _ = real_buried(rows, musdb_pred, line, 0)
+        if made >= MIN_CALLS and right / made >= RIGHT and m >= MIN_CALLS and r / m >= RIGHT:
+            return float(line)
+    return None
+
+
+def reliable_parts(pred, true, zone, line):
+    """The parts that, when named for this zone at this share, are right 8 times in 10 on the held-out scenes."""
+    made = {p: 0 for p in NAMED}
+    right = {p: 0 for p in NAMED}
+    for p, t in zip(pred, true):
+        s = shares(p, zone)
+        top = int(np.argmax(s))
+        if PARTS[top] in NAMED and s[top] >= line:
+            made[PARTS[top]] += 1
+            right[PARTS[top]] += int(np.argmax(shares(t, zone))) == top
+    return [p for p in NAMED if made[p] >= 8 and right[p] / made[p] >= 0.8]
 
 
 def choose(valid_pred, valid_true, rows, musdb_pred):
     """The lines that hold on both, with what each scored."""
-    out = {"voiceBuriedBelowDb": choose_buried(valid_pred, valid_true), "overVoiceDb": {}, "culpritShare": {}, "scores": {}}
+    out = {"voiceBuriedBelowDb": choose_buried(valid_pred, valid_true, rows, musdb_pred), "overVoiceDb": {}, "culpritShare": {}, "culpritParts": {}, "scores": {}}
     if out["voiceBuriedBelowDb"] is not None:
         made, right, truly = buried_calls(valid_pred, valid_true, out["voiceBuriedBelowDb"])
-        out["scores"]["buried"] = {"line": out["voiceBuriedBelowDb"], "valid": {"calls": made, "right": right / made, "caught": right / max(1, truly)}}
+        m, r, t = real_buried(rows, musdb_pred, out["voiceBuriedBelowDb"], 1)
+        out["scores"]["buried"] = {
+            "line": out["voiceBuriedBelowDb"],
+            "valid": {"calls": made, "right": right / made, "caught": right / max(1, truly)},
+            "real": {"calls": m, "right": r / m if m else None, "caught": r / max(1, t)},
+        }
     for part, line in choose_over(valid_pred, valid_true).items():
         made, right, truly = over_calls(valid_pred, valid_true, part, line)
         score = {"line": line, "valid": {"calls": made, "right": right / made, "caught": right / max(1, truly)}}
@@ -160,6 +205,7 @@ def choose(valid_pred, valid_true, rows, musdb_pred):
         out["scores"][f"culprit:{zone}"] = score
         if score["kept"]:
             out["culpritShare"][zone] = line
+            out["culpritParts"][zone] = reliable_parts(valid_pred, valid_true, zone, line)
     return out
 
 

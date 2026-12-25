@@ -41,6 +41,8 @@ export interface WholeEarLevels {
   overVoiceDb: Readonly<Record<string, number>>;
   /** Per tone zone, the share of the zone one part must read to be named as its cause. */
   culpritShare: Readonly<Record<string, number>>;
+  /** Per tone zone, the parts that may be named; a zone missing may name any. */
+  culpritParts?: Readonly<Record<string, readonly string[]>>;
 }
 
 /** What each of the ear's classes is called in Etí's instrument list. Classes left out are never shown. */
@@ -84,7 +86,15 @@ function parseLevels(json: unknown): WholeEarLevels | null {
   if (!o || !strings(o.parts) || !strings(o.zones) || !o.parts.includes("voice") || o.parts.length < 2) return null;
   const below = o.voiceBuriedBelowDb;
   if (typeof below !== "number" || !Number.isFinite(below) || below >= 0) return null;
-  return { parts: o.parts, zones: o.zones, voiceBuriedBelowDb: below, overVoiceDb: numbers((o as { overVoiceDb?: unknown }).overVoiceDb), culpritShare: numbers((o as { culpritShare?: unknown }).culpritShare) };
+  return { parts: o.parts, zones: o.zones, voiceBuriedBelowDb: below, overVoiceDb: numbers((o as { overVoiceDb?: unknown }).overVoiceDb), culpritShare: numbers((o as { culpritShare?: unknown }).culpritShare), ...lists((o as { culpritParts?: unknown }).culpritParts) };
+}
+
+/** The culprit parts, when the file names them; anything not a list of words is ignored. */
+function lists(json: unknown): { culpritParts?: Record<string, string[]> } {
+  if (!json || typeof json !== "object") return {};
+  const out: Record<string, string[]> = {};
+  for (const [k, v] of Object.entries(json)) if (Array.isArray(v)) out[k] = v.filter((x): x is string => typeof x === "string");
+  return { culpritParts: out };
 }
 
 /** The entries of an object that are finite numbers; anything else in the file is ignored. */
@@ -151,7 +161,8 @@ export function partCalls(readings: ArrayLike<number>, levels: WholeEarLevels, h
       }
     });
     const part = levels.parts[best];
-    if (part !== undefined) culprits[zone] = { part, pastShare: share - line };
+    const allowed = levels.culpritParts?.[zone];
+    if (part !== undefined && (!allowed || allowed.includes(part))) culprits[zone] = { part, pastShare: share - line };
   });
   return { loud, culprits };
 }

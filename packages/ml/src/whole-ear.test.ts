@@ -123,4 +123,9 @@ describe("the level reader's calls beyond the singer", () => {
     expect(partCalls(reading(0, 0, 0, [0.1, 0.8, 0.1]), levels, () => true)?.culprits["Warmth"]?.pastShare).toBeCloseTo(0.2, 6);
     expect(partCalls(reading(0, 0, 0, [0.4, 0.3, 0.3]), levels, () => true)?.culprits["Warmth"]?.pastShare).toBeLessThan(0);
   });
+
+  it("does not name a part the file leaves out of a zone", () => {
+    const only = { ...levels, culpritParts: { Warmth: ["drums"] } };
+    expect(partCalls(reading(0, 0, 0, [0.1, 0.8, 0.1]), only, () => true)?.culprits["Warmth"]).toBeUndefined();
+  });
 });
