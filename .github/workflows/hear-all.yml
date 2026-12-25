@@ -1,0 +1,186 @@
+name: Hear all
+
+# Retrains the app's ear (EfficientAT mn10) on real songs as a phone hears them and measures every
+# instrument on real songs it never trained on (training/scripts/hear_all.py). Run by a push to the
+# hear-all-run branch; how long it trains and how many clips it uses come from .github/hear-all.env
+# on that branch, so a short check of the pipeline and the full run use the same workflow.
+# The data never enters the repository: it is downloaded here and kept in the Actions cache. The
+# results (the trained ear, its thresholds and the report) go to the hear-all-results branch, never
+# to main.
+on:
+  push:
+    branches: ["hear-all-run", "hear-all-v2-run", "hear-all-v5-run"]
+
+permissions:
+  contents: write
+
+jobs:
+  # Slakh2100 arrangements with every track labelled (CC BY 4.0, checked by the script), read as a stream from
+  # Zenodo, only when the settings ask for them (SLAKH=1). SLAKH_FROM_RUN names an earlier run whose kept songs
+  # are reused instead of streaming the archive again.
+  slakh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Settings
+        run: cat .github/hear-all.env >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        if: env.SLAKH == '1' && env.SLAKH_FROM_RUN == ''
+        with:
+          python-version: "3.12"
+      - if: env.SLAKH == '1' && env.SLAKH_FROM_RUN == ''
+        run: pip install numpy scipy soundfile pyyaml
+      - name: Stream Slakh2100 and keep labelled songs
+        if: env.SLAKH == '1' && env.SLAKH_FROM_RUN == ''
+        # Each chosen song's tracks wait on /mnt, the runner's larger disk, until the rest of the song arrives.
+        run: |
+          sudo mkdir -p /mnt/slakh-work && sudo chown -R "$USER" /mnt/slakh-work
+          python training/scripts/fetch_slakh_ear.py ~/slakh-ear --work /mnt/slakh-work --train "${SLAKH_TRAIN:-700}" --validation 120 --test 150 --minutes 270
+          du -sh ~/slakh-ear
+          python -c "import json,sys; k=json.load(open('$HOME/slakh-ear/slakh.json'))['kept']; print(k); sys.exit(0 if k['train'] >= 100 and k['test'] >= 30 else 1)"
+      - uses: actions/upload-artifact@v4
+        if: env.SLAKH == '1' && env.SLAKH_FROM_RUN == ''
+        with:
+          name: slakh-ear
+          path: ~/slakh-ear
+          retention-days: 60
+          compression-level: 0
+
+  train:
+    needs: slakh
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Settings
+        run: cat .github/hear-all.env >> "$GITHUB_ENV"
+      # The runner's preinstalled toolchains are not used here and take disk the data needs.
+      - name: Make room
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      # MUSDB previews are stem MP4 files; ffmpeg pulls each stem out.
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy pyarrow soundfile pyyaml huggingface_hub onnx onnxruntime torch torchaudio torchvision --extra-index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/hear-data
+          key: hear-data-v1-${{ github.run_id }}
+          restore-keys: hear-data-v1-
+      - name: Fetch OpenMIC-2018 (CC BY 4.0)
+        run: |
+          python - <<'EOF'
+          import os
+          from huggingface_hub import hf_hub_download, list_repo_files
+          folder = os.path.expanduser("~/hear-data/openmic")
+          os.makedirs(folder, exist_ok=True)
+          have = [f for f in os.listdir(folder) if f.endswith(".parquet")] if os.path.isdir(folder) else []
+          if len(have) < 2:
+              for f in list_repo_files("CPJKU/openmic", repo_type="dataset"):
+                  if f.endswith(".parquet"):
+                      p = hf_hub_download("CPJKU/openmic", f, repo_type="dataset", local_dir=folder)
+                      os.replace(p, os.path.join(folder, os.path.basename(f)))
+          print(sorted(os.listdir(folder)))
+          EOF
+      - name: Fetch measured church rooms (ChurchIR, CC BY 4.0)
+        run: |
+          mkdir -p ~/hear-data/rirs
+          if [ ! -f ~/hear-data/churchir.zip ]; then
+            curl -sSfL -o ~/hear-data/churchir.zip "https://zenodo.org/records/14901751/files/ChurchIR.zip?download=1" || echo "::warning::ChurchIR could not be downloaded; synthetic rooms only"
+          fi
+          if [ -f ~/hear-data/churchir.zip ] && [ ! -d ~/hear-data/rirs/churchir ]; then
+            mkdir -p ~/hear-data/rirs/churchir && unzip -q -o ~/hear-data/churchir.zip -d ~/hear-data/rirs/churchir || true
+          fi
+          echo "WAV files: $(find ~/hear-data/rirs -name '*.wav' | wc -l)"
+      - name: Fetch IRMAS testing part 1 (measuring only)
+        run: |
+          if [ ! -f ~/hear-data/irmas1.zip ]; then
+            curl -sSfL -o ~/hear-data/irmas1.zip "https://zenodo.org/records/1290750/files/IRMAS-TestingData-Part1.zip?download=1" || echo "::warning::IRMAS could not be downloaded"
+          fi
+      - name: Fetch MUSDB18 7-second previews (measuring only)
+        run: |
+          mkdir -p ~/hear-data/musdb
+          if [ -z "$(ls ~/hear-data/musdb/*.stem.mp4 2>/dev/null)" ]; then
+            url=$(curl -sSf https://zenodo.org/api/records/3270814 | python -c "import json,sys; f=json.load(sys.stdin)['files']; print(next(x['links']['self'] for x in f if x['key'].endswith('.zip')))") || true
+            if [ -n "$url" ]; then
+              curl -sSfL -o /tmp/musdb7.zip "$url" && unzip -q -o -j /tmp/musdb7.zip "*.stem.mp4" -d ~/hear-data/musdb || echo "::warning::MUSDB previews did not unzip"
+              rm -f /tmp/musdb7.zip
+            else
+              echo "::warning::MUSDB previews could not be found"
+            fi
+          fi
+          echo "MUSDB previews: $(ls ~/hear-data/musdb/*.stem.mp4 2>/dev/null | wc -l)"
+      - name: Fetch EfficientAT and its mn10 AudioSet weights (MIT)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone -q --depth 1 https://github.com/fschmid56/EfficientAT ~/efficientat
+          url=$(gh api repos/fschmid56/EfficientAT/releases --paginate --jq '.[].assets[] | select(.name | test("^mn10_as_mAP_[0-9]+\\.pt$")) | .browser_download_url' | head -1)
+          echo "weights: $url"
+          curl -sSfL -o ~/mn10_as.pt "$url"
+      # Solo recordings (FSD50K CC0 and CC BY, Commons talking drums) to mix into the songs; only when the
+      # settings ask for them (SOLOS=1), so the first run stays a run on songs alone.
+      - name: Fetch solo recordings
+        if: env.SOLOS == '1'
+        timeout-minutes: 60
+        continue-on-error: true
+        run: python training/scripts/fetch_solos.py ~/hear-data/solos --per-label "${PER_LABEL:-80}"
+      # Orchestral solo phrases (Medley-solos-DB and TinySOL, used only if Zenodo lists CC BY 4.0 or CC0). On
+      # 24 Dec 2026 this download ran over four hours and the run never trained, so it gets a limit and the run
+      # goes on with whatever came.
+      - name: Fetch orchestral solo phrases
+        if: env.SOLOS == '1'
+        timeout-minutes: 45
+        continue-on-error: true
+        run: python training/scripts/fetch_zenodo_solos.py ~/hear-data/solos --per-instrument "${PER_LABEL:-80}"
+      - name: An earlier ear to go on from
+        if: env.INIT_FROM != ''
+        run: |
+          git fetch -q --depth 1 origin "$INIT_FROM"
+          git show FETCH_HEAD:ear.pt > ~/init-ear.pt && ls -la ~/init-ear.pt
+      - uses: actions/download-artifact@v4
+        if: env.SLAKH == '1' && env.SLAKH_FROM_RUN == ''
+        with:
+          name: slakh-ear
+          path: ~/slakh-ear
+      - uses: actions/download-artifact@v4
+        if: env.SLAKH == '1' && env.SLAKH_FROM_RUN != ''
+        with:
+          name: slakh-ear
+          path: ~/slakh-ear
+          run-id: ${{ env.SLAKH_FROM_RUN }}
+          github-token: ${{ github.token }}
+      - name: Train and measure
+        run: |
+          extra=""
+          if [ "$SLAKH" = "1" ]; then extra="--slakh $HOME/slakh-ear"; fi
+          # Each option adds to the ones before it; the earlier line here replaced them, so the Slakh songs were
+          # never passed in and ear run 5 trained without them.
+          if [ -n "$INIT_FROM" ]; then extra="$extra --init $HOME/init-ear.pt"; fi
+          if [ "$SOLOS" = "1" ] && [ -f "$HOME/hear-data/solos/solos.json" ]; then extra="$extra --solos $HOME/hear-data/solos"; fi
+          python training/scripts/hear_all.py ~/hear-data hear-out --repo ~/efficientat --weights ~/mn10_as.pt --openmic ~/hear-data/openmic --rirs ~/hear-data/rirs --irmas ~/hear-data/irmas1.zip --musdb ~/hear-data/musdb --minutes "$MINUTES" --limit "$LIMIT" $extra
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/hear-data
+          key: hear-data-v1-${{ github.run_id }}
+      - name: Commit the results to the hear-all-results branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p hear-out && cd hear-out
+          git init -q
+          git checkout -q -b "${RESULTS:-hear-all-results}"
+          git config user.name "Daniel Omotesho"
+          git config user.email "250134637+danielomoteshohacks@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          echo "${GITHUB_SHA} minutes ${MINUTES} limit ${LIMIT}" > run.txt
+          git add -A
+          git commit -qm "Hear-all results for ${GITHUB_SHA::7}, minutes ${MINUTES}, limit ${LIMIT}"
+          cp ~/hear-data/solos/solos.json . 2>/dev/null || true
+          git add -A
+          git commit -qm "Solo sources" 2>/dev/null || true
+          git push -q -f origin "${RESULTS:-hear-all-results}"

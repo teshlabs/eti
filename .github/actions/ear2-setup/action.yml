@@ -1,0 +1,73 @@
+name: Fourth ear setup
+description: Python, the data every job shares, EfficientAT with its weights, and the earlier ear to go on from.
+
+inputs:
+  token:
+    required: true
+  data:
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Make room
+      shell: bash
+      run: |
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+        sudo mkdir -p /mnt/ear2-work && sudo chown -R "$USER" /mnt/ear2-work
+    - shell: bash
+      run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - shell: bash
+      run: pip install numpy scipy pyarrow soundfile pyyaml huggingface_hub onnx onnxruntime torch torchaudio torchvision --extra-index-url https://download.pytorch.org/whl/cpu
+    - if: inputs.data == 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/hear-data
+        key: hear-data-v1-${{ github.run_id }}
+        restore-keys: hear-data-v1-
+    # The same files hear-all.yml fetches, only when the cache no longer holds them.
+    - if: inputs.data == 'true'
+      shell: bash
+      run: |
+        mkdir -p ~/hear-data/openmic ~/hear-data/rirs ~/hear-data/musdb ~/hear-data/solos
+        if [ "$(ls ~/hear-data/openmic/*.parquet 2>/dev/null | wc -l)" -lt 2 ]; then
+          python - <<'EOF'
+        import os
+        from huggingface_hub import hf_hub_download, list_repo_files
+        folder = os.path.expanduser("~/hear-data/openmic")
+        for f in list_repo_files("CPJKU/openmic", repo_type="dataset"):
+            if f.endswith(".parquet"):
+                p = hf_hub_download("CPJKU/openmic", f, repo_type="dataset", local_dir=folder)
+                os.replace(p, os.path.join(folder, os.path.basename(f)))
+        EOF
+        fi
+        if [ ! -d ~/hear-data/rirs/churchir ]; then
+          curl -sSfL -o ~/hear-data/churchir.zip "https://zenodo.org/records/14901751/files/ChurchIR.zip?download=1"
+          mkdir -p ~/hear-data/rirs/churchir && unzip -q -o ~/hear-data/churchir.zip -d ~/hear-data/rirs/churchir
+        fi
+        [ -f ~/hear-data/irmas1.zip ] || curl -sSfL -o ~/hear-data/irmas1.zip "https://zenodo.org/records/1290750/files/IRMAS-TestingData-Part1.zip?download=1"
+        if [ -z "$(ls ~/hear-data/musdb/*.stem.mp4 2>/dev/null)" ]; then
+          url=$(curl -sSf https://zenodo.org/api/records/3270814 | python -c "import json,sys; f=json.load(sys.stdin)['files']; print(next(x['links']['self'] for x in f if x['key'].endswith('.zip')))")
+          curl -sSfL -o /tmp/musdb7.zip "$url" && unzip -q -o -j /tmp/musdb7.zip "*.stem.mp4" -d ~/hear-data/musdb && rm -f /tmp/musdb7.zip
+        fi
+        [ -f ~/hear-data/solos/solos.json ] || timeout 60m python training/scripts/fetch_solos.py ~/hear-data/solos --per-label 150 || true
+    - if: inputs.data == 'true'
+      uses: actions/download-artifact@v4
+      with:
+        name: slakh-ear
+        path: ~/slakh-ear
+        run-id: "51626460679"
+        github-token: ${{ inputs.token }}
+    - shell: bash
+      env:
+        RELEASE: https://github.com/fschmid56/EfficientAT/releases/download/v0.0.1
+      run: |
+        git clone -q --depth 1 https://github.com/fschmid56/EfficientAT ~/efficientat
+        curl -sSfL --retry 4 -o ~/mn10_as.pt "$RELEASE/mn10_as_mAP_471.pt"
+        curl -sSfL --retry 4 -o ~/mn40.pt "$RELEASE/mn40_as_ext_mAP_487.pt"
+        git fetch -q --depth 1 origin hear-all-v5-results && git show FETCH_HEAD:ear.pt > ~/init-ear.pt
+        git fetch -q --depth 1 origin ear-levels-frozen-results && git show FETCH_HEAD:levels.pt > ~/init-levels.pt
+        ls -la ~/init-ear.pt ~/init-levels.pt
