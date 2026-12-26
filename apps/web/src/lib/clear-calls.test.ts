@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BalanceReading } from "@eti/engine";
-import { CALL_GROUPS, clearCalls } from "./advisor";
+import { BUILTIN_CALL_GROUPS, CALL_GROUPS, clearCalls } from "./advisor";
 
 const reading = (over: Partial<BalanceReading> = {}): BalanceReading => ({
   reference: "main-voice",
@@ -33,5 +33,22 @@ describe("the balance calls Etí makes by default", () => {
     expect(clearCalls(reading(), null)).toBeNull();
     expect(clearCalls(reading({ trusted: false, confidence: 0.4 }), "praise")).toBeNull();
     expect(clearCalls(null, "praise")).toBeNull();
+  });
+
+  it("lets no built-in part speak until it has passed its bar", () => {
+    expect(BUILTIN_CALL_GROUPS).toEqual([]);
+    const calls = clearCalls(reading(), "worship", BUILTIN_CALL_GROUPS);
+    expect(calls?.dominant).toBeNull();
+    expect(Object.values(calls?.offDb ?? {}).every((v) => v === null)).toBe(true);
+  });
+});
+
+describe("the stage check in live advice", () => {
+  it("sends a room too loud to the stage only when the stage check said so", async () => {
+    const { stageDominant } = await import("./advisor");
+    expect(stageDominant(null)).toBe(false);
+    expect(stageDominant({ measuredAt: 0, skipped: false, summary: null })).toBe(false);
+    expect(stageDominant({ measuredAt: 0, skipped: false, summary: null, stage: { paShare: 0.3, measuredAt: 0 } })).toBe(true);
+    expect(stageDominant({ measuredAt: 0, skipped: false, summary: null, stage: { paShare: 0.6, measuredAt: 0 } })).toBe(false);
   });
 });

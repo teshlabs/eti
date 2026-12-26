@@ -256,6 +256,27 @@ function measureAll(): Measured {
     set(["balance.dominance_db"], v);
     for (const g of ["backing", "choir", "keys", "organ", "kit", "bass", "guitar", "violin", "horns", "perc", "talking"]) set([`balance.${g}_off_db`], v);
   }
+  {
+    // The singer against the band comes from the level reader, which reads the last ten seconds of sound every two
+    // seconds (apps/web whole-ear-worker). What is timed here is that clip and its cadence, not the network: the
+    // reading is the gap the whole clip carries, the singer dropping 12 dB under a steady band at the step.
+    const r = run(mix(45, [{ src: noise(45, 61), db: () => -40 }]));
+    const voiceDb = (t: number): number => (t < 20 ? -2 : -14);
+    const b = createSituationBuilder();
+    let reading: { gapDb: number; buriedBelowDb: number; timeSeconds: number } | null = null;
+    const values = r.frames.map((frame) => {
+      const t = frame.timeSeconds;
+      if (t >= 10 && Math.abs(t / 2 - Math.round(t / 2)) < 1e-6) {
+        let power = 0;
+        for (let k = 0; k < 100; k++) power += Math.pow(10, voiceDb(t - 10 + (k + 0.5) / 10) / 10) / 100;
+        reading = { gapDb: 10 * Math.log10(power), buriedBelowDb: -13.5, timeSeconds: t };
+      }
+      const m = b.update({ frame, moment: "worship", instruments: [{ id: "voices", score: 0.9, present: true }], speechModulation: null, offsetDb: 100, doseFraction: 0, room: null, mixerKind: "digital", gearGeq: true, programPresent: true, voiceLevel: reading }).metrics;
+      return m["band.voice_buried_db"] ?? null;
+    });
+    // The other calls from the same reader arrive on the same clip and cadence.
+    set(["band.voice_buried_db", "band.part_over_db", "tone.part_warmth", "tone.part_body", "tone.part_clarity"], t90(r.times, values, 20));
+  }
   return out;
 }
 

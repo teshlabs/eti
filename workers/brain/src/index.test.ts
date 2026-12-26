@@ -16,7 +16,7 @@ function request(over: Partial<BrainRequest> = {}): BrainRequest {
     metrics: { "zone.boom.dev_db": 7 },
     flags: { "mixer.digital": true },
     instruments: {},
-    active: [{ problem: "sub-too-heavy", severity: 2 }],
+    active: [{ problem: "low-end-too-heavy", severity: 2 }],
     mixer: {
       profileId: "behringer-xr18",
       gear: { geq: true, subAux: true, comp: false },
@@ -35,7 +35,7 @@ function fakeKv(): KvLike & { data: Map<string, string> } {
   return { data, async get(k) { return data.get(k) ?? null; }, async put(k, v) { data.set(k, v); } };
 }
 
-const subDown = { problem: "sub-too-heavy", control: "sub.level", action: "down", amountDb: 3, reason: "The bass is covering the words." };
+const subDown = { problem: "low-end-too-heavy", control: "sub.level", action: "down", amountDb: 3, reason: "The bass is covering the words." };
 
 describe("request checking", () => {
   it("accepts a well-formed request", () => {
@@ -82,7 +82,7 @@ describe("grounding", () => {
   });
 
   it("drops a control the problem does not offer", () => {
-    const { accepted, dropped } = ground(request(), [{ problem: "sub-too-heavy", control: "channel.gain", action: "down" }]);
+    const { accepted, dropped } = ground(request(), [{ problem: "low-end-too-heavy", control: "channel.gain", action: "down" }]);
     expect(accepted).toEqual([]);
     expect(dropped[0]?.why).toMatch(/not a fix this problem offers/);
   });
@@ -135,7 +135,7 @@ describe("model output checking", () => {
 
   it("shows the model the situation and the allowed fixes, and no audio or names", () => {
     const text = userContent(request());
-    expect(text).toContain("sub-too-heavy");
+    expect(text).toContain("low-end-too-heavy");
     expect(text).toContain("sub.level");
     expect(text).not.toContain("Pastor mic");
   });
@@ -179,7 +179,7 @@ describe("the Worker", () => {
     const res = await handle(post(request()), env(), deps({ recommendations: [subDown] }));
     expect(res.status).toBe(200);
     const body = (await res.json()) as BrainResponse;
-    expect(body.recommendations[0]?.problem).toBe("sub-too-heavy");
+    expect(body.recommendations[0]?.problem).toBe("low-end-too-heavy");
     expect(body.model).toBe("live-model");
   });
 
@@ -190,7 +190,7 @@ describe("the Worker", () => {
   });
 
   it("drops what is not grounded before it reaches the app", async () => {
-    const res = await handle(post(request()), env(), deps({ recommendations: [{ problem: "sub-too-heavy", control: "main.fader", action: "up" }, subDown] }));
+    const res = await handle(post(request()), env(), deps({ recommendations: [{ problem: "low-end-too-heavy", control: "main.fader", action: "up" }, subDown] }));
     const body = (await res.json()) as BrainResponse;
     expect(body.recommendations).toHaveLength(1);
     expect(body.dropped).toHaveLength(1);

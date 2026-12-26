@@ -60,6 +60,11 @@ export interface MixContext {
    * set), nothing is held back.
    */
   heard?: readonly string[];
+  /**
+   * The parts the level reader can put its finger on right now, as roles. It heard them itself, so
+   * `heard` does not hold them back.
+   */
+  levelParts?: Partial<Record<LevelPartRole, string>>;
   /** True while speech or singing is heard. The likely mic resolves only then. Left out, it is not held back. */
   voiceHeard?: boolean;
 }
@@ -71,6 +76,8 @@ export function ungated(ctx: MixContext): MixContext {
   delete copy.voiceHeard;
   return copy;
 }
+
+export type LevelPartRole = "loud_part" | "warmth_part" | "body_part" | "clarity_part";
 
 /** The channel a role stands for, or null when this church has none. */
 export function resolveChannel(role: ChannelRole, ctx: MixContext): ChannelInfo | null {
@@ -85,6 +92,10 @@ export function resolveChannel(role: ChannelRole, ctx: MixContext): ChannelInfo 
       if (c) return c;
     }
     return null;
+  }
+  if (role === "loud_part" || role === "warmth_part" || role === "body_part" || role === "clarity_part") {
+    const part = ctx.levelParts?.[role];
+    return part ? first(part) : null;
   }
   if (role === "dominant_instrument") {
     if (ctx.dominantRole && isHeard(ctx.dominantRole)) {

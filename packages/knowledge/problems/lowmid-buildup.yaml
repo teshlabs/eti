@@ -13,6 +13,10 @@ severity:
   raise_if:
     - { moment: [speaking, prayer] }
 causes:
+  # The level reader on the ear's network says which part carries this range (training/scripts/level_calls.py).
+  - id: one-part-muddy
+    label: One part is making the sound muddy
+    when: { metric: tone.part_warmth, gt: 0 }
   - id: keys-lowmid
     label: Keys are filling the low-middle
     when: { any: [{ instrument: keys, present: true }, { instrument: organ, present: true }, { instrument: piano, present: true }] }
@@ -22,6 +26,9 @@ causes:
   - id: too-much-low-mid
     label: Too much low-middle in the mix
 fixes:
+  one-part-muddy:
+    - { control: channel.eq, channel_of: warmth_part, action: cut, freq_hz: 300, amount_db: 3 }
+    - { control: channel.fader, channel_of: warmth_part, action: down, amount_db: 2 }
   keys-lowmid:
     - { control: channel.eq, channel_of: dominant_instrument, action: cut, freq_hz: 300, amount_db: 3 }
     - { control: channel.fader, channel_of: dominant_instrument, action: down, amount_db: 2 }

@@ -1,3 +1,4 @@
+import RING_MODEL from "../../../packages/dsp/src/feedback/ring-model.json";
 import {
   createAnalysisPipeline,
   createDecider,
@@ -61,7 +62,7 @@ export function runChain(options: ChainOptions): ChainRun {
   const profile = getProfile("behringer-xr18");
   if (!profile) throw new Error("profile missing");
   const channels = ["main-voice", "backing", "keys", "snare", "bass", "electric-guitar"].map((role, i) => ({ n: i + 1, role, name: role }));
-  const pipeline = createAnalysisPipeline({ sampleRate: sr });
+  const pipeline = createAnalysisPipeline({ sampleRate: sr, ringModel: RING_MODEL });
   const gate = createProgramGate();
   if (options.silenceDbfs !== undefined) gate.floor.seed(options.silenceDbfs);
   const builder = createSituationBuilder();

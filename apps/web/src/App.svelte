@@ -26,9 +26,6 @@
   import { readBalanceMethod, writeBalanceMethod } from "./lib/balance-method";
   import { readDeveloperMode, writeDeveloperMode } from "./lib/developer-mode";
   import Recordings from "./Recordings.svelte";
-  import Labelling from "./Labelling.svelte";
-  import Review from "./Review.svelte";
-  import Calibrate from "./Calibrate.svelte";
   import Live from "./Live.svelte";
   import {
     buildReport,
@@ -39,12 +36,14 @@
     roomLimitAdvice,
     ROOM_LIMIT_WINDOW,
     type AnalysisFrame,
+    type BalanceReading,
     type InstrumentState,
     type MomentState,
     type ServiceLog,
     type ServiceProblems,
     type ServiceReport,
     type ServiceSnapshot,
+    type VoiceLevelReading,
     type WatchdogState,
   } from "@eti/engine";
   import { onDestroy } from "svelte";
@@ -60,18 +59,20 @@
   import Gate from "./Gate.svelte";
   import Intro from "./Intro.svelte";
   import { prefersReducedMotion } from "./ui/motion";
-  import Profile from "./Profile.svelte";
   import Home from "./Home.svelte";
   import Report from "./Report.svelte";
-  import { createSteadyHearing, type InstrumentFrame, type Moment } from "@eti/ml";
+  import { WHOLE_EAR_STEADY, createSteadyHearing, frameFromScores, type Activity, type InstrumentFrame, type Moment } from "@eti/ml";
+  import { levelReading } from "./lib/level-reading";
+  import { startWholeEar, wholeEarSwitchOn, type WholeEarRun } from "./lib/whole-ear";
   import { steadyHearingOn } from "./lib/steady-switch";
   import { startRecognition, type Recognition, type RecognitionStatus } from "./lib/recognition";
+  import { splitterSwitchOn } from "./lib/splitter-switch";
+  import type { Splitter } from "./lib/splitter";
   import type { CalibrationRecord } from "./lib/calibration";
   import { openDb } from "./lib/db";
   import Setup from "./Setup.svelte";
   import Mixer from "./Mixer.svelte";
   import Soundcheck from "./Soundcheck.svelte";
-  import Teach from "./Teach.svelte";
   import { defaultInputs, inputSummary } from "./lib/setup";
   import { readShowNumbers, writeShowNumbers } from "./lib/show-numbers";
   import { defaultMixer, fitFeeds, mixerLine as mixerLineOf, profileFor, reconcileChannels, stageMonitorCount, type MixerRecord } from "./lib/mixer-setup";
@@ -482,6 +483,8 @@
   let recognitionStatus = $state<RecognitionStatus | "off">("off");
   let momentState = $state.raw<MomentState | null>(null);
   let instrumentState = $state.raw<InstrumentState[] | null>(null);
+  /** The level reader's latest reading of the singer against the band, from the ear's own file. */
+  let voiceLevel = $state.raw<VoiceLevelReading | null>(null);
   let heardFrame = $state.raw<InstrumentFrame | null>(null);
   // What the Hearing panel shows: the same frames held steady, so parts do not flicker in and out.
   let shownFrame = $state.raw<InstrumentFrame | null>(null);
@@ -490,6 +493,15 @@
   const steadyHearing = createSteadyHearing();
   const steadyOn = steadyHearingOn(typeof localStorage === "undefined" ? null : localStorage);
   let stopRecognition: Array<() => void> = [];
+  // The retrained ear (lib/whole-ear.ts). Once it gives readings, the part list comes from it; the
+  // recogniser still gives the moment and says whether the room holds music at all.
+  let wholeEar: WholeEarRun | null = null;
+  let wholeEarHeard = false;
+  let lastActivity: Activity | undefined;
+  const wholeEarSteady = createSteadyHearing(WHOLE_EAR_STEADY);
+  // The light splitter, only when its switch is on (lib/splitter.ts); its balance is used when no band was taught.
+  let splitter: Splitter | null = null;
+  let builtIn = $state<BalanceReading | null>(null);
 
   // The service so far, kept outside the Live screen so a restart of the screen or the engine does not lose it.
   let serviceLog = $state.raw<ServiceLog | null>(null);
@@ -565,6 +577,8 @@
     momentTracker.reset();
     instrumentTracker.reset();
     steadyHearing.reset();
+    wholeEarSteady.reset();
+    wholeEarHeard = false;
     try {
       recognition = await startRecognition(live);
     } catch {
@@ -576,11 +590,59 @@
       recognition.onStatus((next) => (recognitionStatus = next)),
       recognition.onResult((summary) => {
         momentState = momentTracker.update(summary.timeSeconds, summary.moment);
+        lastActivity = summary.instrumentFrame.heard;
+        if (wholeEarHeard) return;
         instrumentState = instrumentTracker.update(summary.timeSeconds, summary.instrumentFrame);
         heardFrame = summary.instrumentFrame;
         shownFrame = steadyOn ? steadyHearing.update(summary.instrumentFrame) : summary.instrumentFrame;
       }),
     ];
+    if (wholeEarSwitchOn(localStorage)) void startWholeEarFor(live);
+    if (splitterSwitchOn(localStorage)) void startSplitterFor(live);
+  }
+
+  async function startWholeEarFor(live: LiveCapture): Promise<void> {
+    try {
+      wholeEar = await startWholeEar(live);
+    } catch {
+      return;
+    }
+    stopRecognition.push(
+      wholeEar.onScores((scores, timeSeconds, config, levels) => {
+        wholeEarHeard = true;
+        // The recogniser's room gate still decides whether there is music at all: in room noise or
+        // silence the ear's readings (each brought up to full level) name nothing.
+        const music = lastActivity === undefined || lastActivity === "music";
+        const read = music ? frameFromScores(scores, config, timeSeconds) : { ...frameFromScores([], config, timeSeconds), unknown: false };
+        const next: InstrumentFrame = { ...read, ...(lastActivity ? { heard: lastActivity } : {}) };
+        instrumentState = instrumentTracker.update(timeSeconds, next);
+        heardFrame = next;
+        shownFrame = wholeEarSteady.update(next);
+        // Stamped on the engine's clock, not the ear's, so the engine can tell a fresh reading from a stale one.
+        voiceLevel = music ? levelReading(scores, levels, config, frame?.timeSeconds ?? 0) : null;
+      }),
+    );
+  }
+
+  async function startSplitterFor(live: LiveCapture): Promise<void> {
+    builtIn = null;
+    // Loaded only when the switch is on.
+    let lib: typeof import("./lib/splitter");
+    try {
+      lib = await import("./lib/splitter");
+      splitter = await lib.startSplitter(live);
+    } catch {
+      return;
+    }
+    const running = splitter;
+    stopRecognition.push(
+      running.onReading(() => {
+        const readings = running.readings();
+        // A moment the volunteer picked or the recogniser confirmed leads; else the splitter's own, when it is sure.
+        const settled = momentState?.status === "confirmed" || momentState?.status === "manual" ? momentState.moment : null;
+        builtIn = lib.builtInBalance(readings, settled ?? lib.momentFrom(readings));
+      }),
+    );
   }
 
   function stopListening(): void {
@@ -590,6 +652,13 @@
     stopRecognition = [];
     recognition?.stop();
     recognition = null;
+    wholeEar?.stop();
+    wholeEar = null;
+    wholeEarHeard = false;
+    voiceLevel = null;
+    splitter?.stop();
+    splitter = null;
+    builtIn = null;
   }
 
   function pickMoment(moment: Moment): void {
@@ -929,7 +998,9 @@
       onBack={() => goBack("mixer")}
     />
   {:else if view === "teach" && mixer && current}
-    <Teach
+    <!-- Loaded when opened: rarely used screens stay out of the first paint. -->
+    {#await import("./Teach.svelte") then teachScreen}
+    <teachScreen.default
       {mixer}
       saved={current.balance}
       onDone={(templates) => {
@@ -938,12 +1009,19 @@
       }}
       onBack={() => goBack("main")}
     />
+    {/await}
   {:else if view === "label" && developerMode}
-    <Labelling onBack={() => goBack("main")} />
+    {#await import("./Labelling.svelte") then labellingScreen}
+      <labellingScreen.default onBack={() => goBack("main")} />
+    {/await}
   {:else if view === "review" && developerMode}
-    <Review onBack={() => goBack("about")} />
+    {#await import("./Review.svelte") then reviewScreen}
+      <reviewScreen.default onBack={() => goBack("about")} />
+    {/await}
   {:else if view === "calibrate"}
-    <Calibrate
+    <!-- Loaded when opened: rarely used screens stay out of the first paint. -->
+    {#await import("./Calibrate.svelte") then calibrateScreen}
+    <calibrateScreen.default
       current={calibration}
       onSaved={(record) => {
         changeCalibration(record);
@@ -951,6 +1029,7 @@
       }}
       onBack={() => goBack(tab === "settings" ? "settings" : "main")}
     />
+    {/await}
   {:else if view === "learn"}
     <LearnCatalog onOpen={openCatalogTopic} />
   {:else if view === "learnTopic" && catalogTopic}
@@ -958,7 +1037,8 @@
   {:else if view === "reports"}
     <ReportsList {services} onOpen={(id) => void openPast(id, "reports")} />
   {:else if view === "profile" && svc}
-    <Profile
+    {#await import("./Profile.svelte") then profileScreen}
+    <profileScreen.default
       {account}
       {venues}
       currentVenueId={venue?.id ?? ""}
@@ -975,6 +1055,7 @@
       onEditSetup={current ? () => goTab("setup", "setup") : undefined}
       onBack={() => goBack(tab === "settings" ? "settings" : "main")}
     />
+    {/await}
   {:else if view === "about"}
     <About
       version={__APP_VERSION__}
@@ -1080,6 +1161,7 @@
         balance={current?.balance ?? null}
         {balanceAdvice}
         {balanceMethod}
+        {builtIn}
         onBalanceLearned={(templates) => current && commit({ ...current, balance: templates })}
         onWrong={(entry) => void keepWrong(entry)}
         microphone={microphoneLine(report)}
@@ -1094,6 +1176,7 @@
         instruments={instrumentState}
         {heardFrame}
         {shownFrame}
+        {voiceLevel}
         recognition={recognitionStatus}
         log={serviceLog}
         {startDose}

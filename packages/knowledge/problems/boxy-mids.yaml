@@ -11,12 +11,19 @@ detect:
 severity:
   base: 2
 causes:
+  # The level reader on the ear's network says which part carries this range (training/scripts/level_calls.py).
+  - id: one-part-boxy
+    label: One part is making the sound boxy
+    when: { metric: tone.part_body, gt: 0 }
   - id: voice-mic-boxy
     label: A voice mic sounds boxed in
     when: { instrument: speech, present: true }
   - id: mix-boxy
     label: The whole mix is boxy
 fixes:
+  one-part-boxy:
+    - { control: channel.eq, channel_of: body_part, action: cut, freq_hz: 500, amount_db: 3 }
+    - { control: channel.fader, channel_of: body_part, action: down, amount_db: 2 }
   voice-mic-boxy:
     - { control: channel.eq, channel_of: likely_mic, action: cut, freq_hz: 500, amount_db: 3 }
     # Simple desks have no knob at 500 Hz, so the next two are what they get; the graphic EQ only if there is one.

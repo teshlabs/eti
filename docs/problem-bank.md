@@ -70,7 +70,7 @@ words:
 Grouped by family. Each line becomes one entry. Daniel reviews every entry; his experience is the source of truth.
 
 - Feedback and ringing: active feedback; ring building before feedback; monitor feedback; ringing in the room after notes stop.
-- Low end: sub too heavy; sub too light; boomy room mode; kick and bass fighting; kick buried; bass guitar too loud; low-end rumble from stage or handling; wind or pop on vocal mics.
+- Low end: too much low end (subs, bass guitar and kick judged together, fixes in that order, then low cuts); too little low end; boomy room mode; kick buried; low-end rumble from stage or handling; wind or pop on vocal mics.
 - Tone: muddy low-mids; boxy mids; harsh upper-mids; too bright or hissy; dull or lacking air; thin overall; nasal vocal.
 - Voices: lead vocal buried; lead vocal too loud; backing vocals overpowering lead; choir unclear; pastor speech unclear; pastor too loud between quiet and shouting; sibilance on a voice; plosives; voice distorting at the source.
 - Since the rework the balance problems that need a level for one input (instrument dominating, guitar or violin lost, backing overpowering lead, talking drum too loud or too soft) are measurable, but only once the band has been taught in the line check; before that their metrics are missing and they stay quiet.

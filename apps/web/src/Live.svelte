@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { createListeningQualityMeter, loudnessForMoment, withVenueEvidence, type AnalysisFrame, type ListeningQuality, type GuardIssue, type InstrumentState, type MomentState } from "@eti/engine";
+  import { createListeningQualityMeter, loudnessForMoment, withVenueEvidence, type AnalysisFrame, type ListeningQuality, type GuardIssue, type InstrumentState, type MomentState, type VoiceLevelReading } from "@eti/engine";
   import { emptyFrame, instrumentNode, pathTo, type InstrumentFrame, type Moment } from "@eti/ml";
   import type { RecognitionStatus } from "./lib/recognition";
   import { loudnessSentence, momentButtons, momentLabel } from "./lib/moments";
@@ -24,7 +24,7 @@
   import { createMotionWindow, watchMotion } from "./lib/motion";
   import Readings from "./Readings.svelte";
   import Learn from "./Learn.svelte";
-  import { clarityAdvice, createClarityTracker, type BalanceMethod, type BalanceTemplates, type ClarityReading } from "@eti/engine";
+  import { clarityAdvice, createClarityTracker, type BalanceMethod, type BalanceReading, type BalanceTemplates, type ClarityReading } from "@eti/engine";
   import { createAdvisor } from "./lib/advisor";
   import { fixHeadline, fixViews } from "./lib/fixes";
   import { learnFromCard, learnFromNoKnob, learnFromRow, type LearnTopic } from "./lib/learn";
@@ -49,6 +49,7 @@
     balance = null,
     balanceAdvice = false,
     balanceMethod = "fine",
+    builtIn = null,
     onBalanceLearned,
     showNumbers,
     onShowNumbers,
@@ -60,6 +61,7 @@
     instruments,
     heardFrame = null,
     shownFrame = null,
+    voiceLevel = null,
     recognition,
     log,
     startDose,
@@ -88,6 +90,8 @@
     balance?: BalanceTemplates | null;
     balanceAdvice?: boolean;
     balanceMethod?: BalanceMethod;
+    /** Balance with nothing taught, from the light splitter when its switch is on. */
+    builtIn?: BalanceReading | null;
     onBalanceLearned?: (templates: BalanceTemplates) => void;
     /** One switch for the whole phone; numbers stay behind it. */
     showNumbers: boolean;
@@ -104,6 +108,8 @@
     heardFrame?: InstrumentFrame | null;
     /** The same frames held steady for the Hearing panel (packages/ml steady-hearing). Advice still reads heardFrame. */
     shownFrame?: InstrumentFrame | null;
+    /** The level reader's latest reading of the singer against the band, or null without one. */
+    voiceLevel?: VoiceLevelReading | null;
     recognition: RecognitionStatus | "off";
     /** The service so far. It lives in the app so this screen can be rebuilt without losing it. */
     log: ServiceLog | null;
@@ -179,7 +185,7 @@
       shownDose = dose;
     }
     // The advisor goes first: its gate feeds the ambient floor that the words measure reads.
-    decision = advisor.update({ frame, moment, instruments, heard: heardFrame?.heard ?? null, offsetDb, doseFraction: dose, room, mixer, mainWord, balance, balanceAdvice, balanceMethod });
+    decision = advisor.update({ frame, moment, instruments, heard: heardFrame?.heard ?? null, offsetDb, doseFraction: dose, room, mixer, mainWord, balance, balanceAdvice, balanceMethod, voiceLevel, builtIn });
     programPresent = advisor.program().programPresent;
     if (preview) {
       decision = preview.decision;
@@ -272,7 +278,7 @@
   // The word and the figure in Show numbers come from the same place, so they never disagree.
   const confidence = $derived(frame ? confidenceWord(Math.min(frame.guard.confidence, quality?.score ?? 1)) : null);
 
-  const tone = $derived(frame ? toneView(frame.bands.centres, frame.bands.levelsDb) : null);
+  const tone = $derived(frame ? toneView(frame.bands.centres, frame.bands.levelsDb, moment?.moment ?? null) : null);
   // Without the recogniser's own frame, the tracked entries stand in: the deepest playing entry of each chain, as the frame would name it.
   const heardAll = $derived.by((): InstrumentFrame | null => {
     // The line check's taught inputs can settle a family the recogniser left as not sure, at this venue only.
@@ -288,7 +294,7 @@
   });
   // The panel names only families the Setup lists; advice still reads the whole frame.
   const heard = $derived(heardAll ? onlySetupFamilies(heardAll, setup) : null);
-  const groups = $derived(liveRows({ setup, instruments, frame, programPresent }));
+  const groups = $derived(liveRows({ setup, instruments, frame, programPresent, moment: moment?.moment ?? null }));
   const momentNote = $derived(
     moment === null || moment.moment === null
       ? recognition === "failed" ? "Not available right now" : "Listening for it"

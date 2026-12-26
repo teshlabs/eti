@@ -22,10 +22,10 @@ function play(log: ServiceLog, scenes: Scene[], ringsAt: Record<number, number> 
 }
 
 const SERVICE: Scene[] = [
-  { from: 0, to: 120, moment: "worship", db: 86, active: ["sub-too-heavy"] },
-  { from: 120, to: 180, moment: "worship", db: 97, active: ["sub-too-heavy"] },
-  { from: 180, to: 200, moment: "worship", db: 86, active: ["sub-too-heavy"] },
-  { from: 200, to: 500, moment: "speaking", db: 76, active: ["sub-too-heavy"] },
+  { from: 0, to: 120, moment: "worship", db: 86, active: ["low-end-too-heavy"] },
+  { from: 120, to: 180, moment: "worship", db: 97, active: ["low-end-too-heavy"] },
+  { from: 180, to: 200, moment: "worship", db: 86, active: ["low-end-too-heavy"] },
+  { from: 200, to: 500, moment: "speaking", db: 76, active: ["low-end-too-heavy"] },
   { from: 500, to: 600, moment: "speaking", db: 71 },
 ];
 
@@ -104,7 +104,7 @@ describe("service log", () => {
   it("copies the decision log once, shifting its times after a restart", () => {
     const log = createServiceLog(0);
     play(log, [{ from: 0, to: 100, moment: "worship", db: 85 }]);
-    const entries: LogEntry[] = [{ timeSeconds: 40, kind: "done", problemId: "sub-too-heavy", text: "Turn the sub down." }];
+    const entries: LogEntry[] = [{ timeSeconds: 40, kind: "done", problemId: "low-end-too-heavy", text: "Turn the sub down." }];
     log.syncFixes(entries);
     log.syncFixes(entries);
     expect(log.snapshot().fixes).toHaveLength(1);
@@ -116,9 +116,9 @@ describe("service log", () => {
 
 describe("the report", () => {
   const fixes: LogEntry[] = [
-    { timeSeconds: 30, kind: "advised", problemId: "sub-too-heavy", text: "Turn the sub down." },
-    { timeSeconds: 40, kind: "done", problemId: "sub-too-heavy", text: "Turn the sub down." },
-    { timeSeconds: 56, kind: "result", problemId: "sub-too-heavy", text: "Turn the sub down.", result: "helped" },
+    { timeSeconds: 30, kind: "advised", problemId: "low-end-too-heavy", text: "Turn the sub down." },
+    { timeSeconds: 40, kind: "done", problemId: "low-end-too-heavy", text: "Turn the sub down." },
+    { timeSeconds: 56, kind: "result", problemId: "low-end-too-heavy", text: "Turn the sub down.", result: "helped" },
     { timeSeconds: 250, kind: "done", problemId: "lowmid-buildup", text: "Cut the low-middle." },
     { timeSeconds: 270, kind: "result", problemId: "lowmid-buildup", text: "Cut the low-middle.", result: "no-change" },
     { timeSeconds: 450, kind: "done", problemId: "boxy-mids", text: "Cut the boxy band." },
@@ -160,7 +160,7 @@ describe("the report", () => {
   it("builds next Sunday's list from the rings, the long problem and the failed fix", () => {
     const list = report().nextSunday;
     expect(list[0]).toMatch(/rang 2 times near 2\.5 kHz/);
-    expect(list.some((x) => /Start the sub a little lower\. It ran heavy most of the service/.test(x))).toBe(true);
+    expect(list.some((x) => /Start the subs a little lower\. The low end ran heavy most of the service/.test(x))).toBe(true);
     expect(list.some((x) => /did not help/.test(x))).toBe(true);
     expect(list.length).toBeLessThanOrEqual(5);
   });

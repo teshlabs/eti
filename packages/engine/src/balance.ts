@@ -242,6 +242,9 @@ export function createBalanceTracker(initial: BalanceTemplates = emptyTemplates(
     const reference = balanceReference(moment);
     const refIndex = taught.inputs.findIndex((i) => i.group === reference);
     if (refIndex < 0) return null;
+    // Every part is read against the reference, so with the voice (or choir) not playing there is nothing to read
+    // against: an instrumental or keys alone would otherwise read as everything far too loud, or far too low.
+    if (silentIn(instruments)(reference)) return null;
     const estimate = fit.estimate(refIndex);
     if (estimate === null) return null;
     // Every taught input is fitted, so a silent one simply gets little; the recogniser's word only hides it from the reading.
@@ -305,6 +308,8 @@ export function createBalanceTracker(initial: BalanceTemplates = emptyTemplates(
 
       const silent = silentIn(instruments);
       const reference = balanceReference(moment);
+      // The same rule as the frame fit: no reading against a reference that is not playing.
+      if (silent(reference)) return null;
       const used = taught.inputs.filter((i) => i.group === reference || !silent(i.group));
       const refIndex = used.findIndex((i) => i.group === reference);
       if (refIndex < 0) return null;

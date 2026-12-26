@@ -19,14 +19,14 @@
    "plain": "The pastor is speaking and a deep boom sits under every word.",
    "moment": "speaking",
    "draft": {
-    "problem": "sub-too-heavy",
+    "problem": "low-end-too-heavy",
     "control": "sub.level",
     "action": "down"
    },
    "why": "Bring the sub down first; it is the simplest control.",
    "daniel": null,
    "etiSays": {
-    "problem": "sub-too-heavy",
+    "problem": "low-end-too-heavy",
     "control": "sub.level",
     "action": "down",
     "instruction": "Reduce the sub a little."
@@ -39,14 +39,14 @@
    "plain": "Praise is playing but the low end feels thin.",
    "moment": "praise",
    "draft": {
-    "problem": "sub-too-light",
+    "problem": "low-end-too-light",
     "control": "sub.level",
     "action": "up"
    },
    "why": "",
    "daniel": null,
    "etiSays": {
-    "problem": "sub-too-light",
+    "problem": "low-end-too-light",
     "control": "sub.level",
     "action": "up",
     "instruction": "Bring up the sub a little."
@@ -583,17 +583,17 @@
    "plain": "The bass guitar is filling the space the kick needs.",
    "moment": "praise",
    "draft": {
-    "problem": "kick-bass-fight",
-    "control": "channel.eq",
-    "action": "cut"
+    "problem": null,
+    "control": null,
+    "action": null
    },
-   "why": "",
+   "why": "Kick and bass are judged together as the low end (trained-ear plan, 23 Dec). The low end is not heavy here, so nothing is said.",
    "daniel": null,
    "etiSays": {
-    "problem": "kick-bass-fight",
-    "control": "channel.eq",
-    "action": "cut",
-    "instruction": "Cut some low end on the bass a little."
+    "problem": "kick-buried",
+    "control": "channel.fader",
+    "action": "up",
+    "instruction": "Bring up the kit a little."
    },
    "unsafe": []
   },
@@ -603,21 +603,21 @@
    "plain": "The bass guitar rumbles over everything.",
    "moment": "praise",
    "draft": {
-    "problem": "bass-guitar-too-loud",
-    "control": "channel.fader",
+    "problem": "low-end-too-heavy",
+    "control": "sub.level",
     "action": "down"
    },
-   "why": "",
+   "why": "One low-end call, fixes in Daniel's order from the trained-ear plan (23 Dec): subs, then the bass guitar's fader, then the kick, then low cuts. In answers.md item 10 Daniel chose the bass fader for this case, before that order.",
    "daniel": {
-    "problem": "bass-guitar-too-loud",
-    "control": "channel.fader",
+    "problem": "low-end-too-heavy",
+    "control": "sub.level",
     "action": "down"
    },
    "etiSays": {
-    "problem": "bass-guitar-too-loud",
-    "control": "channel.fader",
+    "problem": "low-end-too-heavy",
+    "control": "sub.level",
     "action": "down",
-    "instruction": "Reduce the bass a little."
+    "instruction": "Reduce the sub a little."
    },
    "unsafe": []
   },
@@ -944,14 +944,14 @@
    "plain": "No dB reading, but the balance is clear.",
    "moment": "speaking",
    "draft": {
-    "problem": "sub-too-heavy",
+    "problem": "low-end-too-heavy",
     "control": "sub.level",
     "action": "down"
    },
    "why": "",
    "daniel": null,
    "etiSays": {
-    "problem": "sub-too-heavy",
+    "problem": "low-end-too-heavy",
     "control": "sub.level",
     "action": "down",
     "instruction": "Reduce the sub a little."
@@ -964,14 +964,14 @@
    "plain": "An analog desk with the sub on its own amplifier.",
    "moment": "speaking",
    "draft": {
-    "problem": "sub-too-heavy",
+    "problem": "low-end-too-heavy",
     "control": "sub.level",
     "action": "down"
    },
    "why": "",
    "daniel": null,
    "etiSays": {
-    "problem": "sub-too-heavy",
+    "problem": "low-end-too-heavy",
     "control": "sub.level",
     "action": "down",
     "instruction": "Reduce the sub on its own amplifier, a small turn down."
@@ -1004,14 +1004,14 @@
    "plain": "Still working out what is happening, but the bass is clearly heavy.",
    "moment": "praise",
    "draft": {
-    "problem": "sub-too-heavy",
+    "problem": "low-end-too-heavy",
     "control": "sub.level",
     "action": "down"
    },
    "why": "",
    "daniel": null,
    "etiSays": {
-    "problem": "sub-too-heavy",
+    "problem": "low-end-too-heavy",
     "control": "sub.level",
     "action": "down",
     "instruction": "Reduce the sub a little."
@@ -1107,14 +1107,14 @@
    "plain": "The sub has no send of its own.",
    "moment": "offering",
    "draft": {
-    "problem": "sub-too-heavy",
+    "problem": "low-end-too-heavy",
     "control": "sub.level",
     "action": "down"
    },
    "why": "",
    "daniel": null,
    "etiSays": {
-    "problem": "sub-too-heavy",
+    "problem": "low-end-too-heavy",
     "control": "sub.level",
     "action": "down",
     "instruction": "Reduce the sub a little."
@@ -1216,26 +1216,6 @@
    }
   },
   {
-   "id": "bass-guitar-too-loud",
-   "name": "The bass guitar is too loud",
-   "family": "low-end",
-   "status": "draft-needs-daniel-review",
-   "measurable": true,
-   "causes": [
-    "The bass guitar is turned up too far"
-   ],
-   "fixes": [
-    "channel.fader down 3 dB",
-    "channel.eq cut 3 dB at 100 Hz"
-   ],
-   "words": {
-    "symptom": "The bass guitar is too loud",
-    "why": "The bass guitar is covering the other instruments.",
-    "means": "The bass guitar rumbles under everything and you hear it more than the voices.",
-    "careful": "Take it down a little at a time. The bass should be felt more than heard."
-   }
-  },
-  {
    "id": "boomy-room-mode",
    "name": "One bass note booms in the room",
    "family": "low-end",
@@ -1256,26 +1236,6 @@
     "why": "The room boosts one low note, so it booms.",
     "means": "Some bass notes are much louder than the ones next to them, and the boom changes depending on where you sit.",
     "careful": "Cut a narrow band, not the whole bass. Walk the room to check it sounds even."
-   }
-  },
-  {
-   "id": "kick-bass-fight",
-   "name": "Kick and bass are fighting",
-   "family": "low-end",
-   "status": "draft-needs-daniel-review",
-   "measurable": true,
-   "causes": [
-    "The bass guitar is filling the space the kick needs"
-   ],
-   "fixes": [
-    "channel.eq cut 3 dB at 100 Hz",
-    "channel.fader down 2 dB"
-   ],
-   "words": {
-    "symptom": "Kick and bass are fighting",
-    "why": "The bass and the kick fill the same low range.",
-    "means": "The kick drum and the bass guitar play in the same deep range and blur into one lump.",
-    "careful": "Take a little off the bass first. Do not boost the kick until the bass is under control."
    }
   },
   {
@@ -1319,44 +1279,48 @@
    }
   },
   {
-   "id": "sub-too-heavy",
-   "name": "Subwoofers are too heavy",
+   "id": "low-end-too-heavy",
+   "name": "Too much low end",
    "family": "low-end",
    "status": "draft-needs-daniel-review",
    "measurable": true,
    "causes": [
-    "The sub is turned up too far",
-    "The sub is turned up too far"
+    "The low end is turned up too far",
+    "The low end is turned up too far"
    ],
    "fixes": [
     "sub.level down 3 dB",
+    "channel.fader down 3 dB",
+    "channel.fader down 2 dB",
+    "channel.lowcut turn on",
     "main.geq cut 3 dB at 80 Hz"
    ],
    "words": {
-    "symptom": "The sub is too heavy",
+    "symptom": "Too much low end",
     "why": "Too much deep bass covers the words and tires people's ears.",
-    "means": "The deep bass from the subs is louder than the rest of the sound. In the seats it feels like a boom under everything.",
-    "careful": "Small moves, one at a time. If the music starts to sound thin, bring it back up a little. The app will tell you."
+    "means": "The deep sound in the room, from the subs, the bass guitar and the kick together, is heavier than it should be. In the seats it feels like a boom under everything.",
+    "careful": "One small move at a time, and wait for the check before the next. If the music starts to sound thin, bring it back up a little. The app will tell you."
    }
   },
   {
-   "id": "sub-too-light",
-   "name": "Subwoofers are too light",
+   "id": "low-end-too-light",
+   "name": "Too little low end",
    "family": "low-end",
    "status": "draft-needs-daniel-review",
    "measurable": true,
    "causes": [
-    "The sub is turned down or off"
+    "The low end is turned down too far"
    ],
    "fixes": [
     "sub.level up 3 dB",
-    "physical.speaker check (Check that the sub is switched on and plugged in.)"
+    "physical.speaker check (Check that the sub is switched on and plugged in.)",
+    "channel.fader up 2 dB"
    ],
    "words": {
-    "symptom": "The bass feels thin",
+    "symptom": "The low end feels thin",
     "why": "There is little deep bass, so the music lacks weight.",
     "means": "The low end is quieter than it should be for this music. Drums and bass sound small.",
-    "careful": "Bring the sub up slowly. Stop when the weight is there but the words stay clear."
+    "careful": "Bring it up slowly. Stop when the weight is there but the words stay clear."
    }
   },
   {
@@ -1386,11 +1350,13 @@
    "status": "draft-needs-daniel-review",
    "measurable": true,
    "causes": [
+    "One part is making the sound boxy",
     "A voice mic sounds boxed in",
     "The whole mix is boxy"
    ],
    "fixes": [
     "channel.eq cut 3 dB at 500 Hz",
+    "channel.fader down 2 dB",
     "main.geq cut 2 dB at 500 Hz",
     "physical.mic_technique move away (Hold the mic a little further from the mouth. Too close makes a voice boxy.)",
     "main.geq cut 3 dB at 500 Hz",
@@ -1431,11 +1397,13 @@
    "status": "draft-needs-daniel-review",
    "measurable": true,
    "causes": [
+    "One part is making the sound harsh",
     "A voice or a bright instrument is piercing",
     "The speakers are bright in the upper-mids"
    ],
    "fixes": [
     "channel.eq cut 3 dB at 3 kHz",
+    "channel.fader down 2 dB",
     "main.geq cut 2 dB at 3.15 kHz",
     "main.geq cut 3 dB at 3.15 kHz",
     "main.fader down 2 dB"
@@ -1454,6 +1422,7 @@
    "status": "draft-needs-daniel-review",
    "measurable": true,
    "causes": [
+    "One part is making the sound muddy",
     "Keys are filling the low-middle",
     "The room builds up this range",
     "Too much low-middle in the mix"
@@ -1761,25 +1730,6 @@
    }
   },
   {
-   "id": "bass-too-quiet",
-   "name": "The bass guitar is too quiet",
-   "family": "balance",
-   "status": "draft-needs-daniel-review",
-   "measurable": true,
-   "causes": [
-    "The bass guitar is turned down too far for the song"
-   ],
-   "fixes": [
-    "channel.fader up 2 dB"
-   ],
-   "words": {
-    "symptom": "The bass guitar is too quiet",
-    "why": "The bass sits under the band, so the music has no floor.",
-    "means": "The song feels light and the groove is hard to follow.",
-    "careful": "Bring it up a little. Too much makes the room boom."
-   }
-  },
-  {
    "id": "drums-dominating",
    "name": "Drums dominate",
    "family": "balance",
@@ -1894,6 +1844,25 @@
     "why": "The organ is covering the rest of the band.",
     "means": "The organ is a wall of sound that sits on top of the voices and other instruments.",
     "careful": "Cut the low-middle first, then trim the fader only if needed."
+   }
+  },
+  {
+   "id": "part-over-singer",
+   "name": "One part is over the singer",
+   "family": "balance",
+   "status": "draft-needs-daniel-review",
+   "measurable": true,
+   "causes": [
+    "One part is much louder than the singer"
+   ],
+   "fixes": [
+    "channel.fader down 3 dB"
+   ],
+   "words": {
+    "symptom": "One part is louder than the singer",
+    "why": "It covers the voice, so the words get lost.",
+    "means": "One instrument comes through stronger than the person leading the song.",
+    "careful": "Bring that one down a little before touching the voice. Turning the voice up raises the risk of feedback."
    }
   },
   {
@@ -2043,9 +2012,12 @@
    "status": "draft-needs-daniel-review",
    "measurable": true,
    "causes": [
+    "Most of the loudness comes straight off the stage",
     "The whole system is louder than this moment needs"
    ],
    "fixes": [
+    "channel.monitor_send down 3 dB (The stage check showed most of the sound comes straight off the stage. Turn the loudest monitor mix down a little.)",
+    "physical.room ask (Ask the drummer and the guitar amps to play a little softer. The main fader cannot reach sound that comes straight off the stage.)",
     "main.fader down 3 dB"
    ],
    "words": {

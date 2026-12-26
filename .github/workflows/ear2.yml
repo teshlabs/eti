@@ -1,0 +1,199 @@
+name: Fourth ear
+
+# Gathers real recordings and renders them as a phone hears them in parallel jobs, trains the app's ear
+# (EfficientAT mn10) and its level reader on them, and measures both (training/scripts/ear2.py). Started by
+# changing .github/ear2.env. Nothing is committed: the trained files and every score are kept as artifacts.
+# FROM_RUN in the settings reuses an earlier run's shards or trained ear instead of making them again.
+on:
+  push:
+    branches: ["claude/festive-archimedes-lvj0gi"]
+    paths: [".github/ear2.env"]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  settings:
+    runs-on: ubuntu-latest
+    outputs:
+      stage: ${{ steps.read.outputs.stage }}
+      from: ${{ steps.read.outputs.from }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          . .github/ear2.env
+          echo "stage=${STAGE:-all}" >> "$GITHUB_OUTPUT"
+          echo "from=${FROM_RUN:-}" >> "$GITHUB_OUTPUT"
+
+  gather:
+    needs: settings
+    if: needs.settings.outputs.stage == 'all'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        include:
+          - {source: drums, part: 0, of: 1, draws: 12000}
+          - {source: scenes, part: 0, of: 4, draws: 7000}
+          - {source: scenes, part: 1, of: 4, draws: 7000}
+          - {source: scenes, part: 2, of: 4, draws: 7000}
+          - {source: scenes, part: 3, of: 4, draws: 7000}
+          - {source: slakh, part: 0, of: 2, draws: 8}
+          - {source: slakh, part: 1, of: 2, draws: 8}
+          - {source: solos, part: 0, of: 2, draws: 8000}
+          - {source: solos, part: 1, of: 2, draws: 8000}
+          - {source: openmic, part: 0, of: 5, draws: 0}
+          - {source: openmic, part: 1, of: 5, draws: 0}
+          - {source: openmic, part: 2, of: 5, draws: 0}
+          - {source: openmic, part: 3, of: 5, draws: 0}
+          - {source: openmic, part: 4, of: 5, draws: 0}
+          - {source: audioset, part: 0, of: 12, draws: 0}
+          - {source: audioset, part: 1, of: 12, draws: 0}
+          - {source: audioset, part: 2, of: 12, draws: 0}
+          - {source: audioset, part: 3, of: 12, draws: 0}
+          - {source: audioset, part: 4, of: 12, draws: 0}
+          - {source: audioset, part: 5, of: 12, draws: 0}
+          - {source: audioset, part: 6, of: 12, draws: 0}
+          - {source: audioset, part: 7, of: 12, draws: 0}
+          - {source: audioset, part: 8, of: 12, draws: 0}
+          - {source: audioset, part: 9, of: 12, draws: 0}
+          - {source: audioset, part: 10, of: 12, draws: 0}
+          - {source: audioset, part: 11, of: 12, draws: 0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/ear2-setup
+        with:
+          token: ${{ github.token }}
+      - name: Talking drum strokes (Open Database licence)
+        if: matrix.source == 'drums'
+        run: curl -sSfL -o ~/strokes.zip https://www.kaggle.com/api/v1/datasets/download/ogunmusireseyi/africa-talking-drum
+      - name: Gather and render
+        run: |
+          python training/scripts/ear2.py gather ${{ matrix.source }} ~/shards --part ${{ matrix.part }} --of ${{ matrix.of }} \
+            --draws ${{ matrix.draws }} --shards 14 --minutes 230 --work /mnt/ear2-work \
+            --repo ~/efficientat --teacher ~/mn40.pt --strokes ~/strokes.zip \
+            --openmic ~/hear-data/openmic --rirs ~/hear-data/rirs --slakh ~/slakh-ear --solos ~/hear-data/solos
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.source }}-${{ matrix.part }}
+          path: ~/shards
+          retention-days: 14
+          compression-level: 0
+
+  train:
+    needs: [settings, gather]
+    if: ${{ !cancelled() && needs.settings.outputs.stage != 'measure' && needs.settings.outputs.stage != 'level' && needs.gather.result != 'cancelled' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/ear2-setup
+        with:
+          token: ${{ github.token }}
+          data: "false"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: /mnt/ear2-work/shards
+          run-id: ${{ needs.settings.outputs.stage == 'train' && needs.settings.outputs.from || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Train
+        run: |
+          df -h / /mnt
+          python training/scripts/ear2.py train /mnt/ear2-work/shards ~/model --repo ~/efficientat --weights ~/mn10_as.pt \
+            --init ~/init-ear.pt --init-levels ~/init-levels.pt --minutes 318
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: model
+          path: ~/model
+          retention-days: 30
+
+  measure:
+    needs: [settings, train]
+    if: ${{ !cancelled() && (needs.train.result == 'success' || needs.settings.outputs.stage == 'measure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [test-as_recorded, test-phone_speaker, test-church, valid, slakh, solo, other, aseval, levels]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/ear2-setup
+        with:
+          token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: model
+          path: ~/model
+          run-id: ${{ needs.settings.outputs.stage == 'measure' && needs.settings.outputs.from || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Measure
+        run: |
+          python training/scripts/ear2.py evaluate ${{ matrix.part }} ~/scores --model ~/model --work /mnt/ear2-work \
+            --repo ~/efficientat --weights ~/mn10_as.pt --openmic ~/hear-data/openmic --rirs ~/hear-data/rirs \
+            --slakh ~/slakh-ear --solos ~/hear-data/solos --irmas ~/hear-data/irmas1.zip --musdb ~/hear-data/musdb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scores-${{ matrix.part }}
+          path: |
+            ~/scores/*.npz
+            ~/scores/*.json
+          retention-days: 30
+
+  report:
+    needs: [settings, measure]
+    if: ${{ !cancelled() && needs.settings.outputs.stage != 'level' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy scipy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: scores-*
+          path: ~/scores
+      - run: python training/scripts/ear2.py report ~/scores ~/report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report
+          path: ~/report
+          retention-days: 30
+
+  # STAGE=level: a new level reader for the ear the app ships, from an earlier run's rendered scenes.
+  level:
+    needs: settings
+    if: needs.settings.outputs.stage == 'level'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/ear2-setup
+        with:
+          token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-scenes-*
+          path: /mnt/ear2-work/shards
+          run-id: ${{ needs.settings.outputs.from }}
+          github-token: ${{ github.token }}
+      - name: Train and measure the reader
+        run: |
+          python training/scripts/level_on_ear.py apps/web/public/models/whole-ear.onnx /mnt/ear2-work/shards ~/level \
+            --slakh ~/slakh-ear --solos ~/hear-data/solos --musdb ~/hear-data/musdb --rirs ~/hear-data/rirs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: level
+          path: |
+            ~/level/whole-ear.onnx
+            ~/level/new
+            ~/level/old
+          retention-days: 30

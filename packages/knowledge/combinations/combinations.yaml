@@ -19,7 +19,7 @@
 - id: low-end-before-louder
   kind: suppress
   note: "Bring the low end into line before raising everything; raising the main lifts the boom with it."
-  when_any_active: [sub-too-heavy, boomy-room-mode, lowmid-buildup]
+  when_any_active: [low-end-too-heavy, boomy-room-mode, lowmid-buildup]
   suppress: [too-quiet-for-moment]
 
 - id: cut-keys-before-boosting-vocal
@@ -50,19 +50,19 @@
   kind: suppress
   note: "If the sub looks dead, say that, not that the sound is thin or the bass is light."
   when_active: [sub-not-working]
-  suppress: [sub-too-light, thin-overall]
+  suppress: [low-end-too-light, thin-overall]
 
 - id: bass-is-why-the-kick-is-buried
   kind: suppress
-  note: "When the bass is fighting the kick, the bass is the cause; do not also say the kick is quiet."
-  when_active: [kick-bass-fight]
+  note: "When the low end is too heavy, the bass is covering the kick; do not also say the kick is quiet."
+  when_active: [low-end-too-heavy]
   suppress: [kick-buried]
 
 - id: room-mode-explains-boom
   kind: suppress
   note: "When the room itself builds up the bass, a narrow cut helps and turning the whole sub down does not. Say the room first."
   when_active: [boomy-room-mode]
-  suppress: [sub-too-heavy]
+  suppress: [low-end-too-heavy]
 
 - id: organ-is-the-mud
   kind: suppress

@@ -1,5 +1,5 @@
 import type { Instrument, Moment } from "@eti/ml";
-import { BEAT_ENTRIES, DOMINANT_ROLE_OF, VOICE_ENTRIES, bankInstruments } from "./entry-roles";
+import { BEAT_ENTRIES, DOMINANT_ROLE_OF, VOICE_ENTRIES, anyPlaying, bankInstruments } from "./entry-roles";
 import type { Situation } from "@eti/knowledge";
 import type { AnalysisFrame } from "./pipeline";
 import type { InstrumentState } from "./instrument-tracker";
@@ -36,7 +36,34 @@ export interface SituationInput {
    * The raw levels, the dose and everything about feedback stay.
    */
   programPresent: boolean;
+  /** The level reader's latest reading of the singer against the band, or null or missing without one. */
+  voiceLevel?: VoiceLevelReading | null;
+  /** The stage check in rehearsal showed most of the loudness comes straight off the stage (stage-check.ts). Missing: not known. */
+  stageDominant?: boolean;
 }
+
+/**
+ * How far the singer sits under the loudest other part, from the level reader that shares the ear's network
+ * (training/scripts/ear_levels.py). On real songs heard through a church, a reading under `buriedBelowDb` was a
+ * singer truly more than 6 dB under the band 90% of the times it was made.
+ */
+export interface VoiceLevelReading {
+  /** The singer's level minus the loudest other part's, dB, as the seat hears them. */
+  gapDb: number;
+  /** The reading at or under which the singer is called buried, from the model's own file. */
+  buriedBelowDb: number;
+  /** When the reading was taken, on the same clock as the frames. */
+  timeSeconds: number;
+  /** The part furthest past its too-loud line against the singer, when the reader can say so. */
+  loud?: { role: string; pastDb: number } | null;
+  /** Per tone zone, the part that carries it, with how far past its line that part's share is. */
+  culprits?: Partial<Record<CulpritZone, { role: string; pastShare: number }>>;
+}
+
+export type CulpritZone = "warmth" | "body" | "clarity";
+
+/** A level reading older than this is not used: the reader gives one every two seconds while it runs. */
+const VOICE_LEVEL_FRESH_SECONDS = 6;
 
 export interface SituationBuilder {
   update(input: SituationInput): Situation;
@@ -155,6 +182,7 @@ export function createSituationBuilder(): SituationBuilder {
       flags["level.too_loud_for_moment"] = open && spl !== null && loudnessForMoment(moment, spl) === "too-loud";
       flags["level.too_quiet_for_moment"] = open && spl !== null && moment !== null && loudnessForMoment(moment, spl) === "too-quiet";
       flags["ears.high"] = input.doseFraction >= 0.5;
+      flags["level.stage_dominant"] = input.stageDominant === true;
       flags["level.clipping"] = frame.guard.issues.includes("clipping");
 
       // Swings and peaks over the last 20 seconds of the slow A-weighted level (dBFS, so no calibration is needed).
@@ -171,7 +199,7 @@ export function createSituationBuilder(): SituationBuilder {
       metrics["level.pumping_db"] = null;
 
       // Tone zones against target. Positive is too much.
-      const tone = toneView(frame.bands.centres, frame.bands.levelsDb);
+      const tone = toneView(frame.bands.centres, frame.bands.levelsDb, moment);
       for (const zone of ["boom", "warmth", "body", "clarity", "air"] as const) {
         metrics[`zone.${zone}.dev_db`] = tone?.zones.find((z) => z.name.toLowerCase() === zone)?.deviationDb ?? null;
       }
@@ -247,6 +275,15 @@ export function createSituationBuilder(): SituationBuilder {
       const body = metrics["zone.body.dev_db"];
       // Approximation: keys and a voice together with the body and low-middle zones running high means keys are filling the voice range.
       metrics["band.vocal_cover_db"] = keysPlaying && voicePlaying && body !== null && body !== undefined ? Math.max(body, warmth ?? -99) : null;
+      // How far past the "buried" line the level reader puts the singer: positive is buried. Only while a voice is
+      // named, so a song with no singer is never read as one whose singer is lost.
+      const voiceNamed = anyPlaying(input.instruments, VOICE_ENTRIES) === true;
+      const reading = input.voiceLevel ?? null;
+      const fresh = reading !== null && frame.timeSeconds - reading.timeSeconds <= VOICE_LEVEL_FRESH_SECONDS && Number.isFinite(reading.gapDb) ? reading : null;
+      metrics["band.voice_buried_db"] = voiceNamed && fresh ? fresh.buriedBelowDb - fresh.gapDb : null;
+      // A part over the singer only means something while a singer is named.
+      metrics["band.part_over_db"] = voiceNamed && fresh ? (fresh.loud?.pastDb ?? null) : null;
+      for (const zone of ["warmth", "body", "clarity"] as const) metrics[`tone.part_${zone}`] = fresh?.culprits?.[zone]?.pastShare ?? null;
 
       metrics["guard.confidence"] = frame.guard.confidence;
 

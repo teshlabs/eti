@@ -1,0 +1,86 @@
+{
+ "classes": [
+  "accordion",
+  "banjo",
+  "bass",
+  "cello",
+  "clarinet",
+  "cymbals",
+  "drums",
+  "flute",
+  "guitar",
+  "mallet_percussion",
+  "mandolin",
+  "organ",
+  "piano",
+  "saxophone",
+  "synthesizer",
+  "trombone",
+  "trumpet",
+  "ukulele",
+  "violin",
+  "voice",
+  "talking_drum"
+ ],
+ "thresholds": {
+  "accordion": null,
+  "banjo": null,
+  "bass": null,
+  "cello": 0.4152023227935157,
+  "clarinet": null,
+  "cymbals": 0.06908608577821984,
+  "drums": 0.19314652445587321,
+  "flute": null,
+  "guitar": 0.2085813071286195,
+  "mallet_percussion": 0.5463257667915132,
+  "mandolin": null,
+  "organ": null,
+  "piano": 0.2671502496918843,
+  "saxophone": 0.40998398485350784,
+  "synthesizer": 0.08647610630011895,
+  "trombone": null,
+  "trumpet": 0.433457041959676,
+  "ukulele": null,
+  "violin": 0.4337614121448812,
+  "voice": 0.15542888572523186,
+  "talking_drum": null
+ },
+ "rate": 32000,
+ "note": "Bars chosen on church validation clips at 90% right; an instrument without a bar was not right at least 85% of the time on held-out test songs heard through a church, and is never named. See docs/church-bench/whole-ear.md.",
+ "levels": {
+  "parts": [
+   "voice",
+   "keys",
+   "guitar",
+   "bass",
+   "drums",
+   "other"
+  ],
+  "zones": [
+   "Boom",
+   "Warmth",
+   "Body",
+   "Clarity",
+   "Air"
+  ],
+  "voiceBuriedBelowDb": -11.0,
+  "overVoiceDb": {},
+  "culpritShare": {
+   "Warmth": 0.85,
+   "Body": 0.7,
+   "Clarity": 0.55
+  },
+  "culpritParts": {
+   "Warmth": [
+    "voice"
+   ],
+   "Body": [
+    "voice",
+    "guitar"
+   ],
+   "Clarity": [
+    "voice"
+   ]
+  }
+ }
+}

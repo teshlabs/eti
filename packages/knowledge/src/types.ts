@@ -88,6 +88,12 @@ export const CHANNEL_ROLES = [
   "likely_mic",
   /** The input that is most prominent in the band right now. */
   "dominant_instrument",
+  /** The part the level reader hears well over the singer. */
+  "loud_part",
+  /** The part that carries most of the warmth, body or clarity zone, when the level reader can tell. */
+  "warmth_part",
+  "body_part",
+  "clarity_part",
 ] as const;
 export type ChannelRole = (typeof CHANNEL_ROLES)[number];
 

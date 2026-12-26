@@ -105,8 +105,8 @@ function fixesOf(entries: readonly LogEntry[]): ReportFix[] {
 
 /** What to carry into next Sunday for the problems that kept coming back. A rule only when the words fit the problem. */
 const CARRY: Record<string, (seconds: number, share: number) => string> = {
-  "sub-too-heavy": (_s, share) => `Start the sub a little lower. It ran heavy ${share >= 0.5 ? "most of the service" : "for part of the service"}.`,
-  "sub-too-light": () => "Start the sub a little higher. The low end was thin.",
+  "low-end-too-heavy": (_s, share) => `Start the subs a little lower. The low end ran heavy ${share >= 0.5 ? "most of the service" : "for part of the service"}.`,
+  "low-end-too-light": () => "Start the subs a little higher. The low end was thin.",
   "lowmid-buildup": () => "Start with a little less low-middle on the main EQ. It built up and made the sound muddy.",
   "lead-vocal-buried": () => "Start the lead vocal a little higher. It was lost under the band.",
   "too-loud-for-moment": () => "Bring the master down a little at the start, or ask the band to play softer. The room was loud.",

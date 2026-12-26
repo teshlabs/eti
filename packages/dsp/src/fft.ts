@@ -29,6 +29,19 @@ export function createFft(size: number): Fft {
     cos[i] = Math.cos((2 * Math.PI * i) / size);
     sin[i] = -Math.sin((2 * Math.PI * i) / size);
   }
+  // The same twiddles laid out stage by stage, so each stage reads its own in order rather than striding
+  // through the whole table; the values are the same numbers, so the results do not change.
+  const stageCos = new Float64Array(size);
+  const stageSin = new Float64Array(size);
+  for (let len = 2, at = 0; len <= size; len <<= 1) {
+    const half = len >> 1;
+    const step = size / len;
+    for (let k = 0; k < half; k++) {
+      stageCos[at + k] = cos[k * step] as number;
+      stageSin[at + k] = sin[k * step] as number;
+    }
+    at += half;
+  }
 
   return {
     size,
@@ -45,13 +58,12 @@ export function createFft(size: number): Fft {
           im[j] = ti;
         }
       }
-      for (let len = 2; len <= size; len <<= 1) {
+      for (let len = 2, at = 0; len <= size; at += len >> 1, len <<= 1) {
         const half = len >> 1;
-        const step = size / len;
         for (let start = 0; start < size; start += len) {
           for (let k = 0; k < half; k++) {
-            const wr = cos[k * step] as number;
-            const wi = sin[k * step] as number;
+            const wr = stageCos[at + k] as number;
+            const wi = stageSin[at + k] as number;
             const a = start + k;
             const b = a + half;
             const xr = (re[b] as number) * wr - (im[b] as number) * wi;

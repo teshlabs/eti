@@ -125,7 +125,7 @@ export interface Tile {
 
 const VOICE_BURIED = new Set(["lead-vocal-buried", "keys-covering-vocals", "pastor-speech-unclear", "backing-overpowering-lead", "choir-unclear", "crowd-noise-covering-speech"]);
 const VOICE_HARSH = new Set(["harsh-upper-mids", "sibilance", "nasal-vocal", "too-bright-hissy", "plosives"]);
-const BAND_OFF = new Set(["instrument-dominating", "drums-dominating", "organ-swamping", "bass-guitar-too-loud", "guitar-or-violin-lost", "talking-drum-too-loud", "talking-drum-too-soft", "instrument-peaks-jumping"]);
+const BAND_OFF = new Set(["instrument-dominating", "drums-dominating", "organ-swamping", "guitar-or-violin-lost", "talking-drum-too-loud", "talking-drum-too-soft", "instrument-peaks-jumping"]);
 
 const clamp = (n: number): number => Math.max(0, Math.min(100, n));
 

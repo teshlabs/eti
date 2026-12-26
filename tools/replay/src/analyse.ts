@@ -1,3 +1,4 @@
+import RING_MODEL from "../../../packages/dsp/src/feedback/ring-model.json";
 import { createAnalysisPipeline, type AnalysisFrame } from "@eti/engine";
 
 /**
@@ -35,7 +36,7 @@ export interface AnalysisSummary {
 }
 
 export function analyse(samples: Float32Array, sampleRate: number): AnalysisSummary {
-  const pipeline = createAnalysisPipeline({ sampleRate });
+  const pipeline = createAnalysisPipeline({ sampleRate, ringModel: RING_MODEL });
   const blockSize = Math.max(1, Math.round(sampleRate * FRAME_SECONDS));
   const started = performance.now();
 
